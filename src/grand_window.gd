@@ -29,7 +29,7 @@ func _inside(f: HBoxContainer) -> void:
 	## Once it has a front door, the way in.
 	var w = hud.world
 	if not GrandHall.has("exhibit") or w == null or w.in_house() == "hall" or not w.zone.is_empty() or w.town.grand == null or w.player.position.distance_to(w.town.grand.position) > 160.0: return
-	var b := UIKit.button("Go inside", func(): var ww = hud.world; hud.close_window(false); ww.enter_house("hall", ww.town.grand.position + Vector2(0, 18)), "Small"); b.name = "Inside"; f.add_child(b)
+	var b := UIKit.button("Go inside", func(): var ww = hud.world; hud.close_window(false); DoorFade.go(ww, ww.enter_house.bind("hall", ww.town.grand.position + Vector2(0, 18))), "Small"); b.name = "Inside"; f.add_child(b)
 func _trophy(z: String) -> Control:
 	## 1.16.0: the trophy a stage needs: won from the lord of its zone, never put in by hand.
 	var row := UIKit.hbox(5); row.name = "Trophy"; row.custom_minimum_size.y = 24; var ic := TextureRect.new(); ic.texture = Trophy.icon(z, 24); ic.custom_minimum_size = Vector2(24, 24); ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ic)

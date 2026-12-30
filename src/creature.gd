@@ -226,7 +226,7 @@ func _turn(d: Vector2, dt: float, at_once := false) -> void:
 ## 0.92.0 (cr1): creatures whose drawing burns or glows: [Lighting kind, how far up its drawn height the light sits, reach, colour ("" = the kind's)].
 ## Any species can be added here (other regions too): the Grave Wisp is a pale ghost light; tune its colour to its sheet.
 const GLOWS := {"boss_hollow_stag": ["magic", 0.5, 1.1, "8ae6a0"], "boss_autumn": ["torch", 0.78, 1.1, ""], "foe_gourd": ["candle", 0.5, 0.9, ""], "foe_stump": ["magic", 0.55, 0.5, "a0f0a0"],
-	"foe_gravewisp": ["magic", 0.5, 0.8, "7beed9"], "lantern_jelly": ["candle", 0.4, 1.0, "ffd870"], "glow_capling": ["glowshroom", 0.65, 0.8, ""], "elder_morel": ["glowshroom", 0.85, 0.8, ""], "boss_fungal": ["glowshroom", 0.85, 1.2, ""], "rot_toad": ["glowshroom", 0.4, 0.5, ""], "foe_moldcrawler": ["glowshroom", 0.8, 0.4, ""], "foe_sporehulk": ["glowshroom", 0.7, 0.6, ""], "foe_bogwitch": ["magic", 0.85, 0.5, "a0f0a0"], "foe_mire_seer": ["magic", 0.85, 0.5, "7ae8d8"], "foe_sporepriest": ["magic", 0.8, 0.5, "8ae6d0"], "foe_mold_mother": ["magic", 0.8, 0.5, "8ae6d0"], "boss_coast": ["magic", 0.3, 0.9, "f0e8ff"], "magma_slime": ["lava", 0.45, 0.6, ""], "lava_golem": ["lava", 0.55, 0.9, ""], "ember_drake": ["lava", 0.4, 0.7, ""], "furnace_beetle": ["lava", 0.35, 0.6, ""], "foe_magmahound": ["lava", 0.5, 0.8, ""], "foe_slaggolem": ["lava", 0.5, 0.8, ""], "cinder_imp": ["candle", 0.4, 0.8, ""], "foe_cultist": ["torch", 0.6, 0.6, ""], "foe_pyre_priest": ["torch", 0.8, 0.7, ""], "boss_volcanic": ["lava", 0.35, 1.2, ""], "crystal_golem": ["crystal", 0.75, 0.8, ""], "glimmer_wisp": ["magic", 0.5, 0.7, "f0b8ff"], "foe_prismeye": ["crystal", 0.5, 0.7, "8af0e8"], "foe_cutter": ["candle", 0.9, 0.6, "8af0e8"], "boss_crystal": ["crystal", 0.85, 1.1, ""], "rime_wisp": ["crystal", 0.5, 0.6, "d8f4ff"], "foe_chillwraith": ["magic", 0.6, 0.6, "a8e8f0"], "boss_tundra": ["magic", 0.45, 1.0, "ff6a5a"], "gloom_slime": ["crystal", 0.45, 0.6, ""], "candle_wisp": ["candle", 0.8, 0.9, ""], "boss_iron_warden": ["magic", 0.55, 0.9, "8ab8ff"], "boss_wyrm": ["lava", 0.3, 1.2, ""], "boss_lich_owl": ["magic", 0.75, 0.9, "c8e8ff"], "boss_final": ["magic", 0.55, 1.0, "ffd75e"]}
+	"foe_gravewisp": ["magic", 0.5, 0.8, "7beed9"], "lantern_jelly": ["candle", 0.4, 1.0, "ffd870"], "glow_capling": ["glowshroom", 0.65, 0.8, ""], "elder_morel": ["glowshroom", 0.85, 0.8, ""], "boss_fungal": ["glowshroom", 0.85, 1.2, ""], "rot_toad": ["glowshroom", 0.4, 0.5, ""], "foe_moldcrawler": ["glowshroom", 0.8, 0.4, ""], "foe_sporehulk": ["glowshroom", 0.7, 0.6, ""], "foe_bogwitch": ["magic", 0.85, 0.5, "a0f0a0"], "foe_mire_seer": ["magic", 0.85, 0.5, "7ae8d8"], "foe_sporepriest": ["magic", 0.8, 0.5, "8ae6d0"], "foe_mold_mother": ["magic", 0.8, 0.5, "8ae6d0"], "boss_coast": ["magic", 0.3, 0.9, "f0e8ff"], "magma_slime": ["lava", 0.45, 0.6, ""], "lava_golem": ["lava", 0.55, 0.9, ""], "ember_drake": ["lava", 0.4, 0.7, ""], "furnace_beetle": ["lava", 0.35, 0.6, ""], "foe_magmahound": ["lava", 0.5, 0.8, ""], "foe_slaggolem": ["lava", 0.5, 0.8, ""], "cinder_imp": ["candle", 0.4, 0.8, ""], "foe_cultist": ["torch", 0.6, 0.6, ""], "foe_pyre_priest": ["torch", 0.8, 0.7, ""], "boss_volcanic": ["lantern", 0.35, 0.85, "ffe6cc"], "crystal_golem": ["crystal", 0.75, 0.8, ""], "glimmer_wisp": ["magic", 0.5, 0.7, "f0b8ff"], "foe_prismeye": ["crystal", 0.5, 0.7, "8af0e8"], "foe_cutter": ["candle", 0.9, 0.6, "8af0e8"], "boss_crystal": ["crystal", 0.85, 1.1, ""], "rime_wisp": ["crystal", 0.5, 0.6, "d8f4ff"], "foe_chillwraith": ["magic", 0.6, 0.6, "a8e8f0"], "boss_tundra": ["magic", 0.45, 1.0, "ff6a5a"], "gloom_slime": ["crystal", 0.45, 0.6, ""], "candle_wisp": ["candle", 0.8, 0.9, ""], "boss_iron_warden": ["magic", 0.55, 0.9, "8ab8ff"], "boss_wyrm": ["lava", 0.3, 1.2, ""], "boss_lich_owl": ["magic", 0.75, 0.9, "c8e8ff"], "boss_final": ["magic", 0.55, 1.0, "ffd75e"]}
 static var _shadows := {}
 static func foot_shadow(r: float) -> Sprite2D:
 	## 0.92.0: the contact shadow under a creature (ART_GUIDE 5): an ellipse about as wide as the old one, a third as tall, shadow #1a1424 at
@@ -250,7 +250,7 @@ func _physics_process(dt: float) -> void:
 	if puppet or not Net.on: _live(dt)
 	else: var from := position; Net.air_on(Net.WORLD); _live(dt); Net.air_off(); went = (position - from) / maxf(dt, 0.001)      # 1.9.0: whatever it does is seen and heard in every game here
 	Sfx.src = was_src
-const STAYS := ["pool", "surge", "beam", "drag", "gale", "post", "ringline", "orbs", "brim"]
+const STAYS := ["pool", "surge", "beam", "drag", "gale", "post", "arena", "orbs", "brim"]
 var fight: BossFight = null      # 1.7.0: a boss whose fight is written by hand (BossFight): it decides everything it does
 var on_break := Callable()       # for a thing of a boss's: what happens when it is broken
 func _status(e: Dictionary) -> Dictionary:
@@ -449,7 +449,7 @@ func _ward_look() -> void:
 		var wa := DB.aura_sprite(wc, 40.0, 20.0); wa.position = Vector2(0, 1); add_child(wa); set_meta("ward_spr", ws)
 	if has_meta("ward_spr"): (get_meta("ward_spr") as Sprite2D).modulate = Color(3, 3, 3) if flash > 0.0 else Color.WHITE
 func _watch(f: BossFight, dt: float) -> void:
-	## 1.7.0: a boss's fight is between it and you. Everyone else who lives there gets out of the ring and stands round it, watching.
+	## 1.7.0: a boss's fight is between it and you. Everyone else who lives there gets off its ground and stands round it, watching.
 	aggro = false; tele = {}; extra.clear(); flash = maxf(0.0, flash - dt); show_bar = 0.0; anim += dt; horn_t = 0.0; kv = Vector2.ZERO; var moving := false; var o := position - f.home
 	if not f.inside(position, 1.16):
 		state = S_IDLE; face = -1.0 if o.x > 0.0 else 1.0; view = (2 if o.y > 0.0 else 1) if absf(o.y) > absf(o.x) else 0
@@ -1207,6 +1207,8 @@ func take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; Net.air_on(Net.WORLD); _take_hit(dmg, knock, crit, el); Net.air_off(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	if state == S_DEAD or state == S_TAMING: return
+	var ground: BossFight = ghost if puppet else fight
+	if ground != null and not told and ground.out_of_it(world.player): ground.too_far(); return      # 1.29.3: from off its ground nothing reaches a boss
 	if puppet: Net.hit(self, dmg, knock, crit, el, blow_part); struck_at = Time.get_ticks_msec(); flash = 0.07; show_bar = 4.0; return      # another game runs this one: it is told of the blow, and says what came of it
 	var em := G.elem_mult(el, sp.element)
 	dmg *= G.mod_mult(inst, "def") * em
@@ -1419,7 +1421,7 @@ func _puppet(dt: float) -> void:
 		match String(e.kind):
 			"surge": e.r = float(e.r) + float(e.v) * dt
 			"beam": if float(e.warm) > 0.0: e.warm = float(e.warm) - dt
-			"ringline", "post": pass
+			"arena", "post": pass
 			_: e.t = minf(1.0, float(e.t) + dt / maxf(0.05, float(e.dur)))
 		if String(e.kind) == "beam" and float(e.warm) <= 0.0: e.dir = (e.dir as Vector2).rotated(float(e.spin) * dt)
 	if state == S_WINDUP: wind = minf(wind_total + 0.3, wind + dt)
@@ -1431,13 +1433,14 @@ func _puppet(dt: float) -> void:
 	_look(dt, went.length() > 8.0 * dt); if not (act in LIFTS): spr.position.y = net_lift if net_lift != 0.0 else (0.0 if lift_was != 0.0 else spr.position.y)
 	lift_was = net_lift; queue_redraw()
 	if is_boss: _arena()
+static var told := false          # a blow another player's game tells of (Net.hit_)
 var struck_at := -99999           # when this game's hero last struck it
 var net_at := 0.0; var net_vel := Vector2.ZERO; var net_kv := Vector2.ZERO; var net_far := -1.0; var net_lift := 0.0; var lift_was := 0.0
 var net_rolls: Array = []
 var ghost: BossFight               # 1.7.0: the arena of a fight another game runs, as it is shown here
 func _arena() -> void:
 	var line := {}
-	for e in extra: if String(e.kind) == "ringline": line = e
+	for e in extra: if String(e.kind) == "arena": line = e
 	if ghost == null and not line.is_empty(): ghost = BossFight.shown_for(self, line)
 	if ghost != null and line.is_empty(): no_ghost()
 	if ghost != null: ghost.show_props(net_rolls); ghost.feel(get_physics_process_delta_time())
@@ -1481,7 +1484,7 @@ func _shown(dt: float) -> void:
 	elif state == S_STUN: col = Color(0.75, 0.8, 1.0)
 	if hasten_t > 0.0 and int(anim * 6.0) % 3 == 0 and flash <= 0.0: col = Color(col.r * 1.25, col.g * 1.15, col.b * 0.8, col.a)      # rallied: a warm flicker
 	_rim_tick(col.a)
-	spr.modulate = col; FxDraw.flash_on(spr, flash > 0.0)      # 0.92.0: a blow turns it one clean white for its frames (Color(8, 8, 8) alone left coloured fringes)
+	spr.modulate = col; FxDraw.flash_on(spr, flash > 0.0 and not is_boss)      # 0.92.0: a blow turns it one clean white for its frames (Color(8, 8, 8) alone left coloured fringes); one of the big ones only brightens, or it is a white shape half the fight
 	if aura != null: aura.modulate.a = (0.62 + 0.14 * sin(anim * 2.2)) * (0.0 if state == S_DEAD else 1.0)
 	if inst.v >= 2:
 		spark_t -= dt

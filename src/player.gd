@@ -299,6 +299,7 @@ func refresh_weapon() -> void:
 	shield.visible = G.state.player.weapon == "sword"; shield_fr = clampi(int(G.weapon_now().grade), 1, 6) - 1
 	if arms.shoots() and int(G.state.stats.get("kills", 0)) > 0 and world != null and world.hud != null: G.tip("arm_" + String(wdef().type), String(DB.WEAPONS[String(wdef().type)].desc))      # 1.12.0: the first time you take up a kind of weapon, how it works
 	combo = 0; arms.reset(); ammo = arms.full_ammo(); reload = 0.0; state = MOVE if not dead else DEAD
+	if tool != "": _take_tool(tool)                                    # 1.29.3: you change what you wear or carry with your tools out: they stay in your hand (the hero went on digging with his sword)
 
 func _on_level(l: int) -> void:
 	FxSheet.play(world.floor_fx, "pillar", position, "magic_gold", {"follow": self}); FxSheet.both(world, "wave_44", position, "magic_gold"); world.number(position, "Level %d" % l, Color("ffe08a"), true); Sfx.play("level_up"); G.toast.emit("You are now level %d! You have a skill point and %d stat points to spend." % [l, int(DB.STAT_POINTS)], "star")
@@ -349,7 +350,7 @@ func _physics_process(dt: float) -> void:
 	Net.air_on(Net.HERO); _tick(dt); Net.air_off()                   # 1.9.0: what you do is seen and heard by whoever is with you
 func _tick(dt: float) -> void:
 	Sfx.ear = global_position      # everything out in the world is heard from where you stand
-	if tool != "" and state != ATTACK:                          # the tool goes back on the belt a moment after the last blow
+	if tool != "" and state != ATTACK and not tooled():         # the tool goes back on the belt a moment after the last blow
 		tool_hold -= dt
 		if tool_hold <= 0.0 or dead: _put_tool_away()
 	if world.freeze > 0.0 or world.hud == null:
@@ -394,7 +395,7 @@ func _tick(dt: float) -> void:
 		if flit_t <= 0.0: _flit_back()
 	if dead:
 		respawn_t -= dt; _fallen()
-		if respawn_t <= 0.0: _respawn()
+		if respawn_t <= 0.0 and not DoorFade.busy(): DoorFade.go(world, _respawn, 0.25, 0.4)
 		return
 	if ease: _lay_by()
 	var inp := Vector2.ZERO
@@ -414,10 +415,10 @@ func _tick(dt: float) -> void:
 		if Input.is_action_just_pressed("potion"): _potion()
 		for i in G.BAR:
 			if Input.is_action_just_pressed("skill%d" % (i + 1)): try_skill(i)
-		if Input.is_action_just_pressed("swap") and state == MOVE: _swap()
+		if Input.is_action_just_pressed("swap") and state == MOVE and not tooled(): _swap()
 		if Input.is_action_just_pressed("interact") and state == MOVE: world.town.interact()
 		if Input.is_action_just_pressed("work") and state == MOVE: world.town.work_here()
-	kn.tick(dt, inp); _run_tick(dt, inp, locked)
+	kn.tick(dt, inp); _run_tick(dt, inp, locked); _tools_tick(dt, locked or ease)
 	var special: bool = not locked and Input.is_action_pressed("special") and not (ease or hands_off and state == MOVE)
 	var sp_kind: String = wdef().special
 	var move_mult := 1.0
@@ -429,6 +430,7 @@ func _tick(dt: float) -> void:
 	if not hold:
 		if held_on and state == ATTACK and atk_t >= 0.0: buffered = 0.18      # tapped during a swing: the next one follows it
 		held_on = false
+	if tool != "" and tooled() and state == MOVE and not locked and (special or pressed.call("special")): _put_tool_away(); tool_wait = 0.4      # the right button is for fighting: the tool makes room for it
 	match state:
 		MOVE:
 			if pressed.call("special") and not locked and arms.on_tap(sp_kind): arms.special(sp_kind)
@@ -502,7 +504,9 @@ func _tick(dt: float) -> void:
 		var target := inp * speed() * move_mult
 		vel = vel.lerp(target, min(1.0, (2.6 if world.on_ice(position) else 18.0) * dt))      # 1.8.0: ice underground: you slide
 		knock = knock.lerp(Vector2.ZERO, min(1.0, 9.0 * dt))
-		var was_at := position; position = world.slide(position, (vel + knock) * dt, RADIUS); _held_up(was_at, inp, dt)
+		var was_at := position; position = world.slide(position, (vel + knock) * dt, RADIUS)
+		if inp != Vector2.ZERO: position = world.led(was_at, position, inp * speed() * move_mult * dt, RADIUS)      # past the edge of a doorway, and not stuck on it
+		_held_up(was_at, inp, dt)
 	_animate(dt, inp)
 
 # ------------------------------------------------------------------ abilities
@@ -628,8 +632,42 @@ func _skill_strike(c, dmg: float, dir: Vector2, heavy: bool) -> void:
 	world.spray(at, dir, 10, Color.WHITE, 150.0); world.hitstop(0.07 + (0.03 if crit else 0.0), 2.0); world.kick(dir, 3.0); Sfx.play("crit" if crit else "hit", 0.8)
 
 # ------------------------------------------------------------------ attacks
+## ---- 1.29.3: tools or weapon, and only R goes from one to the other. With your tools out you chop, mine and gather, whoever is near, and a blow at somebody hurts only a
+## little; with your weapon out you fight, and a tree or a rock takes no harm from it. A shield, a spell or an ability takes the tool out of your hand for a moment, and then it
+## is back. (G.settings.auto_tools: the way it was, the tool coming out by itself when there is something to gather and nobody near. The older tests play that way.)
+const TOOL_HIT := 0.35           # what a blow with a tool does to somebody who is after you, in parts of the weapon's own
+var tools_out := false
+var tool_wait := 0.0
+var tools_key := 0.0             # the key was pressed in the middle of something: it counts as soon as that is over
+func by_hand() -> bool: return not G.settings.get("auto_tools", false) and not G.has_meta("yard")
+func tooled() -> bool: return tools_out and by_hand() and not at_ease()
+func take_up(tools: bool) -> void:
+	tools_out = tools; G.state.player["hands"] = "tools" if tools else "weapon"; held_on = false; buffered = 0.0; smear_t = 9.0; tool_wait = 0.0; tools_key = 0.0
+	if state == ATTACK or (state == CHARGE and charge_by == "hold"): state = MOVE; charge_by = ""; charge_t = 0.0; charged = false; atk_full = false
+	if tools: _take_tool("axe")
+	elif tool != "": _put_tool_away()
+	Sfx.play("equip", 0.45)
+func _tools_tick(dt: float, locked: bool) -> void:
+	tools_key = maxf(0.0, tools_key - dt)
+	if not by_hand(): return
+	if not locked and Input.is_action_just_pressed("tools"): tools_key = 0.5
+	if tools_key > 0.0 and state in [MOVE, ATTACK, CHARGE] and not dead and not atk_full and not at_ease(): take_up(not tools_out)
+	if not at_ease() and not locked: G.tip("hands", "Press %s to switch between your tools and your weapon. Press %s for your other weapon." % [G.key_name("tools"), G.key_name("swap")])
+	if tool != "" and tool_pic != _tool_pic(tool): _take_tool(tool)      # (a better one, just made)
+	if not tooled(): return
+	if state == MOVE:
+		tool_wait -= dt
+		if tool == "" and tool_wait <= 0.0 and not dead: _take_tool("axe")
+	elif state != ATTACK and state != DASH: tool_wait = 0.3; if tool != "": _put_tool_away()
+func to_gather() -> String:
+	## What the pointer is on (or, with a controller, what you squarely face), if it is in reach and takes a tool: "axe", "pick", "sickle" or "".
+	var j: int = ReachMark.under(world, self, get_global_mouse_position()) if pad_aim == Vector2.ZERO and auto_aim == Vector2.ZERO else world.prop_index(position + Vector2(0, -6), aim, 18.0, 0.3)
+	return "" if j < 0 else String(TOOL_FOR.get(String(DB.props[world.prop_at[j].id].harvest), "sickle"))
 func _tool_wanted() -> String:
 	## The tool for what is in front of you, if this swing is for gathering: there is something to chop or mine there, and nothing alive within reach.
+	if by_hand():
+		if not tools_out: return "sickle" if arms.shoots() and _plant_at_hand() else ""      # (somebody with a bow or a staff cuts plants by hand)
+		return "" if world.prop_index(position + Vector2(0, -6), aim, 22.0, 0.6) < 0 else String(TOOL_FOR.get(world.prop_ahead(position + Vector2(0, -6), aim, 22.0, 0.9), "sickle"))
 	for c in world.creatures:
 		if is_instance_valid(c) and c.state != Creature.S_DEAD and position.distance_to(c.position) < 44.0 + c.radius: return ""
 	var got := String(TOOL_FOR.get(world.prop_ahead(position + Vector2(0, -6), aim, 22.0, 0.9), "")); return got if got != "" or not arms.shoots() or not _plant_at_hand() else "sickle"
@@ -643,8 +681,8 @@ func _plant_at_hand() -> bool:
 func _begin_tool_swing(tw: String) -> void:
 	## An overhead blow with the axe or the pick, down and forward onto what is in front of you.
 	if tool != tw: _take_tool(tw)
-	charged = false; thrust = false; slam = false; held_on = false      # (nothing is charged with a tool in hand)
-	tool_hold = 0.7; atk = [0.0, 0.16 * float(G.settings.swing), 0.22 * float(G.settings.swing), 26.0, 0.0, 70.0]; atk_coef = 0.0; atk_wind = 0.12; atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false
+	charged = false; thrust = false; slam = false; if not tooled(): held_on = false      # (nothing is charged with a tool in hand; held down, it goes on)
+	tool_hold = 0.7; atk = [0.0, 0.16 * float(G.settings.swing), 0.22 * float(G.settings.swing), 26.0, 0.0, 70.0]; atk_coef = TOOL_HIT if tooled() else 0.0; atk_wind = 0.12; atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false
 	state = ATTACK; combo = 0; combo_reset = 0.6; swing_from = -1.5 * (1.0 if aim.x >= 0.0 else -1.0); swing_to = 0.5 * (1.0 if aim.x >= 0.0 else -1.0); smear_reach = 22.0; smear_heavy = true; smear_t = 9.0
 	if Net.on: _show_swing.call_deferred()
 	var side_on := Looks.way(aim, side_v)
@@ -655,8 +693,10 @@ func _begin_tool_swing(tw: String) -> void:
 		atk[1] = 0.13 * float(G.settings.swing); atk[2] = 0.18 * float(G.settings.swing); atk[3] = 34.0; atk[5] = 120.0; atk_wind = 0.09; atk_t = -atk_wind
 	Sfx.play("tool_swing", 0.42, 0.1, 1.0 if tw != "sickle" else 1.25)      # 1.29.0: barely heard: what is struck does the talking (a greatsword's swing went with every blow)
 
+func _tool_pic(t: String) -> String: return "actors/wr_" + t + ("_%d" % (G.tool_grade() + 1) if t in ["pick", "axe"] else "")      # 1.29.3: in the metal it is made of
+var tool_pic := ""               # the picture of the tool in hand
 func _take_tool(t: String) -> void:
-	tool = t; tool_hold = 0.7; Looks.held(weapon, "actors/wr_" + t)
+	tool = t; tool_hold = 0.7; tool_pic = _tool_pic(t); Looks.held(weapon, tool_pic)
 
 func _put_tool_away() -> void:
 	tool = ""; Looks.held(weapon, held_path())
@@ -664,6 +704,7 @@ func _put_tool_away() -> void:
 func _begin_attack() -> void:
 	buffered = 0.0
 	var tw := _tool_wanted()
+	if tw == "" and tooled(): tw = tool if tool != "" else "axe"      # at nothing, or at somebody: the tool all the same
 	if tw != "": _begin_tool_swing(tw); return                # a tree or a rock and nothing to fight: out comes the axe or the pick, for an overhead blow
 	if tool != "": _put_tool_away()
 	if arms.lent(): return                                             # (it is out there, on its way back)
@@ -716,8 +757,11 @@ var row_as := 0                    # how this row of the combo is struck: 0 a cu
 var press_age := 9.0               # seconds since the button went down
 var combo_was := 0                 # which blow of the combo the one being drawn is, to give it back if it turns into a charge
 var told := false                  # the others here have been shown this swing
-func can_charge() -> bool: return reload <= 0.0 and arms.away() < 2 and arms.chain.is_empty() and _tool_wanted() == ""
+func can_charge() -> bool: return not tooled() and reload <= 0.0 and arms.away() < 2 and arms.chain.is_empty() and _tool_wanted() == ""
 func _next_attack() -> void:
+	if tooled():                                                      # held down, it goes on for as long as there is something in reach, and starts again at the next thing you come to
+		if buffered > 0.0 or (Input.is_action_pressed("attack") and _tool_wanted() != ""): _begin_attack()
+		return
 	if held_on and press_age >= TAP and Input.is_action_pressed("attack"):
 		if can_charge(): _to_charge(); return
 		if reload > 0.0 or arms.away() >= 2: buffered = 0.0; return      # (waiting for the weapon: the charge starts when it is back)
@@ -831,7 +875,7 @@ func _attack_tick(dt: float) -> void:
 	if atk_t <= swing and atk_t >= swing * (0.0 if atk_full else 0.3) and float(atk[3]) > 0.0:      # the blow lands as the blade comes across, not the instant it starts
 		var half := PI if atk_full else deg_to_rad(float(atk[5])) * 0.5
 		var origin := position + Vector2(0, -6)
-		var most := 3 if G.state.player.weapon == "dagger" and not charged and not atk_full else 99; var all: Array = world.creatures if tool == "" else []      # an axe or a pick is not swung at anything alive
+		var most := (3 if G.state.player.weapon == "dagger" and not charged and not atk_full else 99) if tool == "" else 1; var all: Array = world.creatures if tool == "" else (world.creatures.filter(func(c): return is_instance_valid(c) and c.aggro) if tooled() else [])      # an axe or a pick is not swung at anything alive, but for whoever is after you
 		if most < 99 and all.size() > 1: all = all.filter(func(c): return is_instance_valid(c)); all.sort_custom(func(a, b): return a.position.distance_squared_to(position) < b.position.distance_squared_to(position))      # 1.23.0: a knife cuts the three nearest to you, not a whole crowd
 		for c in all:
 			if atk_hit.size() >= most: break

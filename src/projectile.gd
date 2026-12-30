@@ -78,7 +78,7 @@ func _fly(dt: float) -> void:
 		position = from.lerp(position, float(met[0]))
 		if friendly and not shown: world.shot_strikes(int(met[1]))    # 0.94.0: you can chop and mine with a crossbow
 		_pop(); return
-	if life <= 0.0 or (fight != null and (fight.blocks(position) or not fight.inside(position, 0.99))) or world.blocked(position + over, true): _pop(life <= 0.0); return
+	if life <= 0.0 or (fight != null and (fight.blocks(position) or not fight.inside(position, 1.6))) or world.blocked(position + over, true): _pop(life <= 0.0); return
 	if friendly: brushed = HeroShot.brush(world, position + over, vel, brushed)
 	else:                                                              # 1.9.0: every game has this shot, and each settles whether it found its own hero: what you see miss you, misses you
 		for p in world.players_here():

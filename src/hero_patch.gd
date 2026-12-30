@@ -171,7 +171,9 @@ func _draw() -> void:
 			var sq := 0.66; FxDraw.disc(ci, Vector2(0, 1), rr * k2, rr * sq * k2, FxDraw.c(ramp(), 1 if kind == "mud" else 0, 0.9 * out)); FxDraw.disc(ci, Vector2.ZERO, rr * k2 - 1.5, (rr * sq) * k2 - 1.5, FxDraw.c(ramp(), 3 if kind == "mud" else 2, 0.9 * out))
 			for i in 6:
 				var a2 := i * 2.4 + seed_; var at2 := Vector2(cos(a2) * rr * 0.55 * k2, sin(a2) * rr * 0.55 * sq * k2)
-				if kind == "mud": var b := fposmod(t * 0.9 + i * 0.37, 1.0); FxDraw.ring(ci, at2, 1.5 + b * 3.0, 1.0 + b * 1.8, 1, FxDraw.c(ramp(), 5, (1.0 - b) * out)); if b < 0.2: FxDraw.px(ci, at2, FxDraw.c(ramp(), 5, out), 2)
+				if kind == "mud":
+					var b := fposmod(t * 0.9 + i * 0.37, 1.0); FxDraw.ring(ci, at2, 1.5 + b * 3.0, 1.0 + b * 1.8, 1, FxDraw.c(ramp(), 5, (1.0 - b) * out))
+					if b < 0.2: FxDraw.px(ci, at2, FxDraw.c(ramp(), 5, out), 2)
 				else: FxDraw.line(ci, at2 - Vector2(5, 1).rotated(i * 0.7), at2 + Vector2(5, 1).rotated(i * 0.7), FxDraw.c("ice", 1, 0.8 * out), 1)
 		"shroom":
 			if done: return

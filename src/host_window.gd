@@ -49,7 +49,7 @@ func _register() -> void:
 		var p: Dictionary = hh.people[k]; var st := String(p.st)
 		if st == "gone": continue
 		var pr := UIKit.hbox(4); list.add_child(pr)
-		var nm := UIKit.label(String(p.name), "Gold" if p.get("you", false) else ""); nm.clip_text = true; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pr.add_child(nm)
+		var nm := UIKit.label(String(p.name), "Brass" if p.get("you", false) else ""); nm.clip_text = true; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pr.add_child(nm)
 		var say: String = {"due": "About %s expected" % G.clock_text(float(p.arrive)), "in": "At the counter", "seated": "Bought in" if not p.get("you", false) else "Playing", "left": "Went home"}.get(st, "")
 		if p.get("master", false) and st == "seated": say = "One of the best Ring players"
 		pr.add_child(UIKit.label(say, {"seated": "Green", "left": "Red"}.get(st, "Soft")))
@@ -87,7 +87,7 @@ func _bracket() -> void:
 		side.add_child(UIKit.section("Tonight")); side.add_child(UIKit.label(_summary(hh), "Soft", true))
 		if int(hh.you) >= 0:
 			var pl := int(hh.people[int(hh.you)].place)
-			side.add_child(UIKit.label(["You played.", "You won it!", "You were second.", "You were third.", "You were fourth."][mini(pl, 4)] if pl <= 4 else "You were knocked out early.", "Gold" if pl <= 3 and pl > 0 else "Soft", true))
+			side.add_child(UIKit.label(["You played.", "You won it!", "You were second.", "You were third.", "You were fourth."][mini(pl, 4)] if pl <= 4 else "You were knocked out early.", "Brass" if pl <= 3 and pl > 0 else "Soft", true))
 		return
 	var rv := G.host_rival()
 	if rv >= 0:

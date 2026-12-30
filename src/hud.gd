@@ -17,6 +17,7 @@ var save_t := 0.0
 var dim: ColorRect
 var death: Label
 var top_right: PanelContainer
+var top_min := Vector2.ZERO
 var boss_box: VBoxContainer
 var boss_bar: ProgressBar
 var boss_lbl: Label
@@ -52,7 +53,7 @@ var rep_lbl: Label; var rep_bar: ProgressBar; var rep_t := 0.0
 var tl_box: Control; var dock_box: Control; var pdock_box: Control
 var belt_off := false               # 1.27.0: the bar is shown as put away (the hero is indoors)
 var ui_k := 1.0          # the size the heads-up display and its windows are drawn at
-var rep_row: Control; var prompt_row: Control; var prompt_key: Control; var prompt_key2: Control; var prompt2: Label      # 0.90.0
+var rep_row: Control; var prompt_row: Control; var prompt_key: Control; var prompt_key2: Control; var prompt2: Label; var prompt_key3: Control; var prompt3: Label      # 0.90.0
 var spend: Spend
 var calm := 1.0          # 0.90.0: how far the vitals and the action bar have faded back (1: fully shown)
 var status_box: HBoxContainer; var status_key := ""      # 0.90.0: what is on you, as icons
@@ -113,14 +114,14 @@ func _ready() -> void:
 	var dock := CenterContainer.new(); dock.position = Vector2(0, 326); dock.size = Vector2(640, 32); dock.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(dock); bits.append(dock); dock_box = dock
 	var belt := PanelContainer.new(); belt.add_theme_stylebox_override("panel", UIKit.piece("hud_belt", 12, 6, 12, 6, 11, 2, 11, 3, true)); belt.mouse_filter = Control.MOUSE_FILTER_IGNORE; dock.add_child(belt); var belt_row := UIKit.hbox(5); belt_row.mouse_filter = Control.MOUSE_FILTER_IGNORE; belt.add_child(belt_row)
 	var hb := UIKit.hbox(5); belt_row.add_child(hb)
-	for s in [["weapon", "sword", G.key_name("swap")], ["potion", "potion", G.key_name("potion")], ["essence", "essence", ""]]:
+	for s in [["weapon", "sword", G.key_name("tools")], ["potion", "potion", G.key_name("potion")], ["essence", "essence", ""]]:
 		var cell := Control.new(); cell.custom_minimum_size = Vector2(24, 24); cell.mouse_filter = Control.MOUSE_FILTER_STOP; hb.add_child(cell)
 		var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UIKit.piece("hud_pouch", 4, 4, 4, 4, 0, 0, 0, 0)); p.size = Vector2(24, 24); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(p)
 		var ic := UIKit.icon_rect(s[1]); cell.add_child(ic); ic.position = Vector2(4, 4); ic.size = Vector2(16, 16)
 		var n := UIKit.label("", "Light"); n.add_theme_font_size_override("font_size", 11); n.add_theme_constant_override("outline_size", 3); n.add_theme_color_override("font_outline_color", UIKit.NIGHT); n.remove_theme_constant_override("shadow_offset_x")
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; n.position = Vector2(-8, 11); n.size = Vector2(31, 13); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(n)
 		if String(s[2]) != "": var kc := GameWindow.keycap(String(s[2]).left(1)); kc.position = Vector2(-3, -5); kc.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(kc)
-		cell.tooltip_text = {"weapon": "Weapon  (press %s to swap)" % G.key_name("swap"), "potion": "Potions  (press %s to drink)" % G.key_name("potion"), "essence": "Essence you are carrying"}[s[0]]
+		cell.tooltip_text = {"weapon": "What you hold  (%s: tools or weapon, %s: another weapon)" % [G.key_name("tools"), G.key_name("swap")], "potion": "Potions  (press %s to drink)" % G.key_name("potion"), "essence": "Essence you are carrying"}[s[0]]
 		slots[s[0]] = [ic, n, s[2]]
 	var bsep := ColorRect.new(); bsep.color = Color("411907"); bsep.custom_minimum_size = Vector2(1, 18); bsep.size_flags_vertical = Control.SIZE_SHRINK_CENTER; belt_row.add_child(bsep)
 	var sb := UIKit.hbox(3); belt_row.add_child(sb)                      # the ability bar, beside the belt
@@ -133,6 +134,7 @@ func _ready() -> void:
 	prompt_key = GameWindow.keycap(G.key_name("interact")); ph.add_child(prompt_key)
 	prompt = UIKit.label("", "Light"); prompt.add_theme_font_size_override("font_size", 13); prompt.visible = false; ph.add_child(prompt)
 	prompt_key2 = GameWindow.keycap(G.key_name("work")); ph.add_child(prompt_key2); prompt2 = UIKit.label("Work by hand", "Light"); prompt2.add_theme_font_size_override("font_size", 13); ph.add_child(prompt2)
+	prompt_key3 = GameWindow.keycap(G.key_name("tools")); ph.add_child(prompt_key3); prompt3 = UIKit.label("", "Light"); prompt3.add_theme_font_size_override("font_size", 13); ph.add_child(prompt3); prompt_key3.visible = false; prompt3.visible = false
 	# 0.78.0: the name of a place, said once when you first come to it: large, in the upper middle of the screen, and gone in a few seconds
 	place_lbl = UIKit.label("", "LightTitle"); place_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; place_lbl.position = Vector2(120, 70); place_lbl.size = Vector2(400, 24); place_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; place_lbl.modulate.a = 0.0
 	place_lbl.add_theme_constant_override("outline_size", 5); place_lbl.add_theme_color_override("font_outline_color", UIKit.NIGHT); root.add_child(place_lbl)
@@ -200,7 +202,7 @@ func _size_window() -> void:
 func setup() -> void:
 	if not G.offline_report.is_empty(): _offline()
 
-func blocking() -> bool: return window != null or paused or decor != null or (world.town != null and world.town.placing != "")
+func blocking() -> bool: return window != null or paused or decor != null or DoorFade.busy() or (world.town != null and world.town.placing != "")
 func open_decor() -> void:
 	## 0.93.0: the Decorate screen: the shop in view, the pieces in a tray along the bottom.
 	if decor != null or world == null or not world.in_shop(): return
@@ -317,6 +319,11 @@ func fly_to(nm: String, si := -1) -> void:
 	if DB.BIOMES.has(nm) and (si < 0 or not G.station_found(nm, si)): si = int(G.stations_found(nm)[0]) if not G.stations_found(nm).is_empty() else 0
 	var f := Flight.new(); f.hud = self; f.dest = nm; f.si = maxi(si, 0); root.add_child(f)
 func open_trade(biome: String, fee: float) -> void: open(TradeWindow.new(self, biome, fee))
+func _hands_hint(p) -> String:
+	if not p.by_hand() or p.at_ease(): return ""
+	var foe: bool = world.creatures.any(func(c): return is_instance_valid(c) and c.state != Creature.S_DEAD and c.is_foe and c.aggro and c.position.distance_to(p.position) < 130.0)
+	if p.tooled(): return "Draw your weapon" if foe else ""
+	return "Take out your tools" if not foe and p.to_gather() in ["axe", "pick"] else ""
 func open_shop(id: String) -> void:
 	## One of the shops on the city square.
 	if id == "hall": open(GrandWindow.new(self)); return
@@ -480,13 +487,13 @@ func _process(dt: float) -> void:
 	var bs = world.boss; boss_box.visible = bs != null and is_instance_valid(bs) and bs.state != Creature.S_DEAD and bs.position.distance_to(p.position) < 420.0
 	if boss_box.visible:
 		_notch(bs.fight.cuts if bs.fight != null else (bs.ghost.cuts if bs.ghost != null else [0.66, 0.33])); boss_bar.value = bs.hp / bs.max_hp; boss_lbl.text = String(DB.ISLE_BOSS_NAME[String(bs.inst.tag).substr(5)]) if String(bs.inst.get("tag", "")).begins_with("isle_") else (String(bs.inst.title) if bs.inst.has("title") else G.inst_name(bs.inst))
-	slots.weapon[0].texture = DB.icon(String(G.weapon_now().icon))
+	slots.weapon[0].texture = DB.icon(String(G.weapon_now().icon)) if not p.tooled() else DB.icon("pick_%d" % (G.tool_grade() + 1))
 	slots.potion[1].text = str(G.carried("potion")); slots.essence[1].text = str(G.bag().packs.size()); slots.essence[1].add_theme_color_override("font_color", Color("f0c187") if G.bag().packs.size() >= G.essence_cap() else UIKit.CREAM)
 	slots.weapon[1].text = ""
 	for bit in bits: bit.visible = window == null and decor == null and not (bit == quest_panel and boss_box.visible and ui_k > 1.0)      # a window has the screen to itself, and so does the Decorate screen
 	var map_on: bool = not (world.in_shop() or world.in_house() != "")      # 0.90.0: indoors there is nothing to map: the round map steps aside and the compass moves into the corner
 	if mini.visible and not map_on: mini.visible = false
-	if map_on != map_was: map_was = map_on; _lay_right()
+	if map_on != map_was or top_right.get_combined_minimum_size() != top_min: map_was = map_on; top_min = top_right.get_combined_minimum_size(); _lay_right()      # (at once when a line gets longer: it used to lie under the round map for a moment)
 	move_icon.show_move(p, dt); var bar: Array = G.skill_bar()
 	for i in G.BAR:
 		var ic: SkillIcon = skill_icons[i]; var sid := String(bar[i]); ic.id = sid if G.skill_rank(sid) > 0 else ""
@@ -519,7 +526,9 @@ func _process(dt: float) -> void:
 		var th: Dictionary = world.town.nearest()
 		if not th.is_empty(): txt = String(th.text)
 		if not th.is_empty() and th.has("uid") and world.in_shop() and not world.town.station_here().is_empty(): work = true
-	prompt.text = txt; prompt.visible = txt != ""; prompt_row.visible = prompt.visible; prompt_key2.visible = work; prompt2.visible = work      # 0.90.0: the key as a key, then the words
+	var hint3 := _hands_hint(p) if not blocking() and not p.dead else ""      # 1.29.3: with a tool in hand and somebody after you, or the other way about: which key changes it
+	prompt3.text = hint3; prompt3.visible = hint3 != ""; prompt_key3.visible = prompt3.visible; prompt_key.visible = txt != ""
+	prompt.text = txt; prompt.visible = txt != ""; prompt_row.visible = prompt.visible or prompt3.visible; prompt_key2.visible = work; prompt2.visible = work      # 0.90.0: the key as a key, then the words
 	# 0.90.0: in the shop or a house, at full health and out of a fight, the vitals and the action bar step back; anything happening brings them up
 	var quiet: bool = (world.in_shop() or world.in_house() != "") and p.hp >= G.max_hp() - 0.5 and not boss_box.visible
 	calm = move_toward(calm, 0.55 if quiet else 1.0, dt * 2.5); tl_box.modulate.a = calm; dock_box.modulate.a = lerpf(0.7, 1.0, (calm - 0.55) / 0.45)
@@ -659,7 +668,7 @@ func show_ending() -> void:
 	Sfx.play("level_up")
 	slides(DB.ENDING, func():
 		var w := GameWindow.new(); w.hud = self; w.frame("The Vault is quiet", 330, 0); w.fixed = true
-		w.body.add_child(UIKit.label("Day %d.  %s printed.  %s found." % [G.state.day, DB.n(int(G.state.stats.pressed), "card"), DB.n(G.state.codex.size(), "different card")], "Gold"))
+		w.body.add_child(UIKit.label("Day %d.  %s printed.  %s found." % [G.state.day, DB.n(int(G.state.stats.pressed), "card"), DB.n(G.state.codex.size(), "different card")], "Brass"))
 		w.body.add_child(UIKit.label("You can keep playing in this world for as long as you like. Or start New Game+ and keep your level, weapons, perks, cards and studies. Every zone will be four levels harder, and every card will be worth more.", "", true))
 		w.body.add_child(UIKit.button("Start New Game+", func(): close_window(false); get_tree().root.get_node("Main").new_game_plus(), "GoldButton"))
 		w.body.add_child(UIKit.button("Stay in this world", func(): close_window()))
@@ -670,7 +679,7 @@ func show_grand_ending() -> void:
 	Sfx.play("level_up")
 	slides(DB.HALL_ENDING, func():
 		var w := GameWindow.new(); w.hud = self; w.frame("The Grand Card Hall is finished", 330, 0); w.fixed = true
-		w.body.add_child(UIKit.label("Day %d.  %s printed.  %d sold.  %s gold earned." % [G.state.day, DB.n(int(G.state.stats.pressed), "card"), G.state.stats.sold, Coin.s(int(G.state.stats.earned))], "Gold", true))
+		w.body.add_child(UIKit.label("Day %d.  %s printed.  %d sold.  %s gold earned." % [G.state.day, DB.n(int(G.state.stats.pressed), "card"), G.state.stats.sold, Coin.s(int(G.state.stats.earned))], "Brass", true))
 		w.body.add_child(UIKit.label("You did what you set out to do. There are still cards to find, tournaments to win and a shop to run, so stay as long as you like.", "", true))
 		w.body.add_child(UIKit.button("Keep playing", func(): close_window(), "GoldButton")); open(w), "The Grand Card Hall")
 

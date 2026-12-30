@@ -137,8 +137,10 @@ func click(v: Control, pos: Vector2) -> void:
 		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.position = pos; v._gui_input(e)
 
 func _ready() -> void:
+	DoorFade.at_once = true
 	G.ask_class = false                                             # 1.1.0: no class unless a test picks one
 	G.imbue_only = "creature"                                          # 0.60.0: one sheet in four is a spell card in play; the older tests ask for creatures
+	G.settings["auto_tools"] = true                                   # 1.29.3: the older tests gather as it was then, the tool coming out by itself; _hands tries the key
 	G.settings["ring_pace"] = 2                                       # 1.7.0: matches are told at the quick setting here
 	G.basket_k = 0.0      # the trip to the Goods Rack with cards in hand is tried on purpose (_gold10), not by chance in the middle of other tests
 	main = get_parent(); DirAccess.make_dir_recursive_absolute(shots_dir())
@@ -1069,7 +1071,32 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_line1293", "_hands", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+func _line1293() -> void:
+	## 1.29.3: a line at the counter can be read: no price lies over another or over somebody's face, whichever way the counter stands, and only whoever is next has a name over them.
+	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false)
+	if not w.in_shop(): w.enter_shop(false)
+	await wait(0.3); var was_open: bool = G.state.get("shop_open", false); G.state["shop_open"] = false
+	for c in tw.customers: if is_instance_valid(c.n): c.n.queue_free()
+	tw.customers.clear(); tw.queue.clear(); var till_b: Dictionary = tw.counter(); var rot0: int = int(till_b.get("rot", 0)); var over := []; var faces := []; var names := []; var off := []
+	for rot in 4:
+		till_b["rot"] = rot; var boxes := []; var people := []
+		for i in 6:
+			var s := Sprite2D.new(); s.texture = DB.t("actors/villager_a"); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17); w.ents.add_child(s); s.position = tw.till() + tw.till_dir() * tw.line_gap() * i; people.append(s)
+			var c := {"n": s, "state": "queue", "card": {"sp": DB.species.keys()[0], "v": i % 5, "mods": []}, "also": [{"price": 10}, {"price": 10}] if i % 2 == 1 else [], "goods": [["sleeves", 3.0, 0], ["sleeves", 3.0, 0]] if i % 3 == 1 else [], "price": [18, 441200, 304, 7140, 125400, 90][i], "kind": "browser", "patience": 90.0, "wait0": 90.0, "exact": true, "who": {"name": "Theodora", "known": true, "loyal": 60, "visits": 5}, "ready": i == 0}
+			tw.queue.append(c); tw.bubble(c); var l: Label = c.tag; var row: Control = l.get_node("wants"); var bar: ColorRect = l.get_node("wait"); var at_: Vector2 = s.position + l.position; var tx: float = (DB.fonts["Jersey15-Regular"] as Font).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+			var mid: float = l.size.x / 2.0; boxes.append(Rect2(at_ + Vector2(mid - tx / 2.0, 1), Vector2(tx, 11)).merge(Rect2(at_ + row.position + Vector2(0, 1), row.get_combined_minimum_size() - Vector2(0, 2))).merge(Rect2(at_ + bar.position, Vector2(20, 2))))
+			if absf(bar.position.x + 10.0 - mid) > 1.0 or absf(row.position.x + row.get_combined_minimum_size().x / 2.0 - mid) > 1.0: off.append([rot, i])
+			if l.get_node("who").visible: names.append([rot, i])
+		for i in 6:
+			for j in 6:
+				if j > i and (boxes[i] as Rect2).intersects(boxes[j]): over.append([rot, i, j])
+				if i != j and (boxes[i] as Rect2).intersects(Rect2(people[j].position + Vector2(-7, -30), Vector2(14, 12))): faces.append([rot, i, j])
+		for s in people: s.queue_free()
+		tw.queue.clear()
+	till_b["rot"] = rot0; G.state["shop_open"] = was_open
+	check(over.is_empty(), "1.29.3: in a line of six no price lies over another, whichever way the counter stands %s" % str(over)); check(faces.is_empty(), "nor over anybody else's face %s" % str(faces))
+	check(names == [[0, 0], [1, 0], [2, 0], [3, 0]], "only whoever is next has a name over them %s" % str(names)); check(off.is_empty(), "a long price stands in the middle, over its bar %s" % str(off))
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1647,11 +1674,11 @@ func _quickfix() -> void:
 		for pg in DB.PIGMENT: G.state.items[pg] = 0
 		G.state.items["fiber"] = 30; G.state.items["woad"] = 6; G.state.items["berries"] = 6; G.state.items["marigold"] = 6; G.state.items["soot"] = 6
 		G.state.packs.clear()                                         # 0.88.0: no essence, or Card Production would imbue it and use the paper this counts
-		load_all()
+		load_all(); var top_ln: int = G.line_top(); G.state["line_top"] = 0      # (and they print nothing by themselves meanwhile: that takes the paper this counts)
 		for i_ln in 400:
 			G.sim_buildings(2.0, 0)
 			if G.count("paper") >= 5 and G.count("ink_c") > 0 and G.count("ink_m") > 0 and G.count("ink_y") > 0 and G.count("ink_k") > 0: break
-		check(G.count("paper") >= 5 and DB.INKS.all(func(k_ln): return G.count(k_ln) > 0), "staff pull paper and grind all four inks (%d paper; ink %d %d %d %d)%s" % [G.count("paper"), G.count("ink_c"), G.count("ink_m"), G.count("ink_y"), G.count("ink_k"), "" if G.count("paper") >= 5 else "; " + str(G.state.buildings.filter(func(x): return x.type == "paper_mill")) + " " + str(G.state.crew.map(func(h): return [h.name, h.get("post", ""), h.get("home", ""), h.get("paid", -1), h.get("xp", 0)])) + " day %d" % int(G.state.day)])
+		check(G.count("paper") >= 5 and DB.INKS.all(func(k_ln): return G.count(k_ln) > 0), "staff pull paper and grind all four inks (%d paper; ink %d %d %d %d)%s" % [G.count("paper"), G.count("ink_c"), G.count("ink_m"), G.count("ink_y"), G.count("ink_k"), "" if G.count("paper") >= 5 else "; " + str(G.state.buildings.filter(func(x): return x.type == "paper_mill")) + " " + str(G.state.crew.map(func(h): return [h.name, h.get("post", ""), h.get("home", ""), h.get("paid", -1), h.get("xp", 0)])) + " day %d" % int(G.state.day)]); G.state["line_top"] = top_ln
 		for k_ln in DB.INKS: G.add_made(k_ln, maxi(0, 60 - G.count(k_ln)))        # more of the same rough ink and paper the staff make
 		G.state.packs.clear(); G.line().clear(); G.add_made("paper", maxi(0, 9 - G.count("paper")))
 		for i_e in 5: G.state.packs.append({"b": "meadow", "g": 1})
@@ -2110,6 +2137,8 @@ func _quickfix() -> void:
 		if w.in_house() != "" or not w.zone.is_empty() or w.player.position.distance_to(th_h[0].pos) > 60.0 or not w.free_at(w.player.position, 5.0): why_h += hid + ": did not come back out at its door; "; w.zone = {}
 		if not w.town.things.filter(func(th): return String(th.get("poi", "")).begins_with("house")).is_empty(): why_h += hid + ": left things behind; "
 	check(why_h == "", "every shop on the square can be walked into, has its keeper at the counter and its door back to the street %s" % why_h)
+	DoorFade.at_once = false; DoorFade.go(w, w.enter_shop); check(DoorFade.busy() and hud.blocking() and not w.in_shop(), "a door you go through goes dark first, and nobody walks meanwhile")      # 1.29.3
+	await until(func(): return not DoorFade.busy(), 4.0); check(w.in_shop() and not hud.blocking(), "and then you are on the other side, free to go"); DoorFade.at_once = true; w.leave(); await wait(0.3)
 	var st_m: Array = w.town.things.filter(func(th): return String(th.get("town_shop", "")) == "market")
 	check(st_m.size() == 1 and not String(st_m[0].text).begins_with("Enter "), "the market stall still trades in the open")
 	var szs := []
@@ -10976,18 +11005,21 @@ func _bosses171() -> void:
 	check(up, "walk up to the lair and Old Bristleback is home")
 	if up:
 		var full: float = bo.hp; bo.take_hit(20.0, Vector2.RIGHT, false); check(is_equal_approx(bo.hp, full) and not bo.fight.on, "nothing hurts it from outside, before the fight begins")
-		var by = w.spawn_creature(G.make_inst("foe_poacher", 1, 1.0), spot + Vector2(40, 20)); p.position = spot + Vector2(0, 60); await until(func(): return bo.fight.on, 4.0); check(bo.fight.on and not bo.fight.posts.is_empty() and not bo.fight.ring_fx.is_empty(), "step onto the floor and the ring closes, with boulders standing in it")
-		await until(func(): return bo.fight.intro <= 0.0, 5.0); p.position = spot + Vector2(0, bo.fight.ry + 8.0); await wait(0.15); check(bo.fight.inside(p.position, 0.98), "and there is no walking out of it")
-		await wait(1.2); check(not is_instance_valid(by) or (not by.aggro and not bo.fight.inside(by.position, 1.0)), "everyone else gets out of the ring and watches")
+		var by = w.spawn_creature(G.make_inst("foe_poacher", 1, 1.0), spot + Vector2(40, 20)); p.position = spot + Vector2(0, 60); await until(func(): return bo.fight.on, 4.0); check(bo.fight.on and not bo.fight.posts.is_empty(), "step onto the floor and it begins, with boulders standing there")
+		await until(func(): return bo.fight.intro <= 0.0, 5.0); var out_bo: Vector2 = spot + Vector2(0, bo.fight.ry * 1.35); p.position = out_bo; await wait(0.3); check(p.position.distance_to(out_bo) < 20.0 and not bo.fight.inside(p.position, 1.2), "1.29.3: nothing shuts you in: you can walk off its ground")
+		var hp_bo: float = bo.hp; bo.take_hit(20.0, Vector2.RIGHT, false); check(is_equal_approx(bo.hp, hp_bo) and bo.fight.on, "but nothing you do from out there hurts it"); p.position = spot + Vector2(0, 60); await wait(0.2); bo.take_hit(20.0, Vector2.RIGHT, false); check(bo.hp < hp_bo, "step back and it does")
+		p.position = out_bo; await until(func(): return not bo.fight.on, 7.0); check(not bo.fight.on and is_equal_approx(bo.hp, bo.max_hp) and bo.fight.posts.is_empty(), "stay away and it gives up, and is whole again")
+		var off_bo: float = bo.position.distance_to(spot); await until(func(): return bo.position.distance_to(bo.fight.home) < 6.0, 6.0); check(bo.position.distance_to(bo.fight.home) < 6.0, "and walks back to the middle (it was %d away)" % int(off_bo)); p.position = spot + Vector2(0, 60); await until(func(): return bo.fight.on and bo.fight.intro <= 0.0, 8.0); check(bo.fight.on, "come back and it begins again"); await wait(0.15)
+		await wait(1.2); check(not is_instance_valid(by) or (not by.aggro and not bo.fight.inside(by.position, 1.0)), "everyone else gets off its ground and watches")
 		var twin := Creature.new(); twin.world = w; twin.inst = (bo.inst as Dictionary).duplicate(true); twin.puppet = true; twin.position = bo.position; twin.net_pos = bo.position; w.ents.add_child(twin); twin.net_take(bytes_to_var(var_to_bytes(bo.net_pack()))); await wait(0.2)
-		var twin_ok: bool = twin.ghost != null and twin.ghost.props.size() == bo.fight.posts.size() and not twin.ghost.ring_fx.is_empty(); var gh = twin.ghost; twin.queue_free(); await wait(0.1)
-		check(twin_ok and gh.props.is_empty() and gh.ring_fx.is_empty(), "in another player's game the ring and what stands in it are shown, and go when it goes")
-		p.position = spot + Vector2(0, 50); await until(func(): return bo.fight.busy, 6.0); var marks_bo := false; for i in 60: await wait(0.05); if bo.extra.any(func(e): return not String(e.kind) in ["post", "ringline"]): marks_bo = true; break
+		var twin_ok: bool = twin.ghost != null and twin.ghost.props.size() == bo.fight.posts.size() and is_instance_valid(twin.ghost.glow); var gh = twin.ghost; twin.queue_free(); await wait(0.1)
+		check(twin_ok and gh.props.is_empty() and gh.glow == null, "in another player's game what stands there is shown, and goes when it goes")
+		p.position = spot + Vector2(0, 50); await until(func(): return bo.fight.busy, 6.0); var marks_bo := false; for i in 60: await wait(0.05); if bo.extra.any(func(e): return not String(e.kind) in ["post", "arena"]): marks_bo = true; break
 		check(marks_bo, "it says what it is about to do on the ground (%s)" % bo.fight.last)
 		for i in 40: bo.take_hit(bo.max_hp * 0.05, Vector2.RIGHT, false)
 		check(is_equal_approx(bo.hp, bo.max_hp * 0.5), "however hard it is struck it stops at the point where it is roused"); await wait(0.2); check(bo.fight.phase == 2, "and the fight changes there")
 		bo.fight.daze(2.0); check(bo.winded > 0.0 and bo.fight.gets_through(Vector2.RIGHT) == 1.0, "knocked silly, it is wide open"); var stood: Array = bo.fight.posts.map(func(o): return o.node); p.position = bo.position + Vector2(0, 30); bo.take_hit(bo.max_hp * 50.0, Vector2.ZERO, false); await wait(0.6)
-		check(stood.all(func(n): return not is_instance_valid(n)), "beaten, the ring opens and what stood in it is gone")
+		check(stood.all(func(n): return not is_instance_valid(n)), "beaten, what stood on its ground is gone")
 		await until(func(): return Plans.known("gear:2"), 18.0); check(Plans.known("gear:2") and Plans.beaten("meadow_2") and not Plans.beaten("meadow_1") and Plans.due().is_empty(), "it drops the plans it carried, and they are learned when picked up")
 	# a better machine: the plans, then the machine, then its place
 	w.arrive("home"); w.enter_shop(false); await wait(0.2); var mill = null
@@ -11187,6 +11219,32 @@ func _shop390() -> void:
 	check(bad.is_empty(), "one card, two, three, four, with things off the rack or without: every card lies there whole, the offer, the asking and the sale are for all of it, and that is what is paid  %s" % str(bad).left(600))
 	check(said[0].contains("gold") and not said[0].contains(" for ") and said[1].contains("gold for both") and said[3].contains("gold for all 4") and said[5].contains("gold for everything"), "and they say so (%s)" % " / ".join(said.slice(0, 3)))
 	w.town.set_physics_process(true); w.town.queue.assign(keep_q); w.town.customers.assign(keep_c); G.state.items["sleeves"] = keep_sl; G.state.items["binder"] = keep_bi
+
+func _hands() -> void:
+	## 1.29.3: R goes from your tools to your weapon and back, and nothing else does.
+	var hud = main.hud; var w: World = main.world; var p = w.player; hud.close_window(false); var was_auto = G.settings.get("auto_tools", false); G.settings["auto_tools"] = false; var keep_w := String(G.state.player.weapon); var keep_l: int = int(G.state.player.level)
+	if w.in_shop(): w.leave(); await wait(0.3)
+	w.arrive("meadow"); w.spawn_t = 9999.0; await wait(0.3); _clear_wild(w); p.iframes = 1e9; G.state.player.weapon = "sword"; G.state.player["zhand"] = ""; p.refresh_weapon(); p.take_up(false); var at: Vector2 = Vector2(w.tile_of(p.position)) * 16.0 + Vector2(8, 8); _bare(w, at, 12, 8); p.position = at; p.vel = Vector2.ZERO
+	var press := func(a: String, secs := 0.06) -> void: Input.action_press(a); await wait(secs); Input.action_release(a); await wait(0.05)
+	var strike := func(dir: Vector2) -> void: p.auto_aim = dir; p.aim = dir; p.state = Player.MOVE; p.buffered = 0.2; p.press_age = 0.0; await wait(0.55)
+	var tree := _plant(w, "tree_oak0", at + Vector2(22, 0)); var rock := _plant(w, "rock_meadow" if DB.props.has("rock_meadow") else String(DB.props.keys().filter(func(q): return DB.props[q].get("harvest") == "stone" and int(DB.props[q].hp) >= 3)[0]), at + Vector2(-22, 0)); var bush := _plant(w, "grass", at + Vector2(0, 22))
+	var th: int = int(w.prop_at[tree].hp); var rh: int = int(w.prop_at[rock].hp); check(not p.tooled() and p.by_hand(), "you start with your weapon in hand")
+	await strike.call(Vector2.RIGHT); check(int(w.prop_at[tree].hp) == th and p.tool == "", "a weapon does a tree no harm"); await strike.call(Vector2.DOWN); check(not w.prop_at.has(bush) or not w.prop_at[bush].alive or int(w.prop_at[bush].hp) < int(DB.props.grass.hp), "but it still cuts grass")
+	p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; await wait(0.15); check(hud._hands_hint(p) == "Take out your tools", "pointing at a tree with your weapon out, the screen says which key it takes (%s)" % hud._hands_hint(p))
+	await press.call("tools"); await until(func(): return p.tooled() and p.tool != "", 2.0); check(p.tooled() and p.tool != "" and String(G.state.player.hands) == "tools", "R takes out your tools, and they stay out"); await wait(1.2); check(p.tool != "", "they are still in your hand a second later")
+	var tg0: int = int(G.state.player.get("tools", 0)); p.refresh_weapon(); await wait(0.1); check(p.tool != "" and p.weapon.texture == DB.t(p._tool_pic(p.tool)), "1.29.3: change what you wear with your tools out and they stay in your hand"); G.state.player["tools"] = 2 if tg0 != 2 else 1; await wait(0.1); check(p.tool != "" and p.weapon.texture == DB.t(p._tool_pic(p.tool)), "and a better set shows in your hand at once"); G.state.player["tools"] = tg0
+	await strike.call(Vector2.RIGHT); var axe: String = p.tool; await strike.call(Vector2.LEFT); var pick: String = p.tool; check(axe == "axe" and pick == "pick" and int(w.prop_at[tree].hp) < th and int(w.prop_at[rock].hp) < rh, "an axe for the tree, a pick for the rock (%s, %s)" % [axe, pick])
+	p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; Input.action_press("attack"); await until(func(): return not w.prop_at.has(tree) or not w.prop_at[tree].alive, 6.0); check(not w.prop_at.has(tree) or not w.prop_at[tree].alive, "held down, it goes on until the tree falls"); await wait(0.5); var idle := 0
+	for i in 12: await wait(0.05); if p.state == Player.MOVE: idle += 1
+	Input.action_release("attack"); await wait(0.1); check(idle >= 11, "and stops when nothing is left to chop (%d of 12)" % idle)
+	var foe: Creature = w.spawn_creature(G.make_inst("foe_poacher", 6, 1.0), at + Vector2(24, 0)); foe.set_physics_process(false); foe.aggro = true; foe.max_hp = 1e6; foe.hp = 1e6; await wait(0.15); check(hud._hands_hint(p) == "Draw your weapon", "with somebody after you it says how to draw your weapon"); foe.position = at + Vector2(22, 0); await strike.call(Vector2.RIGHT); var soft_: float = 1e6 - foe.hp; check(soft_ > 0.0 and p.tooled() and p.tool != "", "a tool hurts them a little, and stays in your hand whoever is near (%.1f)" % soft_)
+	var w0 := String(G.state.player.weapon); if not G.state.player.owned.has("dagger"): G.state.player.owned.append("dagger"); G.state.player.wlv["dagger"] = 1
+	await press.call("swap"); check(String(G.state.player.weapon) == w0, "T does nothing to your tools"); await press.call("tools"); await until(func(): return not p.tooled(), 2.0); check(not p.tooled() and p.tool == "", "R again, and your weapon is in your hand")
+	foe.hp = 1e6; foe.position = at + Vector2(22, 0); await strike.call(Vector2.RIGHT); check(1e6 - foe.hp > soft_ * 1.8, "which hurts them properly (%.1f)" % (1e6 - foe.hp)); foe.free(); w.creatures.clear(); p.state = Player.MOVE; await press.call("swap"); await wait(0.2); check(String(G.state.player.weapon) != w0, "and T takes up your other weapon (%s)" % String(G.state.player.weapon))
+	G.state.player.weapon = "sword"; p.refresh_weapon(); p.take_up(true); w.enter_shop(false); await wait(0.4); check(not p.tooled() and p.tool == "", "in your shop nothing is in your hands"); w.leave(); await wait(0.5); check(p.tooled() and p.tool != "", "and outside you have your tools again"); p.take_up(false)
+	G.settings["auto_tools"] = true; p.position = at; w._update_chunks(true); await wait(0.2); _clear_wild(w); _bare(w, at, 12, 8); p.position = at; p.vel = Vector2.ZERO; var t2 := _plant(w, "tree_oak0", at + Vector2(22, 0)); await strike.call(Vector2.RIGHT); check(int(w.prop_at[t2].hp) < th and not p.tooled(), "with the setting on, the axe comes out by itself as it used to")
+	p.auto_aim = Vector2.ZERO; p.iframes = 0.0; G.settings["auto_tools"] = was_auto; G.state.player.weapon = keep_w; G.state.player.level = keep_l; p.refresh_weapon(); _bare(w, at, 12, 8)
+	for act in ["tools", "swap"]: check(InputMap.has_action(act) and SettingsPanel.ACTIONS.any(func(q): return String(q[0]) == act), "the key for %s can be changed in the settings" % act)
 
 func _new400() -> void:
 	# ---- 1.29.0: people face eight ways, faces, ink, the outfitter, easier Easy players, the bell of the counter, walls ----

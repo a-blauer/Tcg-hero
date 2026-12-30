@@ -25,7 +25,8 @@ Saves live in Godot's user folder (`%APPDATA%\Godot\app_userdata\TCG Hero` on Wi
 | E | Use a fixture or a door, talk to someone |
 | F | Work a station by hand |
 | Q | Drink a potion |
-| R | Swap weapon |
+| R | Switch between your tools and your weapon |
+| T | Take up your other weapon |
 | X | Close the tip and any notices on screen (or click them) |
 | B | Build and decorate (inside the shop only) |
 | H | The shop menu: staff, production, growth, prices |
@@ -180,6 +181,15 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.29.3: No more rings round a boss, and one key for your tools.**
+
+- **Boss fights:** no wall of fire, thorns, ice or crystal closes round you any more. Walk away from a boss whenever you like. If nobody is near it for a few seconds it gives up, walks back to its place and gets its health back. You can't hurt it from far outside its ground. A few bosses used to line the edge of their ground with fire late in the fight: now it is a few scattered patches.
+- **Tools and weapon:** press R to switch between your tools and your weapon, and T to take up your other weapon. With your tools out you chop, mine and pick whatever you point at, and you can hold the button down to keep going. With your weapon out you fight, and trees, rocks and ore take no harm. The screen tells you when the other one would help. The tools in your hand now show the metal they are made of. If you liked it better when the tools came out by themselves, turn that on under Settings, Combat, Tools.
+- **Bosses are easier to see:** a boss you hit brightens instead of turning white, and the Cinder Tyrant stands in a paler light.
+- **Doors:** going through any door, stairs or cave mouth fades out and in, with the right light from the first moment. Any part of your shop's double doors lets you in or out, and doorways lead you in instead of catching you at the edge.
+- **A line at your counter can be read:** the price each customer offers hangs beside them, right and left in turn. Before, names and prices lay on top of each other.
+- **Small things:** gold words are easier to read on paper, the text in the corner keeps clear of the round map, "Mix of best sellers" at the Card Press now prints several different cards instead of ten of one, and friends who join you carry a light underground.
 
 **Changes in 1.29.2: thirteen sounds made again.** Level up is a fanfare now, on the game's own tune. Rewards are harp and bells, coins are thin and bright, and confirming something is two quick notes going up. Magic bursts, beams and Blink sound like magic. Chests, booster packs, picking things up and hitting creatures are new too, and the clacking is gone from the caves. Each has two more versions on the sound board: pick the one you like best.
 

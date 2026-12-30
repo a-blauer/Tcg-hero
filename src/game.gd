@@ -10,7 +10,7 @@ signal settings_changed
 
 const SAVE_VERSION := 14      # 14 (0.67.0): each zone a quarter smaller again; as at 13      # 12 (0.49.0): the zones are half the size they were; what was found out there is forgotten, as at 11
 var state := {}
-var settings := {"master": 0.8, "music": 0.6, "sfx": 0.8, "amb": 0.8, "fullscreen": false, "mode": 0, "res": [1280, 720], "sharp": true, "fps": 0, "zoom": 1.0, "ui": 1.0, "shake": true, "shake_k": 1.0, "numbers": true, "grade": true, "dash": 1.0, "swing": 1.0, "parry": 0.24, "challenge": 1, "keys": {}, "flash122": true}
+var settings := {"master": 0.8, "music": 0.6, "sfx": 0.8, "amb": 0.8, "fullscreen": false, "mode": 0, "res": [1280, 720], "sharp": true, "fps": 0, "zoom": 1.0, "ui": 1.0, "shake": true, "shake_k": 1.0, "numbers": true, "grade": true, "dash": 1.0, "swing": 1.0, "parry": 0.24, "challenge": 1, "keys": {}, "flash122": true, "auto_tools": false}
 var slot := 0
 var bonus := {}
 var biome_level := {}
@@ -43,7 +43,7 @@ func adopt_old_saves(here := "", base := "") -> int:
 
 func _input_map() -> void:
 	var keys := {"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT], "move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN], "dash": [KEY_SPACE, KEY_SHIFT],
-		"interact": [KEY_E], "potion": [KEY_Q], "skill1": [KEY_1], "skill2": [KEY_2], "skill3": [KEY_3], "skill4": [KEY_4], "skill5": [KEY_5], "skill6": [KEY_6], "skills": [KEY_K], "bag": [KEY_TAB, KEY_I], "cards": [KEY_C], "map": [KEY_M], "journal": [KEY_J], "shop": [KEY_H], "profs": [KEY_P], "build": [KEY_B], "swap": [KEY_R], "work": [KEY_F], "pause": [KEY_ESCAPE]}
+		"interact": [KEY_E], "potion": [KEY_Q], "skill1": [KEY_1], "skill2": [KEY_2], "skill3": [KEY_3], "skill4": [KEY_4], "skill5": [KEY_5], "skill6": [KEY_6], "skills": [KEY_K], "bag": [KEY_TAB, KEY_I], "cards": [KEY_C], "map": [KEY_M], "journal": [KEY_J], "shop": [KEY_H], "profs": [KEY_P], "build": [KEY_B], "tools": [KEY_R], "swap": [KEY_T], "work": [KEY_F], "pause": [KEY_ESCAPE]}
 	for a in keys:
 		if not InputMap.has_action(a): InputMap.add_action(a)
 		for k in keys[a]:
@@ -53,7 +53,7 @@ func _input_map() -> void:
 		var m := InputEventMouseButton.new(); m.button_index = a[1]; InputMap.action_add_event(a[0], m)
 	for a in settings.keys:
 		if InputMap.has_action(a): rebind(a, int(settings.keys[a]), false)
-	for jb in [["attack", JOY_BUTTON_X], ["special", JOY_BUTTON_B], ["dash", JOY_BUTTON_A], ["interact", JOY_BUTTON_Y], ["potion", JOY_BUTTON_LEFT_SHOULDER], ["bag", JOY_BUTTON_BACK], ["pause", JOY_BUTTON_START], ["swap", JOY_BUTTON_DPAD_UP], ["skill1", JOY_BUTTON_RIGHT_SHOULDER], ["skill2", JOY_BUTTON_DPAD_DOWN], ["skill3", JOY_BUTTON_RIGHT_STICK], ["map", JOY_BUTTON_DPAD_RIGHT], ["cards", JOY_BUTTON_DPAD_LEFT]]:
+	for jb in [["attack", JOY_BUTTON_X], ["special", JOY_BUTTON_B], ["dash", JOY_BUTTON_A], ["interact", JOY_BUTTON_Y], ["potion", JOY_BUTTON_LEFT_SHOULDER], ["bag", JOY_BUTTON_BACK], ["pause", JOY_BUTTON_START], ["tools", JOY_BUTTON_DPAD_UP], ["swap", JOY_BUTTON_LEFT_STICK], ["skill1", JOY_BUTTON_RIGHT_SHOULDER], ["skill2", JOY_BUTTON_DPAD_DOWN], ["skill3", JOY_BUTTON_RIGHT_STICK], ["map", JOY_BUTTON_DPAD_RIGHT], ["cards", JOY_BUTTON_DPAD_LEFT]]:
 		var je := InputEventJoypadButton.new(); je.button_index = jb[1]; InputMap.action_add_event(jb[0], je)
 	for ja in [["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0], ["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0], ["attack", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["special", JOY_AXIS_TRIGGER_LEFT, 1.0]]:
 		var jm := InputEventJoypadMotion.new(); jm.axis = ja[1]; jm.axis_value = ja[2]; InputMap.action_add_event(ja[0], jm)

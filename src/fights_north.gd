@@ -56,7 +56,7 @@ class CinderTyrant extends BossFight:
 	## A drake that owns a volcano. When it breathes, be behind the black rocks; they last two breaths. The ground burns in bands, never the same one twice.
 	func setup() -> void: stand = 78.0; rocks()
 	func rocks() -> void: for i in 4: if posts.size() < 4: post(rim(PI * 0.25 + i * PI * 0.5, 0.55), "rock_obsidian", 14.0, 2)
-	func roused(ph: int) -> void: at(1.3, func(): rocks()); if ph == 3: at(1.4, func(): for i in 12: pool(rim(i * TAU / 12.0, 0.94), 19.0, 600.0, "fire", 0.5, 0.0))
+	func roused(ph: int) -> void: at(1.3, func(): rocks()); if ph == 3: at(1.4, func(): for i in 5: pool(rim(i * TAU / 5.0 + 0.7 + (i % 2) * 0.35, 0.84), 19.0, 600.0, "fire", 0.5, 0.0))      # (five patches: not a ring)
 	func next() -> void:
 		match turn(["claws", "bands", "breath", "charge"] if phase == 1 else (["breath", "charge", "bands", "wing", "claws"] if phase == 2 else ["sky", "breath", "claws", "bands", "charge", "wing"])):
 			"bands": bands()

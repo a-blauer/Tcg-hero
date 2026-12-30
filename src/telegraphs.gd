@@ -46,7 +46,7 @@ func _process(_dt: float) -> void:
 		var list: Array = c.extra.duplicate()
 		if not c.tele.is_empty(): list.append(c.tele)
 		for t in list:
-			if n >= 12 or String(t.kind) in ["ringline", "post", "safe", "drag", "gale", "brim"]: continue
+			if n >= 12 or String(t.kind) in ["arena", "post", "safe", "drag", "gale", "brim"]: continue
 			if not shown(t) and not (t == c.tele and c.since_cue() >= 0.0): continue
 			var mid: Vector2 = t.pos; var r := float(t.get("r", 30.0)); var sh := shape_of(t); var now := is_now(t)
 			if t == c.tele and int(t.get("show", 0)) < 2: mid = c.position + Vector2(0, -6); r = 18.0      # a blow of its body: a small light on the enemy itself, from the flash on

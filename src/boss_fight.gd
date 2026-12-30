@@ -2,7 +2,8 @@ class_name BossFight
 extends RefCounted
 ## 1.7.0: a boss's fight, written by hand. Each boss is a small script of its own (fights_*.gd) built from the pieces here: it picks one move at a
 ## time, in an order you can learn, warns you with its body and on the ground, and leaves an opening when it is done. Its arena is part of the
-## fight: things to hide behind, ground that burns or freezes, a ring that closes when the fight begins and opens when it ends.
+## fight: things to hide behind, ground that burns or freezes. 1.29.3: no ring closes round it any more (the player did not want to be shut in): walk
+## off its ground whenever you like. Out there you can't hurt it, and after a few seconds it gives up, goes back to the middle and is whole again.
 ##
 ## A move is a list of steps on the fight's own clock:   at(0.8, func(): ...)   then   end(2.0, 1.4): at 2.0 seconds the move is over and it
 ## stands open for 1.4. Nothing in a move may take longer to warn of than to walk out of, and no two moves of one boss ask the same thing of you.
@@ -12,7 +13,7 @@ var c: Creature                  # the creature
 var w: World                     # the world
 var D: Dictionary                # its page in BossBook
 var home := Vector2.ZERO         # the middle of its ground
-var rx := 200.0                  # half the width of the ring
+var rx := 200.0                  # half the width of its ground
 var ry := 136.0                  # and half its height
 var on := false                  # the fight has begun
 var clock := 0.0
@@ -26,8 +27,10 @@ var rest_t := 0.0                # until its next move
 var mover := {}
 var posts: Array = []            # what stands in the arena: {pos, r, hp, node, prop}
 var guests: Array = []           # what it has called
-var ring_fx: Array = []
-var ring_lt: Array = []                          # the light the ring gives off: seen at night and underground
+var glow: Node2D = null          # a little light over its ground: seen at night and underground
+var gone_t := 0.0                # for how long nobody has been on its ground
+const OFF := 1.2                 # so far out (in shares of its ground) you have left the fight
+const AWAY := 4.0                # and after so many seconds of that it gives up
 const GLOWS := {"fire": Color(1.0, 0.62, 0.3), "frost": Color(0.6, 0.85, 1.0), "crystal": Color(0.95, 0.6, 1.0), "nature": Color(0.62, 1.0, 0.55), "water": Color(0.5, 0.8, 1.0), "shadow": Color(0.72, 0.5, 1.0), "earth": Color(1.0, 0.85, 0.6), "storm": Color(1.0, 0.95, 0.55)}
 var over := false
 var last := ""                   # the move it is on (for the tests, and the debug line)
@@ -36,7 +39,7 @@ var turn_rate := 0.0             # while it winds up: how fast it can still turn
 var still := false               # it does not walk about between moves
 var stand := 46.0                # how near it likes to be between moves
 var strikes_as := ""            # 1.13.2: what its blows on the ground look like, when that is not its element ("slime")
-var ground_el := ""              # the element of its arena's ring
+var ground_el := ""              # the element of its ground
 
 static func make(who, world, page: Dictionary, at: Vector2) -> BossFight:
 	var f: BossFight = Fights.of(String(page.id)); f.c = who; f.w = world; f.D = page; f.home = at
@@ -69,12 +72,14 @@ func daze(t: float) -> void:
 	## Knocked silly: by running into something, or by what you broke. The best opening there is.
 	drop_move(); clear_marks(); c.winded = t; c.state = c.S_STUN; c.t = t; rest_t = t + 0.2; if not c.own_act("daze").is_empty(): c.perform("daze", t)
 	w.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, Color("ffe08a"), 20.0, 1.6); w.shake = maxf(w.shake, 4.0); Sfx.play("thud", 0.9)
-func clear_marks() -> void: c.extra = c.extra.filter(func(e): return String(e.kind) in ["pool", "post", "ringline"])
+func clear_marks() -> void: c.extra = c.extra.filter(func(e): return String(e.kind) in ["pool", "post", "arena"])
 
 func tick(dt: float) -> void:
 	var p = you(); var to: Vector2 = p.position - c.position
 	if not on:
-		c.state = c.S_IDLE; c.face = signf(to.x) if to.length() < 260.0 and absf(to.x) > 2.0 else c.face; c._look(dt, false)
+		var back := home - c.position; c.state = c.S_IDLE
+		if back.length() > 3.0: c.position += back.limit_length(maxf(46.0, c.spd) * dt); c._turn(back, dt); c._look(dt, true)      # left alone, it walks home
+		else: c.face = signf(to.x) if to.length() < 260.0 and absf(to.x) > 2.0 else c.face; c._look(dt, false)
 		if not p.dead and (c.aggro or to.length() < float(D.get("near", 118.0))) and inside(p.position, 0.96): _begin()
 		return
 	clock += dt; c.aggro = true
@@ -82,7 +87,8 @@ func tick(dt: float) -> void:
 		intro -= dt; c.hp = c.max_hp; c.face = signf(to.x) if absf(to.x) > 2.0 else c.face; c.state = c.S_RECOVER; c._look(dt, false); _bounds()
 		if intro <= 0.0: rest_t = 0.4
 		return
-	if w.players_here().all(func(q): return q.dead or not inside(q.position, 1.5)): _reset(); return
+	var up: Array = w.players_here().filter(func(q): return not q.dead); gone_t = 0.0 if up.any(func(q): return inside(q.position, OFF)) else gone_t + dt
+	if up.is_empty() or gone_t > AWAY or not up.any(func(q): return inside(q.position, 4.0)): _reset(); return
 	for i in range(cuts.size() - 1, -1, -1):
 		if phase == i + 1 and c.hp <= c.max_hp * float(cuts[i]) + 0.5: _rouse(i + 2); break
 	for q in queue.duplicate():
@@ -100,12 +106,12 @@ func tick(dt: float) -> void:
 		elif turn_rate > 0.0: c.dir = c.dir.rotated(clampf(wrapf(to.angle() - c.dir.angle(), -PI, PI), -turn_rate * dt, turn_rate * dt)); c.face = signf(c.dir.x) if absf(c.dir.x) > 0.1 else c.face; c.view = c.way_to(c.dir)
 	elif c.state == c.S_CHASE and not busy and not still: moving = _walk(dt, to)
 	elif not busy: face_you()
-	if not busy and rest_t <= 0.0 and c.state != c.S_STUN and c.state != c.S_RECOVER: guests = guests.filter(func(g): return is_instance_valid(g) and g.state != g.S_DEAD); next()
+	if not busy and rest_t <= 0.0 and gone_t < 1.0 and c.state != c.S_STUN and c.state != c.S_RECOVER: guests = guests.filter(func(g): return is_instance_valid(g) and g.state != g.S_DEAD); next()
 	tock(dt); _ground(dt); _roll_tick(dt); _bounds()
 	c.kv = Vector2.ZERO; _acting(); c._look(dt, moving)
 
 func _begin() -> void:
-	on = true; intro = 1.9; clock = 0.0; c.phase = 1; setup(); _close()
+	on = true; intro = 1.9; clock = 0.0; gone_t = 0.0; c.phase = 1; setup(); _lay()
 	pose = ""; show("s", 1.5); FoeVoice.cry(c, 1.0, 0.02); Sfx.play("boom", 0.7); w.shake = maxf(w.shake, 5.0)
 	w.hud.boss_card(String(D.name), String(D.title)); w.look_at_boss(c, 1.6)
 	FxSheet.blast(w, c.position, 58.0, String(c.sp.element))
@@ -121,50 +127,44 @@ func _rouse(ph: int) -> void:
 	end(1.5); roused(ph)
 func _reset() -> void:
 	## Everyone is down, or gone: it goes back to where it was, whole again, and waits.
-	drop_move(); c.extra.clear(); _open(); on = false; phase = 1; c.phase = 1; tempo = 1.0; step_n = 0; c.hp = c.max_hp; c.aggro = false; c.position = home; c.winded = 0.0; c.open_t = 0.0; c.state = c.S_IDLE; ended()
+	var left := gone_t > 0.0; gone_t = 0.0; drop_move(); c.extra.clear(); _clear(); on = false; phase = 1; c.phase = 1; tempo = 1.0; step_n = 0; c.hp = c.max_hp; c.aggro = false; c.winded = 0.0; c.open_t = 0.0; c.state = c.S_IDLE; ended()
 	for g in guests:
 		if is_instance_valid(g): g.queue_free(); w.creatures.erase(g)
 	guests.clear()
+	if not w.players_here().any(func(q): return q.position.distance_to(c.position) < 420.0): c.position = home      # (nobody sees it go)
+	elif left: G.toast.emit("You left the fight. %s is back to full health." % String(D.name), "star")
 func finish() -> void:
 	## Beaten.
-	over = true; queue.clear(); _open(); ended(); if c.act != "": c.perform("")
+	over = true; queue.clear(); _clear(); ended(); if c.act != "": c.perform("")
 	for g in guests:
 		if is_instance_valid(g) and g.state != g.S_DEAD: g.kit_owner = c; g._die_now()
 	guests.clear(); w.hitstop(0.18, 6.0, true); FxSheet.blast(w, c.position, 58.0, String(c.sp.element))
 
-# ------------------------------------------------------------------ the ring
+# ------------------------------------------------------------------ its ground
 func inside(p: Vector2, k := 1.0) -> bool: var q := (p - home) / Vector2(rx, ry); return q.length() < k
 func rim(a: float, k := 1.0) -> Vector2: return home + Vector2(cos(a) * rx, sin(a) * ry) * k
 func inner(p: Vector2, k := 0.9) -> Vector2: var q := (p - home) / Vector2(rx, ry); return p if q.length() < k else home + q.normalized() * k * Vector2(rx, ry)
-const RINGS := {"fire": ["flame", "fire"], "frost": ["spike", "ice"], "crystal": ["spike", "crystal_pink"], "nature": ["vine", "leaf"], "water": ["spike", "crystal_blue"], "shadow": ["spike", "magic_violet"], "earth": ["spike", "sand"], "storm": ["spike", "magic_gold"]}
-func _close() -> void:
-	## The ring shuts: thorns, flames, ice or stone stand up all round, and nobody leaves until it is settled.
-	c.extra.append({"kind": "ringline", "pos": home, "rx": rx, "ry": ry, "el": ground_el, "t": 0.0, "dur": 1e9}); raise_ring()
-func raise_ring() -> void:
-	Net.hushed += 1; _raise_ring(); Net.hushed -= 1                    # (each game raises its own)
-func _raise_ring() -> void:
-	var how: Array = RINGS.get(ground_el, ["spike", "sand"]); var n := int(TAU * sqrt((rx * rx + ry * ry) * 0.5) / (21.0 if how[0] == "vine" else 15.0))
-	for i in n:
-		var a := i * TAU / n; var q := rim(a) + Vector2(randf_range(-2, 2), randf_range(-2, 2))
-		var nm := "flame" if how[0] == "flame" else ("vine_%d" % (i % 5) if how[0] == "vine" else "spike_%d" % (i % 4))
-		var I := FxSheet.info(nm); var fr := int(I[3]); var la := 6 if how[0] == "vine" else (2 if how[0] == "flame" else mini(5, fr - 3)); var lb := 12 if how[0] == "vine" else (fr - 3 if how[0] == "flame" else la)
-		ring_fx.append(FxSheet.play(w.floor_fx if sin(a) < 0.0 else w.fx_root, nm, q, String(how[1]), {"wait": 0.25 + 0.7 * absf(wrapf(a - PI / 2.0, -PI, PI)) / PI, "loop_a": la, "loop_b": maxi(la, mini(lb, fr - 2)), "hold": 9999.0, "back": how[0] == "vine", "flip": i % 2 == 0, "fps": 14.0}))
-	for i in 10: var l = w._light(rim(i * TAU / 10.0), 2.5, (GLOWS.get(ground_el, Color.WHITE) as Color).lerp(Color.WHITE, 0.25)); l.energy = 0.5; ring_lt.append(l)
-	var mid = w._light(home, 4.6, (GLOWS.get(ground_el, Color.WHITE) as Color).lerp(Color.WHITE, 0.5)); mid.energy = 0.45; ring_lt.append(mid)
-func _open() -> void:
-	for l in ring_lt: if is_instance_valid(l): l.queue_free()
-	ring_lt.clear()
-	for s in ring_fx:
-		if is_instance_valid(s): s.t = maxf(s.t, 0.0) ; s.hold = 0.0; s.queue_free()
-	ring_fx.clear()
+func out_of_it(p) -> bool:
+	## 1.29.3: whether this hero stands so far off its ground that no blow of theirs reaches it (or it could be shot at from where nothing of its own lands).
+	return on and p != null and not p.dead and not inside(p.position, OFF)
+var said := -9999
+func too_far() -> void:
+	if Time.get_ticks_msec() - said < 1500: return
+	said = Time.get_ticks_msec(); Sfx.play("block", 0.5); Net.hushed += 1; w.number(c.position + Vector2(0, -c.radius * 2.0 - 18.0), "Step closer", Color("d8e4f0")); Net.hushed -= 1      # (for whoever is out there alone)
+func _lay() -> void:
+	c.extra.append({"kind": "arena", "pos": home, "rx": rx, "ry": ry, "el": ground_el, "t": 0.0, "dur": 1e9}); light_up()
+func light_up() -> void: glow = w._light(home, 5.6, (GLOWS.get(ground_el, Color.WHITE) as Color).lerp(Color.WHITE, 0.6)); glow.energy = 0.55      # (each game has its own)
+func _clear() -> void:
+	if is_instance_valid(glow): glow.queue_free()
+	glow = null
 	for q in posts:
 		if is_instance_valid(q.node): q.node.queue_free()
 	for o in rollers.duplicate(): stop_roller(o, false)
-	posts.clear(); c.extra = c.extra.filter(func(e): return not (String(e.kind) in ["ringline", "post"]))
+	posts.clear(); c.extra = c.extra.filter(func(e): return not (String(e.kind) in ["arena", "post"]))
 func _bounds() -> void:
+	## What stands there is solid, and the boss stays on its ground. You don't have to.
 	for p in w.players_here():
 		if p.dead: continue
-		if not inside(p.position, 0.965) and inside(p.position, 1.25): p.position = inner(p.position, 0.96)
 		for q in posts:
 			var off: Vector2 = p.position - q.pos; off.y *= 1.35; var need: float = float(q.r) + 5.0
 			if off.length() < need: off = (off.normalized() if off.length() > 0.1 else Vector2.DOWN) * need; off.y /= 1.35; p.position = q.pos + off
@@ -443,7 +443,7 @@ func _ground(dt: float) -> void:
 # ------------------------------------------------------------------ what rolls about in it
 var rollers: Array = []
 func roll(pos: Vector2, dir: Vector2, speed: float, r: float, life: float, mult: float, prop: String, cfg := {}) -> Dictionary:
-	## A thing that rolls until it stops: a millstone, a ball, a cart. It bounces off the ring and off whatever stands (cfg "bounce", on unless told not).
+	## A thing that rolls until it stops: a millstone, a ball, a cart. It turns back at the edge of the ground, and bounces off whatever stands (cfg "bounce", on unless told not).
 	## cfg: "boss" (what happens if it runs into the boss), "each"/"gap" (what it leaves behind it), "back" (it turns round and comes back).
 	var s := Sprite2D.new(); var tx: Texture2D = DB.prop_tex(prop); s.texture = tx; s.offset = Vector2(0, -tx.get_height() * 0.5 + 3.0); s.position = pos; w.ents.add_child(s)
 	var o := {"prop": prop, "pos": pos, "dir": dir.normalized(), "v": speed, "r": r, "life": life, "mult": mult, "node": s, "hit": {}, "far": 0.0, "age": 0.0}; o.merge(cfg); rollers.append(o); return o
@@ -542,10 +542,10 @@ func rows(across: bool, n: int, wide: float, dur: float, mult: float, skip: Arra
 func turn(list: Array) -> String: return String(list[step_n % list.size()])      # the next in its order
 
 # ------------------------------------------------------------------ playing together
-# The fight runs in one player's game. In the others it is only shown: the ring, what stands in it and what rolls about are put there from what is sent.
+# The fight runs in one player's game. In the others it is only shown: what stands there and what rolls about are put there from what is sent.
 var props := {}                  # what is shown: key -> Sprite2D
 static func shown_for(who, line: Dictionary) -> BossFight:
-	var f := BossFight.new(); f.c = who; f.w = who.world; f.home = line.pos; f.rx = float(line.rx); f.ry = float(line.ry); f.ground_el = String(line.el); f.on = true; f.raise_ring(); f.w.look_at_boss(who, 1.2)
+	var f := BossFight.new(); f.c = who; f.w = who.world; f.home = line.pos; f.rx = float(line.rx); f.ry = float(line.ry); f.ground_el = String(line.el); f.on = true; f.light_up(); f.w.look_at_boss(who, 1.2)
 	var id := BossBook.by_tag(String(who.inst.get("tag", ""))); if id != "": f.cuts = BossBook.ALL[id].get("cuts", [0.5]); f.w.hud.boss_card(String(BossBook.ALL[id].name), String(BossBook.ALL[id].title))
 	return f
 func show_props(rolls: Array) -> void:
@@ -559,11 +559,10 @@ func show_props(rolls: Array) -> void:
 	for k in props.keys(): if not seen.has(k): _drop_prop(k)
 	var p = w.player
 	if p != null and not p.dead:
-		if not inside(p.position, 0.965) and inside(p.position, 1.25): p.position = inner(p.position, 0.96)
 		for q in posts: if p.position.distance_to(q.pos) < float(q.r) + 4.0: p.position = q.pos + (p.position - q.pos).normalized() * (float(q.r) + 4.0)
 func _drop_prop(k) -> void:
 	if is_instance_valid(props.get(k)): props[k].queue_free()
 	props.erase(k)
 func unshow() -> void:
 	for k in props.keys(): _drop_prop(k)
-	posts.clear(); _open()
+	posts.clear(); _clear()

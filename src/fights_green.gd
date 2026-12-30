@@ -318,7 +318,7 @@ class BlackWing extends BossFight:
 class HarvestWarden extends BossFight:
 	## He goes in a swirl of leaves and is behind you. Later he stands among his scarecrows, and only one of them breathes.
 	func setup() -> void: stand = 60.0
-	func roused(ph: int) -> void: at(1.5, func(): guise()); if ph == 3: at(1.4, func(): for i in 14: pool(rim(i * TAU / 14.0, 0.93), 20.0, 600.0, "fire", 0.5, 0.0))
+	func roused(ph: int) -> void: at(1.5, func(): guise()); if ph == 3: at(1.4, func(): for i in 5: pool(rim(i * TAU / 5.0 + 0.4 + (i % 2) * 0.35, 0.84), 20.0, 600.0, "fire", 0.5, 0.0))      # (five patches: not a ring)
 	func next() -> void:
 		match turn(["behind", "leaves", "rows", "behind"] if phase == 1 else (["behind", "guise", "rows", "leaves", "behind"] if phase == 2 else ["guise", "behind", "wheel", "rows", "leaves"])):
 			"leaves": leaves()

@@ -177,6 +177,7 @@ func where() -> String:
 	var isle := world.isle_at(world.player.position)
 	return isle if LOOK.has(isle) else ("city" if isle == "city" else String(G.state.start_biome))
 
+var was_in := ""                  # the room or the cave the picture was last set for ("" under the open sky)
 func _process(dt: float) -> void:
 	if world.player == null or world.cam == null: return
 	grade_rect.visible = bool(G.settings.get("grade", true))          # the one part of this that costs a full-screen pass: it can be switched off
@@ -191,7 +192,8 @@ func _process(dt: float) -> void:
 		shade = shade.lerp(Color(0.92, 0.99, 1.08), night); light = light.lerp(Color(1.03, 1.00, 0.97), night)                   # moonlight: blue-teal in the dark, and lamps keep their own warm colour (round 2)
 		sat = lerpf(sat, 0.82, night); bloom = lerpf(bloom, bloom + 0.03, night); vig = lerpf(vig, 0.18, night)
 		if world.weather in ["rain", "fog", "snow", "ash", "dust"]: sat *= 0.9; bloom *= 0.8
-	var k := 1.0 - exp(-dt * 2.2)
+	var k := 1.0 - exp(-dt * 2.2); var in_ := "" if out else key + str(world.zone.get("slot", ""))
+	if in_ != was_in: was_in = in_; k = 1.0; sun_t = 0.0             # through a door: the light and the shadows of the other side are there at once
 	cur[0] = (cur[0] as Color).lerp(shade, k); cur[1] = (cur[1] as Color).lerp(light, k)
 	cur[2] = lerpf(cur[2], sat, k); cur[3] = lerpf(cur[3], con, k); cur[4] = lerpf(cur[4], bloom, k); cur[5] = lerpf(cur[5], vig, k)
 	mat.set_shader_parameter("shade", Vector3(cur[0].r, cur[0].g, cur[0].b)); mat.set_shader_parameter("light", Vector3(cur[1].r, cur[1].g, cur[1].b))

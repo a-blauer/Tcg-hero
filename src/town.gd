@@ -235,7 +235,7 @@ func _build_city() -> void:
 		for v in CityPlan.line_of(rd.p, 1.5): pts.append((Vector2(c) + v + Vector2(0.5, 0.5)) * T)
 		var at := randi() % pts.size(); s.position = pts[at]; world.ents.add_child(s); far_folk.append({"n": s, "pts": pts, "i": at, "to_b": randf() < 0.5, "t": randf() * 4.0, "speed": randf_range(22.0, 34.0)})
 	facade = _dress(front_id(), c + Vector2i(-3, -8), true); _front()
-	things.append({"pos": world.shop_door() + Vector2(0, -6), "r": 26.0, "text": "Enter %s" % G.state.town_name, "cb": world.enter_shop, "shop": true})
+	things.append({"pos": world.shop_door() + Vector2(0, -6), "r": 26.0, "wide": 22.0, "text": "Enter %s" % G.state.town_name, "cb": func(): DoorFade.go(world, world.enter_shop), "shop": true})
 	for k in [-62.0, -40.0, 42.0, 60.0]: haunts.append({"pos": world.shop_door() + Vector2(k, 2), "face": "up", "home": false, "kind": "window"})      # looking in at your windows
 	for i in 35:
 		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17)
@@ -410,7 +410,7 @@ func _open_shop(id: String, s: Sprite2D, d: Dictionary, door: Vector2, stall: bo
 	var l2 := Label.new(); l2.text = String(sh.what); l2.add_theme_color_override("font_color", Color("d9cbb0")); l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l2)
 	world.ents.add_child(plate); plate.reset_size(); plate.position = Vector2(s.position.x - plate.size.x / 2.0, s.position.y - float(d.h) - plate.size.y - 2.0)
 	signs.append({"n": plate, "door": door, "id": id})
-	things.append({"pos": door + (Vector2(18, 0) if stall else Vector2(4, 2)), "r": 30.0, "text": ("%s  (%s)" if stall else "Enter %s  (%s)") % [String(sh.name), String(sh.what).to_lower()], "cb": world.hud.open_shop.bind(id) if stall else world.enter_house.bind(id, door), "town_shop": id})      # a stall trades over its counter in the open; a shop you walk into
+	things.append({"pos": door + (Vector2(18, 0) if stall else Vector2(4, 2)), "r": 30.0, "text": ("%s  (%s)" if stall else "Enter %s  (%s)") % [String(sh.name), String(sh.what).to_lower()], "cb": world.hud.open_shop.bind(id) if stall else func(): DoorFade.go(world, world.enter_house.bind(id, door)), "town_shop": id})      # a stall trades over its counter in the open; a shop you walk into
 	if stall:                                                         # at the counter of a stall, to either side
 		for k2 in 2: haunts.append({"pos": door + Vector2(-14 + k2 * 20, 9), "face": "up", "home": false, "kind": "stall"})
 	else:                                                             # in at the door, and two places to look in at the window
@@ -478,7 +478,7 @@ func _add_lot(id: String) -> void:
 	world.ents.add_child(plate); plate.reset_size(); plate.position = Vector2(s.position.x - plate.size.x / 2.0, s.position.y - float(d.h) - plate.size.y - 2.0)
 	signs.append({"n": plate, "door": door, "id": "lot_" + id})
 	var th := {"pos": door, "r": 26.0, "text": String(lot_words(id)[1]), "lot": id, "cb": func():
-		if G.lot_owned(id): world.enter_house("lot_" + id, door)          # yours: in through the door
+		if G.lot_owned(id): DoorFade.go(world, world.enter_house.bind("lot_" + id, door))          # yours: in through the door
 		else: open_lot(id)}
 	things.append(th); lot_nodes[id] = {"n": s, "look": look, "door": door, "l2": l2, "plate": plate, "thing": th, "words": String(lot_words(id)[0])}
 func _lot_lit(look: String) -> bool: return not ("_sale_" in look or "_empty_" in look)      # 0.92.0
@@ -762,15 +762,24 @@ func bubble(c: Dictionary) -> void:
 	## What a waiting customer holds up: the price they are offering, in the colour of the card's rarity, and how long they will wait.
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
 	var l := Label.new(); l.theme = DB.theme; l.text = Coin.s(bill(c)); l.add_theme_font_override("font", DB.fonts["Jersey15-Regular"]); l.add_theme_color_override("font_color", DB.RARITY_COL[int(c.card.v)].lightened(0.55) if c.has("card") else Color("d8f0ff"))
-	l.add_theme_color_override("font_outline_color", Color("1a1420")); l.add_theme_constant_override("outline_size", 4); l.position = Vector2(-12, -52); l.size = Vector2(24, 12); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var bar := ColorRect.new(); bar.color = Color("8af0a0"); bar.position = Vector2(2, 15); bar.size = Vector2(20, 2); bar.name = "wait"; l.add_child(bar)
+	l.add_theme_color_override("font_outline_color", Color("1a1420")); l.add_theme_constant_override("outline_size", 4); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c.n.add_child(l); c["tag"] = l; var row := _wants(c); l.add_child(row); l.reset_size(); var wide: float = maxf(maxf(24.0, l.size.x), row.get_combined_minimum_size().x); l.custom_minimum_size.x = wide; l.size = Vector2(wide, 12); row.position.x = (wide - row.get_combined_minimum_size().x) / 2.0      # 1.29.3: a long price, or many things, stand in the middle too
+	var bar := ColorRect.new(); bar.color = Color("8af0a0"); bar.position = Vector2(wide / 2.0 - 10.0, 15); bar.size = Vector2(20, 2); bar.name = "wait"; l.add_child(bar)
 	var who: Dictionary = c.get("who", {})
 	if not who.is_empty() and who.get("known", false):                # someone you know by name: it is written over them, with a heart for each they hold for the shop
 		var nl := Label.new(); nl.theme = DB.theme; nl.text = String(who.name); nl.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); nl.add_theme_font_size_override("font_size", 16); nl.add_theme_color_override("font_color", Color("ffd0dc") if G.hearts(who) >= 3 else Color("e8e0f0"))
-		nl.add_theme_color_override("font_outline_color", Color("1a1420")); nl.add_theme_constant_override("outline_size", 4); nl.position = Vector2(-28, -13); nl.size = Vector2(80, 12); nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_child(nl)
+		nl.add_theme_color_override("font_outline_color", Color("1a1420")); nl.add_theme_constant_override("outline_size", 4); nl.position = Vector2(wide / 2.0 - 40.0, -25); nl.size = Vector2(80, 12); nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nl.name = "who"; l.add_child(nl)      # (over the row of what they are buying, which used to stand in the middle of it)
 	if c.has("drop") or c.has("pickup"): _repair_tag(c, l)            # 0.90.0
-	c.n.add_child(l); c["tag"] = l
-	l.add_child(_wants(c))
+	_tag_spot(c, queue.find(c))
+func line_gap() -> float: return 16.0 if till_dir().y != 0.0 else 20.0      # how far apart people stand in the line at the counter (side by side they need more room)
+func _tag_spot(c: Dictionary, i: int) -> void:
+	## Where the price hangs (1.29.3): over the head of whoever is next, and beside everybody behind them, on the right and on the left in turn. Over every head, a line
+	## of five was a pile of names and numbers nobody could read.
+	var l: Label = c.tag; var wide: float = l.size.x; var d := till_dir(); var nl = l.get_node_or_null("who")
+	if nl != null: nl.visible = i <= 0
+	if i <= 0 and d.y >= 0.0: l.position = Vector2(-wide / 2.0, -52)
+	elif d.y == 0.0: l.position = Vector2(-wide / 2.0, -52 if i % 2 == 0 else 14)      # a line that runs across: over and under it in turn
+	else: l.position = Vector2(14.0 if i % 2 == 1 else -14.0 - wide, -32)
 
 func _wants(c: Dictionary) -> Control:
 	## 0.89.0: over a waiting customer, what they are buying and how many: a card in its rarity's color, and each kind of goods, with a count when more than one.
@@ -780,7 +789,7 @@ func _wants(c: Dictionary) -> Control:
 	for g in c.get("goods", []): gn[String(g[0])] = int(gn.get(String(g[0]), 0)) + 1
 	for k in gn: kinds.append([{"spellcard": "deck", "playmat": "binder"}.get(k, k) if not DB.icons.has(k) else k, int(gn[k]), Color.WHITE])
 	return wants_row(kinds)
-static func wants_row(kinds: Array) -> Control:
+static func wants_row(kinds: Array, wide := 24.0) -> Control:
 	## The row itself, from [icon, count, tint] for each kind: built here for your own customers, and from the host's list for a joiner's.
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 1); row.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.name = "wants"; row.set_meta("kinds", kinds)
 	for kd in kinds:
@@ -789,7 +798,7 @@ static func wants_row(kinds: Array) -> Control:
 		if int(kd[1]) > 1:
 			var nl := Label.new(); nl.text = "%d" % int(kd[1]); nl.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); nl.add_theme_font_size_override("font_size", 12); nl.add_theme_color_override("font_color", Color("fff6d8"))
 			nl.add_theme_color_override("font_outline_color", Color("1a1420")); nl.add_theme_constant_override("outline_size", 3); nl.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(nl)
-	row.reset_size(); row.position = Vector2(12 - row.get_combined_minimum_size().x / 2.0, -12); return row
+	row.reset_size(); row.position = Vector2(wide / 2.0 - row.get_combined_minimum_size().x / 2.0, -12); return row
 
 func bill(c: Dictionary) -> int:
 	## Everything the customer is paying for: the card at the price agreed, and anything picked up from the Goods Rack.
@@ -955,7 +964,7 @@ func _customer_tick(dt: float) -> void:
 	else: clerk_t = 0.0
 	for c in customers.duplicate():
 		var s: Sprite2D = c.n; c.t += dt; c.age += dt
-		if String(c.state) == "queue": c.goal = till() + till_dir() * 13.0 * queue.find(c)      # the line moves up as those ahead are served
+		if String(c.state) == "queue": c.goal = till() + till_dir() * line_gap() * queue.find(c)      # the line moves up as those ahead are served
 		if not (c.get("walk", []) as Array).is_empty():                                  # 0.90.0: still out on the pavement, on the way in at the door
 			var wk: Array = c.walk; var to_w: Vector2 = wk[0] - s.position
 			if to_w.length() < 2.0:
@@ -1052,7 +1061,7 @@ func _customer_tick(dt: float) -> void:
 				if (world.hud.window is SaleWindow and world.hud.window.c == c) or float(c.serving) > 0.0: continue      # being served, here or by another player: the clock stops
 				c.patience -= dt
 				if c.has("tag") and is_instance_valid(c.tag):
-					var k: float = clampf(float(c.patience) / float(c.wait0), 0.0, 1.0); var bar: ColorRect = c.tag.get_node("wait"); bar.size.x = 20.0 * k; bar.color = Color("8af0a0") if k > 0.5 else (Color("ffe08a") if k > 0.22 else Color("ff8a7a"))
+					_tag_spot(c, queue.find(c)); var k: float = clampf(float(c.patience) / float(c.wait0), 0.0, 1.0); var bar: ColorRect = c.tag.get_node("wait"); bar.size.x = 20.0 * k; bar.color = Color("8af0a0") if k > 0.5 else (Color("ffe08a") if k > 0.22 else Color("ff8a7a"))
 				if c.patience <= 0.0:
 					if c.has("who"): G.loyal_add(c.who, "left")
 					walk_out(c, "I can't wait all day."); G.today()["lost"] = int(G.today().lost) + 1; G.add_rep(-2)
@@ -1132,7 +1141,7 @@ func _repair_customer(o: Dictionary, offer: Dictionary) -> Dictionary:
 	var e: Vector2i = shop_zone().entry; s.position = Vector2(e.x * T, (e.y + 1.5) * T); world.ents.add_child(s)
 	who["in"] = 1; who["visits"] = int(who.get("visits", 0)) + 1; who["day"] = int(G.state.day)
 	var w: float = float(DB.PATRONS[kind].wait) * G.rank_patience() * 1.5
-	var c := {"n": s, "state": "stop", "goal": till() + till_dir() * 13.0 * (queue.size() + 1), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": kind, "isle": "", "who": who,
+	var c := {"n": s, "state": "stop", "goal": till() + till_dir() * line_gap() * (queue.size() + 1), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": kind, "isle": "", "who": who,
 		"goods": [], "exact": false, "patience": w, "wait0": w, "wait": 0.3}
 	if o.is_empty(): c["drop"] = offer; c["price"] = 0
 	else: c["pickup"] = int(o.uid); c["price"] = G.repair_fee(o)
@@ -1429,6 +1438,7 @@ func nearest() -> Dictionary:
 	var best := {}; var bd := 1e9
 	for th in things:
 		var d: float = world.player.position.distance_to(th.pos)
+		if th.has("wide"): d = Vector2(maxf(0.0, absf(world.player.position.x - th.pos.x) - float(th.wide)), world.player.position.y - th.pos.y).length()
 		if d < th.r and d < bd: bd = d; best = th
 	if world.in_shop():                                                                       # the counter, when someone is waiting at it, and the sign by the door
 		var pp: Vector2 = world.player.position
@@ -1443,7 +1453,7 @@ func nearest() -> Dictionary:
 		if not queue.is_empty() and queue[0].get("ready", false) and pp.distance_to(till() - till_dir() * 14.0) < 38.0:
 			return {"pos": till(), "r": 40.0, "text": counter_text(queue[0]) if counter_text(queue[0]) != "" else "Serve the %s: %s gold" % [carrying(queue[0]).to_lower() if not queue[0].has("card") else carrying(queue[0]), Coin.s(bill(queue[0]))], "cb": func(): world.hud.open(SaleWindow.new(world.hud, self, queue[0]))}
 		if world.upstairs_at(pp):                                                                           # 0.74.0: upstairs: the stairs down, a bed and a chest in each bedroom
-			if pp.distance_to(world.up_stair_spot()) < 24.0 and (best.is_empty() or bd > 14.0): return {"pos": world.up_stair_spot(), "r": 24.0, "text": "Go downstairs", "cb": func(): world.use_stairs()}
+			if pp.distance_to(world.up_stair_spot()) < 24.0 and (best.is_empty() or bd > 14.0): return {"pos": world.up_stair_spot(), "r": 24.0, "text": "Go downstairs", "cb": func(): DoorFade.go(world, world.use_stairs)}
 			if pp.distance_to(world.mirror_spot()) < 20.0: return {"pos": world.mirror_spot(), "r": 20.0, "text": "Look in the mirror  (change how you look)", "cb": func(): world.hud.open(MirrorWindow.new(world.hud))}      # 0.92.11
 			for i in World.BEDROOMS:
 				if pp.distance_to(world.up_bed_spot(i)) < 20.0:
@@ -1451,14 +1461,14 @@ func nearest() -> Dictionary:
 					return {"pos": world.up_bed_spot(i), "r": 20.0, "text": "Bed  (available from %s)" % G.clock_text(DB.BED_FROM), "cb": func(): G.toast.emit("It's too early to sleep. You can go to bed from %s." % G.clock_text(DB.BED_FROM), "house")}
 				if pp.distance_to(world.up_chest_spot(i)) < 20.0: return {"pos": world.up_chest_spot(i), "r": 20.0, "text": "Open the chest", "cb": func(): world.hud.open(ChestWindow.new(world.hud, i))}
 		elif pp.distance_to(world.bed_spot()) < 24.0 and (best.is_empty() or bd > 14.0):                    # the stairs up
-			return {"pos": world.bed_spot(), "r": 24.0, "text": "Go upstairs", "cb": func(): world.use_stairs()}
+			return {"pos": world.bed_spot(), "r": 24.0, "text": "Go upstairs", "cb": func(): DoorFade.go(world, world.use_stairs)}
 		if pp.distance_to(world.bin_spot()) < 28.0 and (best.is_empty() or bd > 14.0):                     # 0.61.1: the Finished Cards bin in the back room
 			var n_fr: int = G.fresh_cards().size()
 			return {"pos": world.bin_spot(), "r": 28.0, "text": "Finished cards  (%d)" % n_fr if n_fr > 0 else "Finished cards  (empty)", "cb": func(): world.hud.open(TrayWindow.new(world.hud))}
 		if pp.distance_to(world.stock_spot()) < 30.0 and (best.is_empty() or bd > 14.0):                   # the stock hatch: opens the stock, where you store or take what you choose
 			var loose := G.bag_loose()                                                                       # 0.75.0: the hatch opens the stock: you store what you choose, by hand
 			return {"pos": world.stock_spot(), "r": 30.0, "text": "Open the stock  (carrying %d)" % loose if loose > 0 else "Open the stock", "cb": func(): world.hud.open(ShelfWindow.new(world.hud))}
-		if sign_node != null and is_instance_valid(sign_node) and pp.distance_to(sign_node.position + Vector2(0, 14)) < 20.0 and best.is_empty():
+		if sign_node != null and is_instance_valid(sign_node) and pp.distance_to(sign_node.position + Vector2(0, 14)) < 20.0 and (best.is_empty() or best.has("wide") and absf(pp.x - best.pos.x) > 22.0):      # (in the middle of the doorway it is the door)
 			if G.before_open(): return {"pos": sign_node.position, "r": 22.0, "text": "Wait until the shop opens  (%s)" % G.clock_text(DB.SHOP_OPEN) if not Net.client() else "The shop opens at %s" % G.clock_text(DB.SHOP_OPEN), "cb": world.wait_to_open if not Net.client() else flip_sign}
 			if not G.shop_hours(): return {"pos": sign_node.position, "r": 22.0, "text": "Closed until %s" % G.clock_text(DB.SHOP_OPEN), "cb": flip_sign}
 			return {"pos": sign_node.position, "r": 22.0, "text": "Close the shop for today" if G.state.get("shop_open", false) else "Open the shop", "cb": flip_sign}
@@ -2395,7 +2405,7 @@ func _entrant(k: int, p: Dictionary) -> Dictionary:
 	var way: Array = front.way_in(randf() < 0.5) if front != null and world.in_shop() else []
 	if not way.is_empty(): s.position = way.pop_front()
 	var w := _hours(DB.HOST_WAIT)
-	var c := {"n": s, "state": "stop", "goal": till() + till_dir() * 13.0 * (queue.size() + 1), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": "player", "isle": "",
+	var c := {"n": s, "state": "stop", "goal": till() + till_dir() * line_gap() * (queue.size() + 1), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": "player", "isle": "",
 		"goods": [], "exact": false, "patience": w, "wait0": w, "wait": 0.3, "price": 0, "entrant": k, "ename": String(p.name), "walk": way}
 	if not racks().is_empty() and not G.goods_stock().is_empty() and randf() < 0.3: c["rack_n"] = 1 + randi() % 2; c.goal = front_pos(racks()[randi() % racks().size()], 0.6); c["wait"] = randf_range(1.2, 2.0)
 	customers.append(c)

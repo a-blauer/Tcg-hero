@@ -131,7 +131,17 @@ static func plan(n: int, top := 5, spells := -1, enough := false) -> Array:
 			if spells <= 0: continue
 			spells -= 1
 		out.append(w[0])
-	return out
+	return out if enough or n < 3 else _varied(out, cands, ceili(n * 0.6), spells)
+static func _varied(out: Array, cands: Array, most: int, spells: int) -> Array:
+	## A mix is a mix: never more than three in five of the same card, while you know another one to print. (A new shop knows three cards, and its first five were all the dearest.)
+	var has := {}; var keep := []
+	for k in out: if int(has.get(k, 0)) < most: has[k] = int(has.get(k, 0)) + 1; keep.append(k)
+	for i in out.size() - keep.size():
+		var best := ""; var least := most
+		for c in cands: if int(has.get(c.k, 0)) < least and (not c.sp or spells > 0): best = String(c.k); least = int(has.get(c.k, 0))
+		if best == "": best = String(out[0])
+		has[best] = int(has.get(best, 0)) + 1; keep.append(best)
+	return keep
 static func _now(d: Dictionary) -> int: return int(float(d.worth) * maxf(G.DEMAND_FLOOR, float(d.t) / (1.0 + float(d.s))))
 
 # ------------------------------------------------------------------ while you are out

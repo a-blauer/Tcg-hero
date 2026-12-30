@@ -57,6 +57,7 @@ func vat250() -> Dictionary:
 func dk(key: String) -> int: return int(G.state.get("q", {}).get(key, 0))
 
 func _ready() -> void:
+	DoorFade.at_once = true; G.settings["auto_tools"] = true
 	if "--stranger" in OS.get_cmdline_user_args(): await _stranger(); return
 	if "--picture" in OS.get_cmdline_user_args(): await _picture(); return
 	if "--byword" in OS.get_cmdline_user_args(): await _byword(); return

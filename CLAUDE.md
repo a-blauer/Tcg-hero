@@ -24,6 +24,13 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.29.3
+- **No ring round a boss** ("we dont need to have the elemnt rings of fire and whatnot trapping the player into a boss fight"): nothing may hold the hero on a boss's ground, and nothing may stand or burn all round its edge. `BossFight.OFF` is how far out he has left the fight (then nothing of his hurts it: `out_of_it`, `Creature._take_hit`), `AWAY` how many seconds until it gives up (`_reset`: it walks home, whole again). The entry "arena" in `extra` only says where its ground is, for the friends' games.
+- **Tools or weapon** (`src/player.gd`, `take_up`, `tooled()`, `by_hand()`): R switches, T swaps weapons. With the weapon out trees, rocks and ore take no harm (`World.too_hard`, `_glance`); with the tools out a blow at somebody does `TOOL_HIT` of the weapon's. What is in hand is kept in `G.state.player.hands`. `G.settings.auto_tools` is the way it was before; the older tests, `peek` and the two-game test play that way, `_hands` tries the key.
+- **Doors:** `src/door_fade.gd` (`DoorFade.go(world, through)`); tests set `DoorFade.at_once`. A thing you walk up to may have `wide` (how far to each side it still counts).
+- **A struck boss** brightens (`FxDraw.flash_on`), it never turns flat white.
+- **A line at the counter can be read:** `Town._tag_spot` hangs the price over the head of whoever is next and beside everybody behind them, on the right and on the left in turn; `line_gap()` is how far apart they stand. `_line1293` checks that no price lies over another or over a face.
+
 ## Added in 1.29.2
 - **The sounds the player did not like** are in `art_src/foley/set_again.py`: three versions of each (`OPT`), `PICK` says which one the game has; the caves are `amb.py` (`CAVES`, `CAVE`). What he picks on the sound board is in its database as `marks/pick_<name>` (`pick`: A, B or C; `note`). These are shaped by hand (kind `own` in `mix.py`): a coin is thin and a tear is crisp, and weighing them like the rest made them thick. What happens at once may not begin late: no long swell before a hit.
 - Tunes: `orch(parts, d)` plays a bar on the soundtrack's own instruments (`art_src/synthkit.py`); `kit.TRUE` are the families of recorded notes that are measured exactly.

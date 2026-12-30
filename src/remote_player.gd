@@ -36,6 +36,7 @@ var wt_now := ""
 var tag: Label
 var hit_cd := 0.0
 
+var lantern = null
 func _ready() -> void:
 	add_child(Looks.shadow(16, 5))      # 0.92.0: drawn, as under the player
 	var net_o := NetOver.new(); net_o.who = self; net_o.z_index = 4; net_o.visible = false; add_child(net_o)      # 0.57.0: the net, when one has caught them
@@ -46,6 +47,7 @@ func _ready() -> void:
 	arms_f = Node2D.new(); arms_f.draw.connect(func(): Player.draw_arms(arms_f, arm_data, true, sleeve_col, glove_col)); rig.add_child(arms_f)
 	gloves_f = Node2D.new(); gloves_f.draw.connect(func(): Player.draw_arms(gloves_f, arm_data, true, sleeve_col, glove_col, 2)); rig.add_child(gloves_f)
 	shield = Sprite2D.new(); shield.texture = DB.t("actors/w_shield_g"); shield.hframes = 6; rig.add_child(shield)
+	var lamp = world._light(Vector2.ZERO, 2.4, Color(1.0, 0.86, 0.62)); lamp.get_parent().remove_child(lamp); add_child(lamp); lamp.position = Vector2(0, -14); lamp.remove_from_group("night_light"); lamp.add_to_group("lantern_light"); lantern = lamp      # their lantern, as Player's: underground you see a friend coming
 	tag = Label.new(); tag.theme = DB.theme; tag.text = label; tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 16)
 	tag.add_theme_color_override("font_color", Color("d8f0ff")); tag.add_theme_color_override("font_outline_color", Color("1a1220")); tag.add_theme_constant_override("outline_size", 3)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.size = Vector2(80, 12); tag.position = Vector2(-40, -44); tag.z_index = 60; add_child(tag)

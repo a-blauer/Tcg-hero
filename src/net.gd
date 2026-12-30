@@ -870,7 +870,7 @@ func folk_(a: String, ids: PackedInt64Array, np: Array) -> void:
 				l = Label.new(); l.theme = DB.theme; l.add_theme_font_override("font", DB.fonts["Jersey15-Regular"]); l.add_theme_color_override("font_outline_color", Color("1a1420")); l.add_theme_constant_override("outline_size", 4)
 				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.z_index = 20; var bar := ColorRect.new(); bar.name = "wait"; bar.position = Vector2(2, 15); bar.size = Vector2(20, 2); l.add_child(bar); s.add_child(l)
 			var d: Array = labs[i]; l.text = String(d[0]); l.position = d[1]; l.size = d[2]; l.add_theme_font_size_override("font_size", int(d[3])); l.add_theme_color_override("font_color", d[4])
-			var b: ColorRect = l.get_node("wait"); b.visible = float(d[5]) >= 0.0; b.size.x = maxf(0.0, float(d[5])); b.color = d[6]
+			var b: ColorRect = l.get_node("wait"); b.visible = float(d[5]) >= 0.0; b.size.x = maxf(0.0, float(d[5])); b.color = d[6]; b.position.x = maxf(24.0, l.size.x) / 2.0 - 10.0
 			var lm: Array = d[7] if d.size() > 7 else []; var ic = l.get_node_or_null("icon")      # 0.90.0
 			if lm.is_empty() and ic != null: ic.queue_free()
 			elif not lm.is_empty():
@@ -878,7 +878,7 @@ func folk_(a: String, ids: PackedInt64Array, np: Array) -> void:
 				ic.texture = Town.mark_tex(String(lm[0])); ic.position = lm[1]
 			var wk: Array = d[8] if d.size() > 8 else []; var wr = l.get_node_or_null("wants")      # 0.90.0: the icons over a customer of what they are buying
 			if wr != null and (wk.is_empty() or wr.get_meta("kinds", []) != wk): l.remove_child(wr); wr.queue_free(); wr = null
-			if wr == null and not wk.is_empty(): wr = Town.wants_row(wk); l.add_child(wr)
+			if wr == null and not wk.is_empty(): wr = Town.wants_row(wk, maxf(24.0, l.size.x)); l.add_child(wr)
 	for id in mirror.keys():
 		if not ids.has(id):
 			if is_instance_valid(mirror[id]): mirror[id].queue_free()
@@ -990,7 +990,7 @@ func hit(c, dmg: float, knock: Vector2, crit: bool, el: String, part := 1.0) -> 
 func hit_(id: String, dmg: float, knock: Vector2, crit: bool, el: String, part := 1.0) -> void:
 	if not _known(): return
 	var c = cre.get(id)
-	if is_instance_valid(c) and not c.puppet and is_finite(dmg) and knock.is_finite(): Creature.blow_part = clampf(part, 0.0, 1.0) if is_finite(part) else 1.0; c.take_hit(maxf(0.0, dmg), knock, crit, el); Creature.blow_part = 1.0
+	if is_instance_valid(c) and not c.puppet and is_finite(dmg) and knock.is_finite(): Creature.blow_part = clampf(part, 0.0, 1.0) if is_finite(part) else 1.0; Creature.told = true; c.take_hit(maxf(0.0, dmg), knock, crit, el); Creature.told = false; Creature.blow_part = 1.0
 
 func afflict(c, what: String, a: float, b: float) -> void:
 	## This player did something to a creature another game runs: stunned it, poisoned it, marked it, dragged it.

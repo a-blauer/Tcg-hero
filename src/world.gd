@@ -1878,6 +1878,17 @@ func slide(pos: Vector2, d: Vector2, r: float, fly := false) -> Vector2:
 		if free_at(ny, r, fly): pos = ny
 	return pos
 
+func led(was: Vector2, now: Vector2, go: Vector2, r: float) -> Vector2:
+	## Whoever walks against the edge of a doorway, or of a gap just as wide as he is, is led into it. (go: how far he meant to come in this step.)
+	for ax in 2:
+		var o := 1 - ax
+		if absf(go[ax]) < 0.3 or absf(go[o]) > absf(go[ax]) * 0.5 or absf(now[ax] - was[ax]) > absf(go[ax]) * 0.3: continue      # not going that way, or steering himself, or nothing in the way
+		for off in [0.0, -6.0, 6.0]:                                     # the row he is in, and then the ones he stands halfway in
+			var ahead := now; ahead[ax] += signf(go[ax]) * (r + 4.0); ahead[o] += off
+			if blocked(ahead): continue
+			var by := Vector2.ZERO; var mid: float = (floorf(ahead[o] / T) + 0.5) * T; by[o] = clampf(mid - now[o], -absf(go[ax]), absf(go[ax])); return slide(now, by, r)
+	return now
+
 # ------------------------------------------------------------------ frame
 func _process(dt: float) -> void:
 	if player == null: return
@@ -2470,8 +2481,18 @@ func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -
 			if not across(DB.props[p.id]).is_empty():                    # once a swing, however many of its tiles are in reach
 				if hit_big.has(p.ty * N + p.tx): continue
 				hit_big.append(p.ty * N + p.tx)
-			struck = true; _damage_prop(i, p)
+			struck = true
+			if too_hard(p): _glance(i, p)
+			else: _damage_prop(i, p)
 	return struck
+func too_hard(p: Dictionary) -> bool:
+	## 1.29.3: trees, rocks and ore are for your tools (R): a weapon does nothing to them. (Barrels and crates it breaks as ever.)
+	var kind := String(DB.props[p.id].harvest); return player.by_hand() and player.tool == "" and Player.TOOL_FOR.has(kind) and not kind in ["loot", "soot"]
+var glanced := -9999
+func _glance(i: int, p: Dictionary) -> void:
+	if Time.get_ticks_msec() - glanced < 260: return
+	glanced = Time.get_ticks_msec(); var at := Vector2(p.tx * T + 8, p.ty * T + 2); Sfx.play("chop" if String(DB.props[p.id].harvest) == "wood" else "block", 0.22, 0.05, 0.8); spray(at, (player.position - at).normalized(), 3, Color("e8dcc0"), 50.0, 0.7)
+	G.tip("needtool", "A weapon won't cut that. Press %s to take out your tools." % G.key_name("tools"))
 
 func fell_near(at: Vector2, r: float) -> void:
 	## 1.12.0: the Woodcutter Greataxe's charged chop: every tree in reach comes down in the one blow.
@@ -2521,7 +2542,9 @@ func shot_meets(a: Vector2, b: Vector2, r := 1.0) -> Array:
 	return best
 func shot_strikes(i: int) -> void:
 	## It is struck as a blow would strike it: you can chop and mine from afar.
-	if prop_at.has(i) and prop_at[i].alive: _damage_prop(i, prop_at[i])
+	if not prop_at.has(i) or not prop_at[i].alive: return
+	if too_hard(prop_at[i]): _glance(i, prop_at[i])
+	else: _damage_prop(i, prop_at[i])
 func brushed(at: Vector2) -> int:
 	## The tile of something soft that grows where a shot flies over, or -1.
 	var c := tile_of(at); var i := c.y * N + c.x
@@ -3357,7 +3380,7 @@ func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
 		live[p.id] = nodes; return
 	if p.kind in ["room", "dboss"]: live[p.id] = nodes; return
 	if str(p.id).ends_with(":exit"):                                   # the shop's front door: no stairs, just the doorway
-		town.things.append({"pos": pos + Vector2(-8, -6), "r": 22.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return
+		town.things.append({"pos": pos + Vector2(-8, -6), "r": 22.0, "wide": 24.0 if in_shop() else 8.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return      # (wide: the shop's doors are four tiles across, and any part of them will do)
 	if tex != "":
 		var m: Dictionary = DB.props[tex]
 		var s := Sprite2D.new(); s.texture = DB.prop_tex(tex); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); s.position = pos
@@ -3406,16 +3429,16 @@ func _poi_text(p: Dictionary) -> String:
 func _poi_use(p: Dictionary) -> void:
 	var pos := Vector2(p.tx * T + 8, p.ty * T + 12); var key := "c%s" % str(p.id)
 	match p.kind:
-		"mouth", "cave": enter(p)
+		"mouth", "cave": DoorFade.go(self, enter.bind(p), 0.2)
 		"switch":
 			_switch_use(p)
 			town.things = town.things.filter(func(th): return str(th.get("poi", "")) != str(p.id))
 		"pass": G.toast.emit("The way north is closed. Beat %s in %s to open it." % [String(DB.ISLE_BOSS_NAME[String(p.biome)]), String(DB.DUNGEON[String(p.biome)].name)], "lock"); Sfx.play("error")
 		"dgate": G.toast.emit(_poi_text(p), "lock"); Sfx.play("error")
 		"vault":
-			if G.gate_relics() >= 4: enter(p)
+			if G.gate_relics() >= 4: DoorFade.go(self, enter.bind(p), 0.2)
 			else: G.toast.emit("Four slots, one for each region relic. You have %d." % G.gate_relics(), "lock"); Sfx.play("error")
-		"stairs": leave()
+		"stairs": DoorFade.go(self, leave)
 		"wreck", "binder", "promo": find_open(p)
 		"spring":
 			if not zone.is_empty() and String(zone.get("kind", "")) == "delve":      # the one in a dungeon fills you up once a day

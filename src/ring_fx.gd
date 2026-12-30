@@ -82,7 +82,9 @@ func draw(e: Dictionary, c: CanvasItem, u: float, t: float, a: Vector2, b: Vecto
 					if u > late and u < 1.0 - late: put("flame", Vector2(float(RingWindow.LANE_X[l]) - 32.0 + i * 16.0, base_y + (i % 2) * 4.0), "fire", 0.5, {"spin": t + i * 0.23 + l * 0.11, "from": 0, "to": 11, "flip": i % 2 == 1})
 		"ring":
 			var rr := maxf(2.0, r * (1.0 - pow(1.0 - u, 2.4))); var th := maxi(1, int(roundf(4.0 * (1.0 - u))))
-			if u < 0.8: FxDraw.ring(ci, a, rr, rr, th, step(rp, u * 0.75)); if th > 2: FxDraw.ring(ci, a, rr - th + 1, rr - th + 1, 1, step(rp, 0.35 + u * 0.6))
+			if u < 0.8:
+				FxDraw.ring(ci, a, rr, rr, th, step(rp, u * 0.75))
+				if th > 2: FxDraw.ring(ci, a, rr - th + 1, rr - th + 1, 1, step(rp, 0.35 + u * 0.6))
 			else: for i in 18: FxDraw.ring(ci, a, rr, rr, 1, step(rp, 0.7), TAU * i / 18.0, TAU * i / 18.0 + 0.16)
 		"beam":
 			var bw := int(roundf(5.0 * sin(PI * u))) + 1; FxDraw.line(ci, a, b, step(rp, 0.55), bw + 2); FxDraw.line(ci, a, b, step(rp, 0.2), bw); if bw > 2: FxDraw.line(ci, a, b, Color.WHITE, 1)

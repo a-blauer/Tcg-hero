@@ -3,7 +3,7 @@ extends VBoxContainer
 ## Sound, screen, combat feel and key bindings. Used from the title screen and the pause menu.
 
 const ACTIONS := [["move_up", "Move up"], ["move_down", "Move down"], ["move_left", "Move left"], ["move_right", "Move right"], ["dash", "Dash (hold to run)"], ["interact", "Interact"], ["work", "Work a station"], ["potion", "Use potion"],
-	["swap", "Swap weapon"], ["build", "Build"], ["bag", "Bag"], ["cards", "Cards and deck"], ["map", "Map"], ["journal", "Journal"], ["shop", "Shop menu"], ["profs", "Professions"]]
+	["tools", "Tools or weapon"], ["swap", "Swap weapon"], ["build", "Build"], ["bag", "Bag"], ["cards", "Cards and deck"], ["map", "Map"], ["journal", "Journal"], ["shop", "Shop menu"], ["profs", "Professions"]]
 var tab := "Display"
 var waiting := ""
 var page: VBoxContainer
@@ -103,6 +103,8 @@ func _fill() -> void:
 				var cb := UIKit.button(["Relaxed", "Standard", "Hard"][i], func(): G.settings.challenge = i; G.save_settings(); _fill(), "Pill"); cb.toggle_mode = true; cb.set_pressed_no_signal(int(G.settings.get("challenge", 1)) == i); ch.add_child(cb)
 			ch.add_child(UIKit.spacer()); ch.add_child(UIKit.button("Reset to defaults", func(): G.settings.dash = 1.0; G.settings.swing = 1.0; G.settings.parry = 0.20; G.settings.challenge = 1; G.save_settings(); _fill(), "Small"))
 			dif.add_child(UIKit.label("Changes enemy health and damage from now on.", "Caption"))
+			var au: bool = G.settings.get("auto_tools", false)      # 1.29.3
+			_stepper(feel, "Tools", "By themselves" if au else "Press %s" % G.key_name("tools"), au, not au, func(_d): G.settings.auto_tools = not au; G.save_settings(); _fill(), "How your axe and pick come out")
 			var rp := _group("Card game"); var ri := clampi(int(G.settings.get("ring_pace", 1)), 0, 2)      # 1.7.0
 			_stepper(rp, "Match speed", String(RingWindow.PACES[ri][0]), ri > 0, ri < 2, func(d): G.settings.ring_pace = clampi(ri + d, 0, 2); G.save_settings(), "How long each play is shown")
 		"Controls":

@@ -295,6 +295,7 @@ static func make_theme() -> Theme:
 	for v in [["Light", CREAM], ["Soft", INK_SOFT], ["Gold", GOLD], ["Red", RED], ["Green", GREEN], ["Warn", Color("a65720")]]:
 		th.set_type_variation(v[0], "Label"); th.set_color("font_color", v[0], v[1])
 	th.set_type_variation("Strong", "Label"); th.set_font("font", "Strong", DB.fonts["Jersey15-Regular"]); th.set_color("font_color", "Strong", INK)                 # a name, a figure: the word in a row that matters
+	th.set_type_variation("Brass", "Label"); th.set_font("font", "Brass", DB.fonts["Jersey15-Regular"]); th.set_color("font_color", "Brass", Color("8a560a"))                    # gold, on light paper: "Gold" is for dark wood, and its shadow made it muddy there
 	th.set_type_variation("Caption", "Label"); th.set_font_size("font_size", "Caption", SMALL); th.set_color("font_color", "Caption", INK_SOFT)                              # small print under a figure
 	th.set_type_variation("CaptionLight", "Label"); th.set_font_size("font_size", "CaptionLight", SMALL); th.set_color("font_color", "CaptionLight", DIM)                    # the same, on wood
 	for v2 in [["Dim", DIM], ["LightWarn", Color("f0c187")], ["LightGood", Color("93ea9b")], ["LightBad", Color("fc8a7c")]]:

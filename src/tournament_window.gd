@@ -37,12 +37,12 @@ func _bracket() -> void:
 	for k in 3:
 		var pr := UIKit.hbox(4); side.add_child(pr); var won_it: bool = bool(tr.over) and int(tr.place) == k + 1
 		var med := UIKit.icon_rect("star"); med.modulate = [Color("ffd24a"), Color("d8dde6"), Color("d08a52")][k]; med.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pr.add_child(med)
-		pr.add_child(UIKit.label(["1st", "2nd", "3rd"][k], "Gold" if won_it else "")); pr.add_child(UIKit.spacer()); pr.add_child(UIKit.label("%s gold" % Coin.s(int(c.prize[k])), "Gold" if won_it else "Soft"))
+		pr.add_child(UIKit.label(["1st", "2nd", "3rd"][k], "Brass" if won_it else "")); pr.add_child(UIKit.spacer()); pr.add_child(UIKit.label("%s gold" % Coin.s(int(c.prize[k])), "Brass" if won_it else "Soft"))
 	side.add_child(UIKit.label("The champion also wins the Championship's own holo Mythic card." if int(tr.tier) == 3 else "The champion also wins a %s card." % ["Common", "Uncommon", "Rare", "Epic", "Mythic"][int(c.v)].to_lower(), "Caption", true))
 	side.add_child(HSeparator.new())
 	if bool(tr.over):
 		var pl := int(tr.place)
-		side.add_child(UIKit.section("Your results")); side.add_child(UIKit.label(["", "Champion!", "Second place.", "Third place.", "Fourth. No prize.", "You lost in the quarter-final."][mini(pl, 5)], "Gold" if pl <= 3 else "Soft", true))
+		side.add_child(UIKit.section("Your results")); side.add_child(UIKit.label(["", "Champion!", "Second place.", "Third place.", "Fourth. No prize.", "You lost in the quarter-final."][mini(pl, 5)], "Brass" if pl <= 3 else "Soft", true))
 		side.add_child(UIKit.label("The next Championship is in %d days." % DB.TOUR_EVERY, "Caption", true))
 	else:
 		side.add_child(UIKit.section("Your next match")); var who := UIKit.label(String(tr.names[rv]), "Title"); who.clip_text = true; side.add_child(who)

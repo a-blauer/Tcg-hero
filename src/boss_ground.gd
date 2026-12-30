@@ -1,6 +1,6 @@
 class_name BossGround
-## 1.7.0: what lies on the ground in a boss's fight and stays there: bad ground (slime, fire, frost, tar...), rings rolling out, beams, the
-## line of the closed ring, and the whole-ground blow with its few safe places. Drawn in whole pixels in palette colors, under everyone (Telegraphs).
+## 1.7.0: what lies on the ground in a boss's fight and stays there: bad ground (slime, fire, frost, tar...), rings rolling out, beams,
+## and the whole-ground blow with its few safe places. Drawn in whole pixels in palette colors, under everyone (Telegraphs).
 const POOL := {"slime": ["leaf", 1, 2, 4], "fire": ["fire", 1, 2, 4], "frost": ["ice", 2, 3, 4], "tar": ["shadow", 0, 1, 3], "spore": ["magic_violet", 0, 1, 3], "web": ["snow", 3, 4, 6], "sand": ["sand", 1, 2, 4], "blood": ["cloth_red", 0, 1, 3],
 	"light": ["magic_pink", 1, 2, 4], "bog": ["grass_swamp", 0, 1, 3], "water": ["crystal_blue", 1, 2, 4], "spark": ["magic_gold", 1, 2, 4], "bramble": ["leaf_dark", 0, 1, 3], "bone": ["fur_cream", 0, 1, 3], "honey": ["gold", 1, 2, 4]}
 const LOOK := {"earth": "sand", "water": "crystal_blue", "fire": "fire", "frost": "ice", "spark": "magic_gold", "light": "magic_pink", "slime": "leaf", "bone": "fur_cream", "spore": "magic_violet", "shadow": "magic_violet"}
@@ -15,8 +15,6 @@ static func draw(ci: RID, t: Dictionary, now: float) -> bool:
 		"orbs": pass                                                   # (RingShot draws those over everyone)
 		"beam": _beam(ci, t, now)
 		"safe": _safe(ci, t, now)
-		"ringline":
-			FxDraw.ring(ci, t.pos, float(t.rx) + 1.0, float(t.ry) + 1.0, 2, col("shadow", 0, 0.5)); FxDraw.ring(ci, t.pos, float(t.rx), float(t.ry), 1, col({"fire": "fire", "frost": "ice", "nature": "leaf", "water": "crystal_blue", "storm": "magic_gold", "crystal": "magic_pink", "shadow": "magic_violet"}.get(String(t.el), "sand"), 3, 0.9))
 		"drag":
 			for i in 3: var r := 160.0 - fmod(now * absf(float(t.f)) * 1.2 + i * 50.0, 150.0) if float(t.f) > 0.0 else 12.0 + fmod(now * absf(float(t.f)) * 1.2 + i * 50.0, 150.0); FxDraw.ring(ci, t.pos, r, r * 0.8, 1, col("foam", 2, 0.4))
 		"gale":
@@ -24,7 +22,7 @@ static func draw(ci: RID, t: Dictionary, now: float) -> bool:
 			for i in 26:
 				var h := float((i * 7919) % 1000) / 1000.0; var k := fmod(now * (1.1 + h * 0.6) + h * 7.0, 1.0); var q: Vector2 = t.pos + d * (k - 0.5) * 460.0 + d.orthogonal() * (h - 0.5) * 300.0
 				FxDraw.line(ci, q, q + d * (10.0 + h * 12.0), col("foam", 2, 0.5))
-		"post": pass
+		"post", "arena": pass
 		"tongue": if (t.dir as Vector2).y < -absf((t.dir as Vector2).x) * 1.35: BossReach.tongue(ci, t, Vector2.ZERO)      # (away from you: under its body)
 		_: return false
 	return true
@@ -47,7 +45,9 @@ static func _sheen(ci: RID, t: Dictionary, r: float, c: Color) -> void:
 	for i in [int(n * 0.78)]: FxDraw.line(ci, P[i % n], P[(i + 1) % n], c)
 static func _bubble(ci: RID, q: Vector2, k: float, b: float, dark: Color, lit: Color, hi: Color) -> void:
 	## It swells up out of the pool, stands a moment and is gone in a ring.
-	if k < 0.62: var w := maxf(1.0, b * smoothstep(0.0, 0.62, k)); FxDraw.disc(ci, q, w + 0.8, (w + 0.8) * 0.85, dark); FxDraw.disc(ci, q, w, w * 0.85, lit); if w >= 2.0: FxDraw.px(ci, q + Vector2(-1, -1), hi)
+	if k < 0.62:
+		var w := maxf(1.0, b * smoothstep(0.0, 0.62, k)); FxDraw.disc(ci, q, w + 0.8, (w + 0.8) * 0.85, dark); FxDraw.disc(ci, q, w, w * 0.85, lit)
+		if w >= 2.0: FxDraw.px(ci, q + Vector2(-1, -1), hi)
 	elif k < 0.74: for a in 5: FxDraw.px(ci, q + Vector2(cos(a * TAU / 5.0), sin(a * TAU / 5.0) * 0.8) * (b + 1.5), hi)
 static func _flame(ci: RID, q: Vector2, h: float, now: float, i: int) -> void:
 	var sw := sin(now * 9.0 + i * 1.9) * 1.6; var tall := h * (0.75 + 0.25 * sin(now * 13.0 + i * 2.7))
