@@ -6,8 +6,8 @@ extends Node2D
 ##
 ## Town keeps one and asks it to look round a few times a second (Town._physics_process). What it stands over is read out of the line itself (NAMED), so that the
 ## two can never say different things.
-const NAMED := [["Finished Cards bin", "bin"], ["Card Press", "card_press"], ["Card Cutter", "card_cutter"], ["in a Display Case", "market_stall"], ["Stock hatch", "hatch"], ["Essence Altar", "imbue_altar"], ["Serve the customer", "till"], ["sign by the front door", "sign"], ["Go upstairs", "up"]]
-const LAST := "sell"                 # the last goal it helps with
+const NAMED := [["Finished Cards bin", "bin"], ["Card Press", "card_press"], ["Card Cutter", "card_cutter"], ["in a Display Case", "market_stall"], ["Stock hatch", "hatch"], ["Essence Altar", "imbue_altar"], ["Serve the customer", "till"], ["sign by the front door", "sign"], ["Go upstairs", "up"], ["Paper Vat", "paper_mill"], ["Ink Mill", "ink_vat"]]
+const LAST := "blank"                # the last goal it helps with (1.29.0: ink too: it was the first sale)
 const PICTURE := ["....#######....", "....#hhYYs#....", "....#hhYYs#....", "....#hhYYs#....", "....#hhYYs#....", "#####hhYYs#####", "#hhhhhYYYYssss#", ".#hhhhYYYYsss#.", "..#hhhYYYYss#..", "...#hhYYYYs#...", "....#hYYYs#....", ".....#hYs#.....", "......#Y#......", ".......#......."]
 var world: World
 var t := 0.0

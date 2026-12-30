@@ -62,7 +62,8 @@ func take(av: Dictionary) -> void:
 	var w: Array = (av.w as Array).map(func(x): return maxi(0, int(x)))
 	if fig == null or look_now != av.lk or worn_now != w:
 		if fig != null: fig.queue_free()
-		look_now = (av.lk as Dictionary).duplicate(); worn_now = w.duplicate(); fig = Looks.figure(look_now, worn_now, false); rig.add_child(fig)
+		look_now = (av.lk as Dictionary).duplicate(); worn_now = w.duplicate(); fig = Looks.figure(look_now, worn_now, false); Looks.hang_arms(fig, look_now, worn_now); rig.add_child(fig)
+	var rest: Array = av.get("ar", []) if av.get("ar", []) is Array else []; fig.get_node("armm").visible = rest.size() > 1 and bool(rest[0]); fig.get_node("armo").visible = rest.size() > 1 and bool(rest[1])
 	pose_f = int(av.f); pose_fl = bool(av.fl); Looks.pose(fig, pose_f, pose_fl); fig.position = av.bp; fig.scale = av.bs; fig.visible = true      # (1.28.0: knocked out, they lie where they fell)
 	var wt := String(av.wt)
 	if wt != "" and wt != wt_now:                                      # 0.92.0: what they hold is a strip of drawn angles, as in their own game

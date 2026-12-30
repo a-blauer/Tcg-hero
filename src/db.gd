@@ -477,7 +477,7 @@ const HAND_TITLES := ["Apprentice", "Junior", "Skilled", "Senior", "Master"]
 const REP_RANKS := [
 	[0, "Unknown stall", "A sign, a display case and a cash register."],
 	[60, "Back-street stall", "Special orders."],
-	[180, "Corner shop", "Card players start visiting, looking for cards for their decks. You can set your own prices."],
+	[180, "Corner shop", "Card players start coming in for cards for their decks. You can set your own prices."],
 	[380, "Known shop", "Collectors start visiting and want rare cards. +1 special order."],
 	[680, "Busy shop", "Customers wait 50% longer before they give up."],
 	[1080, "Respected shop", "Travelers start visiting and want cards from one zone. +1 special order."],
@@ -593,7 +593,7 @@ const SHOPS := {
 	"bakery": {"name": "Crumb & Kettle", "what": "Bakery", "keeper": "Nell Harrow", "hello": "Hungry staff work slowly. So do heroes.", "house": "city2_bakery", "at": [-25, 5], "actor": "actors/keeper_bakery", "hue": -1.0},
 	"apoth": {"name": "The Green Bottle", "what": "Apothecary", "keeper": "Mirin Vale", "hello": "Red potions heal you. Drink one before it is too late.", "house": "city2_apoth", "at": [18, 5], "actor": "actors/keeper_apoth", "hue": -1.0},
 	"smith": {"name": "Hammer & Tongs", "what": "Smith", "keeper": "Bram Ironhand", "hello": "Five new pieces every morning. I upgrade weapons too.", "house": "city2_smith", "at": [18, -5], "actor": "actors/keeper_smith", "hue": -1.0},
-	"outfit": {"name": "Needle & Rivet", "what": "Outfitter", "keeper": "Odette Marl", "hello": "Five new pieces every morning.", "house": "city2_outfit", "at": [24, 5], "actor": "actors/keeper_outfit", "hue": -1.0},
+	"outfit": {"name": "Needle & Rivet", "what": "Outfitter", "keeper": "Odette Marl", "hello": "New pieces every morning.", "house": "city2_outfit", "at": [24, 5], "actor": "actors/keeper_outfit", "hue": -1.0},
 	"exchange": {"name": "Collectors' Exchange", "what": "Card dealer", "keeper": "Lumen Arkwright", "hello": "I sell the cards your customers want. What you do with them is up to you.", "house": "city2_exchange", "at": [8, -10], "actor": "actors/keeper_exchange", "hue": -1.0},
 	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everyone in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/keeper_tavern", "hue": -1.0},
 	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/keeper_guild", "hue": -1.0},
@@ -661,6 +661,11 @@ const TAVERN_FACES := {
 	"Maeve of the Barrens": ["player_maeve", "I saw you coming with my bad eye.", "I know how this one ends. Do you?"],
 	"Corwin Blackglass": ["player_corwin", "Nobody has beaten me in three years.", "One loss in three years. It won't happen twice."],
 	"The Gilded Hand": ["player_gilded", "This tavern is named after me. Let's play.", "You have seen me lose. Few people have."]}
+## 1.29.0: how well the Easy players really play (Ring.ai_turn's skill; below 0 they misjudge more than at random and often stop after one card), and the one in your very first game.
+## The player lost to them again and again. Since every card is worth what it costs (1.27.0) a poor deck is hardly poorer than a good one, so only how they play can make them easy;
+## they keep their full health, as the player asked. Simulated: a careless beginner wins about 82% of these games, an ordinary player 90% (it was 56% and 66%); the first game 89% and 95%.
+const EASY_PLAY := -0.25
+const FIRST_PLAY := -0.4
 ## 0.88.0: each tier: its name, what each player puts up to play (in tenths: the winner takes both), the color it is written in, and the
 ## deck they carry: how rare its cards are, and how well it is put together (Ring.deck_by). The masters' are in RING_MASTERS.
 const TAVERN_TIERS := [["Easy", 50, Color("8ee08a"), 0.8, 0], ["Fair", 150, Color("ffe08a"), 2.4, 1], ["Tough", 400, Color("ffa860"), 3.2, 3], ["Master", 1000, Color("ff7a8a"), 3.2, 3]]
@@ -1097,7 +1102,7 @@ const JOURNAL_380 := {1: 0, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 11, 1
 const JOURNAL_390 := {1: 4, 2: 5, 3: 6, 4: 7, 5: 8, 6: 9, 7: 10, 8: 11, 9: 12, 10: 13, 11: 14, 12: 15, 13: 16, 14: 17, 15: 18, 16: 19, 17: 20, 18: 21, 19: 22, 20: 23, 21: 24, 22: 25, 23: 26, 24: 27}      # 1.27.0: the first card is four goals: print it, cut it, store it, put it in a case
 const JOURNAL_360 := {9: 8, 10: 11, 11: 12, 12: 13}      # 1.24.0: a deck of your own comes before the first travel tool, which is played for with it
 const JOURNAL_180 := {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 6, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15, 15: 15}
-const STARTER := {"paper": 8, "ink_c": 8, "ink_m": 8, "ink_y": 8, "ink_k": 8}      # what is in the stock of a new shop
+const STARTER := {"paper": 12, "ink_c": 30, "ink_m": 30, "ink_y": 30, "ink_k": 30}      # what is in the stock of a new shop (1.29.0: ink for some thirty cards: it was eight of each)
 const JOURNAL := [
 	["print", "Print your first cards", "Your grandmother left you three cards you can print. Choose them at the Card Press in the back room, then print them."],
 	["card", "Cut them out", "A printed sheet still has to be cut. Take it to the Card Cutter, also in the back room."],

@@ -37,8 +37,9 @@ class Paint(A.Bust):
 
 # ==================================================================== who is painted
 FACES = {      # the lower half of the face: jaw, chin, cheeks, long (art350_rivals.head). The upper half is the same for all, so that any hair and any hat fits
- 'a': {'oval': (1.0, .5, 0, 1.5), 'round': (1.05, -2, .075, -3.5), 'square': (2.15, -1, .025, 2.0), 'long': (.98, 2, -.02, 7.5), 'pointed': (.52, 5.5, -.06, 2.5), 'full': (1.75, .5, .15, 2.5)},
- 'f': {'oval': (.84, 1, .0, .5), 'round': (1.0, -2, .08, -4.5), 'square': (1.75, -1, .015, .5), 'long': (.78, 2, -.015, 6.5), 'pointed': (.36, 5, -.03, .5), 'full': (1.22, 0, .115, -.5)}}
+ 'a': {'oval': (1.0, .5, 0, 1.5), 'round': (1.12, .5, .05, .5), 'square': (2.05, -.5, .03, 2.0), 'long': (.98, 2, -.02, 6.5), 'pointed': (.62, 4.5, -.045, 2.5), 'full': (1.55, .5, .13, 2.0)},
+ 'f': {'oval': (.84, 1, .0, .5), 'round': (.98, .8, .05, -.6), 'square': (1.70, -.5, .015, 1.0), 'long': (.78, 2, -.015, 5.5), 'pointed': (.46, 4, -.02, .5), 'full': (1.20, 0, .10, .5)}}
+# (1.29.0: a round face has round cheeks and a chin: it was cut off level just under the mouth)
 
 
 def who(build, **k):

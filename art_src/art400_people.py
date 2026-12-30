@@ -115,7 +115,7 @@ def key_image(p, only=None):
     a = np.zeros((p.h, p.w, 4), np.uint8); q = p.full if only is None else p.full & only
     for y, x in zip(*np.nonzero(q)): a[y, x] = (*key_color(p.m[y, x], int(p.t[y, x])), 255)
     return Image.fromarray(a, 'RGBA')
-FACE_WIN = {'f': [(x, y) for y in range(HD.ROW - 3, HD.ROW + 7) for x in range(HD.MID - 5, HD.MID + 6)], 's': [(x, y) for y in range(HD.ROW - 3, HD.ROW + 7) for x in range(HD.SX - 3, HD.SX + 6)], 'b': []}
+FACE_WIN = {'f': [(x, y) for y in range(HD.ROW - 3, HD.ROW + 7) for x in range(HD.MID - 5, HD.MID + 6)], 's': [(x, y) for y in range(HD.ROW - 3, HD.ROW + 7) for x in range(HD.SX - 3, HD.SX + 6)], 'b': [], 'q': [(x, y) for y in range(HD.ROW - 3, HD.ROW + 7) for x in range(HD.QX - 1, HD.MID + 7)], 'r': []}
 SEEN = [('s' if q['lie'] else v, q) for v, q in ALL]                 # (somebody lying down looks the same from every side)
 class Layers:
     """The hero of one build: the bare body in every picture, and what each part adds to it."""
@@ -125,7 +125,7 @@ class Layers:
         k = repr((sorted((a, str(b)) for a, b in o.items() if a in ('outfit', 'neck', 'boots', 'deck')), arms))
         if k not in s.body:
             L = []
-            for v, q in SEEN: d = Doll(o, q, arms=arms); sh = d.shot(v); p = Pic.of(sh, d.how, anchor=sh.at(d.T.p(0, 0, 0))); trimmings(p, d, sh, v); L.append((p, head_at(sh, d, v, q)))
+            for v, q in SEEN: d = Doll(o, q, arms=arms, view=v); sh = d.shot(v); p = Pic.of(sh, d.how, anchor=sh.at(d.T.p(0, 0, 0))); trimmings(p, d, sh, v); L.append((p, head_at(sh, d, v, q)))
             s.body[k] = L
         return s.body[k]
     def forget(s): b = s.bodies(s.O); s.body = {k: x for k, x in list(s.body.items()) if x is b}
@@ -167,19 +167,22 @@ def stitch(L):
 def hero_jobs():
     J = []
     for b in ('a', 'f'):
-        t = 'f' if b == 'f' else ''; J += [(b, 'body%s_0' % t)] + [(b, 'body%s_0_%s' % (t, o)) for o in OUTFITS[1:]] + [(b, 'body%s_%d' % (t, n)) for n in TIERS] + [(b, 'boots%s_%d' % (t, n)) for n in TIERS] + [(b, 'arms%s%s' % (t, x)) for x in ('', '_coat', '_bare')] + [(b, 'face%s_%s' % (t, x)) for x in HD.FACES]
+        t = 'f' if b == 'f' else ''; J += [(b, 'body%s_0' % t)] + [(b, 'body%s_0_%s' % (t, o)) for o in OUTFITS[1:]] + [(b, 'body%s_%d' % (t, n)) for n in TIERS] + [(b, 'boots%s_%d' % (t, n)) for n in TIERS] + [(b, '%s%s%s' % (w, t, x)) for w in ('arms', 'armm', 'armo') for x in ('', '_coat', '_bare')] + [(b, 'face%s_%s' % (t, x)) for x in HD.FACES]
         J += [(b, '%s%s_%s' % (p, t, x)) for p, L in (('eyes', EYES + ['shut']), ('brows', BROWS), ('nose', NOSES), ('mouth', MOUTHS), ('marks', MARKS[1:])) for x in L]
     J += [('a', 'ears_pointed')] + [('a', 'earrings_' + x) for x in EARRINGS[1:]] + [('a', 'hair_%s%s' % (x, l)) for x in HAIRS[:-1] for l in ('', '_low')] + [('a', 'beard_' + x) for x in BEARDS[1:]] + [('a', 'hat_' + x) for x in HATS[1:]] + [('a', 'shade_' + x) for x in HATS[1:]] + [('a', 'helm_%d' % n) for n in TIERS] + [('a', 'eyewear_' + x) for x in EYEWEAR[1:]]
     return J
 _LAY = {}
 def layer(job):
-    b, name = job; s = _LAY.setdefault(b, Layers(b)); O = s.O; part, _, v = name.partition('_'); part = part[:-1] if part[-1] == 'f' and part[:-1] in ('body', 'boots', 'arms', 'face', 'eyes', 'brows', 'nose', 'mouth', 'marks') else part; lost = 0; fits = lambda **k: dict(O, **k)
+    b, name = job; s = _LAY.setdefault(b, Layers(b)); O = s.O; part, _, v = name.partition('_'); part = part[:-1] if part[-1] == 'f' and part[:-1] in ('body', 'boots', 'arms', 'armm', 'armo', 'face', 'eyes', 'brows', 'nose', 'mouth', 'marks') else part; lost = 0; fits = lambda **k: dict(O, **k)
     if part == 'body':
         t, _, of = v.partition('_'); o = fits(outfit='a' + t) if t != '0' else fits(outfit=of or 'vest', neck=None if of in ('dress', 'robe') else 'scarf'); im = stitch([key_image(p) for p in s.whole(o)]); s.forget()
     elif part == 'boots': o = fits(boots=int(v)); im, lost = s.diff(s.whole(o)); s.forget()
-    elif part == 'arms': o = fits(outfit={'': 'vest', 'coat': 'coat', 'bare': 'jerkin'}[v]); base = s.whole(o); im, lost = s.diff(s.whole(o, arms=True), base=base, soft=True)
+    elif part in ('arms', 'armm', 'armo'): o = fits(outfit={'': 'vest', 'coat': 'coat', 'bare': 'jerkin'}[v]); base = s.whole(o); im, lost = s.diff(s.whole(o, arms={'arms': True, 'armm': 'main', 'armo': 'off'}[part]), base=base, soft=True)      # (both, or one: the game lays on the arm that hangs and draws the one that holds something)
     elif part == 'face': im, lost = s.diff(s.whole(O, ('skull',), face=v))
-    elif part == 'nose': im, lost = s.stamps(lambda w, e, n: HD.face_bits(fits(nose=v), w, e, n, ('nose',)) if w == 'f' else []); side, l2 = s.diff(s.whole(fits(nose=v), ('skull', 'nose'))); im = Image.fromarray(np.where((np.arange(H * ROWS) // H % 3 == 0)[:, None, None], np.array(side), np.array(im)).astype(np.uint8), 'RGBA')
+    elif part == 'nose':                                             # (side on it is the shape of the face; else it is set by hand)
+        im, lost = s.stamps(lambda w, e, n: HD.face_bits(fits(nose=v), w, e, n, ('nose',)) if w in 'fq' else []); side, l2 = s.diff(s.whole(fits(nose=v), ('skull', 'nose')))
+        for i, (w, _) in enumerate(SEEN):
+            if w == 's': c = (i % COLS * W, i // COLS * H); im.paste(side.crop((*c, c[0] + W, c[1] + H)), c)
     elif part in ('eyes', 'brows', 'mouth', 'marks'): im, lost = s.stamps(lambda w, e, n: HD.face_bits(fits(**{part: v}), w, e if v != 'shut' else '', n, (part,)))
     elif part == 'ears': im, lost = s.diff(s.whole(fits(ears='pointed'), ('skull', 'ears')))
     elif part == 'earrings': im, lost = s.stamps(lambda w, e, n: HD.earring_bits(fits(earrings=v), w, n))
@@ -204,7 +207,7 @@ def hero(only=None):
     if shades is not None: data(shades); whole_hero()
 def whole_hero():
     """hero_full: the first look, in its own colors, for places that only want a figure."""
-    o = dict(HERO, build='a', hair='pony', arms=True, nose='straight', face='oval', cols=dict(KEY)); L = [figure(o, v, q).image(dict(KEY, lip='cloth_red')) for v, q in ALL]; full = stitch(L); save(full, 'hero_full')
+    o = dict(HERO, build='a', hair='short', arms=True, nose='straight', face='oval', cols=dict(KEY)); L = [figure(o, v, q).image(dict(KEY, lip='cloth_red')) for v, q in ALL]; full = stitch(L); save(full, 'hero_full')
     for name in ('tamer', 'tamer_body'):                             # the old 32 x 32 sheets (only the title art reads them)
         small = Image.new('RGBA', (544, 96))
         for r in range(3):
@@ -216,11 +219,14 @@ def whole_hero():
 def data(shades):
     from art92_people import SWATCH, LIPS, LIP_OF, LEGACY, tones_of       # (the swatches a player chooses from, and what the colors of saves from before 0.92.0 became)
     old = json.load(open(P('data/humans.json'))); d = dict(old); hx = lambda c: rgbhex(tuple(int(v) for v in c))
-    d['shoulders'] = shoulders('a'); d['shoulders_f'] = shoulders('f'); d['shades'] = shades; d['rows'] = ROWS; d['hip'] = list(HIP); d.pop('scale', None)
+    d['shoulders'] = shoulders('a'); d['shoulders_f'] = shoulders('f'); d['fists'] = fists('a'); d['fists_f'] = fists('f'); d['shades'] = shades; d['rows'] = ROWS; d['hip'] = list(HIP); d.pop('scale', None)
     d['edge_keys'] = {k: [hx(c) for c in v] for k, v in EDGE_KEY.items()}; d['edges'] = {r: [hx(c) for c in edges(r)] for g, L in SWATCH.items() for r in L if g != 'lip'}
     import art400_armor as AR
     for r in list(KEY.values()) + [AR.boots(t)[0] for t in TIERS]: d['edges'].setdefault(r, [hx(c) for c in edges(r)]); d['tones'].setdefault(r, tones_of(r))
     d['boot_of'] = {str(t): AR.boots(t)[0] for t in TIERS}             # what each pair of boots is made of
+    import re
+    src = open(P('src/looks.gd')).read(); own = re.findall(r'\["(\w+)"', src[src.index('const ZONE_MATS'):src.index('const ZONE_SHAPE')]); pl = open(P('src/player.gd')).read(); grades = [x for n in ('SLEEVE_RAMP', 'GLOVE_RAMP') for x in re.search('const %s := \\[(.*?)\\]' % n, pl).group(1).replace('"', '').split(', ') if x]
+    for r in sorted(set(own + grades)): d['edges'].setdefault(r, [hx(c) for c in edges(r)]); d['tones'].setdefault(r, tones_of(r))      # (1.29.0: a hanging arm in armor: Looks.arm_look)
     json.dump(d, open(P('data/humans.json'), 'w')); print('data/humans.json written; hats that shade the brow:', shades)
 
 

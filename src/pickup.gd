@@ -13,7 +13,7 @@ var net_id := ""
 var asked := false
 var net_from := 0             # 1.9.0: which player's game holds it
 
-## 0.92.0: it lies on the ground: a contact shadow drawn at its size under it, the item bobbing over it in whole pixels, and now and then a
+## 0.92.0: it lies on the ground: a contact shadow drawn at its size under it, the item on it, and now and then a
 ## glint off it (gold for coin, its rarity's colour for a card, its own for essence). A card lies in a small pool of its rarity's light,
 ## essence in its own glow, and both give off a little light after dark.
 var glint: Node2D
@@ -57,7 +57,7 @@ func _draw_glint() -> void:
 
 func _physics_process(dt: float) -> void:
 	age += dt
-	spr.offset.y = roundf(-6 - abs(sin(age * 6.0)) * (4.0 if age < 0.5 else 1.5))      # 0.92.0: in whole pixels
+	spr.offset.y = roundf(-5.0 - (sin(age / 0.32 * PI) * 7.0 if age < 0.32 else (sin((age - 0.32) / 0.16 * PI) * 2.0 if age < 0.48 else 0.0)))      # 1.29.0: it drops, bounces once and lies there (it went on bobbing over its shadow, as if it floated)
 	glint_t -= dt
 	if glint_t < -1.6 - randf() * 0.4: glint_t = 0.32
 	if glint != null: glint.queue_redraw()
@@ -69,7 +69,7 @@ func _physics_process(dt: float) -> void:
 	## have made room. Come back with space and it jumps to you as usual.
 	spr.modulate.a = 1.0 if room else 0.5
 	if not room:
-		spr.offset.y = -6
+		spr.offset.y = -5
 		if age > 0.35 and d.length() < 26.0 and not world.player.dead and not told.has(item): told[item] = true; _full()
 		vel = vel.lerp(Vector2.ZERO, 6.0 * dt); position += vel * dt
 		if age > 120.0: queue_free()

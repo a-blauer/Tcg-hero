@@ -177,7 +177,7 @@ func _icicle(_dt: float) -> void:
 		3:
 			t = 2.75 - q; spr.position.y = 0.0
 			if was in [1, 2]:
-				_look("icicle", 1); spr.visible = true; Sfx.play("mine", 0.6); world.puff(position + Vector2(0, -4), 10, Color("d8f0ff"), 20.0, 0.5); _hurt(position, 14.0, 10.0, dmg); queue_redraw()
+				_look("icicle", 1); spr.visible = true; Sfx.play("rock_hit", 0.6); world.puff(position + Vector2(0, -4), 10, Color("d8f0ff"), 20.0, 0.5); _hurt(position, 14.0, 10.0, dmg); queue_redraw()
 				if position.distance_to(world.player.position) < 120.0: G.tip("icicle", "Watch for shadows. Icicles fall on enemies too.")
 			if t < 0.4: spr.modulate.a = clampf(t / 0.4, 0.0, 1.0)
 

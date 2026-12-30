@@ -407,20 +407,16 @@ func _forge(outer: VBoxContainer) -> void:
 		tb.icon = DB.icon(String(DB.weapon(w, max(1, G.wbest(w))).icon)); tb.tooltip_text = "%s\n%s\n%s" % [String(DB.WEAPONS[w].desc), String(Arsenal.style("", w).right), String(DB.WEAPONS[w].heavy)] + ("" if G.wbest(w) > 0 else "\nYou do not own one.") + ("" if G.class_weapon(String(w)) else "\n" + G.class_why("%s_1" % w)); tabs.add_child(tb)
 	var w := forge_kind; var wd: Dictionary = DB.WEAPONS[w]; var best := G.wbest(w); var lvl := int(G.state.player.level)
 	var r := UIKit.vbox(3); var table := _at_table()
-	# the axe and pick: the smith makes those too. One row at the head of the list: what you carry, and the next grade
-	var tg := G.tool_grade(); var trow := UIKit.hbox(5); trow.add_child(UIKit.big_icon("hammer", 24, false)); var tcol := UIKit.vbox(0); tcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL; trow.add_child(tcol)
-	tcol.add_child(UIKit.label("Axe and pick: %s" % String(DB.TOOLS[tg].name).to_lower()))
-	if tg < DB.TOOLS.size() - 1:
-		var nt: Dictionary = DB.TOOLS[tg + 1]
-		tcol.add_child(UIKit.note("%s: %s." % [String(nt.name), G.tool_words(tg + 1)])); tcol.add_child(UIKit.cost_row(nt.cost, true))
-		var tbn := UIKit.button("Buy", func():
-			if G.buy_tools(): Sfx.play("anvil"); G.toast.emit("Bought: %s." % String(nt.name), "hammer")
-			else: Sfx.play("error"), "GoldButton")
-		tbn.disabled = not G.can_pay(nt.cost, true); tbn.tooltip_text = (G.rare_hint(nt.cost) if G.rare_hint(nt.cost) != "" else "You do not have everything it needs.") if tbn.disabled else "Trees and rocks take fewer hits."; tbn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if Plans.lock("tools:%d" % (tg + 1)) != "": tbn.queue_free(); trow.add_child(_no_plans("tools:%d" % (tg + 1)))
-		else: trow.add_child(tbn)
-	else: tcol.add_child(UIKit.note("You already have the best: %s." % G.tool_words(tg)))
-	if not table: _wares(r, "smith"); _buy_row(r, "ingot", 5, 60); r.add_child(trow); r.add_child(UIKit.section("Upgrade a weapon")); r.add_child(tabs)
+	if not table:                                                       # 1.29.0: three pages, on tabs that change what you see (all of it was one long list)
+		DeskGear.smith_tabs(self, outer)
+		match DeskGear.smith_tab:
+			0:
+				_wares(r, "smith"); _buy_row(r, "ingot", 5, 60); var today := G.wares("smith").map(func(it): return String(it.id)); var first := kinds.filter(func(k): return G.class_weapon(String(k)) and not G.owns_w(String(k), 1) and not today.has("%s_1" % String(k)))
+				if not first.is_empty(): r.add_child(UIKit.section("Basic weapons, always for sale"))      # the first of a kind stood on the Upgrades page, under a kind you had to pick
+				for k in first: r.add_child(_basic(String(k)))
+			2: DeskGear.tools(self, r)
+		if DeskGear.smith_tab != 1: outer.add_child(UIKit.fill(r, 200)); tabs.queue_free(); return
+		r.add_child(tabs)
 	r.add_child(UIKit.note(String(wd.desc))); r.add_child(UIKit.note("%s (%s)" % [String(Arsenal.style("", w).right), String(Arsenal.style("", w).right_cost)])); r.add_child(UIKit.note(String(wd.heavy)))
 	if not G.class_weapon(w): r.add_child(UIKit.label(G.class_why("%s_1" % w), "Warn", true))      # 1.11.0: how this kind fights, and its charged attack
 	for g in (range(1, 7) if table else []):
@@ -444,11 +440,7 @@ func _forge(outer: VBoxContainer) -> void:
 				fb.disabled = why != ""; fb.tooltip_text = why if why != "" else "You forge it yourself at your table."; fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(fb)
 			else: var tl := UIKit.label("Forge it at your Crafting Table", "Soft"); tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(tl)
 		r.add_child(row)
-	if not G.owns_w(w, 1) and not table:                               # 0.79.0: the first of a kind is always for sale here, for what it has always cost
-		var it1 := DB.weapon(w, 1); var brow := UIKit.hbox(5); brow.add_child(UIKit.big_icon(String(it1.icon), 24, false)); var bcol := UIKit.vbox(0); bcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL; brow.add_child(bcol)
-		bcol.add_child(UIKit.label(String(it1.name))); bcol.add_child(UIKit.note("Damage %d" % int(round(float(it1.dmg))))); bcol.add_child(UIKit.cost_row(it1.cost, true))
-		var bb1 := UIKit.button("Buy", func(): if G.pay(it1.cost, true): G.add_weapon(w, 1); G.recalc(); Sfx.play("anvil"); G.toast.emit("Bought: %s. Press R to swap weapons." % String(it1.name), "sword"); G.changed.emit(), "GoldButton")
-		bb1.disabled = not G.can_pay(it1.cost, true); bb1.size_flags_vertical = Control.SIZE_SHRINK_CENTER; brow.add_child(bb1); r.add_child(brow)
+	if not G.owns_w(w, 1) and not table: r.add_child(_basic(w))        # 0.79.0: the first of a kind is always for sale here, for what it has always cost
 	if best > 0 and not table:
 		var hrow := UIKit.hbox(6); var hc := UIKit.vbox(0); hc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hrow.add_child(hc)
 		var l: int = int(G.state.player.wlv[w]); hc.add_child(UIKit.label("Upgrades: +%d of 5" % (l - 1))); hc.add_child(UIKit.note("+18% damage per upgrade."))
@@ -467,6 +459,13 @@ func _forge(outer: VBoxContainer) -> void:
 				var pb := UIKit.button("%s gold" % Coin.s(pk[4]), func(): if G.pay({"gold": pk[4]}): G.state.player.perks.append(pk[0]); Sfx.play("anvil"); G.toast.emit("Learned: %s" % pk[1], "sword")); pb.disabled = G.funds() < Coin.q(int(pk[4])); prow.add_child(pb)
 			r.add_child(prow)
 	outer.add_child(UIKit.fill(r, 200))                               # 1.17.0: one list that fills the column (one inside another stopped short of the foot and cut its last row)
+
+func _basic(w: String) -> HBoxContainer:
+	var it1 := DB.weapon(w, 1); var brow := UIKit.hbox(5); brow.add_child(UIKit.big_icon(String(it1.icon), 24, false)); var bcol := UIKit.vbox(0); bcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL; brow.add_child(bcol)
+	var nm1 := UIKit.label(String(it1.name)); nm1.add_theme_color_override("font_color", DB.GEAR_COL[1].darkened(0.45)); bcol.add_child(nm1); bcol.add_child(UIKit.note("Damage %d" % int(round(float(it1.dmg)))))
+	var price := {"gold": int(DB.WARE_WEAPON[1])}; var bb1 := UIKit.button("%s gold" % Coin.s(int(price.gold)), func():      # 1.29.0: gold and nothing else, as everything beside it
+		if G.pay(price, true): G.add_weapon(w, 1); G.recalc(); Sfx.play("coin"); Sfx.play("equip", 0.5); G.toast.emit("Bought: %s. Press %s to swap weapons." % [String(it1.name), G.key_name("swap")], "sword"); G.changed.emit(); rebuild(), "GoldButton")
+	bb1.disabled = not G.can_pay(price, true); bb1.size_flags_vertical = Control.SIZE_SHRINK_CENTER; bb1.custom_minimum_size.x = 64; brow.add_child(bb1); return brow
 
 func _tempered() -> void:
 	G.state.player.wlv[temper_w] = int(G.state.player.wlv[temper_w]) + 1
@@ -524,6 +523,7 @@ func _make_weapon(w: String, g := 0) -> void:
 func _make_gear(id: String) -> void:
 	var g := DB.gear(id)
 	_craft_job(String(g.name), g.cost, "armor", func() -> bool: return not G.has_gear(id) and int(G.state.player.level) >= int(g.level) and G.can_pay(g.cost, true), func() -> bool: return G.craft_gear(id), {"slot": String(g.slot), "grade": int(g.tier)})
+var gear_slot := "body"             # which part of the body the Crafting Table's page shows (DeskCraft)
 func _buy_row(r: VBoxContainer, id: String, n: int, each: int) -> void:
 	## A shop on the square sells what you could have made yourself, at a price.
 	var row := UIKit.hbox(5); row.add_child(UIKit.big_icon(id, 24, false)); var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
@@ -534,35 +534,3 @@ func _buy_row(r: VBoxContainer, id: String, n: int, each: int) -> void:
 		else: Sfx.play("error"), "Small")
 	bb.disabled = not G.can_pay(cost) or G.count(id) + n > G.item_cap(); bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(bb); r.add_child(row)
 
-var gear_slot := "body"
-func _gear(r: VBoxContainer) -> void:
-	## Five places to wear something. Pick one, and every grade of it is listed: make it, then wear it.
-	var tabs := UIKit.hbox(2); r.add_child(tabs)
-	for sl in DB.GEAR_SLOTS:
-		var cur := G.worn(sl); var tb := UIKit.button(DB.GEAR_SLOT_NAME[sl], func(): gear_slot = sl; rebuild(), "Pill"); tb.toggle_mode = true; tb.set_pressed_no_signal(sl == gear_slot)
-		tb.tooltip_text = "Wearing: %s" % (DB.gear(cur).name if cur != "" else "nothing"); tabs.add_child(tb)
-	var list := UIKit.vbox(3); var lvl := int(G.state.player.level)
-	if not _at_table(): _wares(list, "outfit"); _buy_row(list, "leather", 5, 50); _buy_row(list, "cloth", 5, 30); list.add_child(HSeparator.new())
-	for t in range(1, 7):
-		var g := DB.gear("%s_%d" % [gear_slot, t]); var owned := G.has_gear(g.id); var on = G.worn(gear_slot) == g.id
-		var row := UIKit.hbox(5); row.add_child(UIKit.big_icon("g_%s_%d" % [gear_slot, t], 24, not owned and lvl < int(g.level))); var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
-		var nm := UIKit.label(g.name); nm.add_theme_color_override("font_color", DB.GEAR_COL[t].darkened(0.45)); col.add_child(nm)
-		col.add_child(UIKit.note(DB.stat_line(g.stats)))
-		for q in Knacks.about(String(g.id)): col.add_child(UIKit.label(("Full set, %s: %s" if gear_slot != "charm" else "%s: %s") % [String(q[0]), String(q[1])], "Green" if q[2] else "Soft", true))
-		if on:
-			var ob := UIKit.button("Unequip", func(): G.unequip(gear_slot); Sfx.play("ui_click"), "Small"); ob.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var wl := UIKit.label("Worn", "Green"); wl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(wl); row.add_child(ob)
-		elif owned:
-			var wb := UIKit.button("Wear", func(): G.equip(g.id); Sfx.play("equip", 0.5)); wb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(wb)
-		else:
-			col.add_child(UIKit.cost_row(g.cost, true))
-			var cb := UIKit.button("Make", func(): _make_gear(String(g.id)), "GoldButton")
-			cb.disabled = lvl < int(g.level) or not G.can_pay(g.cost, true) or not _at_table()
-			cb.tooltip_text = "Make it at your Crafting Table." if not _at_table() else ("Needs hero level %d" % int(g.level)) if lvl < int(g.level) else (G.rare_hint(g.cost) if G.rare_hint(g.cost) != "" else "You make it yourself. You equip it right away if it is better.")
-			cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			if Plans.lock("gear:%d" % t) != "": row.add_child(_no_plans("gear:%d" % t)); cb.queue_free(); list.add_child(row); continue
-			if lvl < int(g.level): var ll := UIKit.label("Level %d" % int(g.level), "Soft"); ll.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ll)
-			row.add_child(cb)
-		list.add_child(row)
-	r.add_child(UIKit.fill(list))
-	var st := G.set_tier()
-	r.add_child(UIKit.label(("%s set: +%d extra health and +%d%% extra attack." % [DB.GEAR_TIER[st], int(G.SET_HP) * st, int(G.SET_ATK) * st]) if st > 0 else "Wearing four pieces of the same grade gives you a special power.", "Soft", true))

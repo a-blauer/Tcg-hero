@@ -22,16 +22,16 @@ def rustle(r, k):
     air = bp(pink(r, d), 800, 4000) * e * 0.06
     return finish(place(leaves, stems, air), 200, 10000, space='field', wet=0.06)
 
-@snd('chop', 3, limit=5.0)
-def chop(r, k):
+@snd('chop_board', 3, limit=5.0)                                       # (1.29.0: at the stations and for what is set down; a tree has a sound of its own: sounds_gather.py)
+def chop_board(r, k):
     """An axe bites into wood: a hard thunk with the trunk's body, fibres cracking around the blade."""
     f = [205, 230, 190][k] * r.uniform(0.97, 1.03)
     bite = place(board(r, f, 0.1, 0.0009, 0.3) * 0.8, wood(r, f * 3.1, 0.03, 0.0003, 0.08) * 0.6, thump(r, 95, 0.08, 0.004) * 0.5)
     fibre = place(crackle(r, 0.09, 4000, 1000, 7000, adsr_exp(0.09, 0.002, 0.06), 0.0009) * 1.1, tick(r, 1500, 8000, 0.005) * 0.9)
     return finish(place(bite, fibre), 60, 10000, drive=1.6, space='field', wet=0.09)
 
-@snd('mine', 3, limit=4.0)
-def mine(r, k):
+@snd('rock_hit', 3, limit=4.0)                                        # (a shell or a guard struck; mining is in sounds_gather.py)
+def rock_hit(r, k):
     """A pick on rock: steel bites stone with a hard bright crack, the rock's dead knock, and chips skittering down."""
     f = [1250, 1100, 1400][k] * r.uniform(0.97, 1.03)
     hit = place(ring(mallet(r, 0.00012, noise=0.4), modes(f, R_STONE, 0.05, None, 1.0, r, 0.04), 0.12) * 0.9, metal(r, 2600 + 200 * k, 0.12, 0.00012, 0.15, R_PLATE, 0.0) * 0.12)

@@ -7,7 +7,8 @@ class_name Looks
 ##
 ## 1.27.0: the face is put together from parts: the bodies are drawn without one (art_src/art92_people.py `hero`), and face_paths lays it on. The same look, painted
 ## large for the character creator and the card table, is HeroBust (src/hero_bust.gd).
-## 1.28.0: everybody is modeled in the round and drawn by art_src/art400_people.py (the anime look the user chose). A sheet has nine rows of seventeen pictures: see COLS below.
+## 1.28.0: everybody is modeled in the round and drawn by art_src/art400_people.py (the anime look the user chose). 1.29.0: seen from all eight sides. A sheet has fifteen rows of
+## seventeen pictures: see COLS below.
 ## Every colour is one of the swatches in data/humans.json: a ramp of the master palette (0.92.0), named by the ramp ("skin_3", "cloth_red"),
 ## with the five steps a part is painted in. A look saved before 0.92.0 named its colours by hex; data/humans.json "legacy" turns each into its ramp.
 const SLOTS := {"skin": "skin", "hair_col": "hair", "eye": "eye", "shirt": "shirt", "coat": "coat", "legs": "legs", "boot": "boot", "scarf": "scarf", "belt": "belt", "trim": "trim", "hat_col": "hat", "lip": "lip"}      # look key -> the key colour it replaces
@@ -53,25 +54,52 @@ static var _shader: Shader
 static var _baked := {}
 
 # ---- 1.28.0: a person's sheet. Three rows for the sides somebody is seen from (0 side on, facing right; 1 from the front; 2 from behind), and twice more the same three with other pictures.
+# 1.29.0: and two sides more, between those: 3 coming toward us at a slant, to the right, and 4 going away at a slant. Their rows stand after the nine there were: row(). The other three of
+# the eight ways are 0, 3 and 4 turned over (TURNS). `v` is always one of these five sides.
 const COLS := 17
-const ROWS := 9
+const ROWS := 15
+const TURNS := [0, 3, 4]              # the sides that are turned over to face left
+static func row(v: int, more := 0) -> int:
+	## The row of the sheet for a side; more: which of its three rows.
+	return v + 3 * more if v < 3 else 6 + 2 * more + v
+static func side_of(frame: int) -> int:
+	## Which side a picture of the sheet shows.
+	var r := frame / COLS; return r % 3 if r < 9 else 3 + (r - 9) % 2
+static func at(v: int, pic: int) -> int: return row(v) * COLS + pic      # one of the first seventeen pictures (at rest, a blow, at work), from any side
+static func way(to: Vector2, was := -1) -> int:
+	## Which side somebody shows who faces that way. was: the side they show now: they keep it until they have turned a little past the line between two, or they would flicker on it.
+	if to == Vector2.ZERO: return maxi(was, 0)
+	var t := rad_to_deg(atan2(to.y, absf(to.x)))                       # -90 straight away from us, 0 across, 90 straight at us
+	if was >= 0 and absf(t - float([0, 90, -90, 45, -45][was])) < 27.0: return was
+	return 0 if absf(t) <= 22.5 else (1 if t > 67.5 else (2 if t < -67.5 else (3 if t > 0.0 else 4)))
+static func left(to: Vector2, v: int) -> bool: return to.x < 0.0 and v in TURNS      # whether the picture of that side is turned over
+static func face(s: Sprite2D, to: Vector2) -> int:
+	## Turns somebody the way they are going or looking (the nearest of the eight), and gives the side they show now.
+	var v := way(to, side_of(s.frame))
+	if v in TURNS and absf(to.x) > 0.01: s.flip_h = to.x < 0.0
+	elif not v in TURNS: s.flip_h = false
+	return v
 # the first three rows: 0-1 at rest, 2-7 walking (every other picture of twelve), 8 a dash, 9 hurt, 10-11 a blow, 12 on guard, 13-14 a spell, 15-16 at work over a bench
 # the next three: 0-5 the walk's other pictures, 6-13 running, and
 const CHEER := 14; const SIT := 15; const REACH := 16
 # the last three: 0-7 jogging, and
 const KNEES := 8; const LYING := 9; const KNEEL := 10; const TALK := 12; const LAUGH := 14; const HIPS := 15; const WAVE := 16
 const WALK_PX := 18.6; const JOG_PX := 36.0; const RUN_PX := 53.0      # how far a pair of steps carries somebody: their feet stay where they are set down
-static func step(row: int, ph: float) -> int:
-	## A picture of the walk. row: 0, 1 or 2; ph: how many pairs of steps have been taken.
-	var k := int(floorf(fposmod(ph, 1.0) * 12.0)); return (row * COLS + 2 + k / 2) if k % 2 == 0 else ((row + 3) * COLS + k / 2)
-static func jog(row: int, ph: float) -> int: return (row + 6) * COLS + int(floorf(fposmod(ph, 1.0) * 8.0))
-static func run(row: int, ph: float) -> int: return (row + 3) * COLS + 6 + int(floorf(fposmod(ph, 1.0) * 8.0))
-static func other(row: int, pic: int) -> int: return (row + (3 if pic in [CHEER, SIT, REACH] else 6)) * COLS + pic      # (CHEER to REACH stand in the second rows)
-static func last(row: int, pic: int) -> int: return (row + 6) * COLS + pic                                            # KNEES to WAVE, in the last rows
-static func go(s: Sprite2D, side17: int, far: float, fast := false) -> void:
-	## Somebody on foot has gone this far: moves their feet on by as much. side17: 0, 17 or 34, which way they face.
+static func step(v: int, ph: float) -> int:
+	## A picture of the walk. v: the side they show; ph: how many pairs of steps have been taken.
+	var k := int(floorf(fposmod(ph, 1.0) * 12.0)); return (row(v) * COLS + 2 + k / 2) if k % 2 == 0 else (row(v, 1) * COLS + k / 2)
+static func jog(v: int, ph: float) -> int: return row(v, 2) * COLS + int(floorf(fposmod(ph, 1.0) * 8.0))
+static func run(v: int, ph: float) -> int: return row(v, 1) * COLS + 6 + int(floorf(fposmod(ph, 1.0) * 8.0))
+static func other(v: int, pic: int) -> int: return row(v, 1 if pic in [CHEER, SIT, REACH] else 2) * COLS + pic      # (CHEER to REACH stand in the second rows)
+static func last(v: int, pic: int) -> int: return row(v, 2) * COLS + pic                                          # KNEES to WAVE, in the last rows
+static func go(s: Sprite2D, v: int, far: float, fast := false) -> void:
+	## Somebody on foot has gone this far: moves their feet on by as much. v: the side they show.
 	var small := 0.62 if String(s.texture.resource_path).contains("child") else 1.0      # (a child takes shorter steps)
-	var ph := fposmod(float(s.get_meta("ph", 0.0)) + far / ((JOG_PX if fast else WALK_PX) * small), 1.0); s.set_meta("ph", ph); s.frame = jog(side17 / COLS, ph) if fast else step(side17 / COLS, ph)
+	var ph := fposmod(float(s.get_meta("ph", 0.0)) + far / ((JOG_PX if fast else WALK_PX) * small), 1.0); s.set_meta("ph", ph); s.frame = jog(v, ph) if fast else step(v, ph)
+
+static func stand(s: Sprite2D, to: Vector2, tm: float) -> void:
+	## Somebody standing, turned toward something, and breathing.
+	s.frame = at(face(s, to), int(tm * 1.4) % 2)
 
 static func cut(path: String, frame: int) -> Texture2D:
 	## One picture of a sheet, by itself.
@@ -84,9 +112,9 @@ static func d() -> Dictionary:
 	return data
 
 static func base() -> Dictionary:
-	## The tamer as first drawn: red ponytail, red vest, teal scarf.
+	## The hero as first drawn: short red hair, red vest, teal scarf. 1.29.0: a man's cut on the masculine build (it was a ponytail, and people took him for a woman).
 	var k: Dictionary = d().default
-	return {"build": "a", "outfit": "vest", "hat": "none", "hair": "pony", "beard": "none", "eyes": "round", "marks": "plain", "eyewear": "none", "face": "oval", "brows": "natural", "nose": "straight", "mouth": "smile", "ears": "round", "earrings": "none", "skin": k.skin, "hair_col": k.hair, "eye": k.eye, "shirt": k.shirt, "coat": k.coat, "legs": k.legs, "boot": k.boot, "scarf": k.scarf, "belt": k.belt, "trim": k.trim, "hat_col": k.hat, "lip": k.lip}
+	return {"build": "a", "outfit": "vest", "hat": "none", "hair": "short", "beard": "none", "eyes": "round", "marks": "plain", "eyewear": "none", "face": "oval", "brows": "natural", "nose": "straight", "mouth": "smile", "ears": "round", "earrings": "none", "skin": k.skin, "hair_col": k.hair, "eye": k.eye, "shirt": k.shirt, "coat": k.coat, "legs": k.legs, "boot": k.boot, "scarf": k.scarf, "belt": k.belt, "trim": k.trim, "hat_col": k.hat, "lip": k.lip}
 
 static func fix(look) -> Dictionary:
 	## A look with nothing missing and nothing this build cannot draw.
@@ -110,7 +138,7 @@ static func random(rng: RandomNumberGenerator = null, build := "") -> Dictionary
 	if rng == null: r.randomize()
 	var out := base(); out.build = build if build != "" else ("a" if r.randf() < 0.5 else "b"); var man: bool = out.build == "a"
 	var one := func(list: Array): return list[r.randi() % list.size()]
-	var some := func(part: String, usual: String, odds: float): out[part] = usual if r.randf() < odds else String(one.call((d()[PARTS[part]] as Array).filter(func(v): return v != usual)))
+	var some := func(part: String, usual: String, odds: float): out[part] = usual if r.randf() < odds else String(one.call((d()[PARTS[part]] as Array).filter(func(v): return v != usual and v != "mole")))
 	var hs: Array = d().hairs; out.hair = one.call(hs)
 	if r.randf() < 0.85: out.hair = one.call(SHORT_CUTS) if man else one.call(hs.filter(func(x): return not x in SHORT_CUTS or x in ["short", "shaggy", "tousled", "curtains", "swept", "lowpony"]))      # 1.1.2: a man mostly gets a man's cut, a woman mostly longer hair
 	if man: some.call("beard", "none", 0.55)
@@ -211,14 +239,26 @@ static func face_paths(lk: Dictionary, helm := 0) -> Array: return face_parts(lk
 static func layers(look: Dictionary, worn := [0, 0, 0], arms := false) -> Array:
 	## The pictures that make up a person, bottom first. worn: grades of body armour, helm and boots (0: none).
 	var lk := fix(look); var out := [body_path(lk, int(worn[0]))]
+	if arms: out.append(arm_path("arms", lk, int(worn[0])))            # 1.29.0: under the face and the hair: long hair falls over the shoulders (they were laid on last)
 	out.append_array(face_paths(lk, int(worn[1])))
 	if lk.hair != "bald": out.append(hair_path(lk, int(worn[1])))
 	if lk.beard != "none": out.append("actors/hero_beard_" + lk.beard)
 	if int(worn[2]) > 0 and not long_clothes(lk, int(worn[0])): out.append(boots_path(lk, int(worn[2])))
 	if int(worn[1]) > 0: out.append("actors/hero_helm_%d" % int(worn[1]))
 	elif hat_on(lk, 0): out.append("actors/hero_hat_" + String(lk.hat))
-	if arms: out.append("actors/hero_arms%s%s" % [bf(lk), {"coat": "_coat", "skin": "_bare"}.get(sleeve(lk), "") if int(worn[0]) == 0 else ""])
 	return out
+static func arm_path(which: String, look: Dictionary, body: int) -> String: return "actors/hero_%s%s%s" % [which, bf(look), {"coat": "_coat", "skin": "_bare"}.get(sleeve(look), "") if body == 0 else ""]      # which: arms (both), armm (the main one) or armo
+static func arm_paths(look: Dictionary, body: int) -> Array: return [arm_path("armm", look, body), arm_path("armo", look, body)]
+static func arm_look(look: Dictionary, worn: Array) -> Dictionary:
+	## 1.29.0: what a hanging arm is colored by: an armored sleeve is in its metal, a gloved hand in the glove's. worn: grades of body armor, helm, boots and gloves.
+	var l := look.duplicate(); var of := func(tier: int, ramps: Array) -> String: return zone_ramp(tier) if tier >= 100 else String(ramps[tier])
+	if int(worn[0]) > 0: l["shirt"] = of.call(int(worn[0]), Player.SLEEVE_RAMP)
+	if worn.size() > 3 and int(worn[3]) > 0 and (int(worn[0]) > 0 or sleeve(look) != "skin"): l["skin"] = of.call(int(worn[3]), Player.GLOVE_RAMP)
+	return l
+static func hang_arms(fig: Node2D, look: Dictionary, worn: Array) -> void:
+	## The two arms of a friend's hero, each by itself, to be shown while it hangs (Player.at_rest).
+	var lk := fix(look); var m := material(arm_look(lk, worn)); var p := arm_paths(lk, int(worn[0]))
+	for i in [1, 0]: var s := Sprite2D.new(); s.name = ["armm", "armo"][i]; s.texture = DB.t(p[i]); s.hframes = COLS; s.vframes = ROWS; s.offset = Vector2(0, -17); s.material = m; fig.add_child(s); fig.move_child(s, 2 - i)
 
 static func long_clothes(look: Dictionary, body: int) -> bool: return body == 0 and String(look.get("outfit", "vest")) in ["coat", "dress", "robe"]
 static func in_boots(look: Dictionary, worn: Array) -> Dictionary:
@@ -230,9 +270,12 @@ static func baked(look: Dictionary, worn := [0, 0, 0], arms := true) -> ImageTex
 	## The whole sheet of a person as one coloured picture, for places that draw by hand. Kept once made.
 	var lk := fix(look); var id := JSON.stringify([lk, worn, arms])
 	if _baked.has(id): return _baked[id]
-	var img: Image = null; var p := _pairs(in_boots(lk, worn)); var map := {}
-	for i in p[0].size(): map[(p[0][i] as Color).to_rgba32() | 255] = p[1][i]
+	var img: Image = null; var maps := [{}, {}]
+	for k in 2:
+		var p := _pairs(in_boots(lk, worn) if k == 0 else fix(arm_look(lk, worn)))
+		for i in p[0].size(): maps[k][(p[0][i] as Color).to_rgba32() | 255] = p[1][i]
 	for path in layers(lk, worn, arms):                                # each layer takes its colors before it is laid on: a line that is see-through darkens what is there
+		var map: Dictionary = maps[1 if String(path).contains("hero_arm") else 0]
 		var li: Image = DB.t(path).get_image(); li.convert(Image.FORMAT_RGBA8); var raw := li.get_data()
 		for i in range(0, raw.size(), 4):
 			if raw[i + 3] == 0: continue
@@ -248,15 +291,19 @@ static func scale() -> float:
 	## How much farther from their shoulders people's hands stand than on the figure the hand positions in player.gd were first written for.
 	return 1.15
 
-static func shoulders(row: int, frame: int, look := {}) -> Array:
-	## Where the two shoulders are in a frame of the sheet, in pixels from the feet: [main x, y, other x, y]. They sit closer together on the second build.
-	return (d().shoulders_f if bf(look) == "f" else d().shoulders)[clampi(row % 3 + frame / (COLS * 3) * 3, 0, ROWS - 1)][frame % COLS]
+static func shoulders(frame: int, look := {}) -> Array:
+	## Where the two shoulders are in a picture of the sheet, in pixels from the feet: [main x, y, other x, y]. They sit closer together on the second build.
+	return (d().shoulders_f if bf(look) == "f" else d().shoulders)[clampi(frame / COLS, 0, ROWS - 1)][frame % COLS]
+static func fists(frame: int, look := {}) -> Array:
+	## 1.29.0: and where the two fists are when the arms do nothing of their own: [main x, y, other x, y], the pixel in the middle of each.
+	return (d().fists_f if bf(look) == "f" else d().fists)[clampi(frame / COLS, 0, ROWS - 1)][frame % COLS]
 
 static func figure(look: Dictionary, worn := [0, 0, 0], arms := true) -> Node2D:
 	## A person as a stack of sprites, coloured to a look: set .frame on each child (or call pose()).
 	var root := Node2D.new(); root.material = material(in_boots(fix(look), worn))
 	for path in layers(look, worn, arms):
 		var s := Sprite2D.new(); s.texture = DB.t(path); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17); s.use_parent_material = true; root.add_child(s)
+		if String(path).contains("hero_arm") and int(worn[0]) > 0: s.use_parent_material = false; s.material = material(arm_look(fix(look), worn))
 	return root
 
 static func pose(fig: Node2D, frame: int, flip := false) -> void:

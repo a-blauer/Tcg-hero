@@ -74,7 +74,7 @@ static func _print(win, st: Control) -> void:
 	Desk.key(st, "Change", func(): win.press_tab = "Staff and equipment"; win.rebuild(), Vector2(309, 250), Vector2(56, 19), "Small", "", "Choose the rarest card staff can print on their own.")
 	# the bed of the press
 	Desk.words(st, "Next sheet", Vector2(384, 29), 90, "LightStrong", 15); var lack: Array = G.short_ink(b) if not can and not es.is_empty() else []
-	Desk.words(st, "" if lack.is_empty() else ("Needs more %s ink" % String(lack[0]) if lack.size() == 1 else "Needs more ink"), Vector2(470, 30), 126, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	if not lack.is_empty(): Desk.key(st, "Needs more %s ink" % String(lack[0]) if lack.size() == 1 else "Needs more ink", func(): InkCard.show_again(); win.hud.close_window(), Vector2(468, 28), Vector2(128, 19), "Small", "", "Click to see how to get more.").name = "InkHelp"
 	for k in 9:
 		var p := Vector2(389 + (k % 3) * 45, 52 + floorf(k / 3.0) * 58.0)
 		if k < run.size():

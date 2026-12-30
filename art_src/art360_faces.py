@@ -158,7 +158,7 @@ def who(name, o):
     if F.hat == 'straw': F.band = c.get('scarf') or c.get('coat') or 'cloth_red'
     if F.band == F.hat_r: F.band = 'fur_cream' if F.hat_r != 'fur_cream' else 'cloth_white'
     F.earring = pick(None, ('gold', 0), ('gold', 1), ('silver', 0), ('gold', 2, 'petal_red')) if fem and not kid and F.hat not in CLOSED and F.hair not in ('long', 'wavy', 'bob', 'curly', 'locs') else None
-    F.pose = (np.radians(pick(-3.5, -2, 0, 0, 2, 3.5)),); F.mole = fem and d.rand() < .14 and name not in FACE; F.warm = name not in FACE and d.rand() < .4 and F.mouth[0] in ('smile', 'teeth')
+    F.pose = (np.radians(pick(-3.5, -2, 0, 0, 2, 3.5)),); F.mole = fem and d.rand() < .05 and name not in FACE; F.warm = name not in FACE and d.rand() < .4 and F.mouth[0] in ('smile', 'teeth')
     if old: F.eye_big *= .95; F.blush = F.blush if d.rand() < .5 else None
     if kid: F.w = u(29, 31); F.jaw = u(.95, 1.05); F.chin = 0; F.cheeks = u(.03, .05); F.long = -3; F.eye_big = 1.02; F.eyes = pick('soft', 'soft'); F.eye_y = 84.0; F.eye_dx = 15.4; F.nose = ('up', .8); F.nose_y = 92.0; F.mouth = (pick('smile', 'smile', 'smirk', 'smile'), 6.6); F.mouth_y = 98.6; F.brow = (5.6, 0, 2.0, 2.4, 1); F.brow_y = 72; F.sy = 134.0; F.slope = 12; F.nw = 8.6; F.pose = (np.radians(pick(-4, -2, 2, 4)), 0, 11, .97)
     F.update(FACE.get(name, {})); F.update(o.get('face', {}))

@@ -161,7 +161,7 @@ func struck(knock: Vector2, crit: bool) -> float:
 		"shell":
 			if not holds() or knock.length() < 1.0 or absf(guard.angle_to(-knock)) > 1.2: return 1.0
 			if body:                                                    # chips of what it is made of, more of them when it breaks
-				var cp := String(OWN[String(c.inst.sp)][1]); c.world.spray(c.position + guard * 10.0 + Vector2(0, -c.radius), guard, 16 if hard else 6, FxDraw.c(cp, 4 if hard else 3), 120.0 if hard else 90.0); Sfx.play("mine" if hard else "clack", 0.6, 0.15)
+				var cp := String(OWN[String(c.inst.sp)][1]); c.world.spray(c.position + guard * 10.0 + Vector2(0, -c.radius), guard, 16 if hard else 6, FxDraw.c(cp, 4 if hard else 3), 120.0 if hard else 90.0); Sfx.play("rock_hit" if hard else "clack", 0.6, 0.15)
 			if hard:
 				broken = 3.2; c.world.fx("ring", 5, c.position + guard * 9.0 + Vector2(0, -c.radius), 0, Color("ffe08a"), 18.0, 1.3); Sfx.play("thud", 0.7); c.stun(0.9); return 0.6
 			if not body: c.world.spray(c.position + guard * 10.0 + Vector2(0, -c.radius), guard, 6, Color("d8e4f0"), 90.0); Sfx.play("block", 0.55, 0.15)
@@ -169,7 +169,7 @@ func struck(knock: Vector2, crit: bool) -> float:
 		"plates":
 			if plates <= 0: return 1.0
 			plates = maxi(0, plates - (2 if hard or crit else 1)); c.world.spray(c.position + Vector2(0, -c.radius), -knock.normalized(), 8, col(3), 110.0)
-			if plates == 0: c.world.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, col(4), 22.0, 1.4); c.world.puff(c.position + Vector2(0, -c.radius), 12, col(3), 22.0, 0.5); Sfx.play("mine", 0.7); c.stun(0.7)
+			if plates == 0: c.world.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, col(4), 22.0, 1.4); c.world.puff(c.position + Vector2(0, -c.radius), 12, col(3), 22.0, 0.5); Sfx.play("rock_hit", 0.7); c.stun(0.7)
 			else: Sfx.play("clack", 0.6, 0.2)
 			return 0.3
 		"link":

@@ -19,7 +19,7 @@ func _ready() -> void:
 	if of != null and is_instance_valid(of) and of.get("body") is Sprite2D:
 		var b: Sprite2D = of.body; spr = Sprite2D.new(); spr.texture = b.texture; spr.hframes = b.hframes; spr.vframes = b.vframes; spr.frame = b.frame; spr.offset = b.offset; spr.flip_h = b.flip_h; spr.material = b.material; add_child(spr); modulate = Color(1.1, 0.75, 1.35, 0.85)
 		for ws in (of.worn_spr.values() if typeof(of.get("worn_spr")) == TYPE_DICTIONARY else []):
-			if ws.visible and ws.texture != null: var o := Sprite2D.new(); o.texture = ws.texture; o.hframes = ws.hframes; o.vframes = ws.vframes; o.frame = ws.frame; o.offset = ws.offset; o.flip_h = ws.flip_h; o.position = ws.position; o.use_parent_material = true; spr.add_child(o)
+			if ws.visible and ws.texture != null: var o := Sprite2D.new(); o.texture = ws.texture; o.hframes = ws.hframes; o.vframes = ws.vframes; o.frame = ws.frame; o.offset = ws.offset; o.flip_h = ws.flip_h; o.position = ws.position; o.use_parent_material = ws.use_parent_material; o.material = ws.material; spr.add_child(o)
 		FxDraw.glow(self, Vector2(0, -12), FxDraw.c("crystal_pink", 3), 0.8, 0.8); return
 	spr = Sprite2D.new(); spr.texture = DB.prop_tex("scarecrow_post"); spr.offset = Vector2(0, -spr.texture.get_height() / 2.0 + 3.0); add_child(spr)
 func take_hit(_dmg: float, from: Vector2, _s = null, _st := {}) -> bool: shudder = 0.25; Sfx.src = position; Sfx.play("rustle", 0.5, 0.2); Sfx.src = Vector2.INF; var _f := from; return false

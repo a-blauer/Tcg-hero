@@ -13,21 +13,32 @@ AT = (18.5, 24.0)                                                    # where the
 MID, ROW = 18, 24                                                    # its middle column, and the row of its middle
 FACES = ['oval', 'round', 'square', 'long', 'pointed', 'full']
 # the jaw: how wide, how far down, how deep; the bare head has the narrowest there is, and a face is laid over it
-JAW = {'bare': (.62, .44, .52), 'oval': (.76, .52, .60), 'round': (.88, .44, .58), 'square': (.90, .56, .60), 'long': (.70, .68, .62), 'pointed': (.62, .62, .56), 'full': (.96, .52, .64)}
+# 1.29.0: measured so that the outline from the eyes down narrows by a pixel or two at a time, with a chin to every one of them. From the front, half the width of each row:
+# oval 6 5 5 4 2, round 6 6 5 4 2, square 6 6 5 5 3, long 6 5 5 4 3 1, pointed 6 5 4 3 1, full 6 6 6 5 3 (some had a notch under the ears, or no chin at all)
+JAW = {'bare': (.62, .44, .52), 'oval': (.75, .50, .60), 'round': (.87, .45, .64), 'square': (.915, .56, .58), 'long': (.75, .54, .68), 'pointed': (.75, .42, .62), 'full': (.955, .50, .64)}
 
 # ==================================================================== the face, pixel by pixel
 # k lash or pupil  e, i, j, I the eye from dark to light  w, W its white, in light and in shade  b brow  s, S skin in shadow, darker  n the nose  m, l, L the mouth: its line, the lips, in light  r blush  h hair (stubble)
 KEY_ = {'k': ('ink', 0), 'K': ('ink', 1), 'e': ('eye', 0), 'i': ('eye', 1), 'j': ('eye', 2), 'I': ('eye', 3), 'w': ('salt', 4), 'W': ('salt', 2), 'b': ('hair', 0), 'B': ('hair', 1), 's': ('skin', 1), 'S': ('skin', 0), 'n': ('skin', 1), 'm': ('skin', 0),
         'l': ('lip', 2), 'L': ('lip', 3), 'd': ('lip', 1), 'r': ('skin', 5), 'H': ('skin', 4)}
-# seen from the front: eleven wide, the middle on the sixth; the first row is the lid's
-EYE_F = {
-    'w': {'round': ['kkkk...kkkk', '.wek...kew.', '.wjj...jjw.', '..II...II..'], 'wide': ['kkkk...kkkk', 'kwek...kewk', '.wjj...jjw.', '.wII...IIw.'], 'narrow': ['...........', 'kkkk...kkkk', '.wej...jew.', '...........'],
-          'sleepy': ['...........', 'kkkk...kkkk', '.sek...kes.', '..jj...jj..'], 'sharp': ['kkk.....kkk', '.wkk...kkw.', '..ej...je..', '...........'], 'gentle': ['.kkk...kkk.', 'k.ek...ke.k', '..jj...jj..', '..II...II..'],
-          'deep': ['ssss...ssss', '.kkk...kkk.', '.wej...jew.', '...........'], 'small': ['...........', '.kkk...kkk.', '..ek...ke..', '..j.....j..'], 'lashes': ['kkkk...kkkk', 'kwek...kewk', 'k.jj...jj.k', '..II...II..'], 'shut': ['...........', '...........', 'k..k...k..k', '.kk.....kk.']},
-    'm': {'round': ['...........', '.kkk...kkk.', '.wek...kew.', '..jj...jj..'], 'wide': ['.kkk...kkk.', '.wek...kew.', '.wjj...jjw.', '...........'], 'narrow': ['...........', '...........', '.kkk...kkk.', '..ej...je..'],
-          'sleepy': ['...........', '.sss...sss.', '.kkk...kkk.', '..ej...je..'], 'sharp': ['...........', '.kk.....kk.', '..ekk.kke..', '...j...j...'], 'gentle': ['...........', '..kk...kk..', '.kek...kek.', '..j.....j..'],
-          'deep': ['.sss...sss.', '.SSS...SSS.', '.wkj...jkw.', '...........'], 'small': ['...........', '...........', '..ek...ke..', '..k.....k..'], 'lashes': ['...........', 'kkkk...kkkk', '.wek...kew.', '..jj...jj..'], 'shut': ['...........', '...........', '...........', '.kkk...kkk.']},
-    'k': {'round': ['kkkk...kkkk', 'kwek...kewk', '.wjj...jjw.', '.wII...IIw.'], 'boy': ['.kkk...kkk.', '.wek...kew.', '.wjj...jjw.', '..II...II..'], 'shut': ['...........', '...........', 'k..k...k..k', '.kk.....kk.']}}
+# 1.29.0: one eye is drawn, the one on the left of the picture as we look at them (four wide, its outer corner at the left, the first row the lid's), and from it come both eyes
+# from the front, the near one at a slant and the one that shows side on. FAR is the other eye at a slant: three wide, narrower, its outer corner at the right.
+# Every one of them is open: a dark lid, some white and the color of the eye (three pixels of it or more, so that no eye is a black spot from afar). The choices differ in the lid, in how much is open and in what lies round it.
+EYE = {
+    'w': {'round': ['kkkk', '.wik', '.wjj', '..II'], 'wide': ['kkkk', 'kwik', '.wjj', '.wII'], 'narrow': ['....', 'kkkk', '.wij', '..jj'], 'sleepy': ['.SSS', 'kkkk', '.wjj', '..II'], 'sharp': ['kk..', '.wkk', '.wjj', '..II'], 'gentle': ['.kkk', 'kwik', '.wjj', '..II'],
+          'deep': ['SSSS', '.kkk', '.wij', '..II'], 'small': ['....', '.kkk', '.wik', '..jj'], 'lashes': ['kkkk', 'kwik', 'kwjj', '..II'], 'shut': ['....', '....', 'k..k', '.kk.']},
+    'm': {'round': ['....', '.kkk', '.wik', '..jj'], 'wide': ['.kkk', '.wik', '.wjj', '..jj'], 'narrow': ['....', '....', '.kkk', '.wjj'], 'sleepy': ['....', '.SSS', '.kkk', '.wjj'], 'sharp': ['....', '.k..', '.wkk', '..jj'], 'gentle': ['....', '..kk', '.kik', '.wjj'],
+          'deep': ['.SSS', '.kkk', '.wjj', '.sss'], 'small': ['....', '....', '..kk', '..wj'], 'lashes': ['....', 'kkkk', '.wik', '..jj'], 'shut': ['....', '....', '....', '.kkk']},
+    'k': {'round': ['kkkk', 'kwik', '.wjj', '.wII'], 'boy': ['.kkk', '.wik', '.wjj', '..II'], 'shut': ['....', '....', 'k..k', '.kk.']}}
+FAR = {
+    'w': {'round': ['kkk', 'ik.', 'jj.', 'II.'], 'wide': ['kkk', 'ikk', 'jj.', 'II.'], 'narrow': ['...', 'kkk', 'ij.', 'jj.'], 'sleepy': ['SS.', 'kkk', 'jj.', 'II.'], 'sharp': ['.kk', 'kk.', 'jj.', 'II.'], 'gentle': ['kk.', 'ikk', 'jj.', 'II.'],
+          'deep': ['SSS', 'kk.', 'ij.', 'II.'], 'small': ['...', 'kk.', 'ik.', 'jj.'], 'lashes': ['kkk', 'ikk', 'jjk', 'II.'], 'shut': ['...', '...', 'k.k', '.k.']},
+    'm': {'round': ['...', 'kk.', 'ik.', 'jj.'], 'wide': ['kk.', 'ik.', 'jj.', 'jj.'], 'narrow': ['...', '...', 'kk.', 'jj.'], 'sleepy': ['...', 'SS.', 'kk.', 'jj.'], 'sharp': ['...', '.k.', 'kk.', 'jj.'], 'gentle': ['...', 'kk.', 'ikk', 'jj.'],
+          'deep': ['SS.', 'kk.', 'jj.', 'ss.'], 'small': ['...', '...', 'kk.', 'wj.'], 'lashes': ['...', 'kkk', 'ik.', 'jj.'], 'shut': ['...', '...', '...', 'kk.']},
+    'k': {'round': ['kkk', 'ikk', 'jj.', 'II.'], 'boy': ['kk.', 'ik.', 'jj.', 'II.'], 'shut': ['...', '...', 'k.k', '.k.']}}
+EYE_F = {k: {n: [r + '...' + r[::-1] for r in a] for n, a in T.items()} for k, T in EYE.items()}      # from the front: eleven wide, the middle on the sixth
+EYE_S = EYE                                                           # side on, facing right: four wide
+EYE_Q = {k: {n: [r + '..' + f for r, f in zip(a, FAR[k][n])] for n, a in T.items()} for k, T in EYE.items()}      # at a slant, coming: nine wide, from column QX on
 BROW_F = {
     'w': {'natural': ['.bb.....bb.', '...........'], 'thin': ['.BB.....BB.', '...........'], 'thick': ['.bbb...bbb.', '..bb...bb..'], 'straight': ['...........', '.bbb...bbb.'], 'arched': ['..b.....b..', '.b.b...b.b.'], 'stern': ['.b.......b.', '..bb...bb..'], 'worried': ['...b...b...', '.bb.....bb.']},
     'm': {'natural': ['.bbb...bbb.', '...........'], 'thin': ['.BBB...BBB.', '...........'], 'thick': ['bbbb...bbbb', '.bbb...bbb.'], 'straight': ['...........', 'bbbb...bbbb'], 'arched': ['..bb...bb..', '.b.......b.'], 'stern': ['bb.......bb', '..bb...bb..'], 'worried': ['...b...b...', 'bbb.....bbb']}}
@@ -35,16 +46,11 @@ EYE_AT = {'w': 1, 'm': 0, 'k': 1}                                    # rows are 
 NOSES = ['button', 'small', 'straight', 'long', 'broad', 'hooked', 'upturned']
 NOSE_F = {'button': ((0, 3, 'n'),), 'small': (), 'straight': ((0, 2, 's'), (0, 3, 'n')), 'long': ((0, 1, 's'), (0, 2, 's'), (0, 3, 'n')), 'broad': ((-1, 3, 'n'), (0, 3, 's'), (1, 3, 'n')), 'hooked': ((0, 1, 'n'), (0, 2, 's'), (0, 3, 'n'), (-1, 3, 's')), 'upturned': ((-1, 3, 'n'), (1, 3, 'n'), (0, 2, 'H'))}      # column from the middle, row from the eyes' first
 NOSE_S = {'button': (1.0, -.36, .62), 'small': (.75, -.38, .55), 'straight': (1.15, -.34, .85), 'long': (1.55, -.36, .95), 'broad': (1.2, -.40, 1.05), 'hooked': (1.55, -.28, .95), 'upturned': (1.15, -.28, .62)}      # side on it is the shape of the face: how far it stands out, how high, how thick
-MOUTH_F = {'smile': (('l', -1, 5), ('l', 0, 5), ('l', 1, 5), ('s', 0, 6)), 'calm': (('l', 0, 5), ('l', 1, 5)), 'smirk': (('l', -1, 5), ('l', 0, 5), ('d', 1, 4)), 'full': (('d', -1, 5), ('d', 0, 5), ('d', 1, 5), ('L', 0, 6)), 'small': (('l', 0, 5),), 'grin': (('d', -2, 4), ('d', 2, 4), ('w', -1, 5), ('w', 0, 5), ('w', 1, 5)), 'frown': (('d', -1, 5), ('d', 0, 4), ('d', 1, 5))}
-MOUTH_M = {'smile': (('S', -2, 4), ('m', -1, 5), ('m', 0, 5), ('m', 1, 5), ('S', 2, 4)), 'calm': (('m', -1, 5), ('m', 0, 5), ('m', 1, 5)), 'smirk': (('m', -1, 5), ('m', 0, 5), ('m', 1, 4), ('m', 2, 4)), 'full': (('m', -1, 5), ('m', 0, 5), ('m', 1, 5), ('d', -1, 6), ('d', 0, 6), ('d', 1, 6)), 'small': (('m', 0, 5),), 'grin': (('m', -2, 4), ('m', 2, 4), ('w', -1, 5), ('w', 0, 5), ('w', 1, 5)), 'frown': (('m', -2, 5), ('m', -1, 4), ('m', 0, 4), ('m', 1, 4), ('m', 2, 5))}
-# side on, facing right: the one eye that shows, four wide
-EYE_S = {
-    'w': {'round': ['kkkk', '.wek', '.wjj', '..II'], 'wide': ['kkkk', 'kwek', '.wjj', '.wII'], 'narrow': ['....', 'kkkk', '.wej', '....'], 'sleepy': ['....', 'kkkk', '.sek', '..jj'], 'sharp': ['kk..', '.kkk', '..ej', '....'], 'gentle': ['.kkk', 'k.ek', '..jj', '..II'],
-          'deep': ['ssss', '.kkk', '.wej', '....'], 'small': ['....', '.kkk', '..ek', '..j.'], 'lashes': ['kkkk', 'kwek', 'k.jj', '..II'], 'shut': ['....', '....', 'k..k', '.kk.']},
-    'm': {'round': ['....', '.kkk', '.wek', '..jj'], 'wide': ['.kkk', '.wek', '.wjj', '....'], 'narrow': ['....', '....', '.kkk', '..ej'], 'sleepy': ['....', '.sss', '.kkk', '..ej'], 'sharp': ['....', '.k..', '..kk', '..ej'], 'gentle': ['....', '..kk', '.kek', '..j.'],
-          'deep': ['.sss', '.SSS', '.wkj', '....'], 'small': ['....', '....', '..ek', '..k.'], 'lashes': ['....', 'kkkk', '.wek', '..jj'], 'shut': ['....', '....', '....', '.kkk']},
-    'k': {'round': ['kkkk', 'kwek', '.wjj', '.wII'], 'boy': ['.kkk', '.wek', '.wjj', '..II'], 'shut': ['....', '....', 'k..k', '.kk.']}}
+# (1.29.0: no mouth is open at this size: full lips are the lips' own color with a lighter one under it, and on a man a soft shade; a grin is a wide smile)
+MOUTH_F = {'smile': (('l', -1, 5), ('l', 0, 5), ('l', 1, 5), ('s', 0, 6)), 'calm': (('L', -1, 5), ('l', 0, 5), ('L', 1, 5)), 'smirk': (('l', -1, 5), ('l', 0, 5), ('d', 1, 4)), 'full': (('l', -1, 5), ('l', 0, 5), ('l', 1, 5), ('L', 0, 6)), 'small': (('l', 0, 5),), 'grin': (('l', -2, 4), ('l', -1, 5), ('l', 0, 5), ('l', 1, 5), ('l', 2, 4)), 'frown': (('d', -1, 5), ('d', 0, 4), ('d', 1, 5))}
+MOUTH_M = {'smile': (('S', -2, 4), ('m', -1, 5), ('m', 0, 5), ('m', 1, 5), ('S', 2, 4)), 'calm': (('m', -1, 5), ('m', 0, 5), ('m', 1, 5)), 'smirk': (('m', -1, 5), ('m', 0, 5), ('m', 1, 4), ('m', 2, 4)), 'full': (('m', -1, 5), ('m', 0, 5), ('m', 1, 5), ('n', -1, 6), ('n', 0, 6), ('n', 1, 6)), 'small': (('m', 0, 5),), 'grin': (('m', -2, 4), ('m', -1, 5), ('m', 0, 5), ('m', 1, 5), ('m', 2, 4), ('S', -1, 6), ('S', 0, 6), ('S', 1, 6)), 'frown': (('m', -2, 5), ('m', -1, 4), ('m', 0, 4), ('m', 1, 4), ('m', 2, 5))}
 SX = MID + 1                                                          # the column that eye begins on
+QX, QM = MID - 2, MID + 3                                             # at a slant: where the near eye begins, and the middle of the face (the nose, the mouth)
 
 
 def kind(o): return 'k' if BUILDS[o.get('build', 'a')].get('child') else ('w' if BUILDS[o.get('build', 'a')].get('fem') else 'm')
@@ -52,46 +58,45 @@ def boyish(o): return o.get('boy', o.get('outfit') != 'dress' and o.get('hair') 
 def face_bits(o, view, expr='', nod=0, only=None):
     """Every pixel of a face: [(column, row, material, tone)]. only: just these parts of it (eyes, brows, nose, mouth, marks)."""
     out = []; kd = kind(o); y0 = ROW - 1 + nod; f = kd != 'm'; want = lambda p: only is None or p in only
-    if view == 'b': return out
+    if view in 'br': return out
     def art(rows, x, y):
         for j, r in enumerate(rows):
             for i, ch in enumerate(r):
                 if ch not in '. ': out.append((x + i, y + j, *KEY_[ch]))
-    eyes = 'shut' if expr in ('shut', 'squint') else o.get('eyes', 'round'); br = 'stern' if expr == 'grit' else ('worried' if expr == 'squint' else o.get('brows', 'natural')); front = view == 'f'
-    T = (EYE_F if front else EYE_S)[kd]
+    eyes = 'shut' if expr in ('shut', 'squint') else o.get('eyes', 'round'); br = 'stern' if expr == 'grit' else ('worried' if expr == 'squint' else o.get('brows', 'natural')); front = view in 'fq'; mid = QM if view == 'q' else MID; x0 = {'f': MID - 5, 'q': QX, 's': SX}[view]
+    T = {'f': EYE_F, 'q': EYE_Q, 's': EYE_S}[view][kd]
     if kd == 'k': eyes = eyes if eyes == 'shut' else ('boy' if boyish(o) else 'round')
     if want('marks'): marks_of(o, view, y0, out)
     if want('nose') and front:
-        for dx, dy, ch in NOSE_F[o.get('nose', 'button' if f else 'straight')]: out.append((MID + dx, y0 + dy, *KEY_[ch]))
+        for dx, dy, ch in NOSE_F[o.get('nose', 'button' if f else 'straight')]: out.append((mid + dx, y0 + dy, *KEY_[ch]))
     if want('mouth'):
         for ch, dx, dy in (MOUTH_F if f else MOUTH_M)[o.get('mouth', 'smile' if f else 'calm')]:
-            if front: out.append((MID + dx, y0 + dy, *KEY_[ch]))
+            if front: out.append((mid + dx, y0 + dy, *KEY_[ch]))
             elif dx >= 0: out.append((MID + 5 - (1 if dx else 0), y0 + dy, *KEY_[ch]))
-    if want('eyes'): art(T.get(eyes, T['round']), MID - 5 if front else SX, y0 + EYE_AT[kd])
+    if want('eyes'): art(T.get(eyes, T['round']), x0, y0 + EYE_AT[kd])
     if want('brows'):
-        b = BROW_F['w' if f else 'm'][br]; art(b if front else [r[:4] for r in b], MID - 5 if front else SX, y0 - 1)
+        b = BROW_F['w' if f else 'm'][br]; art(b if view == 'f' else ([r[:4] for r in b] if view == 's' else [r[:4] + '..' + (r[7:10] if f else r[7:9]) for r in b]), x0, y0 - 1)
     return out
 def marks_of(o, view, y0, out):
     """Freckles, scars, age."""
-    m = o.get('marks', 'plain'); front = view == 'f'; put = lambda x, y, ch: out.append((x, y0 + y, *KEY_[ch]))
+    m = o.get('marks', 'plain'); at = lambda f, s, q: {'f': f, 's': s, 'q': q}[view]; put = lambda x, y, ch: out.append((MID + x, y0 + y, *KEY_[ch]))
     if o.get('freckles'): m = 'freckles'
     if o.get('old'): m = 'lines' if m == 'plain' else m
-    c = (MID - 4, MID + 4) if front else (MID + 2,)
     if m == 'rosy' or (m == 'plain' and kind(o) == 'k'):
-        for x in ((MID - 5, MID - 4, MID + 4, MID + 5) if front else (MID + 1, MID + 2)): put(x, 4, 'r')
+        for x in at((-5, -4, 4, 5), (1, 2), (-3, -2, 6)): put(x, 4, 'r')
     elif m == 'freckles':
-        for x in ((MID - 4, MID - 2, MID + 2, MID + 4) if front else (MID + 1, MID + 3)): put(x, 4, 'n')
-    elif m == 'mole': put(MID + 3 if front else MID + 2, 5, 'S')
+        for x in at((-4, -2, 2, 4), (1, 3), (-2, 0, 5)): put(x, 4, 'n')
+    elif m == 'mole': put(at(3, 2, 5), 5, 'S')
     elif m == 'scar':
-        for y in (-1, 0, 1, 2, 3, 4): put((MID + 4 if y < 2 else MID + 5) if front else MID + 1, y, 'S' if y != 1 else 'H')
+        for y in (-1, 0, 1, 2, 3, 4): put(at(4 if y < 2 else 5, 1, 5 if y < 2 else 6), y, 'S' if y != 1 else 'H')
     elif m == 'nosescar':
-        for x in (range(MID - 2, MID + 3) if front else range(MID + 3, MID + 6)): put(x, 3, 'S')
+        for x in at(range(-2, 3), range(3, 6), range(1, 6)): put(x, 3, 'S')
     elif m == 'lines':
-        for x in ((MID - 5, MID + 5) if front else (MID,)): put(x, 3, 'n'); put(x, 4, 'n')
+        for x in at((-5, 5), (0,), (-3, 6)): put(x, 3, 'n'); put(x, 4, 'n')
     elif m == 'paint':
-        for x in ((MID - 5, MID - 4, MID - 3, MID + 3, MID + 4, MID + 5) if front else (MID + 1, MID + 2, MID + 3)): out.append((x, y0 + 4, 'cloth_red', 2)); out.append((x, y0 + 5, 'cloth_red', 1)) if x % 2 else None
+        for x in at((-5, -4, -3, 3, 4, 5), (1, 2, 3), (-3, -2, -1, 5, 6)): out.append((MID + x, y0 + 4, 'cloth_red', 2)); out.append((MID + x, y0 + 5, 'cloth_red', 1)) if (MID + x) % 2 else None
     elif m == 'bandage':
-        for x in (range(MID - 2, MID + 3) if front else range(MID + 3, MID + 6)): out.append((x, y0 + 3, 'fur_cream', 4 if x != MID else 2))
+        for x in at(range(-2, 3), range(3, 6), range(1, 6)): out.append((MID + x, y0 + 3, 'fur_cream', 4 if x != at(0, 0, 3) else 2))
 
 
 def eyewear_bits(o, view, nod=0):
@@ -99,7 +104,7 @@ def eyewear_bits(o, view, nod=0):
 def earring_bits(o, view, nod=0):
     e = o.get('earrings', 'none'); out = []
     if e == 'none' or view == 'b': return out
-    for x, k in (((MID - 7, -1), (MID + 7, 1)) if view == 'f' else ((MID - 3, 0),)):
+    for x, k in {'f': ((MID - 7, -1), (MID + 7, 1)), 's': ((MID - 3, 0),), 'q': ((MID - 6, 0),), 'r': ((MID + 3, 0),)}[view]:
         y = ROW + 3 + nod
         if e == 'stud': out.append((x, y, 'gold', 4))
         elif e == 'hoop': out += [(x, y, 'gold', 4), (x + (k or -1), y + 1, 'gold', 3), (x, y + 2, 'gold', 2)] + ([(x + 1, y + 1, 'gold', 2)] if not k else [])
@@ -112,7 +117,6 @@ class Head:
     def __init__(h, o, view, nod=0, swing=0, face='oval', bare=False):
         h.o = o; h.view = view; h.swing = swing; m = h.m = Model(); B = BUILDS[o.get('build', 'a')]; h.fem = bool(B.get('fem')); h.child = bool(B.get('child')); hs = B['hs']; h.hr = hr = HEAD * hs; h.q = hr[1] / 6.5
         h.turn = HTURN[view]; h.F = Frame((0, 0, 0), rot(-15 if nod else 0)); m.on(h.F); g = h.g = m.group(); jw, jh, jd = JAW[face if not h.child else 'round']
-        if not h.fem and not h.child and face != 'bare': jw *= 1.04
         m.ball(g, (0, .07 * hr[1], 0), (hr[0], hr[1] * .95, hr[2]), 'skin'); m.ball(g, (hr[0] * .20, -hr[1] * jh, 0), (hr[0] * .74, hr[1] * jd, hr[2] * jw), 'skin', k=2.2)
         for s in (1, -1): m.ball(g, (-hr[0] * .04, -hr[1] * .16, (hr[2] + .10) * s), (hr[0] * .16, hr[1] * .23, .95), 'skin', k=.25)
         if o.get('ears') == 'pointed': h.ears()
@@ -265,7 +269,9 @@ class Head:
         if style == 'goatee': mou(.8); m.chain(g, [V(.86, -.86, 0) * hr, V(.84, -1.18, 0) * hr], [1.6 * q, .7], mat, k=.6); return
         if style == 'short': m.ball(g, V(.22, -.50, 0) * hr, V(.80, .62, .86) * hr, mat); m.cutbox(g, V(.5, .42, 0) * hr, V(2, .78, 2) * hr); m.cut(g, V(1.05, -.40, 0) * hr, V(.42, .15, .44) * hr); m.cutbox(g, V(-1.0, 0, 0) * hr, V(.95, 2, 2) * hr); side(-.5, 1.0); return
         m.ball(g, V(.40, -.72, 0) * hr, V(.62, .55, .78) * hr, mat); side(-.62, 1.6); mou(1.0)
-        if style == 'long': m.chain(g, [V(.5, -.85, 0) * hr, V(.62, -1.55, 0) * hr, V(.66, -2.15, 0) * hr], [3.0 * q, 2.3 * q, .8], mat, k=1.5, kin=1.0)
+        if style == 'long':                                          # 1.29.0: as wide as the jaw where it leaves it, and in locks that come together to a point on the chest (it was one narrow strip)
+            m.ball(g, V(.46, -.96, 0) * hr, V(.50, .50, .74) * hr, mat, k=1.2)
+            for z, y, w in ((0, -2.14, 2.1), (.30, -1.86, 1.8), (-.30, -1.86, 1.8), (.52, -1.44, 1.35), (-.52, -1.44, 1.35)): m.chain(g, [V(.52, -.90, z * 1.10) * hr, V(.62, -1.36, z * .92) * hr, V(.66, y, z * .52) * hr], [w * q, w * .92 * q, .5], mat, k=.55, kin=.8)
         else: m.chain(g, [V(.5, -.8, 0) * hr, V(.60, -1.32, 0) * hr], [2.7 * q, 1.0], mat, k=1.5)
         m.cut(g, V(1.04, -.60, 0) * hr, V(.26, .07, .30) * hr)
 
@@ -275,6 +281,8 @@ class Head:
 CACHE = {}
 WINDOW_F = [(x, y) for y in range(ROW, ROW + 4) for x in list(range(MID - 5, MID - 1)) + list(range(MID + 2, MID + 6))]
 WINDOW_S = [(x, y) for y in range(ROW, ROW + 4) for x in range(SX, SX + 4)]
+WINDOW_Q = [(x, y) for y in range(ROW, ROW + 4) for x in list(range(QX, QX + 4)) + list(range(QX + 6, QX + 9))]
+WINDOWS = {'f': WINDOW_F, 's': WINDOW_S, 'q': WINDOW_Q}
 def head(o, view, q, parts=None, face=None):
     """The whole head as a Pic, its middle at AT. parts: None for all of it."""
     want = lambda p: parts is None or p in parts; nod = q['nod']; sw = q['swing'] if want('hair') and o.get('hair') in SWINGS else 0
@@ -283,6 +291,7 @@ def head(o, view, q, parts=None, face=None):
     h = Head(o if want('ears') else dict(o, ears='round'), view, nod, sw, face or o.get('face', 'oval'), bare=not want('face') and not want('nose')); low = bool(o.get('hat') and (want('hat') or o['hat'] == 'low') and o['hat'] not in OPEN_HATS) or bool(o.get('helm') and want('helm')); style = o.get('hair', 'short')
     if o.get('hat') in HOODS and want('hat') and style in TUCKED: style = 'short'
     if want('hair'): h.draw_hair(style, low)
+    if want('hair') and want('hat') and o.get('hat') in HOODS and style not in (None, 'bald'): h.m.cutbox(h.hair, V(-1.55, 0, 0) * h.hr, V(1.25, 3, 3) * h.hr)      # 1.29.0: (what is under the back of a hood stays under it)
     if want('beard') and o.get('beard', 'none') != 'none': h.beard(o['beard'])
     if want('hat') and o.get('hat'): import art400_hats as HT; HT.hat(h, o['hat'], o)
     if want('helm') and o.get('helm'): import art400_hats as HT; HT.helm(h, int(o['helm']))
@@ -296,12 +305,12 @@ def head(o, view, q, parts=None, face=None):
                     if p.m[y, x] in ('skin', 'hair'): p.put(x, y, 'ink', 0 if y > w[1] + 1 else 1)
         else: p.put(*w)
     if want('face'):
-        win = (WINDOW_F if view == 'f' else (WINDOW_S if view == 's' else [])) if not (o.get('helm') and want('helm')) else []
+        win = WINDOWS.get(view, []) if not (o.get('helm') and want('helm')) else []
         for x, y in win:
             y += nod
             if p.m[y, x] in ('hair',): p.m[y, x] = 'skin'; p.t[y, x] = 2
         for x, y, mat, t in face_bits(o, view, q['expr'], nod):
-            if p.m[y, x] in ('skin', 'stubble') or (x, y - nod) in win: p.put(x, y, mat, t)
+            if p.m[y, x] in ('skin', 'stubble') or ((x, y - nod) in win and p.m[y, x] != ''): p.put(x, y, mat, t)      # (never past the edge of the face)
     if want('ears'):
         for x, y, mat, t in earring_bits(o, view, nod): p.put(x, y, mat, t, True)
     if want('eyewear'):

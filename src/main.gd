@@ -89,7 +89,7 @@ func start_game(first_time: bool) -> void:
 	if not Net.closed.is_connected(_net_closed): Net.closed.connect(_net_closed)
 	if title != null: title.queue_free(); title = null
 	loading = ColorRect.new(); loading.color = Color("1e1a40"); loading.set_anchors_preset(Control.PRESET_FULL_RECT); loading.theme = DB.theme
-	var l := UIKit.label("Loading the world...", "TitleLight"); l.set_anchors_preset(Control.PRESET_CENTER); l.position = Vector2(250, 170); loading.add_child(l)
+	var l := UIKit.label("Loading the world...", "TitleLight"); l.set_anchors_preset(Control.PRESET_FULL_RECT); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; loading.add_child(l)      # (it stood half off the screen in the corner)
 	var cl := CanvasLayer.new(); cl.layer = 50; cl.add_child(loading); add_child(cl)
 	await get_tree().process_frame; await get_tree().process_frame
 	world = World.new(); add_child(world)
@@ -98,7 +98,7 @@ func start_game(first_time: bool) -> void:
 	if not first_time: G.apply_offline()
 	if not Net.on and G.state.get("meet_open", false) and not G.has_meta("bot"): Net.meet.scout(Net.PORT); Net.host_start()      # 1.9.0: a shop left open to friends opens to them whenever it is played
 	hud.setup(); G.changed.emit(); G.journal_changed.emit()
-	if first_time: G.save_game(); G.tip("move", "WASD to move. Left mouse to attack."); G.tip("door", "The door at the bottom leads to the street."); G.tip("skills", "You have skill points to spend: press %s. Use abilities with 1 to 6." % G.key_name("skills")); G.tip("journal", "Your current goal is under your health bar. Press %s to see all your goals." % G.key_name("journal")); G.tip("dash", "Tap Space to dash and hold it to run. Right mouse to block."); G.tip("day", "The shop is open from %s to %s. Your bed is upstairs." % [G.clock_text(DB.DAY_START), G.clock_text(DB.SHOP_CLOSE)]); G.tip("shopmenu", "Press %s for the shop menu." % G.key_name("shop"))
+	if first_time: G.save_game(); G.tip("move", "WASD to move. Left mouse to attack."); G.tip("door", "The door at the bottom leads to the street."); G.tip("skills", "You have skill points to spend: press %s. Use abilities with 1 to 6." % G.key_name("skills")); G.tip("journal", "Your current goal is under your health bar. Press %s to see all your goals." % G.key_name("journal")); G.tip("dash", "Tap Space to dash and hold it to run. Right mouse to block."); G.tip("day", "The shop is open from %s to %s. Your bed is upstairs." % [G.clock_text(DB.SHOP_OPEN), G.clock_text(DB.SHOP_CLOSE)]); G.tip("shopmenu", "Press %s for the shop menu." % G.key_name("shop"))
 	cl.queue_free()
 	if first_time and int(G.state.ngplus) == 0 and not G.has_meta("bot"): hud.slides(DB.INTRO, func(): pass, G.state.town_name)
 	elif first_time and int(G.state.ngplus) > 0: G.toast.emit("New Game+ %d. Every zone is %d levels harder." % [G.state.ngplus, 4 * int(G.state.ngplus)], "star")

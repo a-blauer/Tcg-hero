@@ -36,6 +36,7 @@ var cfg := {}
 var s := {}
 var rng := RandomNumberGenerator.new()
 var table: Control
+var over_all: Control
 var sel_card := -1
 var hover_card := -1
 var hover_unit := 0
@@ -140,6 +141,7 @@ func _init(h, config: Dictionary) -> void:
 	b_done = UIKit.button("Done", func(): hud.close_window(), "Ghost"); b_done.visible = false; table.add_child(b_done)
 	b_help = UIKit.button("How to play", func(): help = not help, "Ghost"); table.add_child(b_help)
 	b_close = UIKit.button("", func(): hud.close_window(), "CloseButton"); b_close.tooltip_text = "Close  (Esc)"; b_close.icon = close_icon(); b_close.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b_close.name = "Leave"; table.add_child(b_close)
+	over_all = Control.new(); over_all.size = Vector2(TW, TH); over_all.mouse_filter = Control.MOUSE_FILTER_IGNORE; over_all.draw.connect(func(): var base := table; table = over_all; _draw_tip(); table = base); table.add_child(over_all)      # 1.29.0: a card held up close, and what its words mean, lie over the buttons too
 	table.ready.connect(_place_buttons)
 	_start()
 
@@ -194,7 +196,7 @@ func _rival_moves() -> void:
 	## The rival decides its whole turn at once; each card is then shown in turn, from the table as it stood just before it (0.88.0), so that
 	## its effect, and any trap it springs, is seen when the card is played.
 	var pre := Ring.clone(s); var n0: int = (s.notes as Array).size()
-	var acts := Ring.ai_turn(s, 1, float(cfg.get("skill", 0.5)), rng, int(cfg.get("deep", 0)))
+	var acts := Ring.ai_turn(s, 1, float(cfg.get("play", cfg.get("skill", 0.5))), rng, int(cfg.get("deep", 0)))
 	(s.notes as Array).resize(n0)
 	var st := pre
 	if not acts.is_empty(): queue.append({"t": "msg", "text": "%s's turn" % _short_name(), "d": 1.1})
@@ -678,7 +680,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			else: _fx("glint", 0.05, 0.5, tg + Vector2(10, -8), tg, Color("fff6c0"), {"r": 12.0}); _fx("glint", 0.15, 0.45, tg + Vector2(-12, 4), tg, Color("fff6c0"), {"r": 8.0})
 			_pulse(0.25, tid); _snd(0.0, "grind" if id == "whet" else "crit", 0.6); return 0.25
 		"bark", "stoneskin":
-			_fx("plates", 0.0, 0.6, tg, tg, Color("8a5a30") if id == "bark" else Color("a8a8b0"), {"r": 24.0}); _pulse(0.35, tid); _snd(0.3, "chop" if id == "bark" else "mine", 0.6); return 0.35
+			_fx("plates", 0.0, 0.6, tg, tg, Color("8a5a30") if id == "bark" else Color("a8a8b0"), {"r": 24.0}); _pulse(0.35, tid); _snd(0.3, "chop_board" if id == "bark" else "rock_hit", 0.6); return 0.35
 		"ward":
 			_fx("bubble", 0.0, 0.7, tg, tg, Color("8ad0ff"), {"r": 26.0}); _snd(0.0, "ward", 0.7); return 0.3
 		"quicken":
@@ -817,7 +819,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			_fx("drip", 0.0, 0.5, tg, tg, Color("c02040"), {"r": 12.0}); _fx("plates", 0.1, 0.6, tg, tg, Color("e8e0c8"), {"r": 22.0})
 			for n2 in [int(at[1]) - 1, int(at[1]) + 1]:
 				if n2 >= 0 and n2 < Ring.LANES and pre.units[side][n2] != null: _fx("bubble", 0.3, 0.6, _unit_mid(side, n2), Vector2.ZERO, Color("e8e0c8"), {"r": 20.0})
-			_snd(0.1, "mine", 0.6); return 0.4
+			_snd(0.1, "rock_hit", 0.6); return 0.4
 		"life_for_life":
 			_fx("smoke", 0.0, 0.7, tg, tg, Color("d8d0c0"), {"r": 18.0}); _fx("stream", 0.2, 0.7, tg, me, Color("7ae0a0"), {"n": 12}); _fx("glow", 0.6, 0.5, me, me, Color("7ae0a0"), {"r": 26.0}); _snd(0.0, "c_die", 0.4); _snd(0.5, "heal", 0.6); return 0.6
 		"blood_rite":
@@ -986,7 +988,7 @@ func _process(dt: float) -> void:
 		if cur_t >= float(cur.get("d", 0.0)): _end(cur); cur = {}; hurry = false
 	if phase != "you" and (dragging or sel_card >= 0): sel_card = -1; _drop()
 	b_fight.disabled = phase != "you"; b_undo.disabled = phase != "you" or not _played(); b_fight.visible = phase == "you" and not help; b_undo.visible = b_fight.visible
-	table.queue_redraw(); fx_canvas.queue_redraw(); upper.queue_redraw(); fx_rect.position = shake_off.round()
+	table.queue_redraw(); fx_canvas.queue_redraw(); upper.queue_redraw(); over_all.queue_redraw(); fx_rect.position = shake_off.round()
 
 func _played() -> bool: return not snap.is_empty() and (s.hand[0].size() != snap.hand[0].size() or int(s.spirit[0]) != int(snap.spirit[0]))
 
@@ -2111,6 +2113,13 @@ func _tip_card() -> Dictionary:
 	var cap2 := "A field: affects both players" if kind == "field" else ("Your trap, face down" if kind == "trap" else ("Your card, in play" if int(hover_icon.side) == 0 else "Your opponent's card, in play"))
 	return {"card": Ring.spell_card(String(hover_icon.id)), "at": "icon", "cap": cap2, "cap_col": UIKit.DIM}
 
+func _word_rows(card: Dictionary, not_: Array = []) -> Array:
+	## 1.29.0: beside a card held up close: every word on it that has a meaning of its own, on the tag it has on the card, and what it does. (You could not get the pointer onto
+	## the large card to ask.)
+	var rows := []; var ws: Array = CardTip.meanings(card).filter(func(q): return not not_.has(q[0]))
+	if not ws.is_empty(): rows.append(["head", "What the words mean" if ws.size() > 1 else "What the word means", PAPER, F15, 16])
+	for q in ws: rows.append(["word", q[0], q[1], q[2], q[3]])
+	return rows
 func _effect_rows(card: Dictionary, live: Dictionary) -> Array:
 	## 0.95.0: beside a creature's card, what is on it now that the card does not say: its numbers now, its gear, what it has gained, and its
 	## state as small tags. Empty when it is just as printed.
@@ -2214,6 +2223,7 @@ func _row_lines(row: Array) -> Array:
 			var tw: float = DB.fonts[F10].get_string_size(String(row[3]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 			if lw + 6.0 + tw <= room: return ["@inline"]
 			return wrap_text(String(row[3]), room, F10, 13)
+		"word": return wrap_text(String(row[2]), TIP_W - 12.0, F10, 16)
 		"tags": return _tag_spots(row[1])
 	return [""]
 func _tag_spots(tags: Array) -> Array:
@@ -2230,13 +2240,14 @@ func _row_h(row: Array, line_n: int, lines := []) -> float:
 		"stats": return 16.0
 		"rule": return 5.0
 		"item": return 17.0 if (lines.size() == 1 and String(lines[0]) == "@inline") else 15.0 + line_n * 11.0 + 3.0
+		"word": return 16.0 + line_n * 12.0 + 4.0
 		"tags": return (float(lines[-1][1]) if not lines.is_empty() else 0.0) + 17.0
 	return line_n * (12.0 if int(row[4]) <= 13 else 13.0) + 2.0
 
 var card_rect := Rect2()   # 0.95.0: where the full-size card under the pointer was drawn (for the tests)
 func _draw_tip() -> void:
 	tip_rect = Rect2(); card_rect = Rect2()
-	if help or phase == "over": return
+	if s.is_empty() or help or phase == "over": return
 	var tc := _tip_card()
 	if not tc.is_empty(): _draw_card_tip(tc); return
 	var rows := _tip_rows()
@@ -2261,7 +2272,7 @@ func _draw_card_tip(tc: Dictionary) -> void:
 			var d: Dictionary = tc.live; side = 0 if int(d.lane) < 2 else 1; var ur := slot_rect(int(d.side), int(d.lane))      # beside the card: to its right, or to its left in the last lane
 			x = ur.end.x + 22.0 if side == 0 else ur.position.x - 4.0 - cw; y = ur.get_center().y - ch / 2.0
 		_: var ir: Rect2 = hover_icon.rect; x = ir.get_center().x - cw / 2.0; y = (ir.position.y - 4.0 - ch) if ir.position.y > 60 else ir.end.y + 4.0
-	var rows: Array = _effect_rows(tc.card, tc.live) if tc.has("live") else []; var lines := []; var ph := _rows_h(rows, lines) if not rows.is_empty() else 0.0
+	var rows: Array = _effect_rows(tc.card, tc.live) if tc.has("live") else []; rows.append_array(_word_rows(tc.card, rows.filter(func(q): return q[0] == "item").map(func(q): return q[2]))); var lines := []; var ph := _rows_h(rows, lines) if not rows.is_empty() else 0.0
 	var pw := TIP_W if not rows.is_empty() else 0.0
 	if String(tc.at) == "unit" and pw > 0.0:                         # the card and its panel side by side, the panel away from the creature
 		if side == 0: x = clampf(x, 4.0, TW - 8.0 - cw - pw)
@@ -2315,6 +2326,10 @@ func _draw_rows(rows: Array, lines: Array, r: Rect2) -> void:
 					cy += 15.0
 					for ln in lines[k]: _str(Vector2(lx, cy + 9), String(ln), PAPER, Rect2(lx, 0, box.end.x - lx, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, 13); cy += 11.0
 					cy += 3.0
+			"word":
+				CardTag.paint(c, Rect2(box.position.x, cy, CardTag.width(DB.fonts[F10], String(row[1]), String(row[4]) != "", 16), CardTag.H + 1.0), String(row[1]), String(row[3]), String(row[4])); cy += 16.0
+				for ln in lines[k]: _str(Vector2(box.position.x, cy + 10), String(ln), PAPER, box, HORIZONTAL_ALIGNMENT_LEFT, F10, 16); cy += 12.0
+				cy += 4.0
 			"tags":
 				cy += 1.0
 				for q in (row[1] as Array).size():
@@ -2394,7 +2409,7 @@ func _draw_upper() -> void:
 		var bw: float = maxf(170.0, DB.fonts[F15].get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 70.0) * (0.55 + 0.45 * ba); var br := Rect2(roundf(MID - bw / 2.0), MID_Y - 18, roundf(bw), 34)      # 1.7.0: a ribbon unrolled over the strap
 		c.draw_set_transform(Vector2(0, 0)); var bs := UIKit.piece("ribbon_wide", 20, 8, 20, 8, 0, 0, 0, 0).duplicate() as StyleBoxTexture; bs.modulate_color = Color(1, 1, 1, ba); c.draw_style_box(bs, br)
 		_str(Vector2(br.position.x, MID_Y + 6), banner, Color(Color("fff6d0"), ba), br.grow(-16), HORIZONTAL_ALIGNMENT_CENTER, F15, 24, 5)
-	_draw_tray(); _draw_reveal(); _draw_held(); _draw_tip()
+	_draw_tray(); _draw_reveal(); _draw_held()
 	if help: _draw_help()
 	if phase == "over":
 		var o := over_r; c.draw_rect(Rect2(0, TOP, TW, TH - TOP), Color(0.04, 0.03, 0.06, 0.55)); c.draw_style_box(UIKit.shell_box("navy"), o.grow(8)); c.draw_style_box(UIKit.paper_box(), o)

@@ -180,14 +180,14 @@ func toggle_fullscreen() -> void:
 # ------------------------------------------------------------------ new / save / load
 func fresh_player() -> Dictionary:
 	## A tamer who has just walked in: what a joiner starts with in someone else's game.
-	return {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}}
+	return {"x": 0.0, "y": 0.0, "hp": BASE_HP, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}}
 
 const OLD_KIT := {"wood": 40, "stone": 25, "fiber": 12, "berries": 8, "woad": 6, "marigold": 8, "soot": 6, "potion": 2, "food": 20}      # what a new shop used to be handed; the tests still start from it
 func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 	slot = slot_
 	state = {"version": SAVE_VERSION, "seed": seed_, "town_name": town_name, "start_biome": biome, "time": DB.DAY_LEN * DB.DAY_START / 24.0 + 1.0, "day": 1, "gold": 60,
 		"items": {}, "line": [], "q": {},      # nothing to build or print with: wood, stone, fiber and pigments all come from the islands
-		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
+		"player": {"x": 0.0, "y": 0.0, "hp": BASE_HP, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "away": [], "wages290": true, "shop380": true, "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
 		"journal": 0, "loads250": true, "plans17": true, "unlocks": [], "beat": {}, "plans360": true, "ranks260": true, "goals260": true, "goals360": true, "goals380": true, "goals390": true, "reps330": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "scenes": {}, "starter": true,
 		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
@@ -2096,7 +2096,7 @@ func wares(shop: String) -> Array:
 	## Five pieces, chosen afresh each morning from what your level can use: [{id, price, sold}]. Weapons at the smith, armor at the outfitter.
 	## 0.79.0: each player has their own (kept with the player), since each is offered what they do not own and buys for themselves.
 	if not state.player.has("wares") or int(state.player.wares.get("day", -1)) != int(state.day): state.player["wares"] = {"day": int(state.day)}
-	if (state.player.wares as Dictionary).has(shop): return state.player.wares[shop]
+	if (state.player.wares as Dictionary).has(shop) and (shop == "smith" or state.player.wares.has("each")): return state.player.wares[shop]
 	var r := RandomNumberGenerator.new(); r.seed = int(state.get("seed", 1)) * 131 + int(state.day) * 6007 + (17 if shop == "smith" else 91); var pool := []; var lvl := int(state.player.level)
 	for g in range(1, 7):
 		if int(DB.GEAR_LEVEL[g]) > lvl or not region_open(int(DB.GEAR_REGION[g])) or Plans.lock("gear:%d" % g) != "": continue      # 1.7.0: nor a grade nobody here has the plans for      # 0.80.0: nobody sells steel before you have been where it comes from
@@ -2106,8 +2106,13 @@ func wares(shop: String) -> Array:
 				if not owns_w(w, g): pool.append({"id": "%s_%d" % [w, g], "g": g, "price": int(DB.WARE_WEAPON[g]), "sold": false})
 		else:
 			for sl in DB.GEAR_SLOTS:
-				if not has_gear("%s_%d" % [sl, g]): pool.append({"id": "%s_%d" % [sl, g], "g": g, "price": Coin.q(float(DB.WARE_GEAR[g]) * float(DB.GEAR_WEIGHT[sl])), "sold": false})
+				if not has_gear("%s_%d" % [sl, g]) and g > (gear_grade(worn(sl)) if worn(sl) != "" else 0): pool.append({"id": "%s_%d" % [sl, g], "g": g, "price": Coin.q(float(DB.WARE_GEAR[g]) * float(DB.GEAR_WEIGHT[sl])), "sold": false})
 	var out := []
+	if shop != "smith":                                                # 1.29.0: the outfitter has one piece for each part of the body
+		for sl in DB.GEAR_SLOTS:
+			var of: Array = pool.filter(func(p): return String(p.id).begins_with(String(sl) + "_")); of = of.slice(maxi(0, of.size() - 3))      # (from the best three grades you can use)
+			if not of.is_empty(): out.append(of[r.randi() % of.size()])
+		state.player.wares["each"] = 1; state.player.wares[shop] = out; return out
 	while out.size() < DB.WARE_N and not pool.is_empty():
 		var best_g := 0
 		for p in pool: best_g = maxi(best_g, int(p.g))
@@ -2297,6 +2302,11 @@ func goal_now(at_counter := 0) -> String:
 			if binder().any(func(c): return not state.player.deck.has(int(c.uid))): return "Put your card in a Display Case"
 			if not fresh_cards().is_empty(): return "Store your cards at the Finished Cards bin"
 			return _make_next()
+		"press": return said if not has_building("paper_mill") else ("Make paper at the Paper Vat (%s)" % key_name("work") if count("fiber") > 0 else "Gather fiber from tall grass, and store it at the Stock hatch")
+		"blank":                                                        # 1.29.0: step by step, as the card under it says (InkCard)
+			if not has_building("ink_vat"): return "Build an Ink Mill (%s)" % key_name("build")
+			if DB.PIGMENT.keys().any(func(p): return count(String(p)) > 0): return "Grind ink at the Ink Mill (%s)" % key_name("work")
+			return "Store your plants at the Stock hatch" if DB.PIGMENT.keys().any(func(p): return carried(String(p)) > 0) else "Gather plants for ink by the North Gate"
 		"tool":
 			var z := Travel.next()
 			if z == "": return said
@@ -5186,7 +5196,7 @@ func tavern_match(p: Dictionary) -> Dictionary:
 	var deck: Array = Ring.master({}, who, seed_m, luck_m).get("deck", [])       # a master's deck is built, not dealt
 	if deck.is_empty(): deck = tavern_deck(p)
 	var regular := DB.REGULARS.any(func(rg): return String(rg[0]) == who)
-	return Ring.master({"title": "The Gilded Hand", "name": who, "deck": deck, "skill": float(p.skill), "actor": String(p.get("actor", "actors/villager_a")), "hue": float(p.get("hue", -1.0)), "stake": stake, "can_again": false, "on_end": func(w: int) -> Array:
+	return Ring.master({"title": "The Gilded Hand", "name": who, "deck": deck, "skill": float(p.skill), "play": DB.EASY_PLAY if int(p.get("tier", 1)) == 0 else float(p.skill), "actor": String(p.get("actor", "actors/villager_a")), "hue": float(p.get("hue", -1.0)), "stake": stake, "can_again": false, "on_end": func(w: int) -> Array:
 		var lines := []
 		if w < 0:
 			if stake > 0: gain(stake); lines.append("It's a draw. You get your %s gold back." % Coin.s(stake))
@@ -5211,7 +5221,7 @@ func tavern_sit(p: Dictionary) -> Dictionary:
 	## Sit down at a table: the buy-in goes on the table, from your purse first. {} if you cannot cover it.
 	if p.is_empty() or funds() < Coin.q(int(p.stake)) or not pay({"gold": int(p.stake)}): return {}
 	var taught := first_game(); state.stats["tav_games"] = int(state.stats.get("tav_games", 0)) + 1; var cfg := tavern_match(p)
-	if taught: cfg["teach"] = true; cfg["skill"] = 0.35
+	if taught: cfg["teach"] = true; cfg["skill"] = 0.35; cfg["play"] = DB.FIRST_PLAY
 	return cfg
 
 func regular_match(i: int) -> Dictionary:

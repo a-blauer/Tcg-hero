@@ -663,7 +663,7 @@ func _adopt() -> void:
 
 func _avatar() -> Dictionary:
 	var w = world(); var p = w.player
-	return {"a": area(), "p": p.position, "v": p.vel + p.knock if p.state != Player.DASH else p.dash_dir * Player.DASH_SPEED * float(G.settings.dash), "st": p.state, "tl": p.tool, "f": p.body.frame, "fl": p.body.flip_h, "lk": p.look, "w": p.worn_now.slice(0, 3), "hp": p.hp, "mh": G.max_hp(), "d": p.dead, "lv": int(G.state.player.level),
+	return {"a": area(), "p": p.position, "v": p.vel + p.knock if p.state != Player.DASH else p.dash_dir * Player.DASH_SPEED * float(G.settings.dash), "st": p.state, "tl": p.tool, "f": p.body.frame, "fl": p.body.flip_h, "lk": p.look, "w": p.worn_now.slice(0, 4), "ar": p.at_rest, "hp": p.hp, "mh": G.max_hp(), "d": p.dead, "lv": int(G.state.player.level),
 		"wt": String(p.weapon.texture.resource_path) if p.weapon.texture != null else "", "wm": p.weapon.self_modulate, "wo": p.weapon.offset, "h": [p.hand.position, p.hand.rotation, p.weapon.flip_v, p.lz[0], p.hand.visible, p.pose_row],
 		"h2": [p.hand2.position, p.hand2.rotation, p.weapon2.flip_v, p.lz[1], p.hand2.visible], "sh": [p.shield.position, p.shield.visible, p.lz[2], p.shield_fr, p.shield.texture == DB.t("actors/w_shield_back_g"), p.shield.flip_h], "arm": p.arm_data, "sl": p.sleeve_col, "gl": p.glove_col, "bp": p.body.position, "bs": p.body.scale,
 		"mt": [p.rig.position, snappedf(p.rig.rotation, 0.01)], "cg": [snappedf(p.charge_shown(), 0.02), p.blade_mid().round(), p.charge_ramp()] if p.charge_shown() > 0.0 else [],

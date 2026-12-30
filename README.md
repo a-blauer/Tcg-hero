@@ -83,7 +83,7 @@ Wren stands in the street beside your shop door. Talk to her (E) for what to do 
 
 ## Sound
 
-All music and effects are made by the scripts in `art_src`: `gen_music.py` writes seventeen tracks as notes (one theme, recast for each part of the land, for the dungeons and for each kind of boss) and plays them on sampled instruments from the GeneralUser GS SoundFont; `gen_sfx.py` builds every effect in layers.
+All music and effects are made by the scripts in `art_src`: `gen_music.py` writes seventeen tracks as notes (one theme, recast for each part of the land, for the dungeons and for each kind of boss) and plays them on sampled instruments from the GeneralUser GS SoundFont. The effects are made in `art_src/foley` out of recordings of real things: drums, wood, metal, thumb pianos, paper, tools, bottles. The recordings were given to the public domain (CC0) by Versilian Studios (the Versilian Community Sample Library) and by Ben Burnes (abstractionmusic.com). Thank you both.
 
 ## Tests
 
@@ -94,7 +94,7 @@ All music and effects are made by the scripts in `art_src`: `gen_music.py` write
 - `src/` game code (GDScript). `db.gd` holds all tuning data: species stats come from `data/creatures.json`.
 - `assets/` finished art, fonts and sound.
 - `data/` JSON written by the art scripts (species, sprite atlases).
-- `art_src/` the Python scripts that draw every sprite and synthesize every sound. Needs Python 3 with Pillow and NumPy
+- `art_src/` the Python scripts that draw every sprite and make every sound. Needs Python 3 with Pillow and NumPy
   (and ffmpeg for music). Run them from inside `art_src/`.
 - `tests/smoke.gd` an automated playtest. Run with `godot --path . -- --smoke`.
 
@@ -180,6 +180,21 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.29.0: Better faces, people who face every way, all new sounds, and help with ink.**
+
+- **Everyone faces eight ways.** Your hero, your friends and everyone in town now turn to all eight directions, as the creatures already did: walking, running, fighting, and working with the axe and the pick.
+- **The small figures have new faces.** Every face shape, pair of eyes, nose and mouth in the character creator was drawn again for the small figure. Eyes are open and show their color. Full lips no longer look like an open mouth. The Round face looks better both up close and in the world. Arms hang beside the body instead of in front of it, and long beards look right from the front.
+- **The character creator** starts with a hairstyle that fits the hero you see. Beauty marks are gone from it, and only a few people in town have one.
+- **A new page at the outfitter's.** There are no more tabs. Each part of your outfit has a row: what you wear now, what the shop has today, what it would change, and the price. Point at a piece and your hero tries it on in the mirror. The pieces are new every morning, and there is never one worse than what you wear.
+- **The smith has three pages:** Weapons, Upgrades, and Axe and pick. The basic weapon of every kind you can use is on the first one.
+- **More ink to start with, and a guide to getting more.** A new shop starts with 30 of each ink instead of 8, and 12 paper instead of 8. When ink is your next goal, a card on the left of the screen shows which plant makes which color, how much you have, and what to do next. You can bring it back from the Journal or the Card Press.
+- **Easy players in the tavern are easier.** They make more mistakes than they did. Their health is the same.
+- **Read the words on a card during a match.** When you point at a card and it gets larger, everything written on it as a keyword is explained beside it.
+- **Every sound effect is new.** All 164 of them, and the background sound of each place. They are built from recordings of real things: hand drums, wood, metal, thumb pianos, books and paper, a paper cutter, knives, bottles, a saw. A page sounds like a page and a stamp like a stamp. Good news has a small tune that belongs to this game: two knocks and an answer.
+- **Quieter work.** Chopping, mining and footsteps are soft enough to hear all day, and no two in a row are the same. Somebody who is ready to pay has a sound of their own, different from the bell over the door. You no longer hear footsteps when you run against a wall and are not moving.
+- **Smaller things.** Dropped materials lie on the ground instead of floating. A new hero starts at full health. The first hint about the shop gives the right hours.
+- Everyone who plays together needs this version. Older saves open as before.
 
 **Changes in 1.28.1: Your deck stays at the card table.**
 

@@ -94,7 +94,8 @@ func _chips() -> Array:
 	if i.get("reprint", false) and float(i.get("bonus", 1.0)) < 0.7: out.append(["An old copy  -40%", Color("5e4130")])      # made before 0.61.1
 	return out
 
-func _meanings() -> Array:
+func _meanings() -> Array: return meanings(card)
+static func meanings(card: Dictionary) -> Array:
 	## The words on the card that have a meaning of their own: [word, what it means, its family, its mark].
 	var out := []
 	if card.has("spell"):

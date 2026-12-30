@@ -15,7 +15,11 @@ var look := {}
 var fig: Node2D
 var stage: Control
 var bust: Bust
-var face := 1                           # which way the small figure faces: 0 side, 1 front, 2 back
+const WAYS := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(1, -1), Vector2(0, -1), Vector2(-1, -1), Vector2(-1, 0), Vector2(-1, 1)]
+var face := 0                           # 1.29.0: which of the eight ways the small figure faces, from the front round to its left
+const USUAL := {"a": {"hair": "short", "beard": "none"}, "b": {"hair": "long", "beard": "none"}}
+var own_hair := false                   # they have picked a hairstyle: it stays, whichever build they try
+var was := {}                           # the hair and the beard each build had when they went to look at the other
 var t := 0.0
 var sheet: Control                      # the choices of the page that is open
 var page := "body"
@@ -30,14 +34,19 @@ func _ready() -> void:
 	var bg := TextureRect.new(); bg.texture = DB.t("ui/desk_mirror"); bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; bg.name = "Scene"; add_child(bg)
 	bust = Bust.new(); Desk.put(self, bust, GLASS.position, GLASS.size)
 	stage = Control.new(); stage.clip_contents = true; stage.mouse_filter = Control.MOUSE_FILTER_IGNORE; Desk.put(self, stage, Vector2(61, 192), Vector2(80, 84))
-	var tb := Desk.key(self, "Turn", func(): face = [1, 0, 2][([1, 0, 2].find(face) + 1) % 3]; t = 0.0, Vector2(8, 236), Vector2(50, 0), "Ghost", "", "Turn your hero around."); tb.name = "Turn"
-	var rb := Desk.key(self, "Random", func(): look = Looks.random(null, String(look.build)); _rebuild(); changed.emit(), Vector2(143, 236), Vector2(54, 0), "Ghost", "", "Someone new, with the same build."); rb.name = "Random"
+	var tb := Desk.key(self, "Turn", func(): face = (face + 1) % WAYS.size(); t = 0.0, Vector2(8, 236), Vector2(50, 0), "Ghost", "", "Turn your hero around."); tb.name = "Turn"
+	var rb := Desk.key(self, "Random", func(): look = Looks.random(null, String(look.build)); own_hair = false; was.clear(); _rebuild(); changed.emit(), Vector2(143, 236), Vector2(54, 0), "Ghost", "", "Someone new, with the same build."); rb.name = "Random"
 	_tabs = Control.new(); Desk.put(self, _tabs, Vector2(PAPER.position.x, 4), Vector2(PAPER.size.x, 20))
 	_rebuild()
 
 # ------------------------------------------------------------------ laying out a page
 func _choose(part: String, v) -> void:
+	if part == "build" and String(look.build) != String(v):            # 1.29.0: each build comes with hair of its own (it started with a ponytail on the masculine one, and changing the build changed little that could be seen)
+		was[String(look.build)] = {"hair": look.hair, "beard": look.beard}; var got: Dictionary = was.get(String(v), USUAL[String(v)])
+		if not own_hair: look.hair = got.hair
+		look.beard = got.beard
 	look[part] = v
+	if part == "hair": own_hair = true
 	if part == "build":                                                # a face of the other build has its own usual nose and cheeks; and a woman has no beard
 		if v == "b": look.beard = "none"
 		if v == "b" and look.nose == "straight": look.nose = "button"
@@ -100,7 +109,7 @@ func _rebuild() -> void:
 	if not is_node_ready(): return
 	look = Looks.fix(look); bust.hero(look)
 	if fig != null: fig.queue_free()
-	fig = Looks.figure(look, [0, 0, 0], true); fig.scale = Vector2(2, 2); fig.position = Vector2(40, 66); stage.add_child(fig); _mat = Looks.material(look)
+	fig = Looks.figure(look, [0, 0, 0], true); fig.scale = Vector2(2, 2); fig.position = Vector2(40, 69); stage.add_child(fig); _mat = Looks.material(look)
 	UIKit.clear(_tabs); var x := 0.0
 	for pg in PAGES:                                                   # five pages, so that every choice has room
 		var b := UIKit.button(String(PAGES[pg]), func(): page = pg; _rebuild(), "Pill"); b.toggle_mode = true; b.set_pressed_no_signal(page == pg); b.name = "page_" + String(pg); Desk.put(_tabs, b, Vector2(x, 0), Vector2(74, 19)); x += 77.0
@@ -112,7 +121,7 @@ func _rebuild() -> void:
 			_swatches(_row(bc, "Skin"), "skin", 24)
 			var two := UIKit.hbox(10); bc.add_child(two); var l := UIKit.vbox(3); l.custom_minimum_size.x = 214; two.add_child(l); var r := UIKit.vbox(3); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; two.add_child(r)
 			_tiles(l, "Face shape", "face", Looks.FACE_NAMES, "jaw")
-			_tiles(r, "Marks", "marks", Looks.MARK_NAMES, "face")
+			_tiles(r, "Marks", "marks", Looks.MARK_NAMES, "face", (Looks.d().marks as Array).filter(func(v): return v != "mole"))      # (1.29.0: the beauty mark is for a few people in town only)
 		"face":
 			_swatches(_row(bc, "Eye color"), "eye", 24)
 			_tiles(bc, "Eyes", "eyes", Looks.EYES_NAMES, "eyes", (Looks.d().eyes as Array).filter(func(v): return not man or v != "lashes"))
@@ -140,20 +149,20 @@ func _rebuild() -> void:
 	sc.set_deferred("scroll_vertical", _scroll.get(page, 0)); sc.get_v_scroll_bar().value_changed.connect(func(v): if v > 0.0 or sc.is_visible_in_tree(): _scroll[pg_] = int(v))
 
 func _all_round(into: VBoxContainer) -> void:
-	## 1.18.0: under the colors: the hero from all four sides at once, along a shelf.
+	## 1.18.0: under the colors: the hero from all sides at once, along a shelf (1.29.0: the five that are drawn).
 	var tex: Texture2D = Looks.baked(look, [0, 0, 0]); var c := Control.new(); c.name = "AllRound"; c.custom_minimum_size = Vector2(300, 88); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; into.add_child(c); var four: Array = []
-	var mid := func(k: int) -> float: return roundf(c.size.x * (k * 2 + 1) / 8.0)
-	for k in 4:
-		var a := AtlasTexture.new(); a.atlas = tex; a.region = Rect2(0, [40, 0, 80, 0][k], 32, 40); var r := TextureRect.new(); r.texture = a; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.flip_h = k == 3; r.size = Vector2(64, 80); c.add_child(r); four.append(r)
+	var mid := func(k: int) -> float: return roundf(c.size.x * (k * 2 + 1) / 10.0)
+	for k in 5:
+		var a := AtlasTexture.new(); a.atlas = tex; a.region = Rect2(0, 40 * Looks.row([1, 3, 0, 4, 2][k]), 32, 40); var r := TextureRect.new(); r.texture = a; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.size = Vector2(64, 80); c.add_child(r); four.append(r)
 	var place := func() -> void:
-		for k in 4: four[k].position = Vector2(float(mid.call(k)) - 32.0, -2.0)
+		for k in 5: four[k].position = Vector2(float(mid.call(k)) - 32.0, -2.0)
 	c.resized.connect(place); place.call()
 	c.draw.connect(func():
 		var w := c.size.x - 4.0; c.draw_rect(Rect2(2, 76, w, 8), UIKit.NIGHT); c.draw_rect(Rect2(3, 77, w - 2.0, 6), Color("a87a4c")); c.draw_rect(Rect2(3, 77, w - 2.0, 1), Color("cfb490"))
-		for k in 4: c.draw_rect(Rect2(float(mid.call(k)) - 18.0, 75, 36, 2), Color(0.1, 0.05, 0.1, 0.30)))
+		for k in 5: c.draw_rect(Rect2(float(mid.call(k)) - 18.0, 75, 36, 2), Color(0.1, 0.05, 0.1, 0.30)))
 
 func _process(dt: float) -> void:
 	t += dt
 	if fig == null: return
-	if t > 6.0: t = 0.0; face = [1, 0, 2][([1, 0, 2].find(face) + 1) % 3]      # they turn by themselves now and then
-	Looks.pose(fig, Looks.step(face, t * 1.5))
+	if t > 3.0: t -= 3.0; face = (face + 1) % WAYS.size()              # they turn by themselves now and then
+	var v := Looks.way(WAYS[face]); Looks.pose(fig, Looks.step(v, t * 1.5), Looks.left(WAYS[face], v))

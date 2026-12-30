@@ -62,34 +62,34 @@ def hat(h, name, o):
 
 # ==================================================================== over the eyes
 def eyewear(o, view, nod=0):
-    """[(column, row, material, tone)] of what is worn over the eyes."""
+    """[(column, row, material, tone)] of what is worn over the eyes. A lens is as wide as the eye it is before: four, and three for the far one at a slant."""
     out = []; e = o.get('eyewear', 'none'); y = ROW - 1 + nod; rm, t = ('gold', 2) if e != 'specs' else ('cloth_black', 1)
     if o.get('glasses'): e = 'glasses'; rm = o['glasses']
-    if e == 'none' or view == 'b': return out
-    f = view == 'f'; put = lambda x, yy, m, t: out.append((x, yy, m, t)); lens = (MID - 5, MID + 2) if f else (SX,); arm = lambda yy, m, t: [put(x, yy, m, t) for x in range(SX - 4, SX)] if not f else None
+    if e == 'none' or view in 'br': return out
+    f = view == 'f'; put = lambda x, yy, m, t: out.append((x, yy, m, t)); lens = {'f': ((MID - 5, 4, -1), (MID + 2, 4, 1)), 's': ((SX, 4, 1),), 'q': ((QX, 4, -1), (QX + 6, 3, 1))}[view]      # (where it begins, how wide, which side is the outer one)
+    bridge = {'f': (MID - 1, MID, MID + 1), 's': (), 'q': (QX + 4, QX + 5)}[view]; stem = {'f': (MID - 6, MID + 6), 's': range(SX - 4, SX), 'q': range(QX - 4, QX)}[view]
     if e in ('glasses', 'specs'):
-        for x0 in lens:
-            for x in range(x0, x0 + 4): put(x, y, rm, t + 1); put(x, y + 4, rm, t)
-            if e == 'specs':                                         # square: a full frame
-                for yy in range(y + 1, y + 4): put(x0 if x0 > MID or not f else x0 + 3, yy, rm, t); put(x0 + 3 if x0 > MID or not f else x0, yy, rm, t)
-            else: put(x0 if x0 > MID or not f else x0 + 3, y + 2, rm, t); put(x0 + 3 if x0 > MID or not f else x0, y + 2, rm, t)
-        if f: [put(x, y + 1, rm, t + 1) for x in (MID - 1, MID, MID + 1)]; put(MID - 6, y + 1, rm, t); put(MID + 6, y + 1, rm, t)
-        arm(y + 1, rm, t)
+        for x0, w, out_ in lens:
+            for x in range(x0, x0 + w): put(x, y, rm, t + 1); put(x, y + 4, rm, t)
+            a, b = (x0 + w - 1, x0) if out_ < 0 else (x0, x0 + w - 1)
+            for yy in (range(y + 1, y + 4) if e == 'specs' else (y + 2,)): put(b, yy, rm, t); w > 3 and put(a, yy, rm, t)      # (square: a full frame; the far one's near side is behind the nose)
+        for x in bridge: put(x, y + 1, rm, t + 1)
+        for x in stem: put(x, y + 1, rm, t)
     elif e == 'shades':
-        for x0 in lens:
-            for yy in range(y, y + 4): [put(x, yy, 'cloth_black', 2 if yy == y else 1) for x in range(x0, x0 + 4) if not (yy == y + 3 and x in (x0, x0 + 3))]
+        for x0, w, _ in lens:
+            for yy in range(y, y + 4): [put(x, yy, 'cloth_black', 2 if yy == y else 1) for x in range(x0, x0 + w) if not (yy == y + 3 and x in (x0, x0 + w - 1))]
             put(x0 + 1, y + 1, 'crystal_blue', 4)
-        if f: [put(x, y, 'cloth_black', 2) for x in (MID - 1, MID, MID + 1)]
-        arm(y + 1, 'cloth_black', 1)
+        for x in bridge: put(x, y, 'cloth_black', 2)
+        if not f: [put(x, y + 1, 'cloth_black', 1) for x in stem]
     elif e == 'patch':
-        x0 = MID + 2 if f else SX
-        for yy in range(y, y + 4): [put(x, yy, 'cloth_black', 2 if yy == y and x < x0 + 2 else 1) for x in range(x0, x0 + 4) if not (yy == y + 3 and x in (x0, x0 + 3))]
-        for i, x in enumerate(range(MID + 1, MID - 7, -1) if f else range(SX - 1, SX - 6, -1)): put(x, y - 1 - i // (2 if f else 3), 'cloth_black', 1)
+        x0, w = {'f': (MID + 2, 4), 's': (SX, 4), 'q': (QX + 6, 3)}[view]
+        for yy in range(y, y + 4): [put(x, yy, 'cloth_black', 2 if yy == y and x < x0 + 2 else 1) for x in range(x0, x0 + w) if not (yy == y + 3 and x in (x0, x0 + w - 1))]
+        for i, x in enumerate({'f': range(MID + 1, MID - 7, -1), 's': range(SX - 1, SX - 6, -1), 'q': range(QX + 5, QX - 5, -1)}[view]): put(x, y - 1 - i // (3 if view == 's' else 2), 'cloth_black', 1)
     elif e == 'monocle':
-        x0 = MID + 2 if f else SX
-        for x in range(x0, x0 + 4): put(x, y, 'gold', 3); put(x, y + 4, 'gold', 2)
-        for yy in range(y + 1, y + 4): put(x0, yy, 'gold', 3); put(x0 + 3, yy, 'gold', 2)
-        for i in range(3): put(x0 + 3, y + 5 + i, 'gold', 3 - i % 2)
+        x0, w = {'f': (MID + 2, 4), 's': (SX, 4), 'q': (QX + 6, 3)}[view]
+        for x in range(x0, x0 + w): put(x, y, 'gold', 3); put(x, y + 4, 'gold', 2)
+        for yy in range(y + 1, y + 4): put(x0, yy, 'gold', 3); put(x0 + w - 1, yy, 'gold', 2)
+        for i in range(3): put(x0 + w - 1, y + 5 + i, 'gold', 3 - i % 2)
     return out
 def goggles(h, lens):
     m, hr = h.m, h.hr; _band(h, 'leather', .66, 1.17, .75)
@@ -100,12 +100,12 @@ def goggles(h, lens):
 def named(p, h, o, view):
     n = o['named']; f = view == 'f'
     if n.get('streak'):                                              # a white lock from the temple down
-        x0 = {'f': MID + 3, 's': MID + 1, 'b': MID - 3}[view]; ys = [y for y in range(HH) if p.m[y, x0] == 'hair']
+        x0 = {'f': MID + 3, 's': MID + 1, 'b': MID - 3, 'q': MID + 5, 'r': MID + 2}[view]; ys = [y for y in range(HH) if p.m[y, x0] == 'hair']
         for i, y in enumerate(sorted(ys)):
-            x = x0 + (i // 3 if f else -(i // 2) if view == 's' else -(i // 4))
+            x = x0 + (i // 3 if f else -(i // 2) if view == 's' else i // 5 if view == 'q' else -(i // 4))
             if 0 <= x < HW and p.m[y, x] == 'hair': p.put(x, y, 'salt', 4 if i % 4 else 3); (p.m[y, x + 1] == 'hair' and view != 's') and p.put(x + 1, y, 'salt', 2)
     if n.get('flower') and view != 'b':
-        x, y = (MID + 5, ROW - 6) if f else (MID - 1, ROW - 6)
+        x, y = ({'f': MID + 5, 's': MID - 1, 'q': MID + 6, 'r': MID + 2}[view], ROW - 6)
         for dx, dy, t in ((0, -1, 4), (-1, 0, 4), (1, 0, 3), (0, 1, 3)): p.put(x + dx, y + dy, 'petal_white', t, True)
         p.put(x, y, 'gold', 4)
     if n.get('pins'):
@@ -114,7 +114,7 @@ def named(p, h, o, view):
             if p.m[y, x] == 'hair': p.put(x, y, n['pins'], 4)
     if n.get('halfmask') and view != 'b':
         for y in range(ROW - 2, ROW + 4):
-            for x in range(MID - 5, MID + 1) if f else range(MID - 1, MID + 6):
+            for x in {'f': range(MID - 5, MID + 1), 's': range(MID - 1, MID + 6), 'q': range(MID - 4, QM), 'r': ()}[view]:
                 if p.m[y, x] in ('skin',): p.put(x, y, n['halfmask'], 3 if y < ROW + 1 else 2)
 def feather(h, col):
     m, hr = h.m, h.hr; g = m.group(); m.chain(g, [V(-.1, .74, 1.0) * hr, V(-.55, 1.28, 1.18) * hr, V(-1.25, 1.36, 1.10) * hr], [.7, 1.15, .4], col, kin=.5, near=.3)

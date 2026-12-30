@@ -93,7 +93,7 @@ static func _axes(p: Player, r: Dictionary, row: int, side: float, base: Vector2
 		for f in p.arms.flying:                                               # one coming home: the hand goes out to meet it
 			if int(f[1]) == i and is_instance_valid(f[0]) and f[0].phase == 2 and f[0].position.distance_to(p.position) < 58.0 and not (mine and (drawn or charging)):
 				var to: Vector2 = f[0].position - (p.position + s)
-				if row == 0 and p.aim.x < 0.0: to.x = -to.x
+				if (row == 0 and p.aim.x < 0.0) or p.over: to.x = -to.x
 				h = s + to.normalized() * 8.0; g = to.angle()
 		got[i] = _to(s, h); pt[i] = g
 	if p.state == Player.DASH: for i in 2: got[i] = (hands[i] as Vector2) + Vector2(-4.5 * side, 3.0); pt[i] = PI if side > 0.0 else 0.0

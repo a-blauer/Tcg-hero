@@ -12,10 +12,10 @@ static func shop(win) -> void:
 		"rival": _rival(win, st)
 		"tavern": _bar(win, st)
 		_:
+			if kind == "outfit": DeskGear.outfitter(win, st); return
 			var s := Desk.sheet(st, "note", Vector2(200, 5), Vector2(401, 290)); var v := UIKit.vbox(4); Desk.put(s, v, Vector2(10, 8), Vector2(383, 274)); var i := _note(st)
 			match kind:
 				"smith": _held(i); win._forge(v)
-				"outfit": _worn(i); win._gear(v)
 static func _note(st: Control) -> Control:
 	## The card about you, under the keeper: 178 x 89.
 	return Desk.sheet(st, "note", Vector2(8, 207), Vector2(178, 89))
@@ -38,9 +38,6 @@ static func _held(s: Control) -> void:
 	var zw := G.zw_hand(); var ty := String(G.state.player.weapon); var id := zw if zw != "" else "%s_%d" % [ty, maxi(1, G.wgrade())]; var it := GearUI.info(id); Desk.words(s, "In your hand", Vector2(12, 4), 150, "Strong", 15); Desk.rule(s, Vector2(12, 21), 154)
 	Desk.paint(s, Vector2(12, 27), Vector2(52, 52), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 52, 52)); ci.draw_texture(UIKit.smooth(GearUI.icon_tex(id), 2), Vector2(2, 2)))
 	Desk.text(s, String(it.name), Vector2(71, 25), 98, "Strong", 14, 2); Desk.words(s, "Damage %d" % int(round(float(it.dmg))), Vector2(71, 52), 98, "", 14); Desk.words(s, "Upgrades: +%d of 5" % int(it.get("hone", 0)), Vector2(71, 67), 98, "Soft", 13)
-static func _worn(s: Control) -> void:
-	Desk.words(s, "You are wearing", Vector2(12, 1), 150, "Strong", 15); var y := 16.0
-	for sl in DB.GEAR_SLOTS: var cur := G.worn(sl); var ic := Desk.pic(s, DB.icon(GearUI.icon_of(cur if cur != "" else "%s_1" % sl)), Vector2(12, y), Color.WHITE if cur != "" else Color(0.5, 0.42, 0.4, 0.45)); ic.tooltip_text = ""; Desk.words(s, String(DB.gear(cur).name) if cur != "" else "%s: nothing" % String(DB.GEAR_SLOT_NAME[sl]), Vector2(32, y), 136, "" if cur != "" else "Soft", 13); y += 13.8
 static func _bar(win, st: Control) -> void:
 	## Old Thrum's counter: today's ten cards for the Ring on a tray, each with its price, and the one you are looking at whole beside them.
 	_gossip(win, _note(st)); var ids: Array = G.tavern_spells()

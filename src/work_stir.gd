@@ -72,7 +72,7 @@ func tick(dt: float) -> void:
 	var speed := absf(da) / maxf(dt, 0.001); spin = lerpf(spin, da / maxf(dt, 0.001), 1.0 - pow(0.02, dt))
 	for b in bits:
 		if b["in"] and int(b.hp) > 0 and float(b.cd) <= 0.0 and paddle.distance_to(b.p) < 10.0:
-			b.hp = int(b.hp) - 1; b.cd = 0.3; Sfx.play("chop", 0.5); pop("Crushed" if int(b.hp) == 0 else "Crack", b.p, PAPER)
+			b.hp = int(b.hp) - 1; b.cd = 0.3; Sfx.play("chop_board", 0.5); pop("Crushed" if int(b.hp) == 0 else "Crack", b.p, PAPER)
 			if crushed() >= 1.0 and step == 1: next_step("Stir in circles until the color is in the green. Then bottle it.")
 	shade = minf(1.1, shade + absf(da) / (TAU * 6.0) * (0.15 + 0.85 * crushed()))
 	if absf(spin) * rad > 250.0 and crushed() >= 1.0:                      # stirring too hard slops it over the rim. Crossing the pot to crush a piece does not count: only the stirring

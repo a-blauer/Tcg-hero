@@ -44,7 +44,7 @@ func release(_p: Vector2) -> void: on_crank = false
 func tick(dt: float) -> void:
 	if drop >= 0.0:
 		drop += dt * 3.2
-		if drop >= 1.0: drop = -1.0; fed += 1; Sfx.play("chop", 0.5); pop("Crack", HUB + Vector2(0, -46), PAPER)
+		if drop >= 1.0: drop = -1.0; fed += 1; Sfx.play("chop_board", 0.5); pop("Crack", HUB + Vector2(0, -46), PAPER)
 	if open:
 		jar = minf(1.0, jar + dt * 1.5)
 		if jar >= 1.0 and ending < 0.0: hint = "Bottled."; wrap_up(0.7)

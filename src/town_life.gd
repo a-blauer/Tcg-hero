@@ -106,10 +106,10 @@ static func lantern(w, s: Sprite2D, path: String) -> void:
 	var on := path.contains("/do/") and not path.contains("child") and s.frame >= int(acts(false).lantern.s[0]) and s.visible; var l = s.get_meta("lamp_l") if s.has_meta("lamp_l") else null
 	if on and not is_instance_valid(l): var n: PointLight2D = w._town_light(s.position, 0.95, Color(1.0, 0.80, 0.50)); s.set_meta("lamp_l", n); s.tree_exiting.connect(n.queue_free, CONNECT_ONE_SHOT); l = n
 	if is_instance_valid(l): l.visible = on; l.position = s.position + Vector2(-7.0 if s.flip_h else 7.0, -11.0)
-func _feet(f: Dictionary, side17: int, far: float, fast := false) -> void:
+func _feet(f: Dictionary, side: int, far: float, fast := false) -> void:
 	## Somebody has gone this far: their feet, and what they are carrying.
-	if String(f.hold) == "": _show(f); Looks.go(f.n, side17, far, fast); return
-	f["ph"] = fposmod(float(f.get("ph", 0.0)) + far / Looks.WALK_PX, 1.0); _show(f, String(f.hold), ["s", "f", "b"][side17 / 17], float(f.ph) * 8.0)
+	if String(f.hold) == "": _show(f); Looks.go(f.n, side, far, fast); return
+	f["ph"] = fposmod(float(f.get("ph", 0.0)) + far / Looks.WALK_PX, 1.0); _show(f, String(f.hold), ["s", "f", "b", "q", "r"][side], float(f.ph) * 8.0)
 
 # ------------------------------------------------------------------ the ground they walk
 func _lay() -> void:
@@ -319,8 +319,7 @@ func tick(dt: float) -> void:
 			"enter", "exit":                                            # through the door: a step in and out of sight, or out of it and into the street
 				f.ph += dt * 2.6; var k := clampf(f.ph, 0.0, 1.0); var q: Dictionary = f.spot; var into := Vector2(0, -6) if q.face == "up" else Vector2(-7 if q.door != Vector2.ZERO and q.door.x < q.pos.x else 7, -1)
 				var g := k if f.mode == "enter" else 1.0 - k; s.position = q.pos + into * g; s.modulate.a = 1.0 - clampf(g * 1.6 - 0.5, 0.0, 1.0)
-				var row := 0 if q.face != "up" else (34 if f.mode == "enter" else 17); _show(f); Looks.go(s, row, 17.0 * dt)
-				if row == 0: s.flip_h = (into.x < 0.0) == (f.mode == "enter")
+				_show(f); Looks.go(s, town._facing(f, s, into if f.mode == "enter" else -into), 17.0 * dt)
 				if f.ph >= 1.0:
 					if f.mode == "enter": var how: Array = GONE[String(q.kind)]; _inside(f, String(q.kind), randf_range(how[0], how[1]))
 					else: s.modulate.a = 1.0; f.goal = s.position; _leave(f); f.mode = "stay"; f.wait = 0.1; q.who = null
@@ -389,8 +388,8 @@ func _still(f: Dictionary, dt: float) -> void:
 			return
 	_show(f); var pl = world.player                                      # nothing in particular: a word for a hero who comes by
 	if hail <= 0.0 and float(f.hailed) <= 0.0 and act != "listen" and s.position.distance_squared_to(pl.position) < 1500.0 and not pl.dead and world.zone.is_empty():
-		hail = 16.0; f.hailed = 150.0; f["wave"] = 1.5; s.flip_h = pl.position.x < s.position.x; var h := G.hour(); var L: Array = HAILS[0 if h < 11.5 else (1 if h < 18.0 else 2)]; _say(f, L[randi() % L.size()])
-	if float(f.get("wave", 0.0)) > 0.0: f.wave -= dt; f.wait = maxf(f.wait, 0.4); s.frame = Looks.last(1, Looks.WAVE) if int(f.t * 5.0) % 3 > 0 else Looks.last(1, Looks.TALK); return
+		hail = 16.0; f.hailed = 150.0; f["wave"] = 1.5; var h := G.hour(); var L: Array = HAILS[0 if h < 11.5 else (1 if h < 18.0 else 2)]; _say(f, L[randi() % L.size()])
+	if float(f.get("wave", 0.0)) > 0.0: f.wave -= dt; f.wait = maxf(f.wait, 0.4); _wave(s, pl.position, f.t); return
 	var fr := String(f.face); s.frame = (34 if fr == "up" else (17 if fr == "front" else 0)) + int(f.t * 2.0) % 2
 	if fr != "side":
 		var ip: Array = Ambient.idle_pose(f.t, s.get_instance_id(), 2 if fr == "up" else 1); s.frame = ip[0]
@@ -442,8 +441,13 @@ func keeper(k: Dictionary, dt: float) -> void:
 	if h > 12.0 + 0.2 * (k.i % 5) and h < 12.5 + 0.2 * (k.i % 5): s.flip_h = k.i % 2 == 1; _show(k, "drink", "s", 1.0 if fmod(tm, 3.4) > 2.5 else 0.0); return
 	_show(k); var pl = world.player; k["hailed"] = maxf(0.0, float(k.get("hailed", 0.0)) - dt); k["wave"] = maxf(0.0, float(k.get("wave", 0.0)) - dt)
 	if k.hailed <= 0.0 and s.position.distance_squared_to(pl.position) < 3000.0 and world.zone.is_empty(): k.hailed = 90.0; k.wave = 1.6
-	if k.wave > 0.0: s.flip_h = false; s.frame = Looks.last(1, Looks.WAVE) if int(k.t * 5.0) % 3 > 0 else Looks.last(1, Looks.TALK); return
+	if k.wave > 0.0: _wave(s, pl.position, k.t); return
+	if s.position.distance_squared_to(pl.position) < 4900.0 and world.zone.is_empty() and not pl.dead: Looks.stand(s, pl.position - s.position, k.t); return      # 1.29.0: a keeper turns to whoever comes up to them
 	var ip: Array = Ambient.idle_pose(k.t, s.get_instance_id(), 1); s.frame = ip[0]; s.flip_h = int(ip[1]) == 1
+
+func _wave(s: Sprite2D, at: Vector2, tm: float) -> void:
+	## A wave at a hero who comes by, turned toward them. (With their back to us only the arm would show: whoever stands below waves over the shoulder.)
+	var to := at - s.position; to.y = maxf(to.y, -0.3 * absf(to.x)); var side := Looks.face(s, to if to.length() > 1.0 else Vector2.DOWN); s.frame = Looks.last(side, Looks.WAVE) if int(tm * 5.0) % 3 > 0 else Looks.last(side, Looks.TALK)
 
 func _step(f: Dictionary, dt: float, near: bool) -> void:
 	## One step along the way, keeping to the right of anyone coming, and waiting a moment behind someone in front.

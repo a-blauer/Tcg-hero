@@ -5,7 +5,8 @@ so that a face never swims while somebody walks. What comes out is a Pic: for ev
 the hero's parts can be painted in the player's own.
 
 A picture is 32 x 40, the soles on row 37, the figure's middle on column 15 (art92_people_body.py had it between 15 and 16; the odd width gives both eyes the
-same room). Views: 's' facing right, turned a little toward us; 'f' facing us; 'b' with its back to us.
+same room). Views: 's' facing right, turned a little toward us; 'f' facing us; 'b' with its back to us; and since 1.29.0 the two between them: 'q' coming toward us at a slant,
+to the right, and 'r' going away at a slant. The other three of the eight ways are 's', 'q' and 'r' turned round.
 """
 import math, sys
 import numpy as np
@@ -15,9 +16,10 @@ from art92_common import PAL, luma, rgbhex
 
 W, H, GROUND = 32, 40, 37
 CX = 15.5
-VIEWS = ['s', 'f', 'b']
-TURN = {'s': 13, 'f': 90, 'b': -90}                                  # how far each view is turned toward us
-HTURN = {'s': 24, 'f': 90, 'b': -90}                                 # the head side on looks a little toward us
+VIEWS = ['s', 'f', 'b', 'q', 'r']
+TURN = {'s': 13, 'f': 90, 'b': -90, 'q': 50, 'r': -42}               # how far each view is turned toward us
+HTURN = {'s': 24, 'f': 90, 'b': -90, 'q': 58, 'r': -40}              # the head side on looks a little toward us
+SOLE = {'s': .42, 'f': .001, 'b': .001, 'q': .25, 'r': .12}          # (the soles come out level with the ground in every view)
 TILT = 9
 LIGHT = unit((-.42, .74, .52))
 LW, LX = 48, 20.5                                                    # somebody lying down is drawn upright on a larger square, lit from what will be above, and then laid on their back
@@ -105,7 +107,7 @@ class Pic:
                 yy, xx = y + dy, x + dx
                 if 0 <= yy < s.h and 0 <= xx < s.w and f[yy, xx]:
                     k = (s.LIT if dy == 1 and s.t[yy, xx] >= 3 else s.EDGE); w = (0 if k == s.EDGE else 1, 1 if s.m[yy, xx] == 'skin' else 0)      # the darker of two; the hair or the cloth before the skin
-                    if best is None or w < best[0]: best = (w, s.m[yy, xx], k)
+                    if best is None or w < best[0]: best = (w, 'skin' if s.m[yy, xx] in ('eye', 'lip', 'salt') else s.m[yy, xx], k)      # (the edge of a face stays the skin's where an eye comes right up to it)
             if best: out.append((y, x, best[1], best[2]))
         for y, x, m, k in out: s.m[y, x] = m; s.t[y, x] = k; s.z[y, x] = -1e8
         return s
@@ -183,11 +185,14 @@ LAST = [jog(i) for i in range(8)] + [
     Q(arms=((-22, 78, 34, -52), (-22, 78, 34, -52))),                                                                                                           # 15 hands on the hips
     Q(arms=((178, 6, 58, 34), (4, 12, 9)))]                                                                                                                     # 16 waving
 # ==================================================================== the body
+# 1.29.0: an arm hangs beside the body, not before it: seen from the front or from behind the shoulders sit a little lower, farther out and on the far side of the trunk, so that
+# the clothes come round in front of the arm: (ahead, up, out)
+BESIDE = {'s': (0, 0, 0), 'f': (-1.1, -.35, .62), 'b': (1.1, -.35, .62), 'q': (-.5, -.2, .3), 'r': (.5, -.2, .3)}
 SLEEVE = {'tunic': 'coat', 'coat': 'coat', 'robe': 'coat', 'jerkin': 'skin'}
 class Doll:
     """The body of somebody in one pose, dressed, and where the head goes."""
-    def __init__(d, o, q, arms=True, legs=True):
-        d.o, d.q = o, q; d.how = {}; d.emblem = None; d.bn = o.get('build', 'a'); B = d.B = dict(BUILDS[d.bn]); m = d.m = Model(); d.fem = bool(B.get('fem')); d.child = bool(B.get('child')); d.of = o.get('outfit', 'vest'); d.old = o.get('old', 0)
+    def __init__(d, o, q, arms=True, legs=True, view='s'):
+        d.o, d.q = o, q; d.view = view; d.how = {}; d.emblem = None; d.bn = o.get('build', 'a'); B = d.B = dict(BUILDS[d.bn]); m = d.m = Model(); d.fem = bool(B.get('fem')); d.child = bool(B.get('child')); d.of = o.get('outfit', 'vest'); d.old = o.get('old', 0)
         lean = q['lean'] + (7 if d.old else 0); up = B['leg'] - q['y'] if not q['sit'] else q['sit'] + .4; d.P = V(q['x'], up, q['side']); d.R = R = rot(-lean, q['twist']); d.T = Frame(d.P, R)              # the trunk's own place: y along the spine
         d.C = d.T.p(0, B['tor'], 0); d.neck = d.C + rot(-lean * .7) @ V(.35, NECK, 0); d.H = d.neck + rot(-lean * .25) @ V(.35, HEAD[1] * B['hs'] * .84, 0)
         d.legs = m.group(); d.body = m.group(); d.feet = []
@@ -195,9 +200,10 @@ class Doll:
             for i, s in enumerate((1, -1)): d.leg(i, s)
         d.trunk(d.body, 0.0, 'coat' if d.of in ('tunic', 'dress', 'robe', 'jerkin') else 'shirt', hips='coat' if d.of in ('dress', 'robe') else 'legs')
         m.on(None); m.limb(d.body, d.C - V(0, .8, 0), d.neck + V(.2, 1.6, 0), B['ar'] * 1.06, B['ar'] * 1.0, 'skin', k=.5)
-        d.sh = [d.T.p(0, B['tor'] - 1.35, (B['chest'] - .62) * s) for s in (1, -1)]; d.hands = [None, None]
-        if arms:
-            for i, s in enumerate((1, -1)): d.arm(i, s)
+        ax, ay, az = BESIDE[view]; d.sh = [d.T.p(ax, B['tor'] - 1.35 + ay, (B['chest'] - .62 + az) * s) for s in (1, -1)]; d.hands = [None, None]
+        d.fists = [None, None]                                       # (the middle of each fist)
+        for i, s in enumerate((1, -1)):                              # arms: True for both, 'main' or 'off' for one of them
+            if arms is True or arms == ('main', 'off')[i]: d.arm(i, s)
         d.dress()
         if q.get('prop'): import art400_props; art400_props.prop(d, q['prop'])
 
@@ -234,13 +240,15 @@ class Doll:
         return d.R @ V(math.sin(a) * math.cos(o), -math.cos(a) * math.cos(o), math.sin(o) * s), d.R @ V(math.sin(b) * math.cos(o2), -math.cos(b) * math.cos(o2), math.sin(o2) * s)
     def arm(d, i, s):
         m, B = d.m, d.B; pose = d.q['arms'][i]; sh = d.sh[i]; r = B['ar']; ua, fa = B['ua'], B['fa']
-        if not isinstance(pose[0], str): u, f = d.arm_way(*pose[:3], s, *pose[3:]); el = sh + u * ua; ha = el + f * fa
+        if not isinstance(pose[0], str):
+            if d.view in 'fb' and pose[2] <= 14: pose = (*pose[:2], max(1, pose[2] - 6), *pose[3:])      # (with the shoulders farther out it hangs straight down)
+            u, f = d.arm_way(*pose[:3], s, *pose[3:]); el = sh + u * ua; ha = el + f * fa
         else: ha = d.T.p(*pose[1]) if pose[0] == 'at' else V(pose[1]); el, ha = ik(sh, ha, ua, fa, d.R @ V(-.8, -.5, .9 * s)); f = unit(ha - el)      # ('at', a place on the trunk) or ('to', a place on the ground)
         d.hands[i] = ha; sl = SLEEVE.get(d.of, 'shirt'); g = d.body; bare = sl == 'skin'
         if d.of == 'dress': m.chain(g, [sh, lerp(sh, el, .72)], [r * 1.42, r * 1.12], 'shirt', k=1.2); m.chain(g, [lerp(sh, el, .6), el, ha], [r * .84, r * .80, r * .70], 'skin', k=.4, kin=.4)
         elif bare: m.chain(g, [sh, el, ha], [r * 1.04, r * .92, r * .76], 'skin', k=1.2, kin=.5)
         else: wr = r * (1.45 if d.of == 'robe' else .92); m.chain(g, [sh, el, lerp(el, ha, .94)], [r * 1.06, r * .98, wr], sl, k=1.3, kin=.5)
-        h = B['hand']; m.ball(g, ha + f * h * .55, (h, h, h * .94), 'glove' if d.o.get('gloves') else 'skin', k=.2, near=.25)
+        h = B['hand']; d.fists[i] = ha + f * h * .55; m.ball(g, ha + f * h * .55, (h, h, h * .94), 'glove' if d.o.get('gloves') else 'skin', k=.2, near=.25)
 
     # ---------------------------------------------------------------- what they wear
     def shell(d, more, mat, low=0.0): return d.trunk(d.m.group(), more, mat, low)
@@ -338,7 +346,7 @@ class Doll:
 
     def shot(d, view, w=W, h=H):
         if d.q['lie']: return d.m.look(LW, LW, turn=TURN['s'], tilt=0, cx=LX, foot=GROUND + 1, ss=4, light=LAID)      # (drawn upright and turned over by Pic.laid)
-        return d.m.look(w, h, turn=TURN[view], tilt=TILT, cx=CX, foot=GROUND + 1 - (.42 if view == 's' else .001), ss=4, light=LIGHT)
+        return d.m.look(w, h, turn=TURN[view], tilt=TILT, cx=CX, foot=GROUND + 1 - SOLE[view], ss=4, light=LIGHT)
 
 
 # ==================================================================== the whole figure
@@ -346,7 +354,7 @@ def figure(o, view, q, parts=None, marks=True):
     """Somebody, in one pose, from one side: a Pic. parts: what of the head is drawn (the hero's layers leave some out)."""
     import art400_heads as HD
     if q['lie']: view = 's'
-    d = Doll(o, q, arms=o.get('arms', True)); sh = d.shot(view); p = Pic.of(sh, d.how, anchor=sh.at(d.T.p(0, 0, 0)))
+    d = Doll(o, q, arms=o.get('arms', True), view=view); sh = d.shot(view); p = Pic.of(sh, d.how, anchor=sh.at(d.T.p(0, 0, 0)))
     if marks: trimmings(p, d, sh, view)
     if not o.get('headless'): dx, dy, z = head_at(sh, d, view, q); p.lay(HD.head(o, view, q, parts), dx, dy, z)
     p.lines()
@@ -355,26 +363,36 @@ def figure(o, view, q, parts=None, marks=True):
 def head_at(sh, d, v, q):
     """Where the head's picture goes: whole pixels across and down, and how near."""
     import art400_heads as HD
-    x, y, z = sh.at(d.H); return int(math.floor(x - HD.AT[0] + .5)) + (q['head'][0] if v == 's' else 0), int(math.floor(y - HD.AT[1] + .5)) + q['head'][1], z
+    x, y, z = sh.at(d.H); return int(math.floor(x - HD.AT[0] + .5)) + (q['head'][0] if v in 'sqr' else 0), int(math.floor(y - HD.AT[1] + .5)) + q['head'][1], z
 def trimmings(p, d, sh, view):
     """What is set on the clothes pixel by pixel: buttons, a buckle, lacing."""
     if not d.q['lie']: p.m[GROUND + 1:] = ''; p.z[GROUND + 1:] = -1e9      # nobody stands lower than the ground
     def at(x, y, z): c = sh.at(d.T.p(x, y, z)); return int(math.floor(c[0])), int(math.floor(c[1]))
     if d.emblem: import art400_armor; art400_armor.emblem(p, d, sh, view)
-    if view == 'f' and d.of == 'apron':
+    if view in 'fq' and d.of == 'apron':
         x, y = at(d.B['dep'] + 1, -1.2, 0)
-        for i in (-1, 0, 1): p.put(x + i, y, 'coat', 3); p.put(x + i, y + 1, 'coat', 1)
-ALL = [(v, q) for P_ in (POSES, MORE, LAST) for v in VIEWS for q in P_]    # every picture of a sheet: nine rows of seventeen
-ROWS = 9
+        for i in (-1, 0, 1) if view == 'f' else (0, 1): p.put(x + i, y, 'coat', 3); p.put(x + i, y + 1, 'coat', 1)
+SETS = (POSES, MORE, LAST)
+ALL = [(v, q) for P_ in SETS for v in 'sfb' for q in P_] + [(v, q) for P_ in SETS for v in 'qr' for q in P_]      # every picture of a sheet: fifteen rows of seventeen (1.29.0: the last six are the two slants)
+ROWS = 15
 def sheet_of(o, parts=None): L = [figure(o, v, q, parts) for v, q in ALL]; return [L[i:i + COLS] for i in range(0, len(L), COLS)]
 def shoulders(build):
     """Where the two arms hang from in every picture, for the arms the game draws: [row][column] = [main x, y, other x, y]: x the left pixel of an arm two pixels wide from the
     figure's middle (the line between columns 15 and 16), y from the row of the soles."""
     out = []
     for v, q in ALL:
-        d = Doll(dict(build=build, outfit='vest'), q, arms=False, legs=False); M = rx(math.radians(TILT)) @ ry(math.radians(TURN[v])); r = []
+        d = Doll(dict(build=build, outfit='vest'), q, arms=False, legs=False, view=v); M = rx(math.radians(TILT)) @ ry(math.radians(TURN[v])); r = []
         if q['lie']: out.append([-4, -3, -4, -3]); continue           # (nobody holds anything lying down)
-        for p in d.sh: c = M @ p; r += [int(math.floor(c[0] + CX - .5)) - 16, int(math.floor(GROUND + 1 - (.42 if v == 's' else 0) - c[1] - .2)) - GROUND]
+        for p in d.sh: c = M @ p; r += [int(math.floor(c[0] + CX - .5)) - 16, int(math.floor(GROUND + 1 - SOLE[v] - c[1] - .2)) - GROUND]
+        out.append(r)
+    return [out[i:i + COLS] for i in range(0, len(out), COLS)]
+def fists(build):
+    """Where the two fists are in every picture, for what is carried in them: [row][column] = [main x, y, other x, y]: the pixel in the middle of a fist, counted as in shoulders()."""
+    out = []
+    for v, q in ALL:
+        if q['lie']: out.append([-4, -3, -4, -3]); continue
+        d = Doll(dict(build=build, outfit='vest'), q, legs=False, view=v); M = rx(math.radians(TILT)) @ ry(math.radians(TURN[v])); r = []
+        for p in d.fists: c = M @ p; r += [int(math.floor(c[0] + CX)) - 16, int(math.floor(GROUND + 1 - SOLE[v] - c[1])) - GROUND]
         out.append(r)
     return [out[i:i + COLS] for i in range(0, len(out), COLS)]
 def paste(rows, ramps):

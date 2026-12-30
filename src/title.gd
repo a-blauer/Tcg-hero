@@ -261,7 +261,8 @@ func _credits() -> void:
 	v.add_child(HSeparator.new())
 	v.add_child(UIKit.label("Built with the Godot Engine.", "", true))
 	v.add_child(UIKit.label("Typeface: Jersey, by Sarah Cadigan-Fried, used under the SIL Open Font License.", "", true))
-	v.add_child(UIKit.label("The pixel art, sound, music and code were made for this game.", "", true))
+	v.add_child(UIKit.label("The pixel art, music and code were made for this game.", "", true))
+	v.add_child(UIKit.label("So were the sounds, from real recordings by Versilian Studios and Ben Burnes.", "", true))
 	v.add_child(UIKit.label("Combat is inspired by Sephiria by TEAM HORAY.", "Soft", true))
 
 

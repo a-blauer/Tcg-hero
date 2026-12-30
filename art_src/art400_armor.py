@@ -63,15 +63,19 @@ def boots(tier):
 def emblem(p, d, sh, view):
     """The device on the chest, pixel by pixel."""
     s = d.emblem
-    if view != 'f' or s['emblem'] == 'none': return
+    if view not in 'fq' or s['emblem'] == 'none': return
     x, y, _ = sh.at(d.T.p(d.B['dep'] + 1.0, d.B['tor'] - 1.2, 0)); x, y = int(math.floor(x)) + 1, int(math.floor(y)) - 1
-    for dx, dy, which, tone in EMBLEM[s['emblem']]: p.put(x + dx, y + dy - 1, (s['acc'] if which == 'a' else s['trim']) if not s.get('tabard') else s['mat'], min(4, tone))
+    had = set()
+    for dx, dy, which, tone in EMBLEM[s['emblem']]:
+        if view == 'q': dx = int(round(dx * .66))                     # (at a slant it is seen narrower)
+        if (dx, dy) in had: continue
+        had.add((dx, dy)); p.put(x + dx, y + dy - 1, (s['acc'] if which == 'a' else s['trim']) if not s.get('tabard') else s['mat'], min(4, tone))
 
 
 # ==================================================================== helms
 def helm(h, tier):
     import art400_hats as HT
-    from art400_heads import MID, ROW, SX
+    from art400_heads import MID, ROW, SX, QX, QM
     if tier < 100 and tier not in GRADE_HELM: s = {4: S('mithril', 'crystal_blue', 'crystal_blue', 'plate', 'none', 'none', 'circlet', [('gem', 'crystal_blue'), ('wings', 'mithril')], hm='mithril'), 6: S('adamant', 'gold', 'magic_gold', 'plate', 'none', 'none', 'crystal', [('spires', 'magic_gold'), ('gem', 'magic_gold')], hm='adamant')}[tier]
     else: s = SETS[tier - 100] if tier >= 100 else GRADE_HELM[tier]
     m, hr, q = h.m, h.hr, h.q; mat, trim, acc = s['hm'], s['trim'], s['acc']; shell = s['helm']; face = s['face']; R = rot(8); crown = HT._crown; brim = HT._brim; band = HT._band; h.how = getattr(h, 'how', {}); [h.how.setdefault(x, how(x)) for x in (mat, trim, acc, s.get('fm') or mat)]
@@ -125,20 +129,20 @@ def helm(h, tier):
     elif face == 'beak': v = m.group(); m.ball(v, V(.30, -.40, 0) * hr, V(.84, .62, .90) * hr, fm); m.limb(v, V(1.0, -.30, 0) * hr, V(2.05, -.72, 0) * hr, 2.3, .5, fm, k=1.0)
     elif face == 'sack': v = m.group(); m.ball(v, V(.04, -.14, 0) * hr, V(1.10, 1.06, 1.08) * hr, fm); m.cone(v, V(0, -1.06, 0) * hr, .7, 1.0, .8, fm, k=.4, sx=hr[0] * .78, sz=hr[2] * .82); m.ring(m.group(), V(0, -.92, 0) * hr, hr[0] * .74, hr[2] * .76, .5, trim, near=.3)
     # ---- the eyes in it, pixel by pixel
-    y0 = ROW; glow = s.get('glow'); out = h.after = []; F, S_ = [], []
+    y0 = ROW; glow = s.get('glow'); out = h.after = []; F, S_, Q_ = [], [], []
     if face in ('slit', 'visor'):
         F = [(x, y0 + 1, 'ink', 0) for x in range(MID - 5, MID + 6)] + ([(x, y0 + 2, 'ink', 1) for x in range(MID - 5, MID + 6)] if face == 'slit' else []); S_ = [(x, y0 + 1, 'ink', 0) for x in range(SX - 1, SX + 6)] + ([(x, y0 + 2, 'ink', 1) for x in range(SX - 1, SX + 6)] if face == 'slit' else [])
-        F += [(MID, y, trim, 3) for y in range(y0 + 3, y0 + 6)]
-    elif face == 'cross': F = [(x, y0 + 1, 'ink', 0) for x in range(MID - 5, MID + 6)] + [(MID, y, 'ink', 0) for y in range(y0 - 2, y0 + 6)]; S_ = [(x, y0 + 1, 'ink', 0) for x in range(SX, SX + 6)] + [(SX + 5, y, 'ink', 0) for y in range(y0 - 1, y0 + 5)]
+        F += [(MID, y, trim, 3) for y in range(y0 + 3, y0 + 6)]; Q_ = [(x, y0 + 1, 'ink', 0) for x in range(QX - 1, MID + 7)] + ([(x, y0 + 2, 'ink', 1) for x in range(QX - 1, MID + 7)] if face == 'slit' else []) + [(QM, y, trim, 3) for y in range(y0 + 3, y0 + 6)]
+    elif face == 'cross': F = [(x, y0 + 1, 'ink', 0) for x in range(MID - 5, MID + 6)] + [(MID, y, 'ink', 0) for y in range(y0 - 2, y0 + 6)]; S_ = [(x, y0 + 1, 'ink', 0) for x in range(SX, SX + 6)] + [(SX + 5, y, 'ink', 0) for y in range(y0 - 1, y0 + 5)]; Q_ = [(x, y0 + 1, 'ink', 0) for x in range(QX - 1, MID + 7)] + [(QM, y, 'ink', 0) for y in range(y0 - 2, y0 + 6)]
     elif face in ('eyes2', 'sack', 'skull', 'mask'):
-        F = [(MID + dx * k, y0 + dy, 'ink', 0) for k in (1, -1) for dx in (2, 3, 4) for dy in (0, 1, 2) if not (dx == 4 and dy == 0 and face != 'mask') and not (face == 'mask' and dy != 1)]; S_ = [(SX + dx, y0 + dy, 'ink', 0) for dx in (1, 2, 3) for dy in (0, 1, 2) if not (face == 'mask' and dy != 1)]
-        if face == 'sack': F += [(MID + dx, y0 + 5, 'ink', 1) for dx in (-3, -1, 1, 3)] + [(MID + dx, y0 + 4, 'ink', 1) for dx in (-2, 0, 2)]; S_ += [(SX + 2, y0 + 5, 'ink', 1), (SX + 4, y0 + 5, 'ink', 1)]
-        if face == 'skull': F += [(MID, y0 + 3, 'ink', 1), (MID, y0 + 4, 'ink', 0)] + [(MID + dx, y0 + 6, 'ink', 1) for dx in (-3, -1, 1, 3)]; S_ += [(SX + 5, y0 + 3, 'ink', 1)]
-        if face == 'mask': F += [(MID + dx, y0 + 5, 'ink', 1) for dx in (-1, 0, 1)]
-    elif face == 'shadow': F = [('dark', y0 - 3, y0 + 6)]; S_ = F
+        F = [(MID + dx * k, y0 + dy, 'ink', 0) for k in (1, -1) for dx in (2, 3, 4) for dy in (0, 1, 2) if not (dx == 4 and dy == 0 and face != 'mask') and not (face == 'mask' and dy != 1)]; S_ = [(SX + dx, y0 + dy, 'ink', 0) for dx in (1, 2, 3) for dy in (0, 1, 2) if not (face == 'mask' and dy != 1)]; Q_ = [(QX + dx, y0 + dy, 'ink', 0) for dx in (1, 2, 3, 6, 7) for dy in (0, 1, 2) if not (dx in (1, 7) and dy == 0 and face != 'mask') and not (face == 'mask' and dy != 1)]
+        if face == 'sack': F += [(MID + dx, y0 + 5, 'ink', 1) for dx in (-3, -1, 1, 3)] + [(MID + dx, y0 + 4, 'ink', 1) for dx in (-2, 0, 2)]; S_ += [(SX + 2, y0 + 5, 'ink', 1), (SX + 4, y0 + 5, 'ink', 1)]; Q_ += [(QM + dx, y0 + 5, 'ink', 1) for dx in (-3, -1, 1)] + [(QM + dx, y0 + 4, 'ink', 1) for dx in (-2, 0, 2)]
+        if face == 'skull': F += [(MID, y0 + 3, 'ink', 1), (MID, y0 + 4, 'ink', 0)] + [(MID + dx, y0 + 6, 'ink', 1) for dx in (-3, -1, 1, 3)]; S_ += [(SX + 5, y0 + 3, 'ink', 1)]; Q_ += [(QM, y0 + 3, 'ink', 1), (QM, y0 + 4, 'ink', 0)] + [(QM + dx, y0 + 6, 'ink', 1) for dx in (-3, -1, 1)]
+        if face == 'mask': F += [(MID + dx, y0 + 5, 'ink', 1) for dx in (-1, 0, 1)]; Q_ += [(QM + dx, y0 + 5, 'ink', 1) for dx in (-1, 0, 1)]
+    elif face == 'shadow': F = [('dark', y0 - 3, y0 + 6)]; S_ = Q_ = F
     if glow:
-        F += [(MID + dx * k, y0 + 1, glow, 4 if dx == 3 else 3) for k in (1, -1) for dx in (2, 3)]; S_ += [(SX + 2, y0 + 1, glow, 4), (SX + 3, y0 + 1, glow, 3)]
-    out += F if h.view == 'f' else (S_ if h.view == 's' else [])
+        F += [(MID + dx * k, y0 + 1, glow, 4 if dx == 3 else 3) for k in (1, -1) for dx in (2, 3)]; S_ = S_ + [(SX + 2, y0 + 1, glow, 4), (SX + 3, y0 + 1, glow, 3)]; Q_ = Q_ + [(QX + 2, y0 + 1, glow, 4), (QX + 3, y0 + 1, glow, 3), (QX + 6, y0 + 1, glow, 3), (QX + 7, y0 + 1, glow, 4)]
+    out += {'f': F, 's': S_, 'q': Q_}.get(h.view, [])
     # ---- what is on it
     for name, col in s['orn']:
         h.how.setdefault(col, how(col))

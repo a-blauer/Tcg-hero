@@ -641,6 +641,14 @@ func city_eyes() -> Array:
 			if String(Net.peers[id].get("area", "")) == "city" and not (Net.peers[id].av as Dictionary).is_empty(): out.append(Net.peers[id].av.p)
 	return out
 
+var see_t := 0.0
+func _looks_tick(dt: float) -> void:
+	## 1.29.0: whoever stands and waits for you (Wren, a keeper behind a counter, the foreman) turns to you as you move about near them. In each player's own game, as they are.
+	see_t += dt; var who: Array = [mentor] if is_instance_valid(mentor) else []
+	for n in world.live.get("house", []):
+		if is_instance_valid(n) and n is Sprite2D and n.has_meta("keeper"): who.append(n)
+	for s in who: var to: Vector2 = world.player.position - s.position; Looks.stand(s, to if to.length() < 90.0 else Vector2.DOWN, see_t)
+
 func _square_local(dt: float) -> void:
 	## What each player sees for themselves in the square: the name over the nearest shop, and the pigeons they walk through.
 	var night := G.is_night(); var pp: Vector2 = world.player.position
@@ -1038,6 +1046,7 @@ func _customer_tick(dt: float) -> void:
 						c.erase("snack_got")
 					c.state = String(c.get("after_state", "in")); c.goal = c.get("after", door()); c.age = 0.0; c.stuck = 0.0
 			"queue":
+				if queue.find(c) == 0 and not c.get("ready", false): checkout()      # 1.29.0: somebody is at the counter and next: a sound of its own (the door's bell says somebody came in)
 				c["ready"] = queue.find(c) == 0; s.frame = 34 + int(c.t * 2.0) % 2
 				c["serving"] = maxf(0.0, float(c.get("serving", 0.0)) - dt)
 				if (world.hud.window is SaleWindow and world.hud.window.c == c) or float(c.serving) > 0.0: continue      # being served, here or by another player: the clock stops
@@ -1497,8 +1506,7 @@ var mentor: Sprite2D
 func _place_mentor() -> void:
 	## Wren worked your grandmother's press. She stands by the Town Hall and answers questions.
 	if mentor == null:
-		mentor = Sprite2D.new(); mentor.texture = DB.t("actors/wren"); mentor.hframes = 17; mentor.vframes = Looks.ROWS; mentor.offset = Vector2(0, -17); world.ents.add_child(mentor)
-		var tw := mentor.create_tween().set_loops(); mentor.frame = 17; tw.tween_property(mentor, "frame", 18, 0.0).set_delay(0.7); tw.tween_property(mentor, "frame", 17, 0.0).set_delay(0.7)
+		mentor = Sprite2D.new(); mentor.texture = DB.t("actors/wren"); mentor.hframes = 17; mentor.vframes = Looks.ROWS; mentor.offset = Vector2(0, -17); mentor.frame = 17; world.ents.add_child(mentor)
 	mentor.position = world.shop_door() + Vector2(3.2 * T, -4.0)
 	things = things.filter(func(th): return not th.has("mentor"))
 	things.append({"pos": mentor.position, "r": 20.0, "text": "Talk to Wren", "cb": func(): world.hud.open(MentorWindow.new(world.hud)), "mentor": true})
@@ -1545,6 +1553,11 @@ func bell() -> void:
 	## The bell over the door: for whoever is in the shop, whichever of you that is.
 	if world.in_shop(): Sfx.play("bell", 0.5)
 	else: Net.show("sfx", till(), ["bell", 0.5, 0.06])
+func checkout() -> void:
+	## 1.29.0: somebody is ready to pay. Only while nobody is on the counter to see to them, and for whoever is in the shop, as the bell.
+	if G.clerk(): return
+	if world.in_shop(): Sfx.play("checkout", 0.7, 0.0)
+	else: Net.show("sfx", till(), ["checkout", 0.7, 0.0])
 func _physics_process(dt: float) -> void:
 	if world.player == null or get_tree().paused: return
 	sim_t += dt; _animate(dt)
@@ -1559,7 +1572,7 @@ func _physics_process(dt: float) -> void:
 	_crates_tick(dt)
 	G.at_shop = shop_live()                                          # someone is in the shop: this tamer, or anyone playing with them
 	if not Net.client() and G.at_shop: _folk_tick(dt)                # playing together the staff are in the host's game, and shown to the others
-	_walker_tick(dt); _customer_tick(dt)
+	_walker_tick(dt); _customer_tick(dt); _looks_tick(dt)
 	if not Net.client(): Net.air_off()
 	if placing != "":
 		_ghost_tick()
@@ -1909,7 +1922,7 @@ func place_at(type: String, t: Vector2i, info := {}) -> bool:
 	if not _small(type): _pave(r); G.state.roads = G.state.roads.filter(func(q): return int(q[2]) >= 0 or not r.grow(2).has_point(Vector2i(int(q[0]), int(q[1]))))
 	_add_node(b); world.rebake(r.grow(2))
 	if Decor.is_decor(type): Sfx.play("place", 1.3); FxSheet.play(world.fx_root, "gleam", nodes[int(b.uid)].position + Vector2(0, -10), "magic_gold")      # 0.90.0
-	elif _small(type): Sfx.play("chop", 0.6)
+	elif _small(type): Sfx.play("chop_board", 0.6)
 	else: Sfx.play("place"); world.fx("dust", 4, nodes[int(b.uid)].position, 0, Color.WHITE, 12.0, 3.0); world.shake = 2.0
 	G.flag(""); G.changed.emit(); acted.emit({"do": "place", "uid": int(b.uid), "store": from_store, "cost": {} if from_store else (DB.BUILDINGS[type].cost as Dictionary).duplicate()})
 	if (G.needs_hand(b) or G.on_line(b)) and G.fill_posts() > 0:      # anyone with nothing to do takes the new station (0.88.0: or joins Card Production)
@@ -2199,20 +2212,11 @@ func via_door(from: Vector2, goal: Vector2) -> Vector2:
 	return out_front if zf < 0 else out_back
 
 func _facing(d: Dictionary, s: Sprite2D, v: Vector2) -> int:
-	## 0.63.0: which way someone on foot is drawn facing: 0 side on (flipped for left), 17 toward you, 34 away. They used to be turned afresh
-	## every frame by whichever of across and up-and-down was the greater, so on a slanting path, where the two are equal, they flickered
-	## between side-on and front-on many times a second. Now they keep the way they face until the other clearly wins.
-	var row: int = int(d.get("row", -1)); var ax := absf(v.x); var ay := absf(v.y)
-	if v.length() < 0.001: return maxi(row, 0)
-	if row < 0: row = 0 if ax >= ay else (17 if v.y > 0.0 else 34)
-	elif row == 0:
-		if ay > ax * 1.35: row = 17 if v.y > 0.0 else 34
-	else:
-		if ax > ay * 1.35: row = 0
-		elif ay > ax * 0.3: row = 17 if v.y > 0.0 else 34
-	d["row"] = row
-	if ax > v.length() * 0.25: s.flip_h = v.x < 0.0                       # and they turn left or right only when they are really going that way
-	return row
+	## Which side someone on foot shows (Looks.way): 1.29.0: the nearest of eight. They keep the way they face until they have clearly turned, or on a path between two of them
+	## they would flicker from one to the other many times a second (0.63.0).
+	var side := Looks.way(v, int(d.get("side", -1))); d["side"] = side
+	s.flip_h = v.x < 0.0 and side in Looks.TURNS if absf(v.x) > 0.001 else s.flip_h and side in Looks.TURNS
+	return side
 func shop_path(from: Vector2, to: Vector2) -> Array:
 	## 0.55.0: the way across the shop for someone on foot, found properly: over the floor of both rooms and through the staff door, round
 	## every station, bench and case, in half-tile steps. Returns the points to walk to in turn ([] when there is no way at all).
@@ -2280,13 +2284,11 @@ func _folk_tick(dt: float) -> void:
 			s.position = world.bed_spot() if world.upstairs_at(s.position) else world.up_stair_spot(); f.goal = f.far; f.erase("far"); f.erase("path"); f["stuck"] = 0.0; continue
 		if to.length() < 3.0:
 			if post == "counter" and working:
-				var look := till() - s.position      # they look across the counter at the customer
-				s.flip_h = look.x < 0.0 and absf(look.x) > absf(look.y); s.frame = (0 if absf(look.x) > absf(look.y) else (17 if look.y > 0.0 else 34)) + int(f.t * 1.6) % 2
+				Looks.stand(s, till() - s.position, f.t)      # they look across the counter at the customer
 			else:
-				var at_work: bool = working and f.get("job", false); var row := 0
-				if at_work:                                                       # 0.88.0: at work they face the machine: side on, or with their back to us when it stands above them
-					var lk := post_mid(post) - s.position; s.flip_h = lk.x < 0.0 and absf(lk.x) >= absf(lk.y); row = 0 if absf(lk.x) >= absf(lk.y) else (1 if lk.y > 0.0 else 2)
-				s.frame = (15 + int(f.t * 3.0) % 2 + 17 * row) if at_work else int(f.t * 2.0) % 2
+				var at_work: bool = working and f.get("job", false)
+				if at_work: s.frame = Looks.at(Looks.face(s, post_mid(post) - s.position), 15 + int(f.t * 3.0) % 2)      # 0.88.0: at work they face the machine
+				else: s.frame = Looks.at(Looks.side_of(s.frame), int(f.t * 2.0) % 2)      # 1.29.0: standing about, they stay turned the way they came (they snapped round to one side)
 			f.wait -= dt
 			if f.wait <= 0.0:
 				if post == "counter" and working: f.goal = spot; f.wait = 1.0; f.job = true

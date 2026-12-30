@@ -78,7 +78,7 @@ ACTS = [
     ('cards', 's', [sit(arms=((40, 52, 5), (46, 62, 6)), nod=1, prop='cards'), sit(lean=8, arms=((74, 12, 4), (46, 62, 6)), nod=1, prop=('cards', dict(put=1)))]),
     ('bouquet', 'f', [Q(arms=(('at', (4.4, 4.0, .6)), ('at', (4.2, 3.2, -.7))), prop='flowers')]),
     ('point', 's', [Q(arms=((88, 4, 6), (4, 12, 9)))]),
-    ('carry', 'sfb', CARRY), ('basket', 'sfb', SHOP), ('lantern', 'sfb', LANT)]
+    ('carry', 'sfbqr', CARRY), ('basket', 'sfbqr', SHOP), ('lantern', 'sfbqr', LANT)]      # (what is done on the way somewhere has all five views)
 def _skip(up, y, x, a): return Q(((.3, up, -14 if up else 0), (-.3, up, -14 if up else 0)), y=-up * .9 + (.8 if not up else 0), arms=((a, 24, 46, 52), (a, 24, 46, 52)), prop=('rope', dict(y=y, x=x)))
 PLAY = [
     ('kick', 's', [Q(((-3.6, 1.4, -34), (.4, 0, 0)), lean=7, twist=-8, arms=((34, 20, 24), (-30, 20, 24))), Q(((3.4, 1.5, 12), (-.4, 0, 0)), lean=-5, twist=8, arms=((-34, 20, 26), (36, 20, 26))), Q(((4.8, 3.0, 26), (-.4, 0, 0)), lean=-9, twist=10, arms=((-44, 20, 30), (42, 20, 30)))]),

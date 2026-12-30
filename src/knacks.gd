@@ -216,7 +216,7 @@ func fell(c, at: Vector2) -> void:
 	## One of yours went down here.
 	var ba := has("Bad Air")
 	if ba > 0 and is_instance_valid(c) and c.venom > 0.0: ring(at, 44.0, "leaf"); p.world.puff(at, 14, Color("7ac84a"), 34.0, 0.7); blast(at, 50.0, 0.5, 40.0, "poison", W() * 0.5, c); if ba == 2: p.hp = minf(G.max_hp(), p.hp + G.max_hp() * 0.04)
-	if has("First Snow") == 2 and is_instance_valid(c) and c.chill > 0.0: FxSheet.blast(p.world, at, 34.0, "frost"); Sfx.play("mine", 0.6); blast(at, 44.0, 1.0, 70.0, "chill", 3.0, c)
+	if has("First Snow") == 2 and is_instance_valid(c) and c.chill > 0.0: FxSheet.blast(p.world, at, 34.0, "frost"); Sfx.play("rock_hit", 0.6); blast(at, 44.0, 1.0, 70.0, "chill", 3.0, c)
 	if has("Light Fingers") > 0:
 		n["purse"] = int(n.get("purse", 0)) + 1
 		if int(n.purse) % 3 == 0: p.world.drop_item("gold", at, {"n": maxi(2, int(G.state.player.level))})

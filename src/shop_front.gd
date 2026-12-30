@@ -157,9 +157,7 @@ func _process(dt: float) -> void:
 				if absf(s.position.x - (float(p[0]) + float(p[1])) / 2.0) < 2.0 and absf(s.position.x - float(g.dc)) > 3.0 * T: w["stop"] = randf_range(1.6, 3.2); w["done"] = true; s.position.y = float(g.y1) + 52.0; break
 	if going < want and randf() < dt * 0.5: _walker(false)
 
-func _face(w: Dictionary, s: Sprite2D, v: Vector2) -> int:
-	if absf(v.x) >= absf(v.y): s.flip_h = v.x < 0.0; return 0
-	return 17 if v.y > 0.0 else 34
+func _face(_w: Dictionary, s: Sprite2D, v: Vector2) -> int: return Looks.face(s, v)
 
 func darkness() -> float:
 	## How dark it is out in the street: 0 by day, 1 at night, between at dusk and dawn.

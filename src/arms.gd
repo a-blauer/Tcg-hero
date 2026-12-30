@@ -333,7 +333,7 @@ func slammed(at: Vector2) -> bool:
 	var w = p.world; var c := p.atk_coef
 	if more.slam_as != "": return more.slammed(at)
 	if axe_chop:
-		axe_chop = false; at = p.position + p.atk_dir * 30.0; FxSheet.play(w.floor_fx, "wave_24", at, "wood"); FxSheet.play(w.fx_root, "chips", at, "wood", {"world": w}); FxSheet.play(w.fx_root, "slash_big", at + Vector2(0, -8), "silver", {"dir": Vector2.DOWN, "world": w}); Sfx.play("thud", 1.0); Sfx.play("chop", 1.0); w.shake = maxf(w.shake, 5.0); w.kick(Vector2.DOWN, 3.0)
+		axe_chop = false; at = p.position + p.atk_dir * 30.0; FxSheet.play(w.floor_fx, "wave_24", at, "wood"); FxSheet.play(w.fx_root, "chips", at, "wood", {"world": w}); FxSheet.play(w.fx_root, "slash_big", at + Vector2(0, -8), "silver", {"dir": Vector2.DOWN, "world": w}); Sfx.play("thud", 1.0); Sfx.play("chop_board", 1.0); w.shake = maxf(w.shake, 5.0); w.kick(Vector2.DOWN, 3.0)
 		for f in p.kn.foes(at, 25.0):
 			var to: Vector2 = f.position - at; p._strike(f, c, to.normalized() if to.length() > 4.0 else p.atk_dir, true)
 		w.fell_near(at, 26.0); return true

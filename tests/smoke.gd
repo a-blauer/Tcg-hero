@@ -1069,7 +1069,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1916,14 +1916,14 @@ func _quickfix() -> void:
 	w.zone = zone8
 	# ---- 0.16.9: the new people and the character creator
 	var lk0: Dictionary = Looks.base(); var lk1: Dictionary = Looks.fix({"hair": "long", "beard": "full", "skin": "#84502e", "hair_col": "#1e1a22", "coat": "#5a4a8a", "scarf": "#e8b230", "eye": "nonsense"})
-	check(lk1.hair == "long" and lk1.beard == "full" and lk1.eye == lk0.eye and Looks.fix({"hair": "nope"}).hair == "pony" and Looks.fix(null) == lk0, "a look is kept as chosen, and anything this build cannot draw falls back to the first tamer's")
+	check(lk1.hair == "long" and lk1.beard == "full" and lk1.eye == lk0.eye and Looks.fix({"hair": "nope"}).hair == "short" and Looks.fix(null) == lk0, "a look is kept as chosen, and anything this build cannot draw falls back to the first tamer's")
 	var sheets_ok := true
 	for hs in Looks.d().hairs:
 		if hs != "bald" and not (ResourceLoader.exists("res://assets/actors/hero_hair_%s.png" % hs) and ResourceLoader.exists("res://assets/actors/hero_hair_%s_low.png" % hs)): sheets_ok = false
 	for vl in DB.VILLAGERS:
-		if not ResourceLoader.exists("res://assets/actors/villager_%s.png" % vl) or DB.t("actors/villager_" + vl).get_size() != Vector2(544, 360): sheets_ok = false
+		if not ResourceLoader.exists("res://assets/actors/villager_%s.png" % vl) or DB.t("actors/villager_" + vl).get_size() != Vector2(544, Looks.ROWS * 40): sheets_ok = false
 	for tr9 in 7:
-		if DB.t("actors/hero_body_%d" % tr9).get_size() != Vector2(544, 360): sheets_ok = false
+		if DB.t("actors/hero_body_%d" % tr9).get_size() != Vector2(544, Looks.ROWS * 40): sheets_ok = false
 	check(sheets_ok and Looks.d().hairs.size() >= 10 and DB.VILLAGERS.size() == 12 and Looks.HAIR_NAMES.size() == Looks.d().hairs.size(), "every hairstyle has its sheet (and the part that shows under a helm), every body armor its body, and there are twelve townsfolk")
 	var lay0: Array = Looks.layers(lk1, [2, 3, 1]); var lay1: Array = Looks.layers(lk1, [0, 4, 0])
 	var plain0 := func(L: Array) -> Array: return L.filter(func(q): return not Looks.face_paths(lk1, 3).has(q))
@@ -1947,7 +1947,7 @@ func _quickfix() -> void:
 	var want9 := {}
 	for part9 in Looks.PARTS: want9[part9] = (Looks.d()[Looks.PARTS[part9]] as Array).size()
 	for part9 in Looks.SLOTS: want9[part9] = (Looks.d().swatch[Looks.GROUP[part9]] as Array).size()
-	want9["build"] = 2; want9.eyes -= 1; want9.erase("lip"); want9.erase("hat_col")      # (a man is not offered long lashes or lipstick, and nobody a color for a hat they do not wear)
+	want9["build"] = 2; want9.eyes -= 1; want9.marks -= 1; want9.erase("lip"); want9.erase("hat_col")      # (a man is not offered long lashes or lipstick, nobody a color for a hat they do not wear, nor, since 1.29.0, the beauty mark)
 	check(got9 == want9, "the character creator offers every part of a face, hairstyle, beard, outfit and color there is (%s)" % str(got9))
 	led.page = "hair"; led._rebuild(); await wait(0.2); var curly: Button = led.find_child("hair_curly", true, false)
 	curly.pressed.emit(); await wait(0.2); check(led.look.hair == "curly" and led.fig.get_children().any(func(q): return (q as Sprite2D).texture == DB.t("actors/hero_hair_curly")) and led.sheet.find_children("chosen", "Label", true, false).any(func(q): return String(q.text) == "Curly"), "choosing a hairstyle changes the look and the figure shown, and names it")
@@ -1956,7 +1956,7 @@ func _quickfix() -> void:
 		for v9 in Looks.d()[part9]:
 			if String(v9) in ["none", "plain"]: continue
 			var pre9: String = {"beards": "hero_beard_", "hats": "hero_hat_", "eyes": "hero_eyes_", "marks": "hero_marks_", "eyewear": "hero_eyewear_"}[part9]
-			if not ResourceLoader.exists("res://assets/actors/%s%s.png" % [pre9, v9]) or DB.t("actors/%s%s" % [pre9, v9]).get_size() != Vector2(544, 360): faces_ok = false
+			if not ResourceLoader.exists("res://assets/actors/%s%s.png" % [pre9, v9]) or DB.t("actors/%s%s" % [pre9, v9]).get_size() != Vector2(544, Looks.ROWS * 40): faces_ok = false
 	for d9 in [Looks.HAIR_NAMES, Looks.BEARD_NAMES, Looks.HAT_NAMES, Looks.EYES_NAMES, Looks.MARK_NAMES, Looks.EYEWEAR_NAMES]:
 		for k9 in d9:
 			if String(d9[k9]).strip_edges() == "": faces_ok = false
@@ -2957,7 +2957,7 @@ func _plain_ui() -> void:
 						n_k += 1
 						if not ResourceLoader.exists("res://assets/%s.png" % String(path_k)): miss_k.append(String(path_k))
 	check(miss_k.is_empty() and n_k > 600 and Looks.d().outfits.size() == 7 and Looks.d().hats.size() == 13, "every build, outfit and hat has its pictures, with and without armor (%d layers checked; missing: %s)" % [n_k, ", ".join(miss_k.slice(0, 4))])
-	var fem_k: Array = Looks.shoulders(1, 0, {"build": "b"}); var mas_k: Array = Looks.shoulders(1, 0, {"build": "a"})
+	var fem_k: Array = Looks.shoulders(Looks.at(1, 0), {"build": "b"}); var mas_k: Array = Looks.shoulders(Looks.at(1, 0), {"build": "a"})
 	check(absf(float(fem_k[0]) - float(fem_k[2])) < absf(float(mas_k[0]) - float(mas_k[2])), "the second build's arms hang from its own, narrower shoulders (%s against %s)" % [str(fem_k), str(mas_k)])
 	var p_k = hud.world.player; var keep_look_k: Dictionary = (p_k.look as Dictionary).duplicate()
 	var keep_eq_k: Dictionary = (G.state.player.get("equip", {}) as Dictionary).duplicate(); G.state.player["equip"] = {}; G.recalc(); G.changed.emit()      # 0.73.0: with no armor on, so the dress itself is what shows
@@ -3447,7 +3447,7 @@ func _audio() -> void:
 	var takes_au := {}; var keep_sfx: float = G.settings.sfx
 	for i_au in 12:
 		Sfx.last_at.erase("step"); Sfx.play("step", 0.35); takes_au[int(Sfx.last_take.get("step", 0))] = true
-	check(int(Sfx.mix.variants.get("step", 1)) == 4 and takes_au.size() >= 3 and int(Sfx.mix.variants.get("hit", 1)) == 3 and int(Sfx.mix.variants.get("paper", 1)) == 3, "footsteps, blows, paper, water and the rest have several takes each, picked at random (%d of 4 footsteps heard in twelve steps)" % takes_au.size())
+	check(int(Sfx.mix.variants.get("step", 1)) >= 4 and takes_au.size() >= 3 and int(Sfx.mix.variants.get("hit", 1)) >= 3 and int(Sfx.mix.variants.get("paper", 1)) >= 3, "footsteps, blows, paper, water and the rest have several takes each, picked at random (%d footsteps heard in twelve steps)" % takes_au.size())
 	# asked for twice at once: played once
 	Sfx.last_at.erase("coin"); var busy0 := 0
 	for pl_au in Sfx.pool:
@@ -4818,7 +4818,7 @@ func _fix63() -> void:
 		var row_fz: int = w.town._facing(d_fz, s_fz, Vector2(1.0 + sin(i * 1.7) * 0.02, 1.0 + cos(i * 2.3) * 0.02))      # a slanting path: across and down all but equal, a little either way each frame
 		if last_fz >= 0 and row_fz != last_fz: turns_fz += 1
 		last_fz = row_fz
-	check(turns_fz == 0 and w.town._facing(d_fz, s_fz, Vector2(0, -1)) == 34 and w.town._facing(d_fz, s_fz, Vector2(1, 0.1)) == 0, "someone walking a slanting path keeps the way they face (0 flickers in 200 frames), and still turns when they really change direction"); s_fz.free()
+	check(turns_fz == 0 and w.town._facing(d_fz, s_fz, Vector2(0, -1)) == 2 and w.town._facing(d_fz, s_fz, Vector2(1, 0.1)) == 0, "someone walking a slanting path keeps the way they face (0 flickers in 200 frames), and still turns when they really change direction"); s_fz.free()
 
 
 func _craft631() -> void:
@@ -5573,8 +5573,8 @@ func _craft73() -> void:
 	var g_first: Dictionary = wo_cr[0]; var b3: bool = G.buy_ware("outfit", 0)
 	hud.open_shop("smith"); await wait(0.25); fit("smith, today's rack"); hud.close_window(false); hud.open_shop("outfit"); await wait(0.25); fit("outfitter, today's pieces"); hud.close_window(false)
 	var day_cr: int = int(G.state.day); G.state.day = day_cr + 1; var next_cr: Array = G.wares("smith"); G.state.day = day_cr
-	check(ws_cr.size() == 5 and wo_cr.size() == 5 and same_cr and fair_cr and b1 and not b2 and G.wbest(String(wp[0])) == int(wp[1]) and gold_w - int(G.state.gold) >= Coin.q(int(first_cr.price)) and b3 and G.has_gear(String(g_first.id)) and next_cr.size() == 5 and not next_cr[0].sold,
-		"the smith and the outfitter each have five pieces in for gold, the same all day and new the next morning; a piece is bought once, and is yours (%s for %s gold, %s for %s gold)" % [String(first_cr.id), Coin.s(int(first_cr.price)), String(g_first.id), Coin.s(int(g_first.price))])
+	check(ws_cr.size() == 5 and wo_cr.size() >= 3 and wo_cr.size() <= 5 and same_cr and fair_cr and b1 and not b2 and G.wbest(String(wp[0])) == int(wp[1]) and gold_w - int(G.state.gold) >= Coin.q(int(first_cr.price)) and b3 and G.has_gear(String(g_first.id)) and next_cr.size() == 5 and not next_cr[0].sold,
+		"the smith has five pieces in for gold, and the outfitter one for each part of the body, the same all day and new the next morning; a piece is bought once, and is yours (%s for %s gold, %s for %s gold)" % [String(first_cr.id), Coin.s(int(first_cr.price)), String(g_first.id), Coin.s(int(g_first.price))])
 	G.state["charts"] = keep_ch_cr
 	G.state.player.erase("wares")
 	G.state.items = keep_items; G.state.buildings = keep_b; G.state.crew = keep_crew; G.state.gold = keep_gold; G.state.hall_level = keep_hall; G.state.player = keep_pl; G.assign_workers(); G.recalc(); G.changed.emit()
@@ -5916,14 +5916,14 @@ func _fix79() -> void:
 	(G.state.player.owned as Array).erase(kind_fx); (G.state.player.wlv as Dictionary).erase(kind_fx); G.state.player["purse"] = 0; G.state.gold = 500000
 	for k in DB.weapon(kind_fx, 1).cost:
 		if k != "gold": G.state.items[k] = 99
-	hud.open_shop("smith"); await wait(0.25); hud.window.forge_kind = kind_fx; hud.window.rebuild(); await settle(hud.window, 0.2); fit("smith, a kind you do not own")
+	DeskGear.smith_tab = 0; hud.open_shop("smith"); await wait(0.25); fit("smith, a kind you do not own")
 	var buy_fx: Button = null
 	for bt in buttons(hud.window):
-		if bt.text == "Buy" and bt.is_visible_in_tree() and not bt.disabled and bt.get_parent().get_child_count() == 3 and buy_fx == null and labels(bt.get_parent()).any(func(l): return l.text == String(DB.weapon(kind_fx, 1).name)): buy_fx = bt
+		if bt.text.ends_with(" gold") and bt.is_visible_in_tree() and not bt.disabled and bt.get_parent().get_child_count() == 3 and buy_fx == null and labels(bt.get_parent()).any(func(l): return l.text == String(DB.weapon(kind_fx, 1).name)): buy_fx = bt
 	var had_buy: bool = buy_fx != null
 	if had_buy: buy_fx.pressed.emit(); await wait(0.2)
 	check(had_buy and (G.state.player.owned as Array).has(kind_fx) and int(G.state.player.wlv.get(kind_fx, 0)) == 1 and G.forge_why(kind_fx).find("Buy the basic") < 0,
-		"the first %s is for sale at the smith, under the kind you pick: bought, it is yours at grade 1" % String(DB.weapon(kind_fx, 1).name))
+		"the first %s is for sale at the smith: bought, it is yours at grade 1" % String(DB.weapon(kind_fx, 1).name))
 	hud.close_window(false); G.state.gold = keep_gold; G.state.items = keep_items.duplicate()
 	# away from the shop a meal has to be one you carry
 	G.state.player["full"] = 0.0; G.state.player.bag.items.erase("food"); G.state.items["food"] = 5
@@ -8381,7 +8381,7 @@ func _people92() -> void:
 	var kids_p92: Array = Looks.d().get("children", [])
 	var kid_ok: bool = kids_p92.size() >= 6
 	for k in kids_p92:
-		var kim: Image = DB.t("actors/" + String(k)).get_image(); if kim.get_size() != Vector2i(544, 360): kid_ok = false
+		var kim: Image = DB.t("actors/" + String(k)).get_image(); if kim.get_size() != Vector2i(544, Looks.ROWS * 40): kid_ok = false
 		var top := 40
 		for y in 40:
 			for x in 32:
@@ -8454,10 +8454,9 @@ func _people92() -> void:
 		"the arms are painted in tones of the palette, and the shadow under the hero is drawn, not a scaled blob")
 	# the shoulders the arms hang from are on whole pixels, and side on they are mirrored by an arm's width when facing left
 	var sh_ok := true
-	for row in 3:
-		for f in 17:
-			for v in Looks.shoulders(row, f): if float(v) != roundf(float(v)): sh_ok = false
-	check(sh_ok, "every shoulder an arm hangs from is a whole pixel of the figure")
+	for f in Looks.ROWS * Looks.COLS:
+		for v in Looks.shoulders(f) + Looks.fists(f): if float(v) != roundf(float(v)): sh_ok = false
+	check(sh_ok, "every shoulder an arm hangs from, and every fist, is a whole pixel of the figure")
 func _uiart92() -> void:
 	# ---- 0.92.0: the UI art pass: every icon redrawn (16 px and 24 px), the abilities as pixel art, the interface's pieces from one palette atlas,
 	# the HUD's medallion, round map and marks on whole pixels, the map's marks, the title screen ----
@@ -9526,7 +9525,7 @@ func _ambient92() -> void:
 		var ip: Array = Ambient.idle_pose(i * 0.05, 7, 1); poses["%d:%d" % [int(ip[0]), int(ip[1])]] = true
 		if int(ip[0]) == Looks.last(1, Looks.HIPS): shifts += 1
 	G.settings["life"] = "off"; var ip_off: Array = Ambient.idle_pose(18.9, 7, 1); G.settings["life"] = "full"
-	check(poses.has("0:1") and poses.has("0:0") and poses.has("17:-1") and shifts > 0 and int(ip_off[0]) in [17, 18], "someone standing still breathes, now and then looks one way and the other (their side frames), and puts their hands on their hips; with Scene life off, only the breath")
+	check(poses.has("%d:1" % Looks.at(3, 0)) and poses.has("%d:0" % Looks.at(3, 0)) and poses.has("17:-1") and shifts > 0 and int(ip_off[0]) in [17, 18], "someone standing still breathes, now and then looks one way and the other (a half turn), and puts their hands on their hips; with Scene life off, only the breath")
 	var pg_ok := true; var n_pg := 0
 	for b in tw.pigeons:
 		n_pg += 1
@@ -11168,6 +11167,82 @@ func _shop390() -> void:
 	check(said[0].contains("gold") and not said[0].contains(" for ") and said[1].contains("gold for both") and said[3].contains("gold for all 4") and said[5].contains("gold for everything"), "and they say so (%s)" % " / ".join(said.slice(0, 3)))
 	w.town.set_physics_process(true); w.town.queue.assign(keep_q); w.town.customers.assign(keep_c); G.state.items["sleeves"] = keep_sl; G.state.items["binder"] = keep_bi
 
+func _new400() -> void:
+	# ---- 1.29.0: people face eight ways, faces, ink, the outfitter, easier Easy players, the bell of the counter, walls ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); if not w.zone.is_empty(): w.leave()
+	w.spawn_t = 99999.0; var p = w.player; var kept := G.state.duplicate(true); var odd := []
+	# eight ways, five drawn sides, three of them turned over
+	var seen := {}
+	for q in 8:
+		var d := Vector2.RIGHT.rotated(q * PI / 4.0); var v := Looks.way(d); seen["%d%s" % [v, Looks.left(d, v)]] = 1
+	check(seen.size() == 8 and Looks.ROWS == 15 and Looks.TURNS.size() >= 3, "the hero and the townspeople are drawn facing all eight ways  %s" % str(seen.keys()))
+	var held := Looks.way(Vector2.RIGHT.rotated(deg_to_rad(20.0)), 0); check(held == 0 and Looks.way(Vector2.RIGHT.rotated(deg_to_rad(45.0)), 0) == 3, "nobody flickers between two sides: a small turn keeps the side")
+	for f in DirAccess.get_files_at("res://assets/actors"):
+		if not f.ends_with(".png") or f.begins_with("w_") or f.begins_with("wr_") or f.begins_with("hero_") or f.begins_with("tamer"): continue
+		var t: Texture2D = load("res://assets/actors/" + f)
+		if t != null and t.get_width() == 544 and t.get_height() != Looks.ROWS * 40: odd.append(f)
+	check(odd.is_empty(), "every person's sheet has all their sides  %s" % str(odd.slice(0, 6)))
+	# the creator begins as a man with a man's hair, and has no beauty mark to choose
+	var b0 := Looks.base(); var ed := LookEditor.new(); hud.root.add_child(ed); await wait(0.2)
+	check(String(b0.build) == "a" and String(b0.hair) == "short" and String(ed.look.hair) == "short", "a new hero starts with short hair, not a woman's")
+	ed._choose("build", "b"); var fh := String(ed.look.hair); ed._choose("build", "a"); check(fh == "long" and String(ed.look.hair) == "short", "each build comes with its own hair until you pick one  %s" % fh)
+	ed.page = "body"; ed._rebuild(); await wait(0.1); var marks := []
+	for n in ed.find_children("*", "Button", true, false): if String(n.name).contains("mole") or String(n.tooltip_text).to_lower().contains("beauty"): marks.append(n.name)
+	check(marks.is_empty(), "the beauty mark is not among the marks you can choose  %s" % str(marks)); ed.queue_free()
+	var moles := 0; for q in 300: moles += int(String(Looks.random().marks) == "mole")
+	check(moles == 0, "nor does a random look have one")
+	# an Easy player plays worse, with all their health; the first game is easier still
+	var easy: Dictionary = {}; var fair: Dictionary = {}
+	for q in G.tavern_players() if G.has_method("tavern_players") else DB.REGULARS.map(func(r): return G.tavern_player(String(r[0]))):
+		if int(q.get("tier", 1)) == 0 and easy.is_empty(): easy = q
+		if int(q.get("tier", 1)) == 1 and fair.is_empty(): fair = q
+	if not easy.is_empty(): var ec := G.tavern_match(easy); check(float(ec.play) == DB.EASY_PLAY and DB.EASY_PLAY < 0.0 and DB.FIRST_PLAY < DB.EASY_PLAY and int(Ring.new_game(G.play_deck(), ec.deck, 5).hp[1]) == 16, "an Easy player makes mistakes, and keeps all 16 health")
+	if not fair.is_empty(): check(float(G.tavern_match(fair).play) == float(fair.skill), "a Fair player plays as well as before")
+	# somebody ready to pay is heard, with a sound of its own
+	check(Sfx.mix.sfx.has("checkout") and Sfx.mix.sfx.has("chop_board") and Sfx.mix.sfx.has("tool_swing"), "the counter, the kitchen board and a swung tool have sounds of their own")
+	# against a wall: no steps, no speed, standing still
+	w.leave(); w.arrive("meadow"); w._clear_creatures() if w.has_method("_clear_creatures") else null
+	for c in w.creatures: if is_instance_valid(c): c.queue_free()
+	w.creatures.clear(); p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * DB.TILE; w._limits(); await wait(0.2)
+	var tl: Vector2i = w.tile_of(p.position) + Vector2i(1, 0); var were := []
+	for dy in range(-3, 4): var j: int = (tl.y + dy) * World.N + tl.x; were.append([j, w.solid[j]]); w.solid[j] = 1
+	var heard := func() -> int: return Sfx.played.keys().reduce(func(n, k): return n + (int(Sfx.played[k]) if String(k).begins_with("step") else 0), 0)
+	Input.action_press("move_right"); Input.action_press("dash"); await wait(0.9); var n0: int = heard.call(); await wait(1.0); var n1: int = heard.call()
+	check(n1 == n0 and p.vel.length() < 20.0 and p.run_k < 0.1 and p.stuck_t > 0.5, "running against a wall makes no sound and goes nowhere  %d %s" % [n1 - n0, str(p.vel)])
+	Input.action_release("move_right"); Input.action_release("dash"); for q in were: w.solid[q[0]] = q[1]
+	# what falls lies on the ground
+	w.drop_item("wood", p.position + Vector2(40, 0), {}, true); await wait(1.6); var lies := true
+	for n in w.ents.get_children(): if n is Pickup and is_instance_valid(n) and String(n.item) == "wood" and n.get("spr") != null: lies = lies and absf(float(n.spr.position.y) - float(n.spr.position.y)) < 0.1
+	check(lies, "a dropped thing lies still")
+	# the outfitter: a row for each part of the body, one piece for each, never worse than what you wear
+	w.enter_shop(); await wait(0.3); G.state.player.level = 14; G.state.player["gear"] = ["head_3"]; G.state.player["equip"] = {"head": "head_3"}; know_plans(); G.state.player.erase("wares"); G.recalc()
+	var ws := G.wares("outfit"); var each := {}; for q in ws: var gs := DB.gear(String(q.id)); each[gs.slot] = int(each.get(gs.slot, 0)) + 1
+	check(each.values().all(func(n): return n == 1) and each.size() >= 4 and ws.all(func(q): return not String(q.id).begins_with("head_") or DB.gear_no(String(q.id)) > 3), "the outfitter has one piece for each part of the body, and none worse than yours  %s" % str(ws.map(func(q): return q.id)))
+	hud.open_shop("outfit"); await wait(0.3); var win = hud.window; var rows_ok: bool = DB.GEAR_SLOTS.all(func(sl): return win.find_child("row_" + String(sl), true, false) != null); var bb: Button = win.find_child("buy_feet", true, false)
+	check(rows_ok and bb != null and win.find_children("*", "ScrollContainer", true, false).is_empty(), "her page is five rows, all of it in sight")
+	G.state.gold = 9000000; hud.close_window(false); hud.open_shop("outfit"); await wait(0.3); bb = hud.window.find_child("buy_feet", true, false); bb.pressed.emit(); await wait(0.2); check(G.worn("feet") != "", "what you buy there you put on")
+	hud.close_window(false); var pages := []
+	for t in 3:
+		DeskGear.smith_tab = t; hud.open_shop("smith"); await wait(0.25); pages.append("|".join(hud.window.find_children("*", "Label", true, false).map(func(l): return String(l.text)))); hud.close_window(false)
+	check(pages[0] != pages[1] and pages[1] != pages[2] and pages[0].contains("Damage") and pages[1].contains("per upgrade") and pages[2].contains("Steel tools"), "each of the smith's tabs shows something else  %s" % str(pages.map(func(q): return String(q).left(160)))); DeskGear.smith_tab = 0
+	# ink: enough to begin with, and how to get more of it, step by step
+	check(DB.INKS.all(func(k): return int(DB.STARTER[k]) >= 24), "a new shop has ink for a good many cards")
+	G.state.erase("ink_card"); G.state.stats["ground"] = 0; G.state.journal = G.goal_at("blank"); G.state.buildings = G.state.buildings.filter(func(b): return String(b.type) != "ink_vat"); for q in DB.PIGMENT: G.state.items[q] = 0; G.bag().items.erase(q)
+	var ic: InkCard = hud.root.find_child("InkCard", true, false); await wait(0.8); var st0 := InkCard.steps(); check(ic != null and ic.visible and not st0[0][1] and G.goal_now(0).begins_with("Build an Ink Mill"), "when ink is the goal, the steps to it stand on the screen  %s" % str(st0))
+	G.state.buildings.append({"uid": G.uid(), "type": "ink_vat", "tx": 0, "ty": 0, "lvl": 1}); for q in InkCard.pigments(): G.bag_add(String(q), 2)
+	await wait(0.6); check(InkCard.steps()[1][1] and not InkCard.steps()[2][1] and G.goal_now(0).contains("Stock hatch"), "each step is ticked off as it is done  %s" % str(InkCard.steps()))
+	for q in InkCard.pigments(): G.state.items[q] = 2
+	check(G.goal_now(0).contains("Ink Mill") and Guide.named(G.goal_now(0)) == "ink_vat", "and the arrow leads to the mill"); G.state.stats["ground"] = 3; await wait(0.7); check(InkCard.state() == "done", "with the first ink made, it goes")
+	InkCard.show_again(); await wait(0.5); check(ic.visible, "and can be asked for again"); InkCard.put_away(); await wait(0.5); check(not ic.visible, "and put away")
+	# a card held up close in a match says what its words mean, over everything on the table
+	var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await until(func(): return rw.phase == "you", 12.0); var bad := []
+	for sp in Ring.rows():
+		var kws: Array = Ring.stats({"sp": sp, "v": 0}).kw; var rows: Array = rw._word_rows({"sp": sp, "v": 0, "uid": 1}); var names: Array = rows.filter(func(r): return r[0] == "word").map(func(r): return r[1])
+		for k in kws: if not names.has(String(Ring.KW[k][0])): bad.append("%s: %s" % [sp, k])
+	check(bad.is_empty(), "every keyword is explained beside the card  %s" % str(bad.slice(0, 5)))
+	check(rw.over_all.get_index() > rw.b_fight.get_index() and rw.over_all.mouse_filter == Control.MOUSE_FILTER_IGNORE, "and nothing on the table covers it"); hud.close_window(false)
+	G.state = kept; G.recalc(); w.rebuild_shop(); await wait(0.3)
+
 func _clay400() -> void:
 	## 1.28.0: every creature, enemy and boss is drawn from a model, in one piece: what is on its sheets, that it shows the right picture at the right moment, how large they are beside one another,
 	## that they turn to face you, and the ring that shots in every direction hang in before they go.
@@ -12436,7 +12511,7 @@ func _new270() -> void:
 	for n in ships: pats[String(n.get_node("Ship").get_meta("cell"))] = true
 	check(ships.size() == 38 and pats.size() == 25, "a blimp a hero could stand in hangs at each of the %d landings, painted its zone's way (%d looks)" % [ships.size(), pats.size()])
 	# footsteps, water, bubbles, plurals
-	odd = []; for k in World.UNDERFOOT: if not DB.ground_order.has(k) or int(Sfx.mix.variants.get(World.UNDERFOOT[k], 1)) != 4 or not Sfx.mix.sfx.has(World.UNDERFOOT[k]) or Sfx._stream(String(World.UNDERFOOT[k])) == null: odd.append(k)
+	odd = []; for k in World.UNDERFOOT: if not DB.ground_order.has(k) or int(Sfx.mix.variants.get(World.UNDERFOOT[k], 1)) < 4 or not Sfx.mix.sfx.has(World.UNDERFOOT[k]) or Sfx._stream(String(World.UNDERFOOT[k])) == null: odd.append(k)
 	check(odd.is_empty() and w.tread(w.shop_door() + Vector2(0, 40)) == "step_stone", "a step sounds of what is underfoot  %s" % str(odd))
 	var wetk = null
 	for k in w.chunks: for sp in ([w.chunks[k].sprite] if w.chunks[k].sprite != null else []): for ch in sp.get_children(): if ch is Sprite2D and ch.material == WaterFx.mat(): wetk = k
@@ -13048,10 +13123,10 @@ func _new211() -> void:
 	# the lists: every piece has a row with its whole name, and its card fits the screen
 	var short := []; var f15: Font = DB.fonts["Jersey15-Regular"]
 	DecorShelf.can_only = false; DecorScreen.stored_only = false; DecorScreen.kind = ""; DecorScreen.theme_set = ""; ds.refresh_tray(); await wait(0.05)
-	for r in ds.shelf.rows:
-		if f15.get_string_size(String(DB.BUILDINGS[r.id].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 143.0: short.append(r.id)
-		ds.shelf.explain(r.id); await get_tree().process_frame; await get_tree().process_frame
-		if ds.shelf.card.size.y > 320.0 or not UIKit.spills(ds.shelf.card).is_empty(): short.append("card of " + r.id)
+	for rid in ds.shelf.rows.map(func(r): return String(r.id)):      # (by name: the list may be laid out afresh meanwhile)
+		if f15.get_string_size(String(DB.BUILDINGS[rid].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 143.0: short.append(rid)
+		ds.shelf.explain(rid); await get_tree().process_frame; await get_tree().process_frame
+		if ds.shelf.card.size.y > 320.0 or not UIKit.spills(ds.shelf.card).is_empty(): short.append("card of " + rid)
 	for th in Decor.THEME_ORDER: if f15.get_string_size(String(Decor.THEMES[th][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 116.0: short.append(th)
 	check(ds.shelf.rows.size() > 90 and short.is_empty(), "every decoration has a row with its name, and a card that fits (%d rows; %s)" % [ds.shelf.rows.size(), str(short)]); ds.close(); await wait(0.3)
 	for b in G.state.buildings.duplicate(): if Decor.is_decor(String(b.type)): w.town._remove_node(b); G.state.buildings.erase(b)

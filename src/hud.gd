@@ -106,7 +106,7 @@ func _ready() -> void:
 	v2.move_child(zone_lbl, 0); zone_lbl.add_theme_font_override("font", DB.fonts["Jersey15-Regular"]); zone_lbl.add_theme_font_size_override("font_size", 15)
 	mini = Control.new(); mini.custom_minimum_size = Vector2(62, 62); mini.size = Vector2(62, 62); mini.position = Vector2(640 - 66, 4); mini.draw.connect(_draw_mini); mini.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(mini); bits.append(mini)
 	var q := PanelContainer.new(); q.add_theme_stylebox_override("panel", UIKit.piece("hud_task", 8, 5, 14, 6, 6, 1, 13, 4)); q.custom_minimum_size = Vector2(0, 0); q.position = Vector2(4, 48); root.add_child(q); q.mouse_filter = Control.MOUSE_FILTER_STOP
-	quest_panel = q; bits.append(q)
+	quest_panel = q; bits.append(q); root.add_child(InkCard.new(self))      # 1.29.0: and under it, while it is being learned, how ink is made
 	var qv := UIKit.vbox(2); q.add_child(qv); var qh := UIKit.hbox(4); qv.add_child(qh); aims = Aims.new(); aims.visible = false; qv.add_child(aims); var pin := Control.new(); pin.custom_minimum_size = Vector2(5, 9); pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pin.custom_minimum_size = Vector2(9, 9); pin.draw.connect(func(): pin.draw_texture(UIKit.kit("pin_red"), Vector2(-1, 4))); qh.add_child(pin)
 	quest_t = UIKit.label("", "Strong", true); quest_t.add_theme_font_size_override("font_size", 13); quest_t.add_theme_constant_override("line_spacing", -4); quest_t.custom_minimum_size.x = 112; quest_t.size = Vector2(112, 0); qh.add_child(quest_t); quest_d = UIKit.label("", "CaptionLight", true); quest_d.visible = false      # the task, in a few words, always there at the left; the long version is in the journal and in this line's tooltip

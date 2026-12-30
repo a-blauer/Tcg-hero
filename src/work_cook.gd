@@ -374,7 +374,7 @@ func _cut(xs: Array) -> void:
 	var cx := sum / float(xs.size()); var best := -1; var bd := 9999.0
 	for i in guides.size():
 		if not bool(guides[i].done) and absf(float(guides[i].x) - cx) < bd: bd = absf(float(guides[i].x) - cx); best = i
-	var at_ := Vector2(_origin().x + cx + _shift(cx), _origin().y - 30.0); Sfx.play("chop", 0.6)
+	var at_ := Vector2(_origin().x + cx + _shift(cx), _origin().y - 30.0); Sfx.play("chop_board", 0.6)
 	for k in 5: parts.append({"p": Vector2(at_.x, _origin().y + rng.randf_range(-12, 12)), "v": Vector2(rng.randf_range(-30, 30), rng.randf_range(-30, 10)), "t": 0.0, "life": 0.35, "c": Color(RAW.get(food, "e0d0b0")), "s": 1.0})
 	for c in cuts:
 		if absf(float(c) - cx) < 3.0: pop("Already cut there", at_, GOLD); return
