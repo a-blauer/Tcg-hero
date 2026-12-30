@@ -108,7 +108,7 @@ static func _story(win) -> void:
 	for i in range(nj - 1, -1, -1): dl.add_child(UIKit.icon_label("check", String(DB.JOURNAL[i][1])))
 	if nj == 0: dl.add_child(UIKit.label("Nothing yet.", "Soft"))
 	var ds := UIKit.scroll(dl, Vector2(202, 54)); done.add_child(ds); ds.position = Vector2(12, 26); ds.size = Vector2(202, 54)
-	var c := pinned(win, "note_photo", Vector2(268, 66), Vector2(170, 278), "blue"); words(c, G.state.town_name, Vector2(12, 8), Vector2(148, 20), "Title", 17); words(c, "A %s" % G.tier_name().to_lower(), Vector2(12, 27), Vector2(148, 15), "Soft", 13); var y := 48.0; var s: Dictionary = G.state.stats
+	var c := pinned(win, "note_photo", Vector2(268, 66), Vector2(170, 278), "blue"); words(c, G.state.town_name, Vector2(12, 8), Vector2(148, 20), "Title", 17); words(c, "A" + DB.an(G.tier_name().to_lower()).substr(1), Vector2(12, 27), Vector2(148, 15), "Soft", 13); var y := 48.0; var s: Dictionary = G.state.stats
 	for r in [["Day", G.state.day], ["Shop appeal", int(G.prosperity())], ["Cards learned", int(s.get("opened", 0))], ["Cards printed", s.pressed], ["Cards sold", s.sold], ["Gold earned", Coin.s(int(s.earned)) if s.earned is int or s.earned is float else s.earned], ["Essence collected", int(s.get("essence", 0))], ["Enemies beaten", s.kills], ["Bosses beaten", s.bosses], ["Chests opened", s.chests], ["Zones visited", G.discovered_count()], ["Relics", "%d of 12" % G.state.relics.size()]]:
 		words(c, String(r[0]), Vector2(12, y), Vector2(100, 15), "", 13); words(c, str(r[1]), Vector2(98, y), Vector2(60, 15), "Strong", 13, false, HORIZONTAL_ALIGNMENT_RIGHT); y += 18.0
 	var k := pinned(win, "note", Vector2(456, 66), Vector2(168, 278), "gold"); var v := UIKit.vbox(3)

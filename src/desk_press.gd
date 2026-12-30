@@ -61,7 +61,7 @@ static func _print(win, st: Control) -> void:
 	var x := 14.0
 	for id in ["paper"] + Array(DB.INKS):
 		var n := G.count(id); var want: int = int(uses.get(id, 0)); var short: bool = n < want or n == 0; var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.put(st, c, Vector2(x, 190), Vector2(68, 38)); x += 70.0
-		c.tooltip_text = "Paper: %d sheets. A card takes one when it joins the queue." % n if id == "paper" else "%s: %d.%s" % [String(DB.ITEMS[id][0]), n, " The next sheet takes %d." % want if want > 0 else ""]
+		c.tooltip_text = "Paper: %s. A card takes one when it joins the queue." % DB.n(n, "sheet") if id == "paper" else "%s: %d.%s" % [String(DB.ITEMS[id][0]), n, " The next sheet takes %d." % want if want > 0 else ""]
 		if id == "paper": Desk.paint(c, Vector2(0, 8), Vector2(30, 30), func(ci): _pile(ci, n))
 		else: Desk.paint(c, Vector2(2, 5), Vector2(26, 33), func(ci): var h := roundf(20.0 * minf(1.0, sqrt(float(n) / G.item_cap()))); var col: Color = DB.INK_COL[id]; ci.draw_rect(Rect2(3, 10, 20, 20), Color("5d6a78")); ci.draw_rect(Rect2(3, 30 - h, 20, h), col); ci.draw_rect(Rect2(3, 30 - h, 20, minf(1.0, h)), col.lightened(0.35)); ci.draw_texture(Desk.tex("jar_small"), Vector2.ZERO))
 		Desk.words(c, str(n), Vector2(31, 6), 38, "LightBad" if short else "LightStrong", 16)

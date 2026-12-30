@@ -46,7 +46,7 @@ static func _s(n: int) -> String: return "" if n == 1 else "s"
 static func _name(k: String) -> String: return String(DB.ITEMS[k][0])
 static func _a(name: String) -> String:
 	## "a Pack Sealer", "an Ink Mill", "Play Tables".
-	return name if name.ends_with("s") and not name.ends_with("ss") else ("an " if name.left(1) in ["A", "E", "I", "O", "U"] else "a ") + name
+	return name if DB.many(name) else DB.an(name)
 
 # ------------------------------------------------------------------ what is running low
 static func low() -> Array:

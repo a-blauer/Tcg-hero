@@ -21,15 +21,11 @@ def polar(c, u, v): return c.at(u, v)
 
 def curve(c, pts, mat, tones=(3, 2), thick=1.0):
     """A bent bar through (u, v) points, thick px across, lit on the side toward the light."""
-    lu = np.array([math.cos(-c.a), math.sin(-c.a)])
-    yy, xx = np.mgrid[0:c.S, 0:c.S]; px = xx + 0.5 - c.c; py = yy + 0.5 - c.c
-    u = px * c.d[0] + py * c.d[1]; v = px * c.n[0] + py * c.n[1]
-    best = np.full(u.shape, 99.0); side = np.zeros(u.shape)
+    yy, xx = np.mgrid[0:c.S, 0:c.S]; px = xx + 0.5 - c.c; py = yy + 0.5 - c.c                    # 1.29.1: measured on the screen, so that a bar is as thick from every side
+    best = np.full(px.shape, 99.0); side = np.zeros(px.shape)
     for (u0, v0), (u1, v1) in zip(pts[:-1], pts[1:]):
-        du, dv = u1 - u0, v1 - v0; L = max(0.001, du * du + dv * dv); t = np.clip(((u - u0) * du + (v - v0) * dv) / L, 0, 1)
-        d = np.hypot(u - u0 - du * t, v - v0 - dv * t); near = d < best
-        # which way is up-left on the screen from the bar's middle line
-        ox = (u - u0 - du * t) * c.d[0] + (v - v0 - dv * t) * c.n[0]; oy = (u - u0 - du * t) * c.d[1] + (v - v0 - dv * t) * c.n[1]
+        A = c.d * u0 + c.n * v0; B = c.d * u1 + c.n * v1; du, dv = B - A; L = max(0.001, du * du + dv * dv); t = np.clip(((px - A[0]) * du + (py - A[1]) * dv) / L, 0, 1)
+        ox = px - A[0] - du * t; oy = py - A[1] - dv * t; d = np.hypot(ox, oy); near = d < best      # which way is up-left on the screen from the bar's middle line
         side = np.where(near, -(ox + oy * 1.2), side); best = np.where(near, d, best)
     m = best <= thick; c.f.fill(m, mat, np.where(side > -0.15, tones[0], tones[1])); return m
 
@@ -55,6 +51,9 @@ def arrow_on(c, u0, shaft, head, fletch):
         for q, w in ((0.6, 1.2), (1.4, 1.2), (2.4, 1.0)): x, y = c.at(u0 + q, s * w); c.f.put(x, y, fletch, 4 if s == c.lit_side or c.diag else 2)
         x, y = c.at(u0 + 14.0, s * 1.0); c.f.put(x, y, head, 4 if s == c.lit_side or c.diag else 3)
     for q in (14.0, 14.8, 15.6): x, y = c.at(u0 + q, 0.0); c.f.put(x, y, head, 5)
+    if c.VIEW is not None and abs(math.cos(c.a)) < 0.45:                                          # 1.29.1: end on: a point coming at you (or the fletching, going away)
+        x, y = c.at(u0 + (15.2 if math.sin(c.a) > 0 else 1.0), 0.0)
+        for dx, dy, t in ((0, 0, 5), (-1, 0, 4), (1, 0, 4), (0, -1, 4), (0, 1, 3)): c.f.put(x + dx, y + dy, head if math.sin(c.a) > 0 else fletch, t)
 
 def bow(k, ang, row):
     c = Canvas2(CELL['bow'], ang); wood, tip, grip, acc, R, bend, curl, fletch = BOWS[k]; pull = PULL[row]
@@ -113,19 +112,19 @@ def cannon(k, ang, _row=0):
         blade(c, 0.0, 14.0, 'cloth_orange', lambda t: 3.4 if t < 0.35 else (2.2 if t < 0.72 else 2.2 + (t - 0.72) * 7.0), None, (4, 2))
         u, v = field(c)
         for vv in (-1.6, 1.6): c.f.fill((np.abs(v - vv) < 0.5) & (u > 1.0) & (u < 9.0) & c.f.filled(), 'cloth_orange', 1)
-        c.seg(13.0, 15.0, 'leaf', 3.6, (4, 2)); c.seg(-0.6, 1.0, 'brass', 2.4, (4, 2)); blob(c, 3.0, -3.0 * c.lit_side * 0 - 3.4, 1.2, 1.2, 'leaf', (4, 3)); return c.img()
+        c.seg(13.0, 15.0, 'leaf', 3.6, (4, 2)); c.mouth(15.0, 3.9, 'leaf', 'wood_dark'); c.seg(-0.6, 1.0, 'brass', 2.4, (4, 2)); blob(c, 3.0, -3.0 * c.lit_side * 0 - 3.4, 1.2, 1.2, 'leaf', (4, 3)); return c.img()
     if k == 'desert':                                                                             # Sunshot: gold, with a sun round its mouth
         c.seg(-6.0, 1.0, 'wood_dark', 1.3, (3, 2)); c.seg(-6.4, -3.0, 'wood_dark', 2.0, (3, 2)); c.seg(0.0, 12.0, 'gold', 2.3, (4, 2)); c.seg(3.4, 5.0, 'cloth_red', 2.7, (3, 2)); c.seg(8.0, 9.2, 'cloth_red', 2.7, (3, 2))
-        c.seg(11.4, 13.0, 'magic_gold', 3.4, (4, 3)); [blade(c, 12.4, 15.8, 'magic_gold', lambda t: 1.3 * (1 - t) + 0.2, lambda t, q=vv: q * (0.85 + 0.35 * t), (4, 3)) for vv in (-3.6, 0.0, 3.6)]
+        c.seg(11.4, 13.0, 'magic_gold', 3.4, (4, 3)); [blade(c, 12.4, 15.8, 'magic_gold', lambda t: 1.3 * (1 - t) + 0.2, lambda t, q=vv: q * (0.85 + 0.35 * t), (4, 3)) for vv in (-3.6, 0.0, 3.6)]; c.mouth(13.2, 3.7, 'magic_gold', 'wood_dark')
         return c.img()
     if k == 'volcanic':                                                                           # Firespitter: basalt, cracked with fire, a mouth of embers
         c.seg(-6.0, 1.0, 'obsidian', 1.4, (3, 2)); c.seg(-6.4, -3.0, 'obsidian', 2.0, (3, 2)); blade(c, 0.0, 14.0, 'basalt', lambda t: 2.6 + (0.0 if t < 0.7 else (t - 0.7) * 4.0), None, (3, 2))
         for u0, vv in ((2, 1), (4, -1), (6, 1), (8, 0), (10, -1)): c.dot(u0, vv, 'lava', 3); c.dot(u0 + 1, vv * 0.4, 'lava', 4)
-        c.seg(13.4, 14.6, 'fire', 2.6, (4, 3)); return c.img()
+        c.seg(13.4, 14.6, 'fire', 2.6, (4, 3)); c.mouth(14.6, 3.4, 'basalt', 'fire', (3, 4)); return c.img()
     if k == 'fungal':                                                                             # the Puffball Launcher: a stem with a round cap swelling at its mouth
         c.seg(-6.0, 6.0, 'salt', 1.5, (4, 3)); c.seg(-6.4, -3.4, 'moss_fungal', 2.1, (3, 2)); blob(c, 9.4, 0, 5.0, 4.6, 'magic_pink', (3, 2)); c.seg(12.6, 14.6, 'salt', 2.2, (4, 3))
         for u0, vv in ((7, -2), (8, 2), (10, 0), (11, -3), (10.6, 3)): c.dot(u0, vv, 'petal_white', 4)
-        c.seg(3.6, 5.0, 'salt', 2.4, (4, 3)); return c.img()
+        c.seg(3.6, 5.0, 'salt', 2.4, (4, 3)); c.mouth(14.6, 2.7, 'salt', 'moss_fungal'); return c.img()
     met, trim, _g, acc = GRADES[k]; hi, lo, gl = BLADE[k]; wood = 'wood' if k < 3 else ('wood_dark' if k < 6 else 'cloth_navy')
     c.seg(-6.0, 7.0, wood, 1.25, (3, 2)); c.seg(-7.0, -2.6, wood, 2.0, (3, 2)); c.seg(-7.4, -6.4, trim if trim != 'rust' else 'iron', 2.2, (3, 2))
     flare = {1: 3.2, 2: 3.8, 3: 3.0, 4: 3.4, 5: 3.4, 6: 3.9}[k]; body = {1: 2.0, 2: 2.0, 3: 2.3, 4: 2.2, 5: 2.5, 6: 2.4}[k]
@@ -133,7 +132,7 @@ def cannon(k, ang, _row=0):
     if not c.diag: c.seg(1.4, 11.0, met, 0.3, (gl, hi), None, None) if False else None
     band = 'brass' if k < 4 else trim
     for u0 in (1.2, 6.4) + ((10.2,) if k >= 3 else ()): c.seg(u0, u0 + 1.3, band, body + 0.35, (4, 2))
-    c.seg(14.0, 15.0, band if k > 1 else met, flare + 0.2, (4, 2)); c.f.fill(field(c)[0] > 99, met, 0)
+    c.seg(14.0, 15.0, band if k > 1 else met, flare + 0.2, (4, 2)); c.mouth(15.0, flare + 0.4, band if k > 1 else met, 'iron'); c.f.fill(field(c)[0] > 99, met, 0)
     x, y = c.at(2.6, -(body + 0.9) * 1.0); c.f.put(x, y, 'iron', 2)                                # the pan the fuse goes in
     if acc:
         for u0 in (4.4, 9.0): c.dot(u0, 0, acc, 4 if acc != 'crystal_blue' else 3)

@@ -85,7 +85,7 @@ func _fill() -> void:
 				_stepper(szc, "Big windows", "Fit to screen" if fit else "Scroll with the mouse", not fit, fit, func(_d): G.settings.ui_fit = not fit; G.save_settings(), "As large as will fit" if fit else "Move the mouse to an edge to see the rest")
 		"Sound & effects":
 			var snd := _group("Sound")
-			_slider(snd, "Master volume", "master", 0.0, 1.0, 0.05); _slider(snd, "Music", "music", 0.0, 1.0, 0.05); _slider(snd, "Sound effects", "sfx", 0.0, 1.0, 0.05)
+			_slider(snd, "Master volume", "master", 0.0, 1.0, 0.05); _slider(snd, "Music", "music", 0.0, 1.0, 0.05); _slider(snd, "Sound effects", "sfx", 0.0, 1.0, 0.05); _slider(snd, "Background sounds", "amb", 0.0, 1.0, 0.05)      # (wind, birds, rain, drips)
 			var dsp := _group("Effects"); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 18); dsp.add_child(g)
 			_slider(dsp, "Screen shake", "shake_k", 0.0, 1.5, 0.1)
 			for row in [["Damage numbers", "numbers"], ["Color grading and glow", "grade"]]:

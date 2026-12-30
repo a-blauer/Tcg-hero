@@ -394,9 +394,9 @@ func _together_card(w: GameWindow) -> void:
 func _offline() -> void:
 	var r: Dictionary = G.offline_report; G.offline_report = {}
 	var w := GameWindow.new(); w.hud = self; w.frame("While you were away", 300, 0); w.fixed = true
-	w.body.add_child(UIKit.label("%s kept working for %d hours and %d minutes at half speed." % [G.state.town_name, int(r.away) / 3600, (int(r.away) % 3600) / 60], "Soft", true))
+	w.body.add_child(UIKit.label("%s kept working for %s and %s at half speed." % [G.state.town_name, DB.n(int(r.away) / 3600, "hour"), DB.n((int(r.away) % 3600) / 60, "minute")], "Soft", true))
 	if int(r.gold) > 0: w.body.add_child(UIKit.icon_label("gold", "+%s gold earned by your staff" % Coin.s(r.gold)))
-	if int(r.cards) > 0: w.body.add_child(UIKit.icon_label("deck", "+%d cards printed" % r.cards))
+	if int(r.cards) > 0: w.body.add_child(UIKit.icon_label("deck", "+%s printed" % DB.n(int(r.cards), "card")))
 	for k in r.items: w.body.add_child(UIKit.icon_label(k, "+%d %s" % [r.items[k], DB.ITEMS[k][0]]))
 	if int(r.gold) <= 0 and int(r.cards) <= 0 and r.items.is_empty(): w.body.add_child(UIKit.label("Not much happened. Assign staff to your stations.", "", true))
 	w.body.add_child(UIKit.button("Back to work", func(): close_window(), "GoldButton")); open(w)
@@ -659,7 +659,7 @@ func show_ending() -> void:
 	Sfx.play("level_up")
 	slides(DB.ENDING, func():
 		var w := GameWindow.new(); w.hud = self; w.frame("The Vault is quiet", 330, 0); w.fixed = true
-		w.body.add_child(UIKit.label("Day %d.  %d cards printed.  %d different cards found." % [G.state.day, G.state.stats.pressed, G.state.codex.size()], "Gold"))
+		w.body.add_child(UIKit.label("Day %d.  %s printed.  %s found." % [G.state.day, DB.n(int(G.state.stats.pressed), "card"), DB.n(G.state.codex.size(), "different card")], "Gold"))
 		w.body.add_child(UIKit.label("You can keep playing in this world for as long as you like. Or start New Game+ and keep your level, weapons, perks, cards and studies. Every zone will be four levels harder, and every card will be worth more.", "", true))
 		w.body.add_child(UIKit.button("Start New Game+", func(): close_window(false); get_tree().root.get_node("Main").new_game_plus(), "GoldButton"))
 		w.body.add_child(UIKit.button("Stay in this world", func(): close_window()))
@@ -670,7 +670,7 @@ func show_grand_ending() -> void:
 	Sfx.play("level_up")
 	slides(DB.HALL_ENDING, func():
 		var w := GameWindow.new(); w.hud = self; w.frame("The Grand Card Hall is finished", 330, 0); w.fixed = true
-		w.body.add_child(UIKit.label("Day %d.  %d cards printed.  %d sold.  %s gold earned." % [G.state.day, G.state.stats.pressed, G.state.stats.sold, Coin.s(int(G.state.stats.earned))], "Gold", true))
+		w.body.add_child(UIKit.label("Day %d.  %s printed.  %d sold.  %s gold earned." % [G.state.day, DB.n(int(G.state.stats.pressed), "card"), G.state.stats.sold, Coin.s(int(G.state.stats.earned))], "Gold", true))
 		w.body.add_child(UIKit.label("You did what you set out to do. There are still cards to find, tournaments to win and a shop to run, so stay as long as you like.", "", true))
 		w.body.add_child(UIKit.button("Keep playing", func(): close_window(), "GoldButton")); open(w), "The Grand Card Hall")
 

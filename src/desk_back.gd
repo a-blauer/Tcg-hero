@@ -69,7 +69,7 @@ static func _paper(win, c: Control) -> void:
 			if my + 6.0 < 92.0 - tall * 2: Desk.draw_words(ci, str(int(cap * q)), Vector2(9, my - 8), 40.0, 13, UIKit.CREAM)
 		if tall == 0: return
 		for k in tall: var dx := float([0, 1, 2, 1, 0, 2, 1][k % 7]); var y := 103.0 - k * 2; ci.draw_rect(Rect2(6 + dx, y, 88, 3), UIKit.NIGHT); ci.draw_rect(Rect2(7 + dx, y, 86, 2), Color("d1c5ad") if k % 2 else Color("f3e8cc"))
-		var ty := 103.0 - tall * 2; ci.draw_colored_polygon(PackedVector2Array([Vector2(7, ty + 2), Vector2(21, ty - 11), Vector2(100, ty - 11), Vector2(94, ty + 2)]), Color("fbf1df")); ci.draw_polyline(PackedVector2Array([Vector2(7, ty + 2), Vector2(21, ty - 11), Vector2(100, ty - 11), Vector2(94, ty + 2), Vector2(7, ty + 2)]), UIKit.NIGHT, 1.0), "%d sheets of paper in stock. It holds up to %d." % [n, cap])
+		var ty := 103.0 - tall * 2; ci.draw_colored_polygon(PackedVector2Array([Vector2(7, ty + 2), Vector2(21, ty - 11), Vector2(100, ty - 11), Vector2(94, ty + 2)]), Color("fbf1df")); ci.draw_polyline(PackedVector2Array([Vector2(7, ty + 2), Vector2(21, ty - 11), Vector2(100, ty - 11), Vector2(94, ty + 2), Vector2(7, ty + 2)]), UIKit.NIGHT, 1.0), "%s of paper in stock. It holds up to %d." % [DB.n(n, "sheet"), cap])
 	var s := Desk.sheet(c, "note", Vector2(116, 2), Vector2(272, 112)); Desk.words(s, "%d sheet%s of paper" % [n, "" if n == 1 else "s"] if n > 0 else "No paper left", Vector2(14, 7), 180, "Title", 18); Desk.words(s, "of %d" % cap, Vector2(196, 11), 62, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(s, Vector2(14, 30), 244)
 	Desk.text(s, "Enough to print %d card%s. Each one takes a sheet." % [n, "" if n == 1 else "s"] if n > 0 else "Every card you print takes a sheet.", Vector2(14, 34), 244, "", 14, 2)
 	Desk.icon(s, "fiber", Vector2(13, 67)); Desk.words(s, "%d fiber makes %d more. %d for each sheet." % [fib, fib / use, use] if fib >= use else "You have no fiber to spare. %d makes a sheet." % use, Vector2(33, 68), 226, "" if fib >= use else "Red", 14); Desk.words(s, "Tall grass and reeds give fiber." if fib < use else "Staff make about %s an hour." % _hourly(b, 1), Vector2(14, 88), 244, "Soft", 13)
@@ -113,7 +113,7 @@ static func _recipe(win, c: Control) -> void:
 	var b: Dictionary = win.b; var d: Dictionary = win.d; var kitchen: bool = String(b.type) == "kitchen"; var n: int = d.recipes.size(); var h := clampf(floorf((RH - (24.0 if kitchen else 4.0) - 4.0 * (n - 1)) / n), 38.0, 52.0); var y0 := 0.0
 	if kitchen:                                                        # 0.76.0: you eat here too
 		var why := G.eat_why(); Desk.key(c, "Eat the best meal", func(): Sfx.play("pickup" if G.eat() else "error", 0.7), Vector2(-2, 0), Vector2(112, 19), "Small", why, "Eats your best meal. Your food bar is %d%% full. Better meals give a small bonus." % int(G.full()))
-		Desk.words(c, "%d meals in stock, %d of %d staff fed today" % [G.meals_in_stock(), G.staff_fed(), G.eaters().size()], Vector2(4, 2), 264, "Light", 14); y0 = 22.0
+		Desk.words(c, "%s in stock, %d of %d staff fed today" % [DB.n(G.meals_in_stock(), "meal"), G.staff_fed(), G.eaters().size()], Vector2(4, 2), 264, "Light", 14); y0 = 22.0
 	var list := Control.new(); list.custom_minimum_size = Vector2(RW - 12, n * (h + 4.0)); list.mouse_filter = Control.MOUSE_FILTER_PASS; var full: bool = n * (h + 4.0) - 4.0 > RH - y0; var w := RW - (12.0 if full else 2.0); var col := 118.0
 	for rc in d.recipes: col = maxf(col, _wide(rc["in"], true) + 12.0)
 	col = minf(col, 188.0)                                              # the products stand under one another

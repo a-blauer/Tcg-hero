@@ -40,7 +40,7 @@ func refresh() -> void:
 		for r in [["Your buy-in", stake], ["The winner gets", stake * 2]]: Desk.words(st, String(r[0]), Vector2(x, y), 110, "Soft", 14); Desk.icon(st, "gold", Vector2(x + w - 62, y)); Desk.words(st, Coin.s(int(r[1])), Vector2(x + w - 44, y), 44, "Strong", 15, HORIZONTAL_ALIGNMENT_RIGHT); y += 18
 	Desk.rule(st, Vector2(x, y + 2), w); y += 7
 	var lent: int = G.house_lends()                                    # 1.8.0: nobody is turned away for want of cards
-	if lent > 0: var t := "Your deck has %d cards. The house lends you %d basic ones to fill it." % [Ring.DECK - lent, lent] if lent < Ring.DECK else "The house lends you a deck of 20 basic cards."; Desk.text(st, t, Vector2(x, y), w, "Soft", 14, 3); y += Desk.tall(t, w, "Soft", 14) + 4.0
+	if lent > 0: var t := "Your deck has %s. The house lends you %s to fill it." % [DB.n(Ring.DECK - lent, "card"), DB.n(lent, "basic one")] if lent < Ring.DECK else "The house lends you a deck of 20 basic cards."; Desk.text(st, t, Vector2(x, y), w, "Soft", 14, 3); y += Desk.tall(t, w, "Soft", 14) + 4.0
 	if G.tavern_beaten().has(String(p.name)): Desk.words(st, "You have beaten them before", Vector2(x, y), w, "Green", 14)
 	elif DB.REGULARS.any(func(rg): return String(rg[0]) == String(p.name)): Desk.text(st, "The first time you beat them, you also win a card from their deck.", Vector2(x, y), w, "Soft", 14, 3)
 	var why := why_not(); var f := footer(); f.add_child(UIKit.button("Leave", func(): hud.close_window(), "Ghost")); f.add_child(UIKit.label(why, "Soft")); f.add_child(UIKit.spacer())

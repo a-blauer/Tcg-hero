@@ -56,7 +56,7 @@ static func build() -> bool:
 	## The last of it is in: the new part goes up. Everyone who plays here is told, wherever they are.
 	if not all_in(): return false
 	var st := next(); G.state["grand_hall"] = stage() + 1; G.state["hall_fund"] = {}; G.state.stats["hall"] = stage(); G.add_rep(30 + 20 * stage()); G.appeal_info(true)
-	Net.air_on(Net.SHOP); G.news.emit("%s is built. %s" % [String(st.name), String(st.gives)], "star"); Net.air_off()
+	Net.air_on(Net.SHOP); G.news.emit("%s %s built. %s" % [String(st.name), "are" if DB.many(String(st.name)) else "is", String(st.gives)], "star"); Net.air_off()
 	G.flag("hall1"); G.flag("grand"); G.changed.emit(); return true
 static func spent() -> int:
 	var n := given("gold")

@@ -38,7 +38,7 @@ func thrown(hand: int) -> bool: return flying.any(func(f): return int(f[1]) == h
 func muzzle(far := 12.0) -> Vector2: return p.position + Vector2(0, -10) + p.aim * far
 func tip() -> Vector2:
 	## The end of the staff or the wand, out where it points.
-	return p.position + p.hand.position + Vector2.from_angle(p.hand.rotation) * (20.0 if type() == "staff" else 11.0)
+	return p.position + p.hand.position + Vector2.from_angle(p.hand.rotation) * (20.0 if type() == "staff" else 11.0) * p.long
 func reset() -> void:
 	flying.clear(); motes = motes.filter(func(m): return is_instance_valid(m) and not m.gone); follow.clear(); chain.clear(); step = 0; hand_i = 0; kick_t = 0.0; stride_t = 0.0; more.reset()
 

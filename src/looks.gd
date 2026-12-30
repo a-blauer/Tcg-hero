@@ -421,6 +421,15 @@ static func shadow(w := 16, h := 5) -> Node2D:
 	return n
 
 const WEAPON_ANGLES := 32
+## 1.29.1: a strip has more rows than one: the same 32 angles as seen when the thing points toward us or away, and shows less of its length (art_src/art401_turned.py). A bow's
+## are its five steps of the draw, lying flat, and the same five with the stave upright.
+const LEVELS := [1.0, 0.80, 0.62, 0.46]
+static func level(long: float) -> int:
+	## The row that shows about so much of its length.
+	var b := 0
+	for i in LEVELS.size(): if absf(float(LEVELS[i]) - long) < absf(float(LEVELS[b]) - long): b = i
+	return b
+static func seen(ang: float, flat := 1.0) -> float: return lerpf(1.0, Vector2(cos(ang), sin(ang) * 0.5).length(), flat)      # how much of its length is seen of something that points this way across the ground. flat: 1 held level, 0 upright, as a blade is that comes down past you side on
 static func wframe(ang: float) -> int:
 	## Which of the 32 drawn angles of a held weapon is nearest to ang (radians, clockwise from pointing right).
 	return posmod(int(round(ang / TAU * WEAPON_ANGLES)), WEAPON_ANGLES)

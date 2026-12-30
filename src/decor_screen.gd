@@ -253,10 +253,10 @@ func pick_up(type: String, n: int) -> void:
 func fits(b: Dictionary) -> bool: return not fitting.is_empty() and not b.is_empty() and String(b.type) == String(fitting[0]) and Plans.lvl_of(b) < int(fitting[1])
 func _fit_click() -> void:
 	var b: Dictionary = town.piece_at(town.get_global_mouse_position())
-	if not fits(b): Sfx.play("error", 0.6); G.toast.emit("Click a %s with an older model." % String(DB.BUILDINGS[fitting[0]].name), "house"); return
+	if not fits(b): Sfx.play("error", 0.6); G.toast.emit("Click %s with an older model." % (("the " + String(DB.BUILDINGS[fitting[0]].name)) if DB.many(String(DB.BUILDINGS[fitting[0]].name)) else DB.an(String(DB.BUILDINGS[fitting[0]].name))), "house"); return
 	var r := _piece_rect(b); var t := String(fitting[0]); var n := int(fitting[1])
 	if Plans.fit(b, n):
-		Sfx.play("build"); FxSheet.play(world.floor_fx, "dust_big", Vector2(r.get_center().x, r.end.y - 2.0), "sand"); G.toast.emit("The %s is in." % Plans.title(t, n), "hammer")
+		Sfx.play("build"); FxSheet.play(world.floor_fx, "dust_big", Vector2(r.get_center().x, r.end.y - 2.0), "sand"); G.toast.emit("The %s %s in." % [Plans.title(t, n), "are" if DB.many(Plans.title(t, n)) else "is"], "hammer")
 		if int(Plans.kits().get(Plans.kit_key(t, n), 0)) <= 0: fitting = []
 		refresh_tray(); marks.queue_redraw()
 func pick(id: String) -> void:

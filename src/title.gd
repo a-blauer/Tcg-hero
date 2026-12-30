@@ -243,7 +243,7 @@ func _load_panel() -> void:
 		if info.is_empty(): row.add_child(UIKit.label("Empty", "Soft")); continue
 		var c := UIKit.vbox(-2); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(c)
 		c.add_child(UIKit.label(String(info.town), "Strong"))
-		c.add_child(UIKit.label("Day %d  ·  level %d  ·  %s gold  ·  %d cards  ·  played %dh %02dm" % [info.day, info.level, Coin.s(info.gold), info.cards, int(info.time) / 3600, (int(info.time) % 3600) / 60], "Caption"))
+		c.add_child(UIKit.label("Day %d  ·  level %d  ·  %s gold  ·  %s  ·  played %dh %02dm" % [info.day, info.level, Coin.s(info.gold), DB.n(int(info.cards), "card"), int(info.time) / 3600, (int(info.time) % 3600) / 60], "Caption"))
 		var lb := UIKit.button("Load", func(): _load(s), "GoldButton"); lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(lb)
 		if FileAccess.file_exists(G.backup_path(s)):
 			var gb := UIKit.button("Undo", func(): G.restore_backup(s); _load_panel(), "Small"); gb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; gb.tooltip_text = "Restore this shop to how it was before friends last joined. Press again to undo that."; row.add_child(gb)
@@ -263,6 +263,7 @@ func _credits() -> void:
 	v.add_child(UIKit.label("Typeface: Jersey, by Sarah Cadigan-Fried, used under the SIL Open Font License.", "", true))
 	v.add_child(UIKit.label("The pixel art, music and code were made for this game.", "", true))
 	v.add_child(UIKit.label("So were the sounds, from real recordings by Versilian Studios and Ben Burnes.", "", true))
+	v.add_child(UIKit.label("Birds, water, wind and rain recorded by kvgarlic, gluckose, Falcet, Felix Blume, Lisa Redfern and rubberduck.", "", true))
 	v.add_child(UIKit.label("Combat is inspired by Sephiria by TEAM HORAY.", "Soft", true))
 
 

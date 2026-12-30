@@ -50,3 +50,16 @@ static func for_packs(n := 1, copies := 1) -> void:
 	for i in n: for k in copies:
 		for j in 5: card(String(DB.species_list[j]), 0)
 		card(String(DB.species_list[5 + i]), 2)
+
+static func heard(path: String) -> float:
+	## How loud a sound is to the ear: its loudest tenth of a second, weighed as broadcasts weigh it (a little more for what is bright, nothing for the very bottom), in dB. As mix.py does it.
+	var s: AudioStreamWAV = load(path); var rate := AudioServer.get_mix_rate(); var pb := s.instantiate_playback(); pb.start(0.0); var fr := pb.mix_audio(1.0, int(s.get_length() * rate) + 1); pb.stop()
+	var A := pow(10.0, 4.0 / 40.0); var w0 := TAU * 1500.0 / rate; var c := cos(w0); var al := sin(w0) / (2.0 * 0.707); var q := 2.0 * sqrt(A) * al      # the shelf over 1500 Hz
+	var a0 := (A + 1.0) - (A - 1.0) * c + q; var b0 := A * ((A + 1.0) + (A - 1.0) * c + q) / a0; var b1 := -2.0 * A * ((A - 1.0) + (A + 1.0) * c) / a0; var b2 := A * ((A + 1.0) + (A - 1.0) * c - q) / a0
+	var a1 := 2.0 * ((A - 1.0) - (A + 1.0) * c) / a0; var a2 := ((A + 1.0) - (A - 1.0) * c - q) / a0; var k := exp(-TAU * 38.0 / rate)
+	var x1 := 0.0; var x2 := 0.0; var y1 := 0.0; var y2 := 0.0; var low := 0.0; var n := int(0.1 * rate); var run := 0.0; var most := 0.0; var sq := PackedFloat32Array(); sq.resize(fr.size())
+	for i in fr.size():
+		var x := fr[i].x; var y := b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; low = low * k + y * (1.0 - k); var h := y - low; sq[i] = h * h; run += h * h
+		if i >= n: run -= sq[i - n]
+		most = maxf(most, run)
+	return -0.691 + 10.0 * log(maxf(1e-12, most / n)) / log(10.0)

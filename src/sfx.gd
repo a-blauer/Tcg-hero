@@ -2,8 +2,8 @@ extends Node
 ## Sound effects, music and ambience.
 ##
 ## How loud anything plays is not decided here or in the sound files: it is read from the mix sheet, data/audio_mix.json, which
-## art_src/mix_audio.py writes after measuring every file (K-weighted loudness, the measure broadcast and consoles use). Each sound has
-## a target level for the kind of thing it is: rewards and the player's own blows on top, the world under them, tools and stations
+## art_src/foley/mix.py writes after measuring every file (K-weighted loudness, the measure broadcast and consoles use). The table in
+## there says how loud each sound is to be heard: rewards and the player's own blows on top, the world under them, tools and stations
 ## under that, the interface and footsteps quietest, music and ambience as a bed beneath it all. The number a caller passes to play()
 ## is only "louder or softer than usual for this sound": 1.0 is not special, the sheet knows each sound's usual number.
 ##
@@ -20,6 +20,7 @@ var current := ""
 var amb: AudioStreamPlayer
 var amb_now := ""
 var amb_tw: Tween
+var mus_tw: Tween
 var _idx := 0
 var mix := {"sfx": {}, "level": {}, "music": {}, "amb": {}, "variants": {}, "duck": {}}
 var last_at := {}           # sound -> when it last started (ticks, ms)
@@ -103,12 +104,13 @@ func music(name: String) -> void:
 	current = name
 	var s: AudioStream = load("res://assets/audio/%s.ogg" % name)
 	if s is AudioStreamOggVorbis: s.loop = true
+	if mus_tw != null and mus_tw.is_valid(): mus_tw.kill()      # 1.29.1: with two changes inside a second and a half, the end of the first one stopped the music of the second, and it stayed quiet
 	var old := music_a; music_a = music_b; music_b = old
 	music_a.stream = s; music_a.volume_db = -60.0; music_a.play()
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(music_a, "volume_db", _mdb(), 1.5)
-	tw.tween_property(music_b, "volume_db", -60.0, 1.5)
-	tw.chain().tween_callback(music_b.stop)
+	mus_tw = create_tween().set_parallel(true)
+	mus_tw.tween_property(music_a, "volume_db", _mdb(), 1.5)
+	mus_tw.tween_property(old, "volume_db", -60.0, 1.5)
+	mus_tw.chain().tween_callback(old.stop)
 
 func ambience(name: String) -> void:
 	## One looping bed of background sound under the music: wind, birds, surf, drips, rain.
@@ -123,8 +125,8 @@ func ambience(name: String) -> void:
 		amb.stream = s; amb.play())
 	if name != "": amb_tw.tween_property(amb, "volume_db", _adb(), 1.0)
 
-func _adb() -> float: return float(mix.amb.get(amb_now, -12.0)) + linear_to_db(max(0.001, float(G.settings.sfx) / SFX_UNITY))
-func _mdb() -> float: return float(mix.music.get(current, -14.0)) + linear_to_db(max(0.001, float(G.settings.music) / MUSIC_UNITY))
+func _adb() -> float: return float(mix.amb.get(amb_now, -20.0)) + linear_to_db(max(0.001, float(G.settings.get("amb", 0.8)) / SFX_UNITY))      # 1.29.1: with a slider of its own
+func _mdb() -> float: return float(mix.music.get(current, -16.0)) + linear_to_db(max(0.001, float(G.settings.music) / MUSIC_UNITY))
 func refresh_volume() -> void:
 	if music_a.playing: music_a.volume_db = _mdb()
 	if amb.playing: amb.volume_db = _adb()

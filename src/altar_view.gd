@@ -53,7 +53,7 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 	var fv := VBoxContainer.new(); fv.add_theme_constant_override("separation", -2); fv.alignment = BoxContainer.ALIGNMENT_CENTER; fv.custom_minimum_size.x = 92; fh.add_child(fv)
 	var tot := G.found_count()
 	fv.add_child(_lbl("CARDS YOU KNOW", "Jersey15-Regular", 13, Color(1, 0.93, 0.8, 0.85)))
-	var dn := _lbl("%d creatures" % int(tot[0]), "Jersey10-Regular", 14, Color(1, 1, 1, 0.75)); fv.add_child(dn); var ds := _lbl("%d spells" % int(tot[2]), "Jersey10-Regular", 14, Color(1, 1, 1, 0.75)); fv.add_child(ds)
+	var dn := _lbl(DB.n(int(tot[0]), "creature"), "Jersey10-Regular", 14, Color(1, 1, 1, 0.75)); fv.add_child(dn); var ds := _lbl(DB.n(int(tot[2]), "spell"), "Jersey10-Regular", 14, Color(1, 1, 1, 0.75)); fv.add_child(ds)
 	fv.tooltip_text = "%d of %d creature cards and %d of %d spell and utility cards." % [int(tot[0]), int(tot[1]), int(tot[2]), int(tot[3])]; fv.mouse_filter = Control.MOUSE_FILTER_STOP
 	var log_l: Array = G.state.get("found_log", []); var shown := 0
 	for i in range(log_l.size() - 1, -1, -1):

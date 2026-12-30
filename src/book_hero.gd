@@ -37,7 +37,7 @@ static func _slate(win, st: Control) -> void:
 	var h := UIKit.label("Stats", "Strong"); win.put(h, Vector2(26, y), Vector2(80, 16))
 	var tr := G.set_tier(); var sw := ("%s set" % String(DB.GEAR_TIER[tr])) if tr > 0 else ""
 	var pw := UIKit.button("Powers  %d" % G.knacks.size(), func(): win.gear_sel = "powers"; Sfx.play("ui_click", 0.7); win.rebuild(), "Small"); pw.name = "Powers"; pw.tooltip_text = "Special effects from your gear."; win.put(pw, Vector2(66, y - 1), Vector2(70, 18))
-	var pl := UIKit.label("%d points to spend" % pts if pts > 0 else sw, "Warn" if pts > 0 else "Green"); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; pl.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(pl, Vector2(140, y), Vector2(144, 16))
+	var pl := UIKit.label("%s to spend" % DB.n(pts, "point") if pts > 0 else sw, "Warn" if pts > 0 else "Green"); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; pl.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(pl, Vector2(140, y), Vector2(144, 16))
 	pl.tooltip_text = "You get %d points each level." % int(DB.STAT_POINTS) if pts > 0 else "Wearing four pieces of the same grade or better gives +%d health and +%d%% attack per grade." % [int(G.SET_HP), int(G.SET_ATK)]
 	y += 18.0
 	for s in DB.STATS:

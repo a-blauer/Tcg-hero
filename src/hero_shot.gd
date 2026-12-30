@@ -401,7 +401,7 @@ func _draw() -> void:
 			if d.get("chain", false) and is_instance_valid(who): _links(ci, (who.position as Vector2) + Vector2(0, -5) - global_position)
 			draw_texture(t, (-t.get_size() * 0.5).round())
 		"axe":
-			var cell := strip.get_height(); var fr := Looks.wframe(spin); var mid := Vector2.from_angle(TAU * fr / 32.0) * 5.0
+			var cell := strip.get_width() / Looks.WEAPON_ANGLES; var fr := Looks.wframe(spin); var mid := Vector2.from_angle(TAU * fr / 32.0) * 5.0
 			for q in 3:                                                       # the smear of its turning
 				var a1 := spin - signf(float(d.get("lean", 1.0))) * (0.5 + q * 0.7); var g2 := FxDraw.ramp("foam" if not d.get("heavy", false) else "magic_gold")
 				FxDraw.ring(ci, Vector2.ZERO, 7.0, 7.0, 1 if q > 0 else 2, g2[clampi(g2.size() - 1 - q, 0, g2.size() - 1)], a1 - 0.35, a1 + 0.35)
@@ -451,7 +451,7 @@ func _draw() -> void:
 			if String(d.get("look", "")) == "petal": var v3 := Vector2.from_angle(vel.angle() + sin(age * 20.0) * 0.6); FxDraw.streak(ci, -v3 * 5.0, v3 * 3.0, 1.0, 6.0, FxDraw.c("ink", 0)); FxDraw.streak(ci, -v3 * 4.0, v3 * 2.5, 1.0, 4.0, r3[mini(3, r3.size() - 1)]); FxDraw.streak(ci, -v3 * 2.0, v3 * 2.0, 1.0, 2.0, r3[r3.size() - 1]); return
 			FxDraw.star(ci, Vector2.ZERO, 4 if (int(age * 18.0) % 2 == 0) else 3, r3[mini(3, r3.size() - 1)], FxDraw.c("foam", 2))
 		"petal" when String(d.get("look", "")) == "axe":
-			var ps := String(d.get("strip", "")); var st2: Texture2D = load("res://assets/%s.png" % ps) if ps.begins_with("actors/w") and ResourceLoader.exists("res://assets/%s.png" % ps) else DB.t("actors/wr_axes_1"); var c4 := st2.get_height(); var f4 := Looks.wframe(spin); var g4 := FxDraw.ramp("foam")
+			var ps := String(d.get("strip", "")); var st2: Texture2D = load("res://assets/%s.png" % ps) if ps.begins_with("actors/w") and ResourceLoader.exists("res://assets/%s.png" % ps) else DB.t("actors/wr_axes_1"); var c4 := st2.get_width() / Looks.WEAPON_ANGLES; var f4 := Looks.wframe(spin); var g4 := FxDraw.ramp("foam")
 			for q in 2: FxDraw.ring(ci, Vector2.ZERO, 7.0, 7.0, 1 if q > 0 else 2, g4[g4.size() - 1 - q], spin - 1.0 - q * 0.6, spin - 0.3 - q * 0.6)
 			draw_texture_rect_region(st2, Rect2((-Vector2(c4, c4) * 0.5 - Vector2.from_angle(TAU * f4 / 32.0) * 5.0).round(), Vector2(c4, c4)), Rect2(f4 * c4, 0, c4, c4))
 		"petal" when String(d.get("look", "")) == "skull": draw_texture(pic("skull"), Vector2(-5, -5))

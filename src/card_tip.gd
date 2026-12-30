@@ -89,7 +89,7 @@ func _chips() -> Array:
 	if int(i.get("slab", 0)) > 0: out.append(["Graded %d" % int(i.slab), Color("3a5a96")])
 	if i.get("mint", false): out.append(["Mint", Color("1e6334")])
 	if i.get("worn", false): out.append(["Worn: restore it", Color("871d29")])
-	if int(i.get("laid", 0)) > 0: out.append(["Aged %d nights  +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)], Color("5e4130")])
+	if int(i.get("laid", 0)) > 0: out.append(["Aged %s  +%d%%" % [DB.n(int(i.laid), "night"), int(G.vintage(i) * 100.0)], Color("5e4130")])
 	if int(i.get("magic", 0)) > 0: out.append(["%s magic paper  +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)], Color("4c3a7a")])
 	if i.get("reprint", false) and float(i.get("bonus", 1.0)) < 0.7: out.append(["An old copy  -40%", Color("5e4130")])      # made before 0.61.1
 	return out

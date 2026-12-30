@@ -43,7 +43,7 @@ const BIDDERS := [3.2, 2.3, 1.8, 1.5]      # what the richest people at an aucti
 static func bidder(i: int) -> int: return Coin.q(mean("patron") * float(BIDDERS[clampi(i, 0, BIDDERS.size() - 1)]))
 static func word(card: Dictionary, price := -1.0) -> Array:
 	## [how quickly it sells, the theme color for it, the same in numbers].
-	var r := per_day(card, price); var line := "About %d customers a day would buy it at this price." % int(round(r)) if r >= 1.5 else ("About one customer a day would buy it at this price." if r >= 0.8 else "About one customer every %d days can afford it." % int(round(1.0 / maxf(0.02, r))))
+	var r := per_day(card, price); var line := "About %d customers a day would buy it at this price." % int(round(r)) if r >= 1.5 else ("About one customer a day would buy it at this price." if r >= 0.8 else "About one customer every %d days can afford it." % maxi(2, int(round(1.0 / maxf(0.02, r)))))
 	if r >= 4.0: return ["Sells fast", "Good", line]
 	if r >= 1.0: return ["Sells most days", "", line]
 	if r >= 0.25: return ["Sells now and then", "Warn", line]

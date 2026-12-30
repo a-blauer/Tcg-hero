@@ -83,7 +83,7 @@ Wren stands in the street beside your shop door. Talk to her (E) for what to do 
 
 ## Sound
 
-All music and effects are made by the scripts in `art_src`: `gen_music.py` writes seventeen tracks as notes (one theme, recast for each part of the land, for the dungeons and for each kind of boss) and plays them on sampled instruments from the GeneralUser GS SoundFont. The effects are made in `art_src/foley` out of recordings of real things: drums, wood, metal, thumb pianos, paper, tools, bottles. The recordings were given to the public domain (CC0) by Versilian Studios (the Versilian Community Sample Library) and by Ben Burnes (abstractionmusic.com). Thank you both.
+All music and effects are made by the scripts in `art_src`: `gen_music.py` writes seventeen tracks as notes (one theme, recast for each part of the land, for the dungeons and for each kind of boss) and plays them on sampled instruments from the GeneralUser GS SoundFont. The effects are made in `art_src/foley` out of recordings of real things: drums, wood, metal, thumb pianos, paper, tools, bottles. The recordings were given to the public domain (CC0) by Versilian Studios (the Versilian Community Sample Library) and by Ben Burnes (abstractionmusic.com). The birds, brooks, waves, wind, crickets and rain in the background of each place are recordings by kvgarlic, gluckose, Falcet, Felix Blume, Lisa Redfern and rubberduck, all free for anyone to use (`art_src/foley/rec/nature/WHERE_FROM.md`). Thank you all.
 
 ## Tests
 
@@ -180,6 +180,18 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.29.1: Clearer sounds, a better mix, and weapons that turn with you.**
+
+- **Your weapon turns with you.** It stays in your right hand whichever of the eight ways you face, and the shield stays in your left. When you face toward the screen or away from it, a sword, spear or staff now points out of the picture or into it, and looks shorter, instead of lying flat across you. Bows, crossbows, cannons, tomes, axes and tools do the same.
+- **Every sound effect is clearer.** Most of them sounded as if they came through a door. They now have the crisp part that tells one thing from another.
+- **New footsteps.** Each one is made of dozens of small real cracks and grains, so packed earth, grass, stone, floorboards, sand, snow and bog all sound like what you walk on.
+- **New background sounds**, from recordings made outdoors: birds and a breeze in the fields, a brook somewhere in the forest, crickets and an owl at night, waves on the coast, rain on leaves. Caves are nearly silent, with drops falling into pools.
+- **The mix is new.** What you do is heard over everything else: your blows, your tools, the counter. The music is quieter, most of all at night and underground, and the background sound of caves is much quieter.
+- **Background sounds have a volume slider of their own** in the settings, beside music and sound effects.
+- **Music no longer falls silent.** If you went in and out of a place within a second or two, the music could stop until you went somewhere else.
+- **Better grammar** wherever a line names a material: "The berries are growing", "1 card", "an emporium".
+- Everyone who plays together needs this version. Older saves open as before.
 
 **Changes in 1.29.0: Better faces, people who face every way, all new sounds, and help with ink.**
 

@@ -20,6 +20,14 @@ from scipy.signal import resample_poly, fftconvolve
 HERE = os.path.dirname(os.path.abspath(__file__))
 from kit90 import *                                                       # the filters, envelopes and mixing of the old kit (art_src/sfx90/kit.py)
 
+under = lp                                                                 # takes off what lies over f, exactly there
+CLEAR = 2.6
+def lp(x, f, n=4):
+    """The same for the recipes, but it leaves more: the cut lies at CLEAR times the number asked for. Every recipe was written to be soft, and every one was cut too low: next to nothing
+    in the whole game lay over 2 kHz, where one thing is told from another ("the sound for footsteps sounds pretty muffled", 1.29.1). What a sound is like in the end is weighed
+    in render.py, by its kind (mix.py)."""
+    return under(x, min(16000.0, f * CLEAR), n)
+
 ROOTS = os.environ.get('FOLEY_REC', '/home/claude/samples/vcsl:/home/claude/samples/cc0/repo').split(':'); KEEP = os.path.join(HERE, 'rec')
 _index = None; _cache = {}
 def index():
@@ -55,7 +63,7 @@ def bit(name, t, d, a=0.002, b=0.02):
     x = raw(name)[N(t) if t > 0 else 0: N(t + d)]; USED[name] = max(USED.get(name, 0.0), t + d); return fade_ends(x / (np.abs(x).max() + 1e-12), a, b)
 def f0(x, lo=55.0, hi=2400.0):
     """The note of what rings: the period that fits the first third of a second best."""
-    y = lp(x[N(0.03):N(0.40)], 5000); y = y * np.hanning(len(y)); n = len(y); A = np.fft.irfft(np.abs(np.fft.rfft(y, 2 * n)) ** 2)[:n]; A = A / (A[0] + 1e-20) * n / np.maximum(1, n - np.arange(n)); a, b = int(SR / hi), min(n - 2, int(SR / lo)); q = A[a:b]
+    y = under(x[N(0.03):N(0.40)], 5000); y = y * np.hanning(len(y)); n = len(y); A = np.fft.irfft(np.abs(np.fft.rfft(y, 2 * n)) ** 2)[:n]; A = A / (A[0] + 1e-20) * n / np.maximum(1, n - np.arange(n)); a, b = int(SR / hi), min(n - 2, int(SR / lo)); q = A[a:b]
     m = q.max(); c = [i for i in range(1, len(q) - 1) if q[i] > q[i - 1] and q[i] >= q[i + 1] and q[i] > 0.86 * m]; i = c[0] if c else int(q.argmax()); return SR / float(i + a)
 FAMILY = {'thumb': 'MBira4_pluck_Main_*', 'thumb_low': 'MBira3_pluck_Main_*', 'thumb_soft': 'Mbira6_Normal_MainSpirit_*', 'balafon': 'EthnicXylo_softM_*_vl2_*', 'balafon_hard': 'EthnicXylo_tradM_*_vl2_*', 'harp': 'EWHarp_Normal_*_v2_RR1',
     'psaltery': 'BowedPsaltery_*_LongBow_*', 'psaltery_pluck': 'BowedPsaltery_*_Pluck_*', 'cello_pluck': '?? - Pluck 1', 'cello': '?? - Sforzando 1', 'cello_long': '?? - Sustain 1', 'recorder': 'BassRecorder_Stac_*', 'recorder_long': 'BassRecorder_Sus_*', 'ocarina': 'ocarina_*_staccato0',
@@ -74,7 +82,7 @@ def note(fam, midi, d=1.2, t60=None, k=0):
 def pitch(x, semis):
     """Played faster or slower, as a tape is: higher and shorter, or lower and longer."""
     if abs(semis) < 0.01: return x
-    k = 2 ** (semis / 12.0); n = int(len(x) / k); t = np.arange(n) * k; i = np.minimum(t.astype(int), len(x) - 2); f = t - i; y = x if k <= 1 else lp(x, SR * 0.45 / k, 4)
+    k = 2 ** (semis / 12.0); n = int(len(x) / k); t = np.arange(n) * k; i = np.minimum(t.astype(int), len(x) - 2); f = t - i; y = x if k <= 1 else under(x, SR * 0.45 / k, 4)
     return y[i] * (1 - f) + y[i + 1] * f
 def die(x, t60, hold=0.0):
     """Damped: it dies by 60 dB in t60 seconds, after holding for a moment. A hand laid on what rang."""
@@ -85,6 +93,14 @@ def soft(x, ms):
     n = min(len(x), N(ms / 1000.0)); y = x.copy(); y[:n] *= np.sin(np.linspace(0, np.pi / 2, n)) ** 2; return y
 def tilt(x, lo=0.0, hi=0.0, f1=250, f2=3500): return biquad(biquad(x, 'lowshelf', f1, 0.7, lo), 'highshelf', f2, 0.7, hi)
 def peak(x, f, g, q=1.2): return biquad(x, 'peak', f, q, g)
+EDGES = [20, 120, 300, 800, 2000, 5000, 10000, 20000]
+def shares(x, want, most=11.0):
+    """Brings a sound to a balance: how much of it lies in each part of what is heard (EDGES), in percent, by at most so many dB in any of them. So that every take of a sound is
+    as clear as the next, and none is dull: what is under 300 Hz is weight, 300 to 800 body, 800 to 5000 what tells one thing from another."""
+    n = len(x) + N(0.02); X = np.fft.rfft(x, n); f = np.fft.rfftfreq(n, 1 / SR); mid = [np.sqrt(a * b) for a, b in zip(EDGES, EDGES[1:])]; W = np.asarray(want, float) / np.sum(want); G = np.zeros(7)
+    for _ in range(4):
+        g = 10 ** (np.interp(np.log(np.maximum(f, 20)), np.log(mid), G) / 20); P = np.square(np.abs(X * g)); S = np.array([P[(f >= a) & (f < b)].sum() for a, b in zip(EDGES, EDGES[1:])]); G = np.clip(G + 8.0 * np.log10((W + 1e-4) / (S / S.sum() + 1e-4)), -most, most)
+    g = 10 ** (np.interp(np.log(np.maximum(f, 20)), np.log(mid), G) / 20); return np.fft.irfft(X * g, n)[:len(x)]
 def rms(x): return float(np.sqrt(np.mean(np.square(x)) + 1e-20))
 def lay(*parts):
     """place(), each part first brought to the same strength (the loudest 50 ms of it), so that the numbers beside them are what is heard: (sound, when, gain)."""

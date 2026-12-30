@@ -181,6 +181,12 @@ static func zone_weapon(id: String) -> Dictionary:
 	for s in ms: stats[s] = float(stats.get(s, 0.0)) + float(ms[s])
 	return {"id": id, "zone": zone, "k": k, "type": type, "grade": clampi(int(floor(eq)), 1, 6), "name": Mods.title(String(ZONE_WEAPONS[zone][k]), m, false), "dmg": float(base.dmg) * lerp_list(WEAPON_POWER, eq) * 1.06 * up, "power": lerp_list(WEAPON_POWER, eq) * 1.06 * up,
 		"stats": stats, "cost": {}, "level": int(round(lerp_list(GEAR_LEVEL, eq))), "icon": "w_%s_%d" % [type, clampi(int(round(eq)), 1, 6)], "desc": String(base.desc), "heavy": String(base.heavy), "kind": String(base.name), "eq": eq, "plus": int(m.plus), "mods": m.keys, "strip": "actors/wz_%s_%d" % [zone, k]}
+# 1.29.1: names and numbers in a sentence. The player found "The berries is growing": whatever puts a name in front of a verb asks many(), and whatever counts things asks n().
+static func many(name_: String) -> bool:
+	## Whether a name stands for several: "Berries", "Play Tables"; not "Prism Glass", "Lapis", "Bone Colossus" or "House of Cards".
+	var s := name_.to_lower(); return s.ends_with("s") and not (s.ends_with("ss") or s.ends_with("us") or s.ends_with("is")) and not (" of " in s or " with " in s or ": " in s)
+static func an(name_: String) -> String: return ("an " if name_.left(1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + name_
+static func n(count: int, noun: String) -> String: return "%d %s%s" % [count, noun, "" if count == 1 else "s"]      # "1 card", "2 cards"
 static func bare(id: String) -> String: return id.get_slice("~", 0)      # 1.12.0: an id without its modifiers and level (Mods)
 static func gear_no(id: String) -> int: return int(bare(id).get_slice("_", 1)) if id != "" else 0      # the number in a piece of armor's id: its grade, or 100 and up for a zone's
 static func item_zone(id: String) -> String:

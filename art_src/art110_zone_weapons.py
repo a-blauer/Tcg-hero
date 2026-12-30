@@ -20,7 +20,7 @@ for m in ['leaf', 'copper', 'water_teal', 'foam', 'reed', 'moss_fungal', 'petal_
 
 def field(c):
     yy, xx = np.mgrid[0:c.S, 0:c.S]; px = xx + 0.5 - c.c; py = yy + 0.5 - c.c
-    return px * c.d[0] + py * c.d[1], px * c.n[0] + py * c.n[1]
+    return px * c.di[0] + py * c.di[1], px * c.ni[0] + py * c.ni[1]
 
 
 def blade(c, u0, u1, mat, wf, cf=None, tones=(4, 2), edge=None):
@@ -39,6 +39,7 @@ def blade(c, u0, u1, mat, wf, cf=None, tones=(4, 2), edge=None):
 
 
 def blob(c, uc, vc, ru, rv, mat, tones=(3, 2)):
+    if c.L < 1.0: ru = max(ru * c.L, 0.85 * min(ru, rv)) / c.L                             # (something round stays round from every side)
     u, v = field(c); m = ((u - uc) / ru) ** 2 + ((v - vc) / rv) ** 2 <= 1.0
     c.f.fill(m, mat, np.where((v - vc) * c.lit_side > 0, tones[0], tones[1]) if not c.diag else tones[0]); return m
 
@@ -206,7 +207,7 @@ def bow(c, zone):
         c.seg(3.0, 13.4, 'bark', 0.5, (3, 3)); blade(c, 12.6, 15.6, acc, lambda t: 1.2 * (1.0 - t) + 0.1, None, (4, 3))
     elif kind == 'tube':      # a launcher: a fat barrel on a stock, something round in its mouth
         c.seg(-5.0, 4.0, 'wood_dark', 1.0, (3, 2)); c.seg(-5.0, -1.5, 'wood_dark', 1.7, (3, 2)); c.seg(2.0, 12.5, wood, 2.3, (4, 2)); c.seg(11.3, 12.8, 'ember' if zone == 'volcanic' else 'petal_violet', 2.7, (3, 2))
-        blob(c, 13.4, 0, 1.6, 1.6, acc, (4, 3)); c.seg(4.0, 5.0, 'brass', 2.6, (3, 2))
+        c.mouth(12.8, 2.9, 'ember' if zone == 'volcanic' else 'petal_violet', 'ink'); blob(c, 13.4, 0, 1.6, 1.6, acc, (4, 3)); c.seg(4.0, 5.0, 'brass', 2.6, (3, 2))
     else:                     # 1.13.0: the Lightcaster: a silver crossbow strung with light, its arms two long crystals, and a third for a bolt
         c.seg(-5.0, 11.0, wood, 1.1, (4, 2)); c.seg(-5.0, -1.6, 'crystal_blue', 1.7, (4, 3)); prod(c, 9.6, 8, 0.055, 'crystal_violet', 'light_magic', 3.0, True)
         for side in (-1, 1): c.dot(6.4, side * 8.4, 'crystal_pink', 4); c.dot(5.6, side * 8.9, 'crystal_pink', 5)

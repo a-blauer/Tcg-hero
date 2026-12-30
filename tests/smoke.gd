@@ -2349,7 +2349,7 @@ func _plain_ui() -> void:
 	G.gap_scale = 1.0
 	G.state["market"] = {"fliers": 0, "boards": {}}; G.state["sign"] = 0      # 0.90.0: no shop front, crier or word of mouth
 	var per_m: float = G.customers_per_day(); var t_m: float = G.traffic(); var bare_m: float = DB.DAY_LEN * (DB.SHOP_CLOSE - DB.SHOP_OPEN) / 24.0 / float(DB.PACE.customer_base)
-	check(bare_m > 8.0 and bare_m < 14.0 and is_equal_approx(per_m, bare_m * t_m * (2.0 if (G.event_on() or G.launch_on()) else 1.0)) and G.traffic_sources().size() >= 2, "a shop nobody knows sees about %.1f customers a day; this one, with its appeal and name, %.1f" % [bare_m, per_m])
+	check(bare_m > 8.0 and bare_m < 14.0 and is_equal_approx(per_m, minf(bare_m * t_m, DB.DAY_LEN * (DB.SHOP_CLOSE - DB.SHOP_OPEN) / 24.0 / G._least_gap())) and G.traffic_sources().size() >= 2, "a shop nobody knows sees about %.1f customers a day; this one, with its appeal and name, %.1f" % [bare_m, per_m])
 	G.state["rep"] = int(DB.REP_RANKS[7][0]); rich()
 	var ok_m := true; var last_m: float = G.customers_per_day()
 	for fid_m in DB.STOREFRONT_ORDER:                                    # 0.90.0: the shop front comes with the sign: banners, then an awning, then lights
@@ -3440,8 +3440,25 @@ func _audio() -> void:
 	var tracks_au := 0; var spread_au := 0.0; var lo_au := 99.0; var hi_au := -99.0
 	for t_au in Sfx.mix.music: tracks_au += 1; lo_au = minf(lo_au, float(Sfx.mix.music[t_au])); hi_au = maxf(hi_au, float(Sfx.mix.music[t_au]))
 	spread_au = hi_au - lo_au
-	check(tracks_au == 9 and Sfx.mix.amb.size() == 6 and hi_au < -8.0 and spread_au > 1.0 and spread_au < 4.0, "every music track is brought to the same loudness (they differed by %.1f dB as files), and sits well under the effects" % spread_au)
-	var lv_au: Dictionary = Sfx.mix.level
+	var bare_au := []      # 1.29.1: every track and every background on disk has its level (nine of the seventeen tracks had, and the rest played at a guess)
+	for g_au in DirAccess.get_files_at("res://assets/audio"):
+		var long_au := String(g_au).trim_suffix(".import").trim_suffix(".remap")
+		if long_au.ends_with(".ogg") and not Sfx.mix.music.has(long_au.get_basename()) and not Sfx.mix.amb.has(long_au.get_basename()): bare_au.append(long_au)
+	check(bare_au.is_empty() and tracks_au >= 17 and Sfx.mix.amb.size() == 6 and hi_au < -8.0 and spread_au < 10.0, "every music track and every background has its level on the sheet (%d tracks)%s" % [tracks_au, "" if bare_au.is_empty() else ": none for " + ", ".join(bare_au)])
+	var lv_au: Dictionary = Sfx.mix.level; var sheet_au: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/audio_mix.json"))
+	# 1.29.1: what is heard is what the sheet says: the file as the ear hears it, its gain, and the volume the game usually asks for it at (that last was forgotten once, and the music lay over everything)
+	var off_au := []; var weighed_au := 0
+	for n_au in lv_au:
+		var file_au := "res://assets/audio/%s.wav" % n_au; var ask_au := float(sheet_au.ask.get(n_au, 0.0))
+		if ask_au > 0.0 and (ask_au > 0.75 or (load(file_au) as AudioStreamWAV).get_length() > 0.45): continue
+		weighed_au += 1; var is_au := Kit.heard(file_au) + Sfx.gain_db(n_au) + linear_to_db(maxf(0.001, ask_au))
+		if absf(is_au - float(lv_au[n_au])) > 1.0: off_au.append("%s %.1f, not %.1f" % [n_au, is_au, float(lv_au[n_au])])
+	check(off_au.is_empty() and weighed_au >= 50, "every effect is heard as loud as the sheet says, at the volume the game asks for it (%d weighed)%s" % [weighed_au, "" if off_au.is_empty() else ": " + ", ".join(off_au.slice(0, 8))])
+	var top_au := -99.0; var back_au := -99.0
+	for t_au in sheet_au.long:
+		if String(t_au).begins_with("amb_"): back_au = maxf(back_au, float(sheet_au.long[t_au]))
+		elif not String(t_au).begins_with("music_boss") and t_au != "music_title": top_au = maxf(top_au, float(sheet_au.long[t_au]))
+	check(sheet_au.long.size() == tracks_au + 6 and float(lv_au.hit) >= top_au + 8.0 and float(lv_au.chop) >= top_au + 3.0 and back_au <= -29.0 and float(sheet_au.long.amb_cave) <= -36.0 and float(sheet_au.long.music_dungeon) <= -27.0, "the music lies well under what you do (a blow %.0f, music at most %.0f), the background of a place under the music (at most %.1f), and it is quieter underground" % [float(lv_au.hit), top_au, back_au])
 	check(float(lv_au.hit) >= float(lv_au.ui_click) + 8.0 and float(lv_au.step) < float(lv_au.ui_click) and float(lv_au.level_up) >= float(lv_au.hit) - 1.0 and float(lv_au.grind) < float(lv_au.press) - 4.0, "the sheet's order holds: a blow %d, a finished press stroke %d, a click %d, a grinding tick %d, a footstep %d (LUFS at the usual volume)" % [int(lv_au.hit), int(lv_au.press), int(lv_au.ui_click), int(lv_au.grind), int(lv_au.step)])
 	# takes: the same effect is not the same file twice running
 	var takes_au := {}; var keep_sfx: float = G.settings.sfx
@@ -3461,6 +3478,8 @@ func _audio() -> void:
 	Sfx.last_at.erase("hit"); G.settings.sfx = 0.4; Sfx.play("hit", 0.6); var at_half: float = Sfx.pool[(Sfx._idx - 1 + Sfx.pool.size()) % Sfx.pool.size()].volume_db
 	G.settings.sfx = keep_sfx
 	check(is_equal_approx(at_unity, Sfx.gain_db("hit") + linear_to_db(0.6)) and absf((at_unity - at_half) - 6.02) < 0.1, "the effects slider halves the level when it is halved (%.1f dB at the default, %.1f dB at half)" % [at_unity, at_half])
+	var was_au: String = Sfx.current; Sfx.music("music_day" if was_au != "music_day" else "music_town"); await wait(0.2); Sfx.music("music_sea"); await wait(2.4)
+	check(Sfx.music_a.playing and Sfx.music_a.volume_db > -30.0 and not Sfx.music_b.playing, "music that changes twice in a moment goes on playing (it used to fall silent)"); Sfx.music(was_au if was_au != "" else "music_town"); await wait(1.7)
 	Sfx.last_at.erase("level_up"); Sfx.play("level_up", 0.6); await wait(0.3)
 	var ducked: float = AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")); await wait(3.2)
 	check(ducked < -5.0 and AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) > -0.5, "the music steps back under a jingle (%.1f dB) and comes up again after it" % ducked)
@@ -5647,7 +5666,9 @@ func _up74() -> void:
 	check(t_bed.begins_with("Go to bed") and w.in_shop() and w.upstairs_at(p.position) and p.position.distance_to(w.up_bed_spot(0)) < 40.0, "any bed will do for the night, and you wake by your own, upstairs (%s)" % t_bed)
 	# staff use the stairs
 	var h_up: Dictionary = G.new_hand(); h_up["post"] = ""; G.state.crew = [h_up]; w.town._folk_tick(0.05); var f_up: Dictionary = w.town.folk[0]; var s_up: Sprite2D = f_up.n
-	s_up.position = Vector2((w.shop_rect().position.x + 4) * 16, (w.shop_rect().position.y + 5) * 16); f_up.goal = w.up_chest_spot(1) + Vector2(0, 30); f_up.wait = 999.0; f_up.erase("far"); f_up.erase("path"); var n_up := 0
+	s_up.position = Vector2((w.shop_rect().position.x + 4) * 16, (w.shop_rect().position.y + 5) * 16)
+	for q_up in 60: if not w.free_at(s_up.position, 3.5) or w.town.shop_path(s_up.position, Vector2((w.back_rect().position.x + 3) * 16, (w.back_rect().position.y + 4) * 16)).is_empty(): s_up.position = Vector2((w.shop_rect().position.x + 2 + q_up % 10) * 16, (w.shop_rect().position.y + 4 + q_up / 10) * 16)      # (somewhere with nothing in it, whatever the groups before this one have put up)
+	f_up.goal = w.up_chest_spot(1) + Vector2(0, 30); f_up.wait = 999.0; f_up.erase("far"); f_up.erase("path"); var n_up := 0
 	while n_up < 3000 and s_up.position.distance_to(f_up.goal if not f_up.has("far") else f_up.far) > 8.0: w.town._folk_tick(0.05); n_up += 1
 	var got_up: bool = w.upstairs_at(s_up.position) and w.shop_side(w.tile_of(s_up.position)) in ["bed", "back", "door"]; var at_up: Vector2 = s_up.position
 	f_up.goal = Vector2((w.back_rect().position.x + 3) * 16, (w.back_rect().position.y + 4) * 16); f_up.wait = 999.0; var n_dn := 0
@@ -8424,8 +8445,8 @@ func _people92() -> void:
 		p.aim = ad9[1]; p.state = ad9[2]; p.calm_t = ad9[3]; p.buffered = 0.0; p.hurt_t = 0.0; p.anim_t = 0.2; p._animate(0.016, Vector2.ZERO)
 		sh9[ad9[0]] = [p.shield.position.x - p.body.position.x, int(p.lz[2]), p.shield.texture == DB.t("actors/w_shield_back_g")]
 	p.state = p.MOVE; p.calm_t = 0.0
-	check(signf(sh9.r[0]) == -signf(sh9.l[0]) and sh9.r[0] < 0.0 and sh9.away[2] and sh9.guard_away[2] and int(sh9.guard_away[1]) == -2 and not sh9.toward[2] and ResourceLoader.exists("res://assets/actors/w_shield_back_g.png"),
-		"the shield on your back turns with you, and from behind you see the shield's back with your hand on it (%s)" % str(sh9))
+	check(int(sh9.r[1]) < 0 and sh9.r[2] and int(sh9.l[1]) > 0 and not sh9.l[2] and sh9.away[0] < 0.0 and sh9.away[2] and sh9.guard_away[2] and int(sh9.guard_away[1]) == -2 and sh9.toward[0] > 0.0 and not sh9.toward[2],
+		"the shield stays in your left hand as you turn: behind you when you face right, before you when you face left, and from behind you see its back with your hand on it (%s)" % str(sh9))
 	w.enter_shop(false); await wait(0.3)
 	# 0.92.0 (round 2): the material colors (art rules): adamant is dark green with green crystal, starglass the palette's violet (the ramp named "adamant")
 	var green_p92 := {}; var violet_p92 := {}; var mat_p92 := {}

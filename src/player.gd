@@ -201,7 +201,7 @@ func set_look(l: Dictionary) -> void:
 func _draw_arms(front: bool) -> void:
 	draw_arms(arms_f if front else arms_b, arm_data, front, sleeve_col, glove_col)
 
-static func _shield_side(s: Sprite2D, back: bool, fr: int) -> void:
+static func _shield_side(s: Sprite2D, back: bool, fr: int, turned := false) -> void:
 	## 0.92.11: the shield's face, or its back: the same six grades, frame for frame. 1.12.0: or, from 100 up, a wand's tome (art220_arms.py: six
 	## pictures to a row, a row for each grade and each zone's).
 	if fr >= 200:                                                      # (and from 200 up the quiver on an archer's back: three pictures to a row, a row for each grade)
@@ -209,6 +209,7 @@ static func _shield_side(s: Sprite2D, back: bool, fr: int) -> void:
 		if s.texture != qt: s.frame = 0; s.hframes = 1; s.vframes = 1; s.texture = qt; s.hframes = 3; s.vframes = 6
 		s.frame = clampi(fr - 200, 0, 17); return
 	var tx := DB.t("actors/w_tome") if fr >= 100 else DB.t("actors/w_shield_back_g" if back else "actors/w_shield_g")
+	if turned: tx = DB.t("actors/w_shield_turn_g")
 	if s.texture != tx: s.frame = 0; s.hframes = 1; s.vframes = 1; s.texture = tx; s.hframes = 6; s.vframes = 12 if fr >= 100 else 1
 	s.frame = clampi(fr - 100, 0, 71) if fr >= 100 else clampi(fr, 0, 5)
 
@@ -273,7 +274,7 @@ static func elbow_at(s: Vector2, h: Vector2, hinge: float, outw := 0.0, straight
 		if d.y > 0.0 and absf(d.x) < d.y * 0.6:                           # an arm hanging down: its elbow goes outward, away from the body, and it hardly bends
 			if outw != 0.0: n = Vector2(outw, 0.0); bend = minf(bend, 1.5)
 			if straight: bend = 0.0                                          # seen from the front or the back a hanging arm is a straight line: its swing is toward us and away, so it only shortens
-		elif outw != 0.0 and signf(n.x) != signf(outw) and absf(n.x) > 0.3: n = -n      # (raised, it still bends outward)
+		elif outw != 0.0 and signf(n.x) != signf(outw) and absf(n.x) > 0.3 and (absf(outw) > 0.9 or n.y < 0.25): n = -n      # (raised, it still bends outward; 1.29.1: at a slant, where outw is a half, only if that does not lift the elbow to your chin)
 	return s + d * 0.5 + n * bend
 
 static func _limb_px(px: Dictionary, a: Vector2i, b: Vector2i) -> void:
@@ -684,7 +685,7 @@ func _begin_attack() -> void:
 	if wname == "dagger": half = maxf(half, 0.95)                    # 1.13.0: a knife cuts right across you, however narrow what it can reach
 	if finisher and _row_of(aim) == 0 and wname != "dagger": flip = 1.0      # 1.5.0: side on, the last blow of a combo is a heavy cut from over the head down (it rose, and ended with the blade held up across the face)
 	if _row_of(aim) == 0 and atk_dir.x < 0.0: flip = -flip      # 1.5.1: facing left, a cut that comes down facing right comes down too (it rose: the combo was not mirrored)
-	if _row_of(aim) != 0 and (wname != "dagger") == (_over(aim) > 0.0): flip = -flip         # 0.94.0: facing us or away, the first cut starts out wide on the sword arm's side and comes across (twin daggers already open with each hand's own side)
+	if _row_of(aim) != 0 and wname != "dagger": flip = -flip         # 0.94.0: facing us or away, the first cut starts out wide on the sword arm's side and comes across (twin daggers already open with each hand's own side). 1.29.1: that is your right, whichever way you face
 	swing_from = -half * flip; swing_to = half * flip
 	if row_as in [1, 2]: thrust = true; swing_from = 0.0; swing_to = 0.0      # 1.13.0: a thrust in the middle of a combo, or a jab with both daggers
 	arms.snip_pose = row_as == 2
@@ -741,6 +742,7 @@ static func _row_of(a: Vector2) -> int:
 	return Looks.way(a) if Looks.way(a) < 3 else Looks.way(a) - 2
 static func _over(a: Vector2) -> float: return -1.0 if a.x < 0.0 and Looks.way(a) > 2 else 1.0      # -1 where a swing worked out for the one side must go the other way about
 var side_v := 0                    # which side is shown now (Looks.way)
+var lefty := false                 # 1.29.1: the picture is turned over, to face left. The hero is not: the weapon is still in the right hand, which is then the far one (HoldPose.CARRY)
 func p_up() -> bool: return state == CHARGE or state == CHANNEL or G.state.player.weapon in ["bow", "staff"]      # (a string is drawn to the cheek, a staff is held up)
 func _turn_over() -> void:
 	## Everything with a left and a right, turned over (and back again): at a slant and facing left, a pose is worked out as if you faced right.
@@ -757,7 +759,7 @@ func _release_swing() -> void:
 	if thrust:
 		for q in ([-3.5, 3.5] if row_as == 2 or arms.snip_pose else [0.0]): FxSheet.play(world.fx_root, "stab", position + atk_dir * (34.0 if row_as != 2 else 26.0) + atk_dir.orthogonal() * float(q) + Vector2(0, -11), swing_ramp(), {"dir": atk_dir, "world": world})
 		world.shake = maxf(world.shake, 1.0)
-	Sfx.play("swing_heavy" if G.state.player.weapon == "greatsword" else ("swing3" if finisher else ("swing1" if combo % 2 else "swing2")), 0.7)
+	if tool == "": Sfx.play("swing_heavy" if G.state.player.weapon == "greatsword" else ("swing3" if finisher else ("swing1" if combo % 2 else "swing2")), 0.7)      # 1.29.1: (a pick, an axe or a sickle has "tool_swing"; the weapon's own swing was still heard on top of it, with every stroke)
 	if finisher: world.fx("dust", 4, position, 0, Color.WHITE, 18.0); world.kick(atk_dir, 1.5)
 
 func _row_end(last: bool) -> void:
@@ -780,7 +782,8 @@ var arms := Arms.new(self)         # 1.12.0: bows, axes, cannons, staffs, wands,
 var reload_all := 1.0              # how long the reload under way takes in all
 var cast_far := 0.0                # how far a leap carries
 var face := Vector2.ZERO           # where the figure is turned while a charged attack spins it round (zero: to your aim)
-var pose_row := 0                  # which row of the weapon's strip is shown (a bow's draw)
+var pose_row := 0                  # which row of the weapon's strip is shown: a bow's draw, and for the rest how much of its length is seen (Looks.LEVELS)
+var pose_row2 := 0; var long := 1.0      # 1.29.1: the second weapon's, and how much of the first one is seen, as a share of its length
 var shield_fr := 0                 # which picture the shield's place shows (100 and up: a tome)
 var late := {}                     # 1.10.2: what was pressed while a blow held the picture still
 var atk_owed := 0.0                # how long a swing you broke off keeps the next one waiting
@@ -916,7 +919,7 @@ func _heavy() -> void:
 		"greatsword":
 			charged = true; thrust = false; slam = true; state = ATTACK; atk = [float(ch.coef), 0.17 * k, 0.40 * k, 0.0, 150.0, 0.0]; atk_coef = float(ch.coef); atk_wind = 0.12 * k; atk_t = -atk_wind; atk_props_done = true
 			var s := 1.0 if aim.x >= 0.0 else -1.0; swing_from = -1.9 * s; swing_to = 0.45 * s; smear_reach = 50.0; smear_heavy = true; smear_t = 9.0
-			if _row_of(aim) != 0: swing_from = (2.5 if aim.y > 0.0 else 1.7) * _over(aim); swing_to = -0.35 * _over(aim)      # (facing us or away: out wide on its own hand's side and down onto the spot)
+			if _row_of(aim) != 0: swing_from = 2.5 if aim.y > 0.0 else 1.7; swing_to = -0.35      # (facing us or away: out wide on its own hand's side and down onto the spot)
 			combo_reset = 0.7; knock = -atk_dir * 26.0; _show_swing()
 		_:
 			charged = true; thrust = true; slam = false; state = ATTACK; atk = [float(ch.coef), 0.13 * k, 0.30 * k, 58.0, 330.0, 34.0]; atk_coef = float(ch.coef); atk_wind = 0.05 * k; atk_t = -atk_wind; atk_props_done = false
@@ -1154,12 +1157,12 @@ func _wind_to(sgn: float) -> float:
 func _stand(ps: Dictionary, row: int, side: float, base: Vector2, s_main: Vector2, s_off: Vector2, sheathed: bool) -> void:
 	## Puts a pose on the hero (HoldPose.of): the hands, what is in them, and the arms to match.
 	var hm: Vector2 = ps.main; var ho: Vector2 = ps.off; var wd := Vector2.from_angle(float(ps.w)); var fl: bool = ps.flip
-	var at: Vector2 = ((ps.loose_at if ps.has("loose_at") else (hm if String(ps.by) == "main" else ho)) - wd * float(ps.slide)).round(); var at2: Vector2 = (ps.loose2_at if ps.has("loose2_at") else ho).round(); pose_row = int(ps.row)
+	var at: Vector2 = ((ps.loose_at if ps.has("loose_at") else (hm if String(ps.by) == "main" else ho)) - wd * float(ps.slide) * float(ps.long)).round(); var at2: Vector2 = (ps.loose2_at if ps.has("loose2_at") else ho).round(); long = float(ps.long); pose_row = int(ps.row) if String(ps.by) == "off" else Looks.level(long); pose_row2 = Looks.level(float(ps.long2))
 	hm = hm.round(); ho = ho.round()
 	if fl:                                                             # turned over whole, to the pixel: a fist is three pixels round its middle, a weapon's picture is drawn from its grip's corner
 		at.x = -at.x; at2.x = -at2.x; hm.x = -1.0 - hm.x; ho.x = -1.0 - ho.x; ps.w = PI - float(ps.w); ps.w2 = PI - float(ps.w2); ps.tome_at = Vector2(-1.0 - (ps.tome_at as Vector2).x, (ps.tome_at as Vector2).y)
 	var om := signf(s_main.x - base.x) if row != 0 else side; var oo := signf(s_off.x - base.x) if row != 0 else side; var tf := -1.0 if fl else 1.0
-	hand.position = at; hand2.position = at2; Looks.aim_held(hand, weapon, float(ps.w), edge_over(float(ps.w), float(ps.get("turn", 0.0)) * tf, row, side, om), pose_row); Looks.aim_held(hand2, weapon2, float(ps.w2), edge_over(float(ps.w2), float(ps.get("turn2", 0.0)) * tf, row, side, oo))
+	hand.position = at; hand2.position = at2; Looks.aim_held(hand, weapon, float(ps.w), edge_over(float(ps.w), float(ps.get("turn", 0.0)) * tf, row, side, om), pose_row); Looks.aim_held(hand2, weapon2, float(ps.w2), edge_over(float(ps.w2), float(ps.get("turn2", 0.0)) * tf, row, side, oo), pose_row2)
 	lz[0] = 1 if ps.front else -1; lz[1] = 1 if ps.front2 else -1; hand.visible = bool(ps.shown) and not dead; hand2.visible = bool(ps.shown2) and String(ps.by2) != "" and not dead
 	shield.visible = int(ps.tome) >= 0 and not dead
 	if int(ps.tome) >= 0:
@@ -1168,10 +1171,12 @@ func _stand(ps: Dictionary, row: int, side: float, base: Vector2, s_main: Vector
 		shield_fr = 200 + (clampi(int(G.weapon_now().grade), 1, 6) - 1) * 3 + int(ps.quiver); shield.visible = not dead; var qa: Vector2 = ps.quiver_at; shield.position = (Vector2(-1.0 - qa.x, qa.y) if fl else qa).round(); lz[2] = 1 if row == 2 else -2; _shield_side(shield, false, shield_fr); shield.flip_h = fl
 	elif shield.flip_h: shield.flip_h = false
 	var hinge := -side if row == 0 else 0.0; var out_m := signf(s_main.x - base.x) if row != 0 else -side; var out_o := signf(s_off.x - base.x) if row != 0 else -side; var hang: bool = bool(ps.hung) and state == MOVE
-	arm_data = [[s_main, hm, bool(ps.arm), false, out_m, hang, hinge], [s_off, ho, bool(ps.arm2), row == 0 and not bool(ps.arm2), out_o, hang, hinge]]
+	if side_v > 2: out_m *= 0.5; out_o *= 0.5
+	arm_data = [[s_main, hm, bool(ps.arm), lefty and row == 0, out_m, hang, hinge], [s_off, ho, bool(ps.arm2), row == 0 and not lefty and not bool(ps.arm2), out_o, hang, hinge]]
+	if bool(ps.get("free", false)): at_rest[0 if String(ps.by) == "off" else 1] = true      # 1.29.1: the hand with nothing in it hangs and swings with the figure
 	_finish_pose(row)
 func _finish_pose(row: int) -> void:
-	worn_spr.armm.visible = at_rest[0]; worn_spr.armo.visible = at_rest[1]; arm_data = range(arm_data.size()).filter(func(i): return not at_rest[i]).map(func(i): return arm_data[i])
+	worn_spr.armm.visible = at_rest[1 if lefty else 0]; worn_spr.armo.visible = at_rest[0 if lefty else 1]; arm_data = range(arm_data.size()).filter(func(i): return not at_rest[i]).map(func(i): return arm_data[i])
 	arms_f.visible = not dead; arms_b.visible = not dead; gloves_f.visible = not dead; arms_f.queue_redraw(); arms_b.queue_redraw(); gloves_f.queue_redraw()
 	stack(rig, body, [hand, hand2, shield, arms_b, arms_f, gloves_f], lz)
 	_run_draw(row)
@@ -1184,7 +1189,7 @@ func _finish_pose(row: int) -> void:
 	if glow == null: glow = ChargeGlow.new(); add_child(glow); move_child(glow, 1)
 	glow.show_charge(charge_shown(), blade_mid(), charge_ramp(), get_physics_process_delta_time())
 func charge_shown() -> float: return charge_t if state == CHARGE and sp_flash() and not dead and (charge_by != "hold" or press_age > TAP) else 0.0
-func blade_mid() -> Vector2: return hand.position + Vector2.from_angle(hand.rotation) * (24.0 if G.state.player.weapon == "greatsword" else (16.0 if G.state.player.weapon in ["sword", "staff"] else 9.0))
+func blade_mid() -> Vector2: return hand.position + Vector2.from_angle(hand.rotation) * long * (24.0 if G.state.player.weapon == "greatsword" else (16.0 if G.state.player.weapon in ["sword", "staff"] else 9.0))
 func charge_ramp() -> String:
 	if mana < ch_need(): return "silver"                                # no mana for its own: only the plain one is coming
 	var sh: Dictionary = wdef().get("shot", {}); return String(sh.ramp) if sh.has("ramp") else ("foam" if G.zw_hand() == "" else swing_ramp())
@@ -1255,7 +1260,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	var lk := kn.look(); wind_.tick(dt, position, vel, bool(lk[7]), bool(lk[4]), world, state == DASH, dash_dir)
 	kn_b.queue_redraw(); kn_f.queue_redraw(); rig.modulate.a = 1.0 - 0.6 * kn.fade
 	body.modulate = Color(1, 1, 1, 0.55 + 0.45 * abs(sin(anim_t * 30.0))) if (iframes > 0.0 and state != DASH) else (Color(1.0, 0.8, 0.6) if fury > 0.0 else (Color(1.0, 0.7, 0.55) if burn_t > 0.0 else (Color(0.7, 0.85, 1.0) if chill_t > 0.0 else Color.WHITE)))
-	if side_v > 2 and aim.x < 0.0: _turn_over()                        # 1.29.0: from here to the end as if you faced right
+	lefty = body.flip_h; if lefty: _turn_over()                        # 1.29.0: from here to the end as if you faced right. 1.29.1: side on too, and the weapon in the far hand then
 	var ang := aim.angle(); landed = max(0.0, landed - dt * 7.0); smear_t += dt
 	var lean := Vector2.ZERO; var sq := Vector2.ONE
 	if state == ATTACK:
@@ -1275,7 +1280,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 			var st := 1.0 - k
 			lean = atk_dir * (3.0 * st - 1.5 * landed); sq = Vector2(1.0 + 0.14 * st, 1.0 - 0.1 * st)
 			if absf(atk_dir.x) < 0.5: sq = Vector2(1.0 - 0.06 * st, 1.0 + 0.1 * st)
-		if side_v == 3 and not atk_full and not slam and tool == "": ang = maxf(wrapf(ang, -PI, PI), -0.25)      # 1.29.0: coming at a slant, a blow from the far side is drawn back across the chest: any higher and the fist was on the face
+		if side_v == 3 and not lefty and not atk_full and not slam and tool == "": ang = maxf(wrapf(ang, -PI, PI), -0.25)      # 1.29.0: coming at a slant, a blow from the far side is drawn back across the chest: any higher and the fist was on the face
 		queue_redraw()
 	elif trail != null and trail.visible: queue_redraw()                # 1.13.1: until it is gone: a swing broken off (a dash, a block, a blow taken) used to leave its slash hanging in the air
 	body.position = Vector2(lean.x, lean.y * 0.5 - cast_hop).round(); body.scale = Vector2.ONE      # 0.92.0: the lunge moves the figure by whole pixels; pixel art is never squashed or stretched
@@ -1284,27 +1289,33 @@ func _animate(dt: float, inp: Vector2) -> void:
 	elif state == GUARD or state == STANCE: ang -= 0.9 * (1.0 if aim.x >= 0.0 else -1.0)
 	elif state == MOVE: ang += (0.35 if G.state.player.weapon == "dagger" else -0.5) * (1.0 if aim.x >= 0.0 else -1.0)      # 1.5.0: daggers are held low and forward at the ready, not up by the face
 	# ---- hands. Everything below works out where each hand is; the weapons and the arms follow the hands.
-	var side := 1.0 if aim.x >= 0.0 else -1.0; var wtex: String = wdef().tex if tool == "" else "w_pick"; var grip: Array = GRIP.get(wtex, [0.0, 0.0]); var wname: String = G.state.player.weapon if tool == "" else "tool"      # (1.29.0: a tool is held as a tool, whatever hangs on your belt)
+	var side := -1.0 if side_v == 1 else 1.0; var wtex: String = wdef().tex if tool == "" else "w_pick"; var grip: Array = GRIP.get(wtex, [0.0, 0.0]); var wname: String = G.state.player.weapon if tool == "" else "tool"      # (1.29.0: a tool is held as a tool, whatever hangs on your belt)
 	var base: Vector2 = body.position; var sh: Array = Looks.shoulders(body.frame, look)      # the shoulders are where the figure's own shoulders are in this frame
-	var s_main := base + Vector2(float(sh[0]) if side > 0.0 else -float(sh[0]) - 2.0, float(sh[1])); var s_off := base + Vector2(float(sh[2]) if side > 0.0 else -float(sh[2]) - 2.0, float(sh[3]))      # side on: the near shoulder, and the far one just behind it (0.92.0: facing left, mirrored by a whole arm's width, as the picture is)
-	if row != 0: s_main = base + Vector2(float(sh[0]), float(sh[1])); s_off = base + Vector2(float(sh[2]), float(sh[3]))      # facing us the sword arm is on our left; facing away, on our right
+	var s_main := base + Vector2(float(sh[0]), float(sh[1])); var s_off := base + Vector2(float(sh[2]), float(sh[3]))      # side on, the near shoulder and the far one just behind it; facing us the sword arm is on our left; facing away, on our right
+	if lefty: var s0 := s_main; s_main = s_off; s_off = s0
+	var own := signf(s_main.x - base.x + 0.01)                         # which side of you the sword arm is on
 	_wear()
 	for nm in worn_spr: worn_spr[nm].frame = body.frame; worn_spr[nm].flip_h = body.flip_h
-	var moving := steps and state == MOVE; var stride := cos(TAU * gait) if moving else 0.0      # the arms swing against the legs: as the right foot comes down ahead, the right hand is behind
+	var moving := steps and state == MOVE; var stride := cos(TAU * gait) * (-1.0 if lefty else 1.0) if moving else 0.0      # the arms swing against the legs: as the right foot comes down ahead, the right hand is behind (in a picture turned over it is the left foot)
 	calm_t = calm_t + dt if (state == MOVE and buffered <= 0.0) else 0.0
 	var sheathed: bool = at_ease()                                     # 1.27.0: always, indoors (it was drawn again by a click)
 	at_rest = [sheathed, sheathed]
 	if HoldPose.takes(self):                                           # 1.12.0: everything that is not swung stands as HoldPose says
 		var ps := HoldPose.of(self, row, side, base, s_main, s_off, stride, sheathed, moving)
 		if side_v == 3:                                                 # coming at a slant: the near hand never before the face, and the far one, raised, goes up behind the head
-			if (ps.main as Vector2).x > base.x - 3.0 and (ps.main as Vector2).y < base.y - 18.0 and not p_up(): ps.main = Vector2(ps.main.x, base.y - 18.0)
-			if (ps.off as Vector2).y < s_off.y - 1.5: ps.arm2 = false; ps.front2 = false
+			var nr: Vector2 = ps.off if lefty else ps.main; var fr_: Vector2 = ps.main if lefty else ps.off
+			if nr.x > base.x - 3.0 and nr.y < base.y - 18.0 and not p_up(): ps["off" if lefty else "main"] = Vector2(nr.x, base.y - 18.0)
+			if fr_.y < (s_main if lefty else s_off).y - 1.5:
+				ps["arm" if lefty else "arm2"] = false
+				if not lefty: ps.front2 = false
+				elif String(ps.by) == "main": ps.front = false
 		if over: _turn_over(); ps.flip = true; side = -1.0; base.x = -base.x; body.position = base; s_main.x = -s_main.x - 2.0; s_off.x = -s_off.x - 2.0
 		_stand(ps, row, side, base, s_main, s_off, sheathed); aim = aim_kept; return
-	pose_row = 0; shield.flip_h = false; if G.state.player.weapon == "sword": shield_fr = clampi(int(G.weapon_now().grade), 1, 6) - 1
+	pose_row = 0; pose_row2 = 0; long = 1.0; shield.flip_h = false; if G.state.player.weapon == "sword": shield_fr = clampi(int(G.weapon_now().grade), 1, 6) - 1
 	var in_front := sin(ang) > -0.2
 	if row == 0: in_front = cos(ang) * side > -0.3                     # 1.5.0: side on, the weapon arm is the near arm: raised for a cut it stays in front of you; only a blade drawn back over the shoulder goes behind
 	if row == 2: in_front = sin(ang) > 0.6                             # 0.55.0: with your back to us the sword arm stays behind the body through a swing; it used to be drawn across your back
+	if lefty and side_v != 4: in_front = side_v == 3 and sin(ang) > 0.35      # 1.29.1: the far arm: in front of you only as it comes across
 	var heaved: bool = state == CAST and cast_kind == "leap"            # 1.13.0: in the air, the big one up over the head for the slam
 	var reach := 5.0; var low := Vector2(0, 2.5 + absf(stride) * 0.8)                         # at the ready: held out toward the aim, a little below the shoulder
 	if state == ATTACK:
@@ -1315,7 +1326,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	elif state == CHARGE and charge_by == "hold" or (state == ATTACK and slam and atk_t < 0.0) or heaved:      # 1.11.0: the greatsword heaved up over the shoulder, higher as it charges
 		var up := charge_t if state == CHARGE else (1.0 if not heaved else 0.8); reach = 5.0 + 2.6 * up + (sin(anim_t * 40.0) * 0.3 if up >= 1.0 else 0.0); low = Vector2(0, -1)
 		ang = aim.angle() - side * lerpf(0.5, 1.75, up) if row == 0 else -PI / 2 + 0.3 * signf(s_main.x - base.x + 0.01); in_front = row == 1
-		if row == 2: ang = lerpf(-0.1, -0.75, up); reach = 6.0 + 1.6 * up + (sin(anim_t * 40.0) * 0.4 if up >= 1.0 else 0.0); in_front = true      # 1.13.0: with your back to us it is held up and out past your shoulder, in front of your back, where it can be seen filling with light
+		if row == 2: ang = -PI / 2 + own * (PI / 2 + lerpf(-0.1, -0.75, up)); reach = 6.0 + 1.6 * up + (sin(anim_t * 40.0) * 0.4 if up >= 1.0 else 0.0); in_front = true      # 1.13.0: with your back to us it is held up and out past your shoulder, in front of your back, where it can be seen filling with light
 	elif state == CHARGE: reach = 4.2 + sin(anim_t * 40.0) * 0.3 * charge_t; low = Vector2(0, -1)
 	elif darting(): ang = cast_dir.angle(); reach = 7.5; low = Vector2(0, 1); in_front = true
 	elif state == CHANNEL: ang = -PI / 2 + 0.35 * side; reach = 6.5; low = Vector2.ZERO; in_front = true                     # held up
@@ -1326,11 +1337,12 @@ func _animate(dt: float, inp: Vector2) -> void:
 	if wtex == "w_crossbow" and state in [ATTACK, CHARGE, CHANNEL]:                          # 1.5.0: a crossbow is shot with its stock against the shoulder and the bow held level at the eye, not at arm's length
 		ang = (aim if state != ATTACK else atk_dir).angle(); reach = 5.2 if (state != ATTACK or atk_t > 0.05) else 4.6; low = Vector2(0, -0.5) if row == 0 else Vector2(0, -2.0); in_front = row != 2
 	if hurt_t > 0.0: reach = 3.0; low = Vector2(-2.0 * side, -3)
+	var KK := Looks.scale(); var gd := HoldPose.held(HoldPose.GUARD, side_v, lefty)
+	if state == GUARD: ang = gd[0]
 	var strike := s_main + Vector2.from_angle(ang) * reach + low                              # where the working hand is
-	var rest_main := s_main + Vector2(0.4 * side - stride * 2.0 * side, HANG)                 # an empty hand, or one at ease, swinging with the stride
-	var rest_off := s_off + Vector2(-0.4 * side + stride * 2.0 * side, HANG)
-	if row != 0:                                                                              # facing us or away the arms hang at their own sides and swing toward us and away: up and down a little, never in and out
-		rest_main = s_main + Vector2(0, HANG - stride * 0.9); rest_off = s_off + Vector2(0, HANG + stride * 0.9)
+	if state == GUARD: strike = s_main + (gd[1] as Vector2) / KK; in_front = gd[2]; long = gd[3]
+	var rest_main := s_main + Vector2(0.4 if row == 0 else 0.0, HANG) + HoldPose.swing(side_v, -stride)      # an empty hand, or one at ease, swinging with the stride: ahead and back, whichever way that is
+	var rest_off := s_off + Vector2(-0.4 if row == 0 else 0.0, HANG) + HoldPose.swing(side_v, stride)
 	var h_main := strike; var h_off := rest_off; var off_front := row == 1; var w_ang := ang
 	# 1.5.1: the blade's angle comes from the FOREARM, not from the line from shoulder to hand. A sword held in the fist runs across the
 	# palm, so with the wrist straight the blade stands at about a right angle to the forearm, on the thumb's side (forearm level ahead:
@@ -1352,7 +1364,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 			var wA: float = 0.0 if atk_t < 0.0 else (eA if atk_t <= float(atk[1]) else 1.0)
 			var rA := clampf((atk_t - float(atk[1])) / maxf(0.01, float(atk[2])), 0.0, 1.0) if atk_t > float(atk[1]) else 0.0
 			var k0A := clampf(1.0 + atk_t / maxf(0.01, atk_wind), 0.0, 1.0) if atk_t < 0.0 else 1.0
-			if slam: want_on = true; want = ang if atk_t >= 0.0 else (-PI / 2 - side * 0.95 if row == 0 else -PI / 2 + 0.45 * signf(s_main.x - base.x + 0.01))      # 1.11.0: the blade in one line with the arms as it comes down
+			if slam: want_on = true; want = ang if atk_t >= 0.0 else (-PI / 2 - side * 0.95 if row == 0 else -PI / 2 + 0.45 * own)      # 1.11.0: the blade in one line with the arms as it comes down
 			elif thrust: want_on = true; want = atk_dir.angle(); rot = 0.0                    # 1.11.0: a lunge: the point goes straight at it
 			elif wname == "dagger":                                                          # a stab: the point drawn back a little, then driven in line with the forearm
 				var Td := lerpf(25.0, 50.0, k0A) if atk_t < 0.0 else (lerpf(50.0, 5.0, wA) if rA <= 0.0 else lerpf(5.0, 25.0, rA))
@@ -1363,29 +1375,25 @@ func _animate(dt: float, inp: Vector2) -> void:
 				var L0: float = sgA * side * rad_to_deg(T_ready) if row == 0 else 30.0      # the ready pose, as a lag in the swing's own direction
 				var L := lerpf(L0, cock, k0A) if atk_t < 0.0 else (lerpf(cock, 8.0, wA) if rA <= 0.0 else lerpf(8.0, L0, rA * rA))
 				rot = -sgA * deg_to_rad(L)
-		elif state == GUARD: want = aim.angle() - side * 1.15                                  # up and ahead behind the shield
+		elif state == GUARD: fa_on = false                                                     # up and ahead, on its own side (HoldPose.GUARD)
 		elif state == STANCE: want = aim.angle() - side * 0.5
-		elif state == CHARGE and charge_by == "hold": want = (aim.angle() if row != 2 else -PI / 2 + 0.62) if wname != "greatsword" else (-PI / 2 - side * 0.95 if row == 0 else (-PI / 2 + 0.45 * signf(s_main.x - base.x + 0.01) if row == 1 else lerpf(-0.6, -1.25, charge_t))); want2 = want
-		elif heaved: want = -PI / 2 - side * 0.95 if row == 0 else (-PI / 2 + 0.45 * signf(s_main.x - base.x + 0.01) if row == 1 else -1.1)
+		elif state == CHARGE and charge_by == "hold": want = (aim.angle() if row != 2 else -PI / 2 + 0.62 * own) if wname != "greatsword" else (-PI / 2 - side * 0.95 if row == 0 else (-PI / 2 + 0.45 * own if row == 1 else -PI / 2 + own * (PI / 2 + lerpf(-0.6, -1.25, charge_t)))); want2 = want
+		elif heaved: want = -PI / 2 - side * 0.95 if row == 0 else (-PI / 2 + 0.45 * own if row == 1 else -PI / 2 + 0.47 * own)
 		elif darting(): want = cast_dir.angle() - side * 0.2; want2 = cast_dir.angle() + side * 0.2
 		elif state == CHARGE: want = aim.angle() - side * 2.3                                 # drawn back, the blade over the shoulder
 		elif state == CHANNEL: want = -PI / 2 + 0.2 * side
 		elif state == DASH: want = aim.angle() + PI - 0.3 * side                              # trailing behind as you run
 		if hurt_t > 0.0: want = aim.angle() - side * 0.9
 	if sheathed:                                                                              # in the shop the weapon is on your back and your hands are free
-		var bs := side if row == 0 else (1.0 if row == 1 else -1.0)      # 0.87.0: facing us or away the strap does not follow the pointer from side to side: it stays over the same shoulder
+		var bs := 1.0 if row == 0 else -own      # 0.87.0: facing us or away the strap does not follow the pointer from side to side: it stays over the same shoulder
 		h_main = rest_main; hand.position = base + Vector2(-2.0 * bs, -12.0); w_ang = -PI / 2 - 0.55 * bs; in_front = row == 2
 		hand2.position = base + Vector2(2.0 * bs, -12.0); hand2.rotation = -PI / 2 + 0.55 * bs; lz[1] = 1 if row == 2 else -1
 	else:
 		hand.position = h_main
 		if state == MOVE and hurt_t <= 0.0 and buffered <= 0.0 and wname != "dagger":            # at ease a weapon is CARRIED, not pointed: nobody walks about with a sword held out at arm's length
-			if wtex == "w_crossbow": h_main = s_main + Vector2(2.5 * side, HANG - 0.6 + absf(stride) * 0.4); w_ang = 0.5 if side > 0.0 else PI - 0.5; fa_on = false      # slung low across the body, muzzle to the ground ahead
-			elif wtex == "w_greatsword": h_main = s_main + Vector2(2.4 * side, -0.4 + absf(stride) * 0.3); w_ang = -PI / 2 - 0.62 * side; in_front = false; want = w_ang      # resting back on the shoulder: forearm up ahead of the chest, wrist cocked, the blade back over the shoulder
-			else: h_main = s_main + Vector2(1.0 * side - stride * 1.0 * side, HANG - 0.2); w_ang = PI / 2 - 0.85 * side; in_front = true; want = PI / 2 - 0.95 * side      # 1.5.0: hand at the hip, the blade carried low, point down and ahead; 1.5.1: the hand hangs thumb forward, so the blade runs forward off the thumb
-			if wtex != "w_crossbow" and row != 0:                                              # facing us or away: a sword hangs point down at its own side; a greatsword rests up on the shoulder
-				var o2 := signf(s_main.x - base.x + 0.01); var gs := wtex == "w_greatsword"
-				h_main = Vector2(s_main.x + 0.5 * o2, s_main.y + (HANG - 1.6 if gs else HANG - 0.2 - stride * 0.6)); w_ang = (-PI / 2 + 0.45 * signf(s_main.x - base.x + 0.01)) if gs else (PI / 2 - 0.25 * o2); in_front = row == 1 and not gs; fa_on = false      # 1.5.1: the greatsword leans out past the head on its own side, behind it, not across the face
-			hand.position = h_main
+			var gs := wtex == "w_greatsword"; var c := HoldPose.held(HoldPose.SHOULDERED if gs else HoldPose.CARRY, side_v, lefty)      # 1.29.1: from each of the eight sides as it is seen from there: a blade low at your side, point ahead; a greatsword back over your shoulder, the other arm free
+			h_main = s_main + ((c[1] as Vector2) + (Vector2(0, absf(stride) * 0.4) if gs else HoldPose.swing(side_v, -stride) * 0.8)) / KK; w_ang = c[0]; in_front = c[2]; long = c[3]; fa_on = false; hand.position = h_main
+			at_rest[1] = wname != "sword"
 		if wname == "dagger":                                                                 # twin daggers: the hands take turns
 			var a2 := aim.angle() + 0.45 * side; var ready := s_off + Vector2.from_angle(aim.angle()) * 3.5 + Vector2(0, 3)      # 1.5.0: the dagger not striking is held low and forward, point toward the foe (it stood up by the face)
 			if state == ATTACK and combo % 2 == 1:
@@ -1394,20 +1402,18 @@ func _animate(dt: float, inp: Vector2) -> void:
 			hand2.position = h_off; hand2.rotation = a2; off_front = row != 2; lz[1] = 1 if off_front else -1
 		elif float(grip[1]) > 0.0:                                                            # two hands on one weapon: the second closes further along it
 			h_off = h_main + Vector2.from_angle(w_ang) * (float(grip[1]) - float(grip[0])); off_front = in_front
-	var sh_back := false                                                                      # 0.92.11: the shield seen from behind (its boards, strap and grip, the hand on it)
+	var sh_turn := false; var sh_back := false                                                                      # 0.92.11: the shield seen from behind (its boards, strap and grip, the hand on it)
 	if wname == "sword":                                                                      # the shield is on the other forearm: raised toward the blow when guarding
 		if sheathed:                                                                          # slung on the back: side on, it is on the back's side of the figure and turns with you (0.92.11)
-			shield.position = base + (Vector2(-3.0 * side, -11) if row == 0 else Vector2(2.0 * (1.0 if row == 1 else -1.0), -11)); lz[2] = 1 if row == 2 else -1
+			shield.position = base + Vector2(-3.0 if row == 0 else -2.0 * own, -11); lz[2] = 1 if row == 2 else -1
 		elif state == GUARD:
 			h_off = base + Vector2(0, -11) + aim * 7.5 + Vector2(0, aim.y * -2.0); off_front = aim.y > -0.3; lz[2] = 1 if off_front else -2; sh_back = not off_front
 			if not off_front: h_off.x += 4.0 * signf(s_off.x - base.x + 0.01)                   # 0.92.11: raised ahead of you with your back to us: out to the shield arm's side, where it shows past your head
 			shield.position = h_off
-		elif row == 0: h_off = s_off + Vector2(-1.5 * side + stride * side, HANG - 0.6); shield.position = h_off + Vector2(-1.0 * side, 0); off_front = false; lz[2] = -1
-		else:                                                                                 # facing us or away: the shield hangs at its own side, not across the chest
-			var out := signf(s_off.x - base.x + 0.01)
-			h_off = s_off + Vector2(0.5 * out, HANG - 0.4 + stride * 0.6); shield.position = h_off + Vector2(2.0 * out, 1.0); off_front = row == 1; lz[2] = 1 if row == 1 else -2
-			sh_back = row == 2                                                                # your back to us: we see its back, and your hand on its grip
-	_shield_side(shield, sh_back, shield_fr)
+		else:                                                                                 # 1.29.1: it hangs at your left side, and is seen from the eight sides as that is: whole, from the front of it; its back, and your hand on the grip, from behind you
+			var q: Array = HoldPose.SHIELD_LOW[HoldPose.way(side_v, lefty)]; var fx := -1.0 if lefty else 1.0
+			h_off = s_off + (Vector2(float(q[0]) * fx, float(q[1])) + HoldPose.swing(side_v, stride) * 0.6) / KK; shield.position = h_off + Vector2(float(q[2]) * fx, float(q[3])); off_front = int(q[4]) > 0; lz[2] = int(q[4]); sh_back = int(q[5]) == 1; sh_turn = int(q[5]) == 2
+	_shield_side(shield, sh_back, shield_fr, sh_turn); shield.flip_h = sh_turn and lefty      # (turned, it is drawn leading to the right)
 	var K := Looks.scale()                                                                    # the figure grew: its hands, and what they hold, stand that much further from its shoulders
 	if K != 1.0:
 		var hm0 := h_main; var ho0 := h_off
@@ -1421,6 +1427,10 @@ func _animate(dt: float, inp: Vector2) -> void:
 	var hinge := -side if row == 0 else 0.0
 	var out_m := signf(s_main.x - base.x) if row != 0 else -side; var out_o := signf(s_off.x - base.x) if row != 0 else -side      # which way is "away from the body" for each shoulder
 	var arm_front := in_front or row == 1
+	if state == MOVE and row == 0: arm_front = not lefty
+	if side_v == 3 and (h_main if lefty else h_off).y < (s_main if lefty else s_off).y - 1.5:      # (the far arm, raised, goes up behind the head)
+		if lefty: arm_front = false; in_front = false
+		else: off_front = false
 	if fa_on:
 		var wrist := func(fa: float, r: float) -> float:                                     # the blade, from the forearm, the wrist kept inside what a wrist can do
 			var th := clampf(-side * r, deg_to_rad(-45.0), deg_to_rad(110.0)); return fa - side * th
@@ -1431,8 +1441,9 @@ func _animate(dt: float, inp: Vector2) -> void:
 			hand2.rotation = wrist.call(fa2, rot2 if (state == ATTACK and combo % 2 == 1) else wrapf(want2 - fa2, -PI, PI))
 		elif float(grip[1]) > 0.0: var ho1 := h_off; h_off = h_main + Vector2.from_angle(w_ang) * (float(grip[1]) - float(grip[0])); hand2.position += h_off - ho1      # two hands on the one handle: the second closes on it nearer the pommel
 		if row == 0 and state != DASH:                                                        # side on, the sword arm is the near arm: in front of you; the blade goes behind only where it points back past you
-			arm_front = true; in_front = cos(w_ang) * side > -0.3
-			if float(grip[1]) > 0.0 and wname != "dagger": off_front = in_front
+			arm_front = not lefty; in_front = not lefty and cos(w_ang) * side > -0.3      # (1.29.1: facing left it is the far arm, and on the far side of you)
+			if float(grip[1]) > 0.0 and wname != "dagger": off_front = in_front or lefty
+	if side_v == 4 and not lefty and state == ATTACK and not atk_full: arm_front = true; in_front = cos(w_ang) > -0.25      # 1.29.1: going at a slant to the right, the sword arm is the near one
 	if row == 2 and (state == CHARGE or heaved): off_front = false                                        # (the other arm reaches round ahead of you: from behind it is out of sight)
 	hand.position = hand.position.round(); hand2.position = hand2.position.round(); shield.position = shield.position.round()      # 0.92.0: on whole pixels, as the figure is
 	var going := 0.0                                                                          # 1.13.0: which way the edge must face (edge_over)
@@ -1441,12 +1452,19 @@ func _animate(dt: float, inp: Vector2) -> void:
 	if over:                                                                                  # 1.29.0: and turned over whole: a hand is a pixel to the side of its place, an arm's shoulder two (as in _stand)
 		_turn_over(); side = -1.0; going = -going; out_m = -out_m; out_o = -out_o; body.position.x = -body.position.x; hand.position.x = -hand.position.x; hand2.position.x = -hand2.position.x; shield.position.x = -1.0 - shield.position.x
 		s_main.x = -s_main.x - 2.0; s_off.x = -s_off.x - 2.0; h_main.x = -1.0 - h_main.x; h_off.x = -1.0 - h_off.x; w_ang = PI - w_ang; hand2.rotation = PI - hand2.rotation
-	Looks.aim_held(hand, weapon, w_ang, edge_over(w_ang, going, row, side, out_m)); Looks.aim_held(hand2, weapon2, hand2.rotation, edge_over(hand2.rotation, going, row, side, out_o))      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
+	# 1.29.1: how much of the blade is seen. A cut across you, facing us or away, goes round level with the ground: end on as it passes the middle; side on it comes down past you, whole
+	if not sheathed and row != 0:
+		if state == ATTACK and slam: long = lerpf(1.0, Looks.seen(w_ang), clampf(atk_t / maxf(0.01, float(atk[1])), 0.0, 1.0))
+		elif state == ATTACK and thrust or darting() or state == DASH or (state == CHARGE and charge_by == "hold" and wname != "greatsword"): long = Looks.seen(w_ang)
+		elif state == ATTACK and not atk_full: long = Looks.seen(w_ang, (0.62 if tool == "" else 0.4) * clampf(Vector2.from_angle(w_ang).dot(aim.normalized()), 0.0, 1.0))      # (raised over your head it stands up, and is seen whole)
+		pose_row = Looks.level(long)
+	Looks.aim_held(hand, weapon, w_ang, edge_over(w_ang, going, row, side, out_m), pose_row); Looks.aim_held(hand2, weapon2, hand2.rotation, edge_over(hand2.rotation, going, row, side, out_o))      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
 	# 0.92.11: the axe's edge is drawn on one side of its handle, which leads a chop that turns one way and trails one that turns the other;
 	# a chop to your right turns the other way, so there the axe is turned over, and its edge meets the tree
 	lz[0] = 1 if in_front else -1; hand.visible = not dead and not arms.lent(); hand2.visible = wname == "dagger" and not dead
 	shield.visible = wname == "sword" and not dead
 	if tool != "": shield.visible = false; hand2.visible = false      # both hands are on the tool
 	var hang: bool = row != 0 and state == MOVE
-	arm_data = [[s_main, h_main, arm_front, false, out_m, hang, hinge], [s_off, h_off, off_front, row == 0 and not off_front, out_o, hang, hinge]]
+	if side_v > 2: out_m *= 0.5; out_o *= 0.5
+	arm_data = [[s_main, h_main, arm_front, lefty and row == 0, out_m, hang, hinge], [s_off, h_off, off_front, row == 0 and not lefty and not off_front, out_o, hang, hinge]]
 	_finish_pose(row); aim = aim_kept

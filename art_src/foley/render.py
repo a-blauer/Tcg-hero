@@ -1,20 +1,28 @@
-"""Renders the sounds and puts how loud each is into data/audio_mix.json.
+"""Renders the sounds (how loud each is, and what kind of sound it is, is in mix.py).
     python3 render.py [names]          without names all of them, into ../../assets/audio
     python3 render.py look <names>     only draws them: /tmp/foley/look.png (waveform and spectrogram of every take) and prints what they are like
     python3 render.py keep             copies the recordings in use into rec/, cut short, so that the set can be rendered without the library
 Never run art_src/mix_audio.py: it would set every level back to what it was in 0.90."""
 import sys, os, json, wave, zlib, importlib, glob, re, numpy as np
 import kit; from kit import *
-from reg import REG, TRIM
-AUDIO = os.path.join(HERE, '..', '..', 'assets', 'audio'); MIX = os.path.join(HERE, '..', '..', 'data', 'audio_mix.json')
+import mix
+from reg import REG
+AUDIO = os.path.join(HERE, '..', '..', 'assets', 'audio')
 for p in sorted(glob.glob(os.path.join(HERE, 'set_*.py'))): importlib.import_module(os.path.basename(p)[:-3])
+def weigh(x, kind):
+    """Brings a take near to what its kind of sound is made of. A growl or a thump that was played so low that nothing is left on top is first overdriven a little, as a throat is."""
+    want = mix.KIND[kind]
+    if want is None: return x
+    y = shares(x, want, 8.0); P = np.square(np.abs(np.fft.rfft(y))); f = np.fft.rfftfreq(len(y), 1 / SR)
+    if kind in ['voice', 'weight', 'blow', 'stone'] and P[f > 2000].sum() / P.sum() < sum(want[4:]) / 180.0: y = shares(np.tanh(y / np.abs(y).max() * 3.0), want, 10.0)
+    return y
 def takes(name):
-    fn, n, lv = REG[name]; xs = []
+    fn, n = REG[name]; xs = []
     for k in range(n):
-        r = np.random.default_rng(zlib.crc32(('%s/%d' % (name, k)).encode())); x = np.asarray(fn(r, k), dtype=np.float64); x = fade_ends(hp(x - x.mean(), 48, 3), 0.0006, 0.004); e = np.abs(x) > np.abs(x).max() * 0.0012; xs.append(x[:min(len(x), len(e) - int(e[::-1].argmax()) + N(0.01))])
+        r = np.random.default_rng(zlib.crc32(('%s/%d' % (name, k)).encode())); x = np.asarray(fn(r, k), dtype=np.float64); x = weigh(x - x.mean(), mix.SORT[name]); x = fade_ends(hp(x - x.mean(), 48, 3), 0.0006, 0.004); e = np.abs(x) > np.abs(x).max() * 0.0012; xs.append(x[:min(len(x), len(e) - int(e[::-1].argmax()) + N(0.01))])
         xs[-1] = fade_ends(xs[-1], 0.0006, 0.008)
-    crest = [20 * np.log10(np.abs(x).max()) - kloud(x) for x in xs]; low = min(crest) + 4.0; xs = [limit(x, c - low) if c > low else x for x, c in zip(xs, crest)]      # a take with one sharp edge in it is rounded off, or it would play softer than the others
-    L = [kloud(x) for x in xs]; ref = float(np.mean(L)); xs = [x * 10 ** ((ref - l) / 20) for x, l in zip(xs, L)]; pk = max(np.abs(x).max() for x in xs); return [x / pk * 10 ** ((-1 + TRIM[name]) / 20) for x in xs]
+    crest = [20 * np.log10(np.abs(x).max()) - kloud(x) for x in xs]; low = min(crest) + 3.4; xs = [limit(x, c - low) if c > low else x for x, c in zip(xs, crest)]      # a take with one sharp edge in it is rounded off, or it would play softer than the others
+    L = [kloud(x) for x in xs]; ref = float(np.mean(L)); xs = [x * 10 ** ((ref - l) / 20) for x, l in zip(xs, L)]; pk = max(np.abs(x).max() for x in xs); xs = [x / pk * 0.891 for x in xs]; g = mix.gain(name, xs[0]); return xs if g > -13.0 else [x * 10 ** ((g + 13.0) / 20) for x in xs]      # what is hardly to be heard is written softer, so that its gain stays in range
 def write(path, x):
     x = np.clip(x, -1, 1); x[0] = 0.0; x[-1] = 0.0; w = wave.open(path, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(np.round(x * 32767).astype('<i2').tobytes()); w.close()
 def look(names, out='/tmp/foley/look.png'):
@@ -43,15 +51,13 @@ def keep():
 def main(a):
     if a and a[0] == 'look': return look(a[1:] or sorted(REG))
     if a and a[0] == 'keep': return keep()
-    names = a or sorted(REG); D = json.load(open(MIX)); txt = open(MIX).read()
+    names = a or sorted(REG)
     for nm in names:
-        xs = takes(nm); fn, n, lv = REG[nm]; old = [p for p in glob.glob(os.path.join(AUDIO, nm + '*.wav')) if re.fullmatch(re.escape(nm) + r'(_\d+)?\.wav', os.path.basename(p))]
+        xs = takes(nm); fn, n = REG[nm]; old = [p for p in glob.glob(os.path.join(AUDIO, nm + '*.wav')) if re.fullmatch(re.escape(nm) + r'(_\d+)?\.wav', os.path.basename(p))]
         for k, x in enumerate(xs): write(os.path.join(AUDIO, nm + ('' if k == 0 else '_%d' % (k + 1)) + '.wav'), x)
         for p in old:
             q = re.fullmatch(re.escape(nm) + r'_(\d+)\.wav', os.path.basename(p))
             if q and int(q.group(1)) > n: os.remove(p); os.path.exists(p + '.import') and os.remove(p + '.import')
-        D['level'][nm] = lv; D['sfx'][nm] = round(lv - kloud(xs[0]), 1); D['variants'].pop(nm, None)
-        if n > 1: D['variants'][nm] = n
-        print('%-14s %d take(s) %s s  gain %.1f' % (nm, n, ' '.join('%.2f' % (len(x) / SR) for x in xs), D['sfx'][nm]))
-    open(MIX, 'w').write(json.dumps(D, indent=1, sort_keys=True) + ('\n' if txt.endswith('\n') else ''))
+        print('%-14s %d take(s) %s s' % (nm, n, ' '.join('%.2f' % (len(x) / SR) for x in xs)))
+    mix.write(slow=False)
 if __name__ == '__main__': main(sys.argv[1:])

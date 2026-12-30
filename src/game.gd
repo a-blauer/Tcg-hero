@@ -10,7 +10,7 @@ signal settings_changed
 
 const SAVE_VERSION := 14      # 14 (0.67.0): each zone a quarter smaller again; as at 13      # 12 (0.49.0): the zones are half the size they were; what was found out there is forgotten, as at 11
 var state := {}
-var settings := {"master": 0.8, "music": 0.6, "sfx": 0.8, "fullscreen": false, "mode": 0, "res": [1280, 720], "sharp": true, "fps": 0, "zoom": 1.0, "ui": 1.0, "shake": true, "shake_k": 1.0, "numbers": true, "grade": true, "dash": 1.0, "swing": 1.0, "parry": 0.24, "challenge": 1, "keys": {}, "flash122": true}
+var settings := {"master": 0.8, "music": 0.6, "sfx": 0.8, "amb": 0.8, "fullscreen": false, "mode": 0, "res": [1280, 720], "sharp": true, "fps": 0, "zoom": 1.0, "ui": 1.0, "shake": true, "shake_k": 1.0, "numbers": true, "grade": true, "dash": 1.0, "swing": 1.0, "parry": 0.24, "challenge": 1, "keys": {}, "flash122": true}
 var slot := 0
 var bonus := {}
 var biome_level := {}
@@ -66,6 +66,7 @@ func load_settings() -> void:
 			for k in d: settings[k] = d[k]
 			if not d.has("flash122") and is_equal_approx(float(settings.get("parry", 0.2)), 0.2): settings["parry"] = 0.24      # 1.22.0: whoever never moved it gets the new one: raise your shield at the flash and it is a parry
 			settings["flash122"] = true
+			if not d.has("amb"): settings["amb"] = float(settings.get("sfx", 0.8))      # 1.29.1: background sounds have a slider of their own; they went by the one for effects
 			if not bool(settings.get("shake", true)): settings["shake"] = true; settings["shake_k"] = 0.0      # 1.13.1: how much the screen shakes is a slider now; off was off
 			if not d.has("mode") and bool(d.get("fullscreen", false)): settings.mode = 1          # a settings file from before there were three screen modes
 	apply_settings()
@@ -796,7 +797,7 @@ func put_away_words(res: Dictionary) -> String:
 		if (res.items as Dictionary).has(k): parts.append("%d %s" % [int(res.items[k]), Jobs.plural(String(DB.ITEMS[k][0]).to_lower(), int(res.items[k]))])
 	if parts.is_empty(): return "The stock is full. Nothing was stored." if int(res.left) > 0 else "You have nothing to store."
 	var shown: Array = parts.slice(0, 4); var more: int = parts.size() - shown.size()
-	return "Stored: %s%s.%s" % [", ".join(shown), (" and %d more kinds" % more) if more > 0 else "", (" No room in stock for %d more." % int(res.left)) if int(res.left) > 0 else ""]
+	return "Stored: %s%s.%s" % [", ".join(shown), (" and %s" % DB.n(more, "more kind")) if more > 0 else "", (" No room in stock for %d more." % int(res.left)) if int(res.left) > 0 else ""]
 func no_essence_words() -> String:
 	## What a station says when the stock holds no essence: where it comes from, or that yours is still in your satchel.
 	var n: int = bag().packs.size()
@@ -3404,7 +3405,7 @@ func mail_orders() -> Array:
 				"n": r.randi_range(3, 6) if (by_isle or rar < 2) else r.randi_range(2, 3), "due": int(state.day) + 2, "tip": snappedf(r.randf_range(float(ORDER_TIP[0]), float(ORDER_TIP[1])), 0.01)})
 	return state.mail
 func mail_words(o: Dictionary) -> String:
-	return "%d cards from %s" % [int(o.n), String(DB.BIOME[o.key].name)] if o.kind == "isle" else "%d %s cards" % [int(o.n), String(DB.RARITY[int(o.key)])]
+	return "%s from %s" % [DB.n(int(o.n), "card"), String(DB.BIOME[o.key].name)] if o.kind == "isle" else DB.n(int(o.n), String(DB.RARITY[int(o.key)]) + " card")
 func mail_match(o: Dictionary, dupes_only := false) -> Array:
 	## The cards that could go in this parcel, cheapest first: spare, sound, and of the kind asked for.
 	var all: Array = state.cards.duplicate(); all.sort_custom(func(a, b): return card_value(a) > card_value(b)); var out := []; var seen := {}
@@ -4002,7 +4003,7 @@ func ops_tick() -> Array:
 			"gather":
 				state.gold -= Coin.q(run); var rg := gather_region(id); var haul := gather_haul(rg, per, rng); var ks: Array = haul.keys(); ks.sort_custom(func(a, b): return int(haul[a]) > int(haul[b]))
 				for k in ks: crates().append({"what": k, "n": int(haul[k]), "from": String(l.name)})
-				news.append("%s brought in %d items from %s." % [String(l.name), per, String(DB.REGION[rg]).replace("The ", "the ")])
+				news.append("%s brought in %s from %s." % [String(l.name), DB.n(per, "item"), String(DB.REGION[rg]).replace("The ", "the ")])
 			"paper": state.gold -= Coin.q(run); crates().append({"what": "paper", "n": per, "from": String(l.name)}); news.append("%s sent %d paper." % [String(l.name), per])
 			"ink":
 				state.gold -= Coin.q(run)
@@ -4024,7 +4025,7 @@ func ops_tick() -> Array:
 				for i in per:
 					if Packs.seal(true).is_empty(): break
 					n += 1
-				if n > 0: state.gold -= Coin.q(run); news.append("%s sealed %d packs." % [String(l.name), n])
+				if n > 0: state.gold -= Coin.q(run); news.append("%s sealed %s." % [String(l.name), DB.n(n, "pack")])
 				else: news.append("%s sealed nothing. %s" % [String(l.name), Packs.why(true)])
 	ops()["log"] = news
 	return news
@@ -4698,7 +4699,7 @@ func _day_turns() -> void:
 	var vend := vending_night()
 	if int(vend[0]) > 0: news.emit("Vending Machine: %d pack%s, %s gold." % [int(vend[0]), "" if int(vend[0]) == 1 else "s", Coin.s(int(vend[1]))], "gold")
 	var y: Dictionary = state.get("today", {})
-	if int(y.get("sold", 0)) > 0: news.emit("Yesterday: %d cards sold for %s gold." % [int(y.sold), Coin.s(int(y.gold))], "gold")
+	if int(y.get("sold", 0)) > 0: news.emit("Yesterday: %s sold for %s gold." % [DB.n(int(y.sold), "card"), Coin.s(int(y.gold))], "gold")
 	Crew.pay_day(); today()                                            # 1.19.0: out of what has come in
 
 # ------------------------------------------------------------------ the trade: reputation, customers, prices, orders and goals
@@ -4722,7 +4723,7 @@ func add_rep(n: int) -> void:
 	var before := rep_rank(); state["rep"] = max(0, rep() + n); today()["rep"] = int(today().get("rep", 0)) + n
 	if rep_rank() > before:
 		if rep_rank() > int(state.get("rank_top", 1)): Ranks.rose(rep_rank())
-		var r := rep_rank(); Net.air_on(Net.SHOP); news.emit("%s is now a %s." % [state.town_name, String(DB.REP_RANKS[r - 1][1]).to_lower()], "star"); Net.air_off()
+		var r := rep_rank(); Net.air_on(Net.SHOP); var ttl := String(DB.REP_RANKS[r - 1][1]).to_lower(); news.emit("%s is now %s." % [state.town_name, ttl if ttl.begins_with("known across") else DB.an(ttl)], "star"); Net.air_off()
 	changed.emit()
 
 func order_slots() -> int: return order_room(rep_rank()) + best_level("preorder_desk")
