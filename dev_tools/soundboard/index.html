@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TCG Hero sound board</title>
+<meta name="claude:search" content="A sound board for the pixel-art game TCG Hero. Every effect, background and music track is a button with a picture; a click plays it at the loudness it has in the game. A switch compares the new sounds with version 1.29.0, short scenes play them together, and each sound can be marked good or to change, with a note. Dusky purple ground, parchment tiles, the game's city at the top. Also: soundboard, audio player, sound test, jukebox.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+20&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--night:#24164a;--deep:#180e33;--plum:#3a2568;--paper:#f0ddb0;--paper2:#e3c98f;--ink:#3b2233;--gold:#ffc861;--rose:#ff9db0;--text:#f6ecff;--soft:#cdbbe6}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--night);color:var(--text);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:210px}
+h1,h2,h3{font-family:"Jersey 20",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+.pic{width:48px;height:48px;image-rendering:pixelated;background-repeat:no-repeat;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:relative;height:clamp(190px,30vw,330px);background:#1e1c4e url(city.png) center bottom/auto 100% repeat-x;image-rendering:pixelated;border-bottom:4px solid #0d3f35}
+.top .wrap{height:100%;display:flex;flex-direction:column;justify-content:flex-start;padding-top:clamp(14px,2.6vw,30px)}
+h1{font-size:clamp(40px,6vw,64px);color:#fff3d6;text-shadow:0 3px 0 #24164a,0 -1px 0 #24164a,2px 0 0 #24164a,-2px 0 0 #24164a}
+.top p{margin:6px 0 0;max-width:38em;color:#fff;font-weight:600;text-shadow:0 1px 0 #24164a,0 0 6px #24164a,0 0 6px #24164a}
+</style>
+<header class="top"><div class="wrap">
+<h1>TCG Hero sound board</h1>
+<p>Click a sound to hear it, as loud as it is in the game. Click it again for the next take.</p>
+</div></header>
+
+<style>
+.mix{background:var(--plum);padding-block:20px 22px}
+.mix .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px 40px}
+.mix h2{font-size:28px;color:var(--gold);margin-bottom:4px}
+.mix p{margin:0 0 12px;color:var(--soft)}
+#scenes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#scenes button{background:var(--deep);border:2px solid #6a4ea3;border-radius:6px;padding:12px 8px 10px;display:grid;justify-items:center;gap:6px;font-weight:600;line-height:1.2;text-align:center}
+#scenes button:hover{border-color:var(--gold)}
+#scenes button[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:#fff3d6}
+.vol{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em;gap:4px 12px;align-items:center}
+.vol input{width:100%;accent-color:var(--gold);height:36px}
+.vol output{text-align:right;font-variant-numeric:tabular-nums}
+#reset{margin-top:6px;background:none;border:2px solid #6a4ea3;border-radius:6px;padding:8px 14px;min-height:44px}
+#reset:hover{border-color:var(--gold)}
+@media(max-width:820px){.mix .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){#scenes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="mix"><div class="wrap">
+<div>
+<h2>Hear it together</h2>
+<p>Ten to fifteen seconds of play, with the music and the background. Switch between New and Before below while it runs.</p>
+<div id="scenes"></div>
+</div>
+<div>
+<h2>Balance</h2>
+<p>100% is how the game plays it. If another balance sounds better, leave it there: I can read it.</p>
+<div class="vol">
+<label for="v-sfx">Effects</label><input id="v-sfx" type="range" min="0" max="200" step="5" value="100"><output id="o-sfx">100%</output>
+<label for="v-amb">Backgrounds</label><input id="v-amb" type="range" min="0" max="200" step="5" value="100"><output id="o-amb">100%</output>
+<label for="v-music">Music</label><input id="v-music" type="range" min="0" max="200" step="5" value="100"><output id="o-music">100%</output>
+</div>
+<button id="reset" type="button">Back to 100%</button>
+</div>
+</div></section>
+
+<style>
+.picks{background:var(--plum);border-top:2px solid #6a4ea3;padding-block:22px 26px}
+.picks h2{font-size:34px;color:var(--gold)}
+.picks>.wrap>p{margin:6px 0 16px;max-width:46em;color:var(--soft)}
+.row{display:grid;grid-template-columns:minmax(190px,.8fr) minmax(0,3fr);gap:8px 18px;padding-block:14px;border-top:2px solid #523a83;align-items:start}
+.row h3{font-size:25px;color:#fff3d6}
+.row q{display:block;color:var(--soft);font-size:15px;quotes:"\201C" "\201D"}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.opt{display:grid;grid-template-rows:1fr auto;gap:4px}
+.opt .hear{background:var(--paper);color:var(--ink);border:0;border-radius:6px 6px 2px 2px;min-height:84px;padding:10px 10px 12px;text-align:left;display:grid;align-content:start;gap:2px;font-size:15px;line-height:1.25;box-shadow:inset 0 3px 0 #fbf0cf}
+.opt .hear b{font:400 26px/1 "Jersey 20",Figtree,sans-serif}
+.opt .hear:hover{background:#fdf0cb}
+.opt .hear.on{background:var(--gold)}
+.opt .use{background:var(--deep);border:2px solid #6a4ea3;border-radius:2px 2px 6px 6px;min-height:42px;padding:0 6px;font-weight:600;font-size:15px}
+.opt .use:hover{border-color:var(--gold)}
+.opt .use[aria-pressed=true]{background:#2f8f5b;border-color:#2f8f5b;color:#fff}
+.opt.was .hear{background:#c9b5dd;box-shadow:none;border-radius:6px}
+.row input{grid-column:2;background:var(--night);border:2px solid #6a4ea3;border-radius:6px;min-height:42px;padding:0 12px;font-size:16px;width:100%}
+@media(max-width:900px){.row{grid-template-columns:minmax(0,1fr)}.row input{grid-column:1}}
+@media(max-width:620px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}.picks h2{font-size:30px}}
+</style>
+<section class="picks" id="picks" hidden><div class="wrap">
+<h2>Made again: pick one of each</h2>
+<p>These are the thirteen you did not like. Each has three new versions. Click one to hear it, and again for its next take. A is in the game now. Press "Use this" under the one you like best and I will put it in.</p>
+<div id="rows"></div>
+</div></section>
+
+<style>
+.tools{padding-block:22px 4px}
+.tools .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tools input,.tools select{background:var(--deep);border:2px solid #6a4ea3;border-radius:6px;min-height:46px;padding:0 12px;font-size:16px}
+.tools input{flex:1 1 220px}
+.tools button{background:none;border:2px solid #6a4ea3;border-radius:6px;min-height:46px;padding:0 14px}
+.tools button:hover{border-color:var(--gold)}
+#count{color:var(--soft);flex:1 1 100%}
+</style>
+<section class="tools"><div class="wrap">
+<input id="find" type="search" placeholder="Find a sound" aria-label="Find a sound">
+<select id="show" aria-label="Which sounds to show"><option value="all">All sounds</option><option value="change">Marked to change</option><option value="good">Marked good</option><option value="none">Not marked yet</option></select>
+<button id="copy" type="button">Copy my marks as text</button>
+<div id="count">Loading the sounds…</div>
+</div></section>
+
+<style>
+main section{padding-block:22px 8px}
+main header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+main h2{font-size:34px;color:var(--gold);flex:1}
+main header button{background:none;border:2px solid #6a4ea3;border-radius:6px;min-height:44px;padding:0 14px;color:var(--text)}
+main header button:hover{border-color:var(--gold)}
+.case{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px;background:var(--deep);padding:4px;border-radius:8px}
+.case button{position:relative;background:var(--paper);color:var(--ink);border:0;border-radius:4px;padding:14px 6px 10px;min-height:112px;display:grid;justify-items:center;align-content:start;gap:8px;font-weight:600;font-size:15px;line-height:1.2;text-align:center;box-shadow:inset 0 -3px 0 var(--paper2),inset 0 3px 0 #fbf0cf}
+.case button:hover{background:#fdf0cb}
+.case button.on{background:var(--gold);box-shadow:inset 0 3px 0 #d99a2e}
+.case button.sel{outline:3px solid var(--rose);outline-offset:-1px;z-index:1}
+.case button[data-m]::after{content:"";position:absolute;top:6px;right:6px;width:14px;height:14px;border-radius:50%;border:2px solid var(--paper)}
+.case button[data-m=good]::after{background:#2f8f5b}
+.case button[data-m=change]::after{background:#d2385c}
+@media(max-width:520px){.case{grid-template-columns:repeat(3,minmax(0,1fr))}.case button{font-size:14px;padding-inline:4px}main h2{font-size:30px}}
+</style>
+<main class="wrap" id="board"></main>
+
+<style>
+#bar{position:fixed;inset:auto 0 0 0;background:var(--deep);border-top:3px solid var(--gold);z-index:5}
+#bar .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) auto minmax(0,1.5fr);gap:10px 26px;align-items:center;padding-block:12px}
+#now{display:flex;gap:12px;align-items:center;background:none;border:0;text-align:left;padding:0;min-height:48px}
+#now b{display:block;font:400 26px/1.05 "Jersey 20",Figtree,sans-serif;color:#fff3d6}
+#now small{font-size:14px;color:var(--soft)}
+#takes{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+#takes button{width:34px;height:34px;border-radius:4px;border:2px solid #6a4ea3;background:none;padding:0}
+#takes button[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.sw{display:flex;border:2px solid var(--gold);border-radius:8px;overflow:hidden}
+.sw button{background:none;border:0;min-height:46px;padding:0 16px;font-weight:600}
+.sw button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+#say{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:center}
+#say button{background:none;border:2px solid #6a4ea3;border-radius:6px;min-height:46px;padding:0 14px;font-weight:600}
+#good[aria-pressed=true]{background:#2f8f5b;border-color:#2f8f5b;color:#fff}
+#change[aria-pressed=true]{background:#d2385c;border-color:#d2385c;color:#fff}
+#note{background:var(--night);border:2px solid #6a4ea3;border-radius:6px;min-height:46px;padding:0 12px;font-size:16px;width:100%}
+@media(max-width:900px){#bar .wrap{grid-template-columns:minmax(0,1fr) auto}#say{grid-column:1/-1}}
+@media(max-width:520px){#bar .wrap{padding-block:8px;gap:8px 12px}#say{grid-template-columns:1fr 1fr}#note{grid-column:1/-1}#say:not(.open) #note{display:none}.sw button{padding:0 11px}#now{min-height:40px}#now .pic{display:none}#takes{margin-top:4px}#takes button{width:30px;height:32px}}
+</style>
+<aside id="bar" aria-label="The sound you picked"><div class="wrap">
+<div><button id="now" type="button"><span class="pic" id="np"></span><span><b id="nn">Pick a sound</b><small id="ns">Then switch between New and Before</small></span></button><div id="takes"></div></div>
+<div class="sw" role="group" aria-label="Which version you hear"><button id="ver-new" type="button" aria-pressed="true">New</button><button id="ver-old" type="button" aria-pressed="false">Before</button></div>
+<div id="say"><button id="good" type="button" aria-pressed="false">Good</button><button id="change" type="button" aria-pressed="false">Change it</button><input id="note" type="text" maxlength="400" placeholder="What should change?" aria-label="What should change about this sound"></div>
+</div></aside>
+
+<script>
+{
+const $=s=>document.querySelector(s), make=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const KEY='tcg-hero-sounds',by={},tiles={},packs={},turn={},loops={},live=new Set(),vols={sfx:100,amb:100,music:100};
+const again={},picked={};
+let D=null,ctx=null,bus={},ver='new',sel=null,marks={},db=null,scene=null,run=0,noteT=0,volT=0;
+
+/* sound ------------------------------------------------------------ */
+function audio(){
+  if(!ctx){
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const out=ctx.createGain(),lim=ctx.createDynamicsCompressor();
+    lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.12;
+    out.connect(lim);lim.connect(ctx.destination);
+    for(const b of ['sfx','amb','music']){bus[b]=ctx.createGain();bus[b].gain.value=vols[b]/100;bus[b].connect(out)}
+  }
+  if(ctx.state!=='running')ctx.resume();
+  return ctx;
+}
+const reader=()=>new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100);
+const load=url=>packs[url]??=fetch(url).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>{const p=reader().decodeAudioData(b,ok,no);if(p&&p.then)p.then(ok,no)})).catch(e=>{delete packs[url];throw e});
+const packOf=(s,v)=>'audio/'+v+'-'+s.sec+'.wav';
+const db2=g=>10**(g/20);
+async function play(k,{take=null,gain=1,vary=0,mine=true,id=run}={}){
+  const s=by[k];if(!s)return;
+  const c=audio(),v=s[ver]?ver:'new',q=s[v];
+  let n=take;
+  if(n==null){n=((turn[k]??-1)+1)%q.t.length;if(!mine&&q.t.length>2)n=(n+Math.floor(Math.random()*(q.t.length-1)))%q.t.length}
+  n=Math.min(n,q.t.length-1);turn[k]=n;
+  if(mine)pick(k);
+  let b;try{b=await load(packOf(s,v))}catch(e){$('#ns').textContent='This sound did not load. Check the connection and click again.';return}
+  if(id!==run&&!mine)return;
+  const src=c.createBufferSource(),g=c.createGain();
+  src.buffer=b;g.gain.value=db2(q.g)*gain;src.playbackRate.value=1+(Math.random()*2-1)*vary;src.connect(g);g.connect(bus.sfx);
+  src.start(0,q.t[n][0],q.t[n][1]);live.add(src);
+  const t=tiles[k];t?.classList.add('on');src.onended=()=>{live.delete(src);t?.classList.remove('on')};
+}
+/* backgrounds and music go round until they are stopped */
+const fileOf=(kind,k)=>kind==='amb'?'audio/'+ver+'-'+k+'.mp3':'audio/'+k+'.mp3';
+async function loop(kind,k,on=null){
+  const c=audio(),was=loops[kind];
+  if(on==null)on=!(was&&was.k===k);
+  if(was){was.g.gain.setTargetAtTime(0,c.currentTime,.15);was.src.stop(c.currentTime+.8);tiles[was.k]?.classList.remove('on');loops[kind]=null}
+  if(!on)return;
+  const me=loops[kind]={k,g:c.createGain(),src:c.createBufferSource()},s=by[k];tiles[k]?.classList.add('on');
+  let b;try{b=await load(fileOf(kind,k))}catch(e){if(loops[kind]===me){loops[kind]=null;tiles[k]?.classList.remove('on')}return}
+  if(loops[kind]!==me)return;
+  me.src.buffer=b;me.src.loop=true;me.src.loopStart=.2;me.src.loopEnd=.2+s[ver][0];
+  me.g.gain.value=0;me.g.gain.setTargetAtTime(db2(s[ver][1]),c.currentTime,.25);me.src.connect(me.g);me.g.connect(bus[kind]);me.src.start(0,.2);
+}
+function setVer(v){
+  if(v===ver)return;ver=v;
+  $('#ver-new').setAttribute('aria-pressed',v==='new');$('#ver-old').setAttribute('aria-pressed',v==='old');
+  if(loops.amb)loop('amb',loops.amb.k,true);
+  if(loops.music)loops.music.g.gain.setTargetAtTime(db2(by[loops.music.k][v][1]),ctx.currentTime,.1);
+  if(sel){const s=by[sel];bar();if(s.sec&&!scene)play(sel,{take:turn[sel]??0})}
+}
+
+/* a few seconds of play --------------------------------------------- */
+const walk=(at,n,k,d=.36)=>Array.from({length:n},(_,i)=>[at+i*d,k]);
+const SCENES=[
+ {n:'A walk outside',p:'t:meadow',amb:'amb_field',music:'music_day',len:15,e:[...walk(.6,11,'step_grass'),...walk(4.7,8,'step'),[7.7,'rustle'],...walk(7.9,3,'step_grass'),[9.3,'chop'],[9.95,'chop'],[10.6,'chop'],[11.25,'chop'],[11.8,'pickup'],[11.98,'pickup'],...walk(12.4,6,'step_grass')]},
+ {n:'A fight',p:'crit',amb:'amb_forest',music:'music_woods',len:15,e:[[.5,'v_satyr'],[1.2,'ready_blade'],[1.62,'foe_slash'],[1.64,'block'],[2.2,'swing1'],[2.3,'hit'],[2.32,'c_hurt'],[2.65,'swing2'],[2.76,'hit'],[3.15,'swing3'],[3.3,'crit'],[3.32,'c_hurt'],[3.9,'v_goblin'],[4.3,'ready_spear'],[4.5,'dash'],[4.74,'foe_jab'],[5.2,'swing1'],[5.3,'hit'],[5.65,'swing2'],[5.76,'hit'],[5.78,'c_hurt'],[6.2,'c_die'],[6.7,'gather_fire'],[7.3,'shot_fire'],[7.9,'hurt'],[8.3,'cast'],[8.7,'boom'],[8.72,'c_hurt'],[9.3,'v_satyr'],[9.7,'ready_blade'],[10.12,'parry'],[10.5,'swing_heavy'],[10.75,'crit'],[10.8,'c_die'],[11.6,'coin'],[12,'pickup'],...walk(12.4,6,'step_grass')]},
+ {n:'Digging',p:'t:soil',amb:'amb_cave',music:'music_night',len:16,e:[...walk(.5,4,'step'),[2.1,'dig_soil'],[2.6,'dig_soil'],[3.1,'dig_soil'],[3.6,'dig_break'],[4,'pickup'],[4.3,'dig_soil'],[4.8,'dig_soil'],[5.3,'dig_break'],...walk(5.7,4,'step'),[7.3,'dig_stone'],[7.8,'dig_stone'],[8.3,'dig_stone'],[8.8,'dig_stone'],[9.3,'dig_crack'],[9.7,'pickup'],[10,'dig_stone'],[10.5,'dig_stone'],[11,'dig_gem'],[11.8,'dig_hollow'],[12.3,'dig_hollow'],[12.9,'cave_in']]},
+ {n:'A customer',p:'gold',amb:null,music:'music_town',len:13,e:[[.6,'bell'],...walk(1,6,'step_wood',.4),[3.8,'checkout'],...walk(4.6,4,'step_wood'),[6.2,'ui_open'],[6.9,'card'],[7.3,'card'],[8,'ui_click'],[8.4,'ui_click'],[8.9,'coin'],[9.4,'till'],[10,'confirm'],[10.6,'ui_close'],[11.2,'reward']]}];
+function stopScene(){run++;for(const s of live){try{s.stop()}catch(e){}}if(scene){scene.b.setAttribute('aria-pressed','false');scene=null}if(loops.amb)loop('amb',loops.amb.k,false);if(loops.music)loop('music',loops.music.k,false)}
+async function startScene(S,b){
+  const again=scene&&scene.b===b;stopScene();if(again)return;
+  audio();const id=run,me=scene={b};b.setAttribute('aria-pressed','true');
+  const need=[...new Set(S.e.map(e=>by[e[1]].sec))];
+  await Promise.all(need.map(x=>load('audio/'+ver+'-'+x+'.wav').catch(()=>{})));
+  if(run!==id)return;
+  if(S.amb)loop('amb',S.amb,true);loop('music',S.music,true);
+  const t0=performance.now()+700,L=[...S.e].sort((a,c)=>a[0]-c[0]);let i=0;
+  (function step(){if(run!==id)return;const t=(performance.now()-t0)/1000;while(i<L.length&&L[i][0]<=t)play(L[i++][1],{vary:.05,mine:false,id});if(t<S.len)setTimeout(step,12);else if(scene===me)stopScene()})();
+}
+
+/* the thirteen made again: three versions of each --------------------- */
+let singing=null;
+function hush(){if(singing){const q=singing;singing=null;q.g.gain.setTargetAtTime(0,ctx.currentTime,.12);q.src.stop(ctx.currentTime+.6);q.b.classList.remove('on')}}
+async function hear(P,o,b){
+  const c=audio();if(scene)stopScene();
+  const same=singing&&singing.b===b;hush();if(same)return;
+  let buf;try{buf=await load('audio/pick-'+P.k+(o.loop?'-'+o.l+'.mp3':'.wav'))}catch(e){return}
+  const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;src.connect(g);b.classList.add('on');
+  if(o.loop){if(loops.amb)loop('amb',loops.amb.k,false);src.loop=true;src.loopStart=.2;src.loopEnd=.2+o.loop;g.gain.value=0;g.gain.setTargetAtTime(db2(o.g),c.currentTime,.25);g.connect(bus.amb);src.start(0,.2);singing={src,g,b};return}
+  const n=o.at=((o.at??-1)+1)%o.t.length;g.gain.value=db2(o.g);g.connect(bus.sfx);src.start(0,o.t[n][0],o.t[n][1]);src.onended=()=>b.classList.remove('on');
+}
+function choose(P,v){
+  const m=picked[P.k]={pick:'',note:'',...picked[P.k],...v,name:P.n,at:new Date().toISOString()};show(P);keep();
+  if(db)db.doc('marks/pick_'+P.k).set(m).catch(()=>{$('#count').textContent='Your pick could not be saved. Use "Copy my marks as text" instead.'});
+}
+function show(P){const m=picked[P.k]?.pick||'';for(const o of P.o){const on=m===o.l;o.use.setAttribute('aria-pressed',on);o.use.textContent=on?'Your pick':(o.l===P.now&&!m?'In the game now':'Use this')}}
+function rows(L){
+  for(const P of L){
+    const f=make('div',{className:'four'});let t=0;
+    for(const o of P.o){const b=make('button',{type:'button',className:'hear'},make('b',{textContent:o.l}),o.says);b.onclick=()=>hear(P,o,b);o.use=make('button',{type:'button',className:'use'});o.use.onclick=()=>choose(P,{pick:picked[P.k]?.pick===o.l?'':o.l});f.append(make('div',{className:'opt'},b,o.use))}
+    const w=make('button',{type:'button',className:'hear'},make('b',{textContent:'Before'}),'What you heard in 1.29.1');
+    w.onclick=async()=>{hush();const was=ver;ver='old';if(P.k.startsWith('amb')){pick(P.k);await loop('amb',P.k)}else await play(P.k,{take:0});ver=was;bar()};
+    f.append(make('div',{className:'opt was'},w));
+    const i=make('input',{type:'text',maxLength:400,placeholder:'None of them? Say what it should sound like',ariaLabel:'What '+P.n+' should sound like'});P.i=i;
+    i.oninput=()=>{clearTimeout(t);t=setTimeout(()=>choose(P,{note:i.value}),500)};
+    $('#rows').append(make('div',{className:'row'},make('div',{},make('h3',{textContent:P.n}),...(P.said?[make('q',{textContent:P.said})]:[])),f,i));show(P);
+  }
+  $('#picks').hidden=false;
+}
+const old13=(k,m)=>again[k]&&!(m?.at>D.again);       /* a mark from before it was made again says nothing about the new one */
+
+/* the board ---------------------------------------------------------- */
+function face(e,p){const [w]=D.cells;e.style.backgroundImage='url(pictures.png)';e.style.backgroundPosition=-(p%w)*48+'px '+-Math.floor(p/w)*48+'px'}
+function tile(s,act){
+  const p=make('span',{className:'pic'}),b=make('button',{type:'button'},p,s.n);face(p,s.p);b.onclick=act;tiles[s.k]=b;return b;
+}
+function group(id,title,list,act,all){
+  const h=make('header',{},make('h2',{textContent:title}));if(all)h.append(all);
+  const c=make('div',{className:'case'});c.append(...list.map(s=>tile(s,()=>act(s))));
+  const x=make('section',{id},h,c);$('#board').append(x);return x;
+}
+async function playAll(sec,b){
+  if(b.dataset.go){run++;delete b.dataset.go;b.textContent='Play all';return}
+  if(scene)stopScene();run++;const id=run;b.dataset.go=1;b.textContent='Stop';
+  await load('audio/'+ver+'-'+sec.id+'.wav').catch(()=>{});
+  for(const s of sec.sounds){if(run!==id||tiles[s.k].hidden)continue;await play(s.k,{take:0});const q=(s[ver]||s.new).t[0][1];await new Promise(r=>setTimeout(r,Math.max(520,q*1000+260)))}
+  if(run===id||b.dataset.go){delete b.dataset.go;b.textContent='Play all'}
+}
+function pick(k){
+  if(sel!==k){if(sel)tiles[sel]?.classList.remove('sel');sel=k;tiles[k]?.classList.add('sel');$('#note').value=marks[k]?.note||''}
+  bar();
+}
+function bar(){
+  const s=by[sel];if(!s)return;
+  $('#nn').textContent=s.n;face($('#np'),s.p);
+  const q=s[ver]||s.new,T=$('#takes');T.replaceChildren();
+  if(s.sec){
+    $('#ns').textContent=ver==='old'?(s.old?(again[sel]?'As you heard it in 1.29.1':/^dig_/.test(sel)?'As it was in digging test 2':'As it was in 1.29.0'):'There was none before'):(q.t.length>1?q.t.length+' takes, one at random in the game':'One take');
+    if(q.t.length>1)q.t.forEach((_,i)=>{const b=make('button',{type:'button',textContent:i+1,ariaLabel:'Take '+(i+1)});b.setAttribute('aria-pressed',i===(turn[sel]??0));b.onclick=()=>play(sel,{take:i});T.append(b)});
+  }else $('#ns').textContent=ver==='old'?(again[sel]?'As you heard it in 1.29.1':'As loud as in 1.29.0'):(s.k.startsWith('amb')?'Goes round until you click it again':'Plays until you click it again');
+  const m=old13(sel,marks[sel])?'':marks[sel]?.mark||'';$('#good').setAttribute('aria-pressed',m==='good');$('#change').setAttribute('aria-pressed',m==='change');$('#say').classList.toggle('open',m==='change'||!!marks[sel]?.note);
+}
+
+/* marks: kept beside the page, so that they can be read there --------- */
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({marks,vols,picked}))}catch(e){}};
+function paint(k){const t=tiles[k];if(!t)return;const m=old13(k,marks[k])?'':marks[k]?.mark;if(m)t.dataset.m=m;else delete t.dataset.m}
+function mark(p){
+  if(!sel)return;const k=sel,m={mark:'',note:'',...marks[k],...p,name:by[k].n,at:new Date().toISOString()};
+  marks[k]=m;paint(k);bar();keep();tally();
+  if(db)db.doc('marks/'+k).set(m).catch(()=>{$('#count').textContent='Your mark could not be saved. Use "Copy my marks as text" instead.'});
+}
+function tally(){
+  const v=Object.entries(marks).filter(([k,m])=>!old13(k,m)).map(x=>x[1]),c=v.filter(m=>m.mark==='change').length,g=v.filter(m=>m.mark==='good').length,n=Object.keys(by).length,f=$('#find').value.trim().toLowerCase(),w=$('#show').value;let seen=0;
+  for(const k in tiles){const m=(old13(k,marks[k])?'':marks[k]?.mark)||'none',ok=(!f||by[k].n.toLowerCase().includes(f)||k.includes(f.replace(/ /g,'_')))&&(w==='all'||w===m);tiles[k].hidden=!ok;seen+=ok}
+  for(const x of $('#board').children)x.hidden=![...x.querySelectorAll('.case button')].some(b=>!b.hidden);
+  $('#count').textContent=(seen<n?seen+' of '+n:n)+' sounds'+(c+g?', '+c+' to change, '+g+' good':'')+(seen?'':'. Nothing matches: clear the search or show all sounds.');
+}
+
+/* controls ------------------------------------------------------------ */
+$('#ver-new').onclick=()=>setVer('new');$('#ver-old').onclick=()=>setVer('old');
+$('#now').onclick=()=>{if(sel&&by[sel].sec)play(sel,{take:turn[sel]??0});else if(sel)loop(sel.startsWith('amb')?'amb':'music',sel)};
+$('#good').onclick=()=>mark({mark:marks[sel]?.mark==='good'?'':'good'});
+$('#change').onclick=()=>{mark({mark:marks[sel]?.mark==='change'?'':'change'});if(sel&&marks[sel].mark==='change')$('#note').focus({preventScroll:true})};
+$('#note').oninput=e=>{clearTimeout(noteT);const k=sel,v=e.target.value;noteT=setTimeout(()=>{if(k===sel)mark({note:v,mark:marks[k]?.mark||(v?'change':'')})},500)};
+$('#find').oninput=tally;$('#show').onchange=tally;
+function vol(b,v,save=true){vols[b]=v;$('#v-'+b).value=v;$('#o-'+b).textContent=v+'%';if(bus[b])bus[b].gain.setTargetAtTime(v/100,ctx.currentTime,.03);if(save){keep();clearTimeout(volT);volT=setTimeout(()=>db?.doc('settings/balance').set({...vols,at:new Date().toISOString()}).catch(()=>{}),600)}}
+for(const b of ['sfx','amb','music'])$('#v-'+b).oninput=e=>vol(b,+e.target.value);
+$('#reset').onclick=()=>{for(const b in vols)vol(b,100)};
+$('#copy').onclick=async e=>{
+  const L=Object.entries(marks).filter(([,m])=>m.mark||m.note).map(([k,m])=>'- '+m.name+' ('+k+'): '+(m.mark==='good'?'good':'change')+(m.note?': '+m.note:''));
+  const Q=Object.values(picked).filter(m=>m.pick||m.note).map(m=>'- '+m.name+': '+(m.pick?'use '+m.pick:'none')+(m.note?': '+m.note:''));
+  const t='TCG Hero sounds\n'+(Q.length?'Picks\n'+Q.join('\n')+'\n':'')+'Effects '+vols.sfx+'%, backgrounds '+vols.amb+'%, music '+vols.music+'%\n'+(L.join('\n')||'No marks yet');
+  try{await navigator.clipboard.writeText(t);e.target.textContent='Copied'}catch(x){e.target.textContent='Could not copy'}
+  setTimeout(()=>e.target.textContent='Copy my marks as text',1800);
+};
+addEventListener('keydown',e=>{if(e.target.matches('input,select')||e.metaKey||e.ctrlKey)return;if(e.key==='v'||e.key==='V')setVer(ver==='new'?'old':'new')});
+
+/* start ---------------------------------------------------------------- */
+(async()=>{
+  try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');marks=o.marks||{};Object.assign(picked,o.picked||{});for(const b in vols)if(Number.isFinite(o.vols?.[b]))vol(b,o.vols[b],false)}catch(e){}
+  try{D=await (await fetch('sounds.json')).json()}catch(e){$('#count').textContent='The sounds did not load. Reload the page to try again.';return}
+  for(const x of D.sections)for(const s of x.sounds){s.sec=x.id;by[s.k]=s}
+  for(const s of [...D.amb,...D.music])by[s.k]=s;
+  let L=[];try{L=await (await fetch('picks.json')).json()}catch(e){}
+  for(const P of L)again[P.k]=1;
+  const P={'t:meadow':by.step_grass.p,crit:by.hit.p,'t:soil':by.dig_soil.p,gold:by.coin.p};
+  $('#scenes').append(...SCENES.map(S=>{const p=make('span',{className:'pic'}),b=make('button',{type:'button'},p,S.n);b.setAttribute('aria-pressed','false');face(p,P[S.p]);b.onclick=()=>startScene(S,b);return b}));
+  rows(L);
+  const see=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){see.unobserve(e.target);load('audio/new-'+e.target.id+'.wav').catch(()=>{})}},{rootMargin:'300px'});
+  const secs=D.sections.slice();
+  const add=x=>{const b=make('button',{type:'button',textContent:'Play all'}),el=group(x.id,x.title,x.sounds,s=>play(s.k),b);b.onclick=()=>playAll(x,b);see.observe(el)};
+  secs.slice(0,2).forEach(add);
+  group('backgrounds','Backgrounds',D.amb,s=>{pick(s.k);loop('amb',s.k)});
+  secs.slice(2).forEach(add);
+  group('music','Music',D.music,s=>{pick(s.k);loop('music',s.k)});
+  for(const k in marks)paint(k);
+  tally();pick('step');
+  const c=await (window.claude?.use?.('db')??null);if(!c)return;db=c;
+  db.collection('marks').onSnapshot(q=>{for(const d of q.docs){const m=d.data();if(d.id.startsWith('pick_')){const k=d.id.slice(5),P=L.find(x=>x.k===k);if(P&&!(picked[k]?.at>m.at)){picked[k]={...m};show(P);if(document.activeElement!==P.i)P.i.value=m.note||''}continue}if(by[d.id]&&!(marks[d.id]?.at>m.at)){marks[d.id]={...m};paint(d.id)}}keep();tally();if(document.activeElement!==$('#note')&&sel)$('#note').value=marks[sel]?.note||'';bar()},()=>{});
+  db.doc('settings/balance').get().then(d=>{if(d.exists){const v=d.data();for(const b in vols)if(Number.isFinite(v[b]))vol(b,v[b],false)}}).catch(()=>{});
+  for(const k in picked){const m=picked[k];db.doc('marks/pick_'+k).get().then(d=>{if(!d.exists)db.doc('marks/pick_'+k).set(m)}).catch(()=>{})}
+  for(const k in marks){const m=marks[k];if(m.mark||m.note)db.doc('marks/'+k).get().then(d=>{if(!d.exists)db.doc('marks/'+k).set(m)}).catch(()=>{})}
+})();
+}
+</script>
+</body>
+</html>

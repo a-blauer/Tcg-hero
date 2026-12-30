@@ -40,10 +40,6 @@ def ui_open(r, k):
 def ui_close(r, k):
     """The book shut."""
     p = sheet('Page Turn Fast', [0.12, 0.54, 1.98][k], 0.12, 4600, 0.02, 0.06); return cut(room(lay((p, 0.0, 0.42), (cover(k, [-2, -0.5, -3][k], 0.12, 1100), 0.075, 1.0)), wet=0.05), 0.28, 0.12)
-@snd('confirm', 3)
-def confirm(r, k):
-    """Done: the stamp comes down."""
-    return cut(room(lay(stamp(r, k, [0, 1.2, -1.0][k]), (tines([69, 69, 64][k], 0.5, 0.34), 0.012, 0.34)), wet=0.08), 0.42, 0.2)
 @snd('error', 3)
 def error(r, k):
     """Not like that: a palm laid twice on a slack drum, the second time lower."""
@@ -51,12 +47,6 @@ def error(r, k):
     return cut(room(lay(soft(a, 2.5), (soft(b, 2.5), 0.105, 1.0)), wet=0.05), 0.30, 0.12)
 
 # ------------------------------------------------------------------ gold and the counter
-@snd('coin', 4)
-def coin_(r, k):
-    """Coins put down on the counter one after the other."""
-    n = [3, 2, 4, 3][k]; t = 0.0; L = []
-    for i in range(n): L += [(coin(r, [0, 2, -2, 1][(i + k) % 4], 0.12), t, 1.0 - 0.13 * i), (cover(i + k, 6, 0.04), t + 0.001, 0.45)]; t += r.uniform(0.045, 0.085)
-    return cut(room(tilt(lay(*L), 0, -5, 300, 6500), wet=0.07), 0.36, 0.14)
 @snd('till', 2)
 def till(r, k):
     """The drawer under the counter pulled open, the coins in it sliding forward, and its lock."""
@@ -72,18 +62,7 @@ def bell(r, k):
 def checkout(r, k):
     """Somebody at the counter with something to buy: two knuckles on the wood, and a thumb piano answers."""
     return cut(room(lay((knock(r, 0, 1), 0.0, 0.8), (knock(r, 1, 1.6), 0.135, 0.95), (tines([69, 71][k], 0.9, 0.62), 0.30, 0.72), (tines([64, 64][k], 0.9, 0.62), 0.305, 0.42)), wet=0.10, t60=0.25), 1.05, 0.45)
-@snd('chest', 2)
-def chest(r, k):
-    """A chest found: the hasp, the old hinge, the lid back against the wall."""
-    hinge = lp(pitch(bit('Metal Hinge 1', [1.78, 2.48][k], 0.42, 0.03, 0.12), -7), 3600); lid = die(lp(pitch(rec('Close Drawer 1', 1.22), -2), 1600), 0.24)
-    return cut(room(lay((die(lp(rec('Pipe Wrench 2', 0.07), 4600), 0.05), 0.0, 0.5), (cover(2, 2), 0.004, 0.4), (hinge, 0.09, 0.42), (lid, 0.60, 1.0), (die(lp(rec('HDrumL_HitMuted_v2_rr1_Sum'), 600), 0.25), 0.60, 0.7), (tilt(pitch(rec('Shake Nail Box 3'), 6), 0, -6), 0.63, 0.26), (tines(64, 0.8, 0.7), 0.74, 0.40), (tines(71, 0.8, 0.7), 0.745, 0.32)), wet=0.12, t60=0.3), 1.5, 0.6)
-
 # ------------------------------------------------------------------ taking up and putting down
-@snd('pickup', 4)
-def pickup(r, k):
-    """Something dropped in the bag: cloth, and the thing coming to rest on the others."""
-    s = [0, 2, -2, 4][k]; cloth = lp(pitch(bit(['Gentle Swish', 'Classic Swish 1', 'Classic Swish 3', 'Classic Swish 2'][k], 0.02, 0.16, 0.02, 0.08), -3), 2200)
-    return cut(room(lay((cloth, 0.0, 0.34), (cover(k, 4 + s, 0.07, 1500), 0.055, 0.85), (note('thumb_soft', [64, 66, 61, 69][k], 0.2, 0.11), 0.058, 0.36)), wet=0.04), 0.24, 0.1)
 @snd('place', 3)
 def place_(r, k):
     """Something heavy set down on a wooden floor: it lands, rocks once, and stands."""

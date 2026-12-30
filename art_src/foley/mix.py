@@ -24,11 +24,11 @@ KIND = {
     'magic': [4, 15, 29, 30, 17, 4.5, 0.5], 'low': [30, 38, 20, 9, 2.5, 0.5, 0.0], 'own': None }
 SHEET = [      # kind, how loud, which
     # good news and bad
-    ('tune', -17.5, 'level_up win'), ('tune', -18.5, 'lose tame_ok work_great'), ('tune', -19.5, 'reward infuse work_good'), ('tune', -21.0, 'work_rough heal'), ('low', -20.5, 'tame_fail'),
-    ('tune', -21.5, 'beat_perfect'), ('tune', -22.5, 'beat_good confirm checkout'), ('metal', -18.5, 'chest'), ('metal', -22.5, 'bell'), ('paper', -20.0, 'hatch'), ('voice', -20.0, 'horn'), ('weight', -19.0, 'blimp'),
+    ('tune', -17.5, 'win'), ('tune', -18.5, 'lose tame_ok work_great'), ('tune', -19.5, 'infuse work_good'), ('tune', -21.0, 'work_rough heal'), ('low', -20.5, 'tame_fail'),
+    ('tune', -21.5, 'beat_perfect'), ('tune', -22.5, 'beat_good checkout'), ('metal', -22.5, 'bell'), ('paper', -20.0, 'hatch'), ('voice', -20.0, 'horn'), ('weight', -19.0, 'blimp'),
     # what you do in a fight, and what is done to you
     ('blow', -16.0, 'crit'), ('metal', -16.5, 'parry'), ('blow', -17.0, 'hit hurt'), ('weight', -16.0, 'boom'), ('weight', -17.5, 'thud cannon'), ('wood', -18.0, 'block'), ('weight', -18.5, 'goo'),
-    ('magic', -20.0, 'burst summon'), ('air', -20.5, 'shoot'), ('magic', -21.0, 'ray ward'), ('air', -22.0, 'swing_heavy'), ('paper', -22.0, 'blink'), ('magic', -22.0, 'cast'), ('metal', -22.0, 'glint'),
+    ('magic', -20.0, 'summon'), ('air', -20.5, 'shoot'), ('magic', -21.0, 'ward'), ('air', -22.0, 'swing_heavy'), ('magic', -22.0, 'cast'), ('metal', -22.0, 'glint'),
     ('weight', -22.5, 'telegraph'), ('air', -22.5, 'bow'), ('air', -23.5, 'swing1 swing2 swing3 dash throw'), ('magic', -24.5, 'spark'), ('wood', -26.5, 'catch ram'), ('wood', -31.0, 'draw'),
     # what an enemy is about to do, does, and sounds like
     ('metal', -22.5, 'ready_blade ready_claw ready_fang'), ('wood', -22.5, 'ready_club ready_spear ready_wood ready_bow ready_beak ready_snap ready_rush'), ('stone', -22.5, 'ready_stone'),
@@ -38,18 +38,20 @@ SHEET = [      # kind, how loud, which
     ('magic', -26.0, 'shot_fire shot_ice shot_puff shot_spark'), ('paper', -26.0, 'shot_flock'), ('stone', -26.0, 'shot_rock'), ('water', -26.0, 'shot_spit'), ('air', -26.0, 'shot_wind'),
     ('weight', -21.5, 'blast_earth blast_shadow blast_storm'), ('magic', -21.5, 'blast_crystal blast_green blast_ice'), ('water', -21.5, 'blast_water'),
     ('voice', -24.0, 'v_bones v_bug v_bull v_centaur v_crow v_dwarf v_fin v_ghost v_ghoul v_goblin v_imp v_jackal v_lizard v_satyr v_shroom v_straw v_toad v_troll v_walrus'),
-    ('voice', -23.0, 'cry_growl cry_rumble cry_bloop'), ('voice', -24.0, 'cry_hiss cry_squeak cry_chirp'), ('blow', -21.5, 'c_hurt'), ('weight', -20.0, 'c_die'),
+    ('voice', -23.0, 'cry_growl cry_rumble cry_bloop'), ('voice', -24.0, 'cry_hiss cry_squeak cry_chirp'), ('weight', -20.0, 'c_die'),
     # gathering
     ('wood', -22.5, 'chop'), ('stone', -22.5, 'mine rock_hit'), ('wood', -23.0, 'chop_board'), ('paper', -27.0, 'rustle'), ('air', -31.0, 'tool_swing'),
     # the shop and its stations
-    ('wood', -20.0, 'build'), ('metal', -20.5, 'anvil till'), ('wood', -21.5, 'press seal place'), ('metal', -22.0, 'coin'), ('water', -22.5, 'bellows'), ('wood', -23.0, 'pickup equip'), ('paper', -23.0, 'snip'),
+    ('wood', -20.0, 'build'), ('metal', -20.5, 'anvil till'), ('wood', -21.5, 'press seal place'), ('water', -22.5, 'bellows'), ('wood', -23.0, 'equip'), ('paper', -23.0, 'snip'),
     ('water', -23.0, 'plop pour'), ('wood', -24.0, 'clack fumble'), ('paper', -24.5, 'card'), ('water', -25.5, 'water'), ('paper', -26.0, 'paper'), ('stone', -27.5, 'grind'), ('metal', -28.5, 'ratchet'), ('wood', -28.5, 'grab'),
+    # made again for 1.29.2 (set_again.py), each shaped by hand: a coin is thin and a tear is crisp, so they are not weighed like the rest
+    ('own', -17.0, 'level_up'), ('own', -19.0, 'reward chest'), ('own', -21.0, 'burst'), ('own', -22.0, 'ray blink c_hurt'), ('own', -23.0, 'confirm coin'), ('own', -25.0, 'pickup'),
     # the windows
     ('low', -22.5, 'error'), ('paper', -26.5, 'ui_open'), ('paper', -27.5, 'ui_close'), ('wood', -28.0, 'ui_click'), ('paper', -38.0, 'ui_hover'),
     # feet
     ('own', -31.0, 'step step_stone step_wood step_snow step_wet'), ('own', -31.5, 'step_grass step_sand') ]
 MUSIC = {'music_title': -24.0, 'music_night': -28.0, 'music_dungeon': -28.0, 'music_delve': -27.0, 'music_boss': -23.0, 'music_boss_beast': -23.0, 'music_boss_chief': -23.0, 'music_boss_lord': -22.5}; MUSIC_ELSE = -25.5
-AMB = {'amb_field': -30.0, 'amb_forest': -30.0, 'amb_coast': -30.5, 'amb_rain': -29.5, 'amb_night': -35.0, 'amb_cave': -39.0}
+AMB = {'amb_field': -30.0, 'amb_forest': -30.0, 'amb_coast': -30.5, 'amb_rain': -29.5, 'amb_night': -35.0, 'amb_cave': -40.0}
 DUCK = ['level_up', 'win', 'lose', 'tame_ok', 'reward']                     # the music steps back for these, as long as they last
 LEVEL = {n: lv for _, lv, L in SHEET for n in L.split()}; SORT = {n: k for k, _, L in SHEET for n in L.split()}
 

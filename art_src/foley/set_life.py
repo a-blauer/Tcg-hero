@@ -114,10 +114,6 @@ def cry_bloop(r, k): return cut(room(lay((bend(lp(note('recorder', 52 + S6[k], 0
 def cry_rumble(r, k): return cut(room(lay((gravel([0.28, 2.16, 0.9][k], 0.95, -7, 900), 0.0, 1.0), (bend(horn('Didgeridoo1_Sus%d_Main' % [2, 3, 8][k], 0.4, 0.95, -5, 800), 0, -2), 0.0, 0.9), (die(lp(pitch(rec('Claves1_Hit_v1_rr1_Mid'), -17), 1300), 0.09), 0.12, 0.4), (die(lp(pitch(rec('Claves1_Hit_v2_rr1_Mid'), -19), 1300), 0.09), 0.44, 0.35)), wet=0.08), 1.0, 0.35)
 @snd('cry_squeak', 4)
 def cry_squeak(r, k): return cut(room(lay((bend(cat([9, 1, 3, 10][k], [0.24, 0.30, 0.34, 0.12][k], 0.12, 9 + S6[k], 7000), -2, 4), 0.0, 1.0), (bend(cat([9, 1, 3, 10][k], [0.42, 0.52, 0.56, 0.32][k], 0.11, 10 + S6[k], 7000), 3, -3), 0.13, 0.8)), wet=0.07), 0.28, 0.1)
-@snd('c_hurt', 5)
-def c_hurt(r, k):
-    """A creature struck: a soft slap on its hide."""
-    return cut(lay((flesh(r, k, -4 + S6[k], 0.08), 0.0, 0.8), (die(lp(pitch(rec('Knock the Melon %d' % (1 + k % 3)), 5 + S6[k]), 900), 0.09), 0.0, 1.0)), 0.16, 0.07)
 @snd('c_die', 3)
 def c_die(r, k):
     """It falls, and lies there."""

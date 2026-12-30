@@ -181,6 +181,8 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.29.2: thirteen sounds made again.** Level up is a fanfare now, on the game's own tune. Rewards are harp and bells, coins are thin and bright, and confirming something is two quick notes going up. Magic bursts, beams and Blink sound like magic. Chests, booster packs, picking things up and hitting creatures are new too, and the clacking is gone from the caves. Each has two more versions on the sound board: pick the one you like best.
+
 **Changes in 1.29.1: Clearer sounds, a better mix, and weapons that turn with you.**
 
 - **Your weapon turns with you.** It stays in your right hand whichever of the eight ways you face, and the shield stays in your left. When you face toward the screen or away from it, a sword, spear or staff now points out of the picture or into it, and looks shorter, instead of lying flat across you. Bows, crossbows, cannons, tomes, axes and tools do the same.

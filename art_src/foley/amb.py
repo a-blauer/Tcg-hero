@@ -63,15 +63,28 @@ def night(r):
     o = near * 0.52 + lone * 0.20 + leaves(r, 4, 0.85, 1400, 7000) * 0.20 + air(r, 3) * 0.15
     hoo = lambda m, d: fade_ends(bend(under(note('recorder', m, d + 0.2), 1500), -1, 0)[:N(d)], 0.05, 0.12)
     owl = far(place((hoo(58, 0.34), 0.0, 0.8), (hoo(58, 0.16), 0.62, 0.7), (hoo(58, 0.62), 0.86, 1.0)), 1.0, 1.8, 2500); put(o, norm(owl), 11.8, 0.5, 0.9); put(o, norm(owl), 34.0, 0.62, 0.55); return o
-def cave(r):
-    """Stone: next to nothing. Drops into pools, each with its echo, a trickle down a wall somewhere, and hardly any air."""
-    w = nat('brook')[:, N(8):N(8 + D + X)]; o = level(ring(band(np.stack([far(c, 1.4, 1.6, 4500, 7 + i)[:N(D + X)] for i, c in enumerate(w)]), 700, 6500))) * np.array([[0.020], [0.007]]) + air(r, 3, 130, 420) * 0.011
-    drop = lambda s, wet=1.6: norm(far(place((die(pitch(rec('Bottle Pop 2'), s), 0.05), 0.0, 1.0), (die(hp(pitch(rec('Bottle Pop 1'), s + 7), 900), 0.025), 0.0, 0.5), (die(pitch(rec('Bottle Pop 2'), s + 5), 0.03), 0.052, 0.45)), wet, 2.4, 6500))
-    t = 0.7
-    while t < D - 0.4:
-        s = float(r.choice([6, 6, 6, 9, 3, 12])); put(o, drop(s + r.uniform(-0.4, 0.4), r.uniform(1.2, 2.0)), t, {6: -0.45, 9: 0.35, 3: 0.75, 12: 0.1}[int(s)], r.uniform(0.35, 1.0) * {6: 1.0, 9: 0.7, 3: 0.8, 12: 0.5}[int(s)]); t += r.choice([0.9, 1.7, 2.6, 3.8, 5.2]) * r.uniform(0.85, 1.15)
-    for t, p in [(21.6, 0.6), (40.3, -0.7)]: put(o, norm(far(pitch(bit('Big Crackle', 1.1, 0.22, 0.002, 0.1), -3), 1.5, 2.2, 5000)), t, p, 0.30)
+def trickle(r, lo=700, hi=5000, wet=1.4):
+    """Water running down a wall a good way off."""
+    w = nat('brook')[:, N(8):N(8 + D + X)]; return level(ring(band(np.stack([far(c, wet, 1.6, 4500, 7 + i)[:N(D + X)] for i, c in enumerate(w)]), lo, hi)))
+def cave_still(r):
+    """Stone, and hardly anything: the air going slowly through the tunnels, water down a wall a long way off, now and then a little sand coming down. (1.29.2: "the clacking sound" the player did not like was drops made of a cork. There are none now.)"""
+    o = air(r, 3, 150, 900) * 0.42 + trickle(r) * np.array([[0.42], [0.18]]) * gusts(r, 2, 0.5) + leaves(r, 3, 0.95, 2200, 8000) * 0.05
+    for t, p in [(9.0, -0.6), (26.5, 0.7), (39.0, 0.1)]: x = nat('rain')[0][N(1.0 + t / 20):][:N(1.3)]; put(o, norm(far(under(hp(x * np.sin(np.pi * np.linspace(0, 1, len(x)) ** 0.5) ** 2, 1500), 5200), 1.0, 1.4, 5000)), t, p, 0.55)
     return o
+def cave_drops(r):
+    """The same, with water falling into a deep pool: real drops, round and soft, each a good while after the last, with the whole cave behind it."""
+    o = air(r, 3, 150, 700) * 0.40 + trickle(r) * np.array([[0.16], [0.07]])
+    for i, t in enumerate([2.0, 9.4, 11.1, 19.8, 28.0, 34.6, 36.0, 43.2]): put(o, norm(far(soft(under(hp(pitch(die(rec(['bubble_01', 'bubble_02'][i % 2], 0.0, 0.3), 0.12), [5, 8, 3, 10][i % 4]), 350), 2600), 3.0), 2.6, 2.6, 2600)), t, [-0.5, 0.6, 0.4, -0.1][i % 4], [1.5, 1.1, 0.8, 1.3][i % 4])
+    return o
+def cave_glass(r):
+    """Crystals singing to themselves: single glass notes, very far away, over the air of the tunnels."""
+    import set_again                      # (its instruments)
+    o = air(r, 3, 150, 800) * 0.45 + trickle(r) * np.array([[0.08], [0.18]])
+    for t, m, p, g in [(1.5, 69, -0.5, 1.0), (7.5, 76, 0.5, 0.7), (13.0, 64, 0.0, 0.9), (20.5, 72, -0.7, 0.8), (27.0, 67, 0.6, 0.9), (33.5, 79, 0.1, 0.5), (39.0, 62, -0.3, 0.9)]: x = note('bowed', m, 3.4); put(o, norm(far(x * np.sin(np.pi * np.linspace(0, 1, len(x)) ** 0.7) ** 2, 1.6, 2.8, 3500)), t, p, g * 0.8)
+    return o
+CAVES = {'A': ('Still air, a trickle far off', cave_still), 'B': ('Soft drops into a deep pool', cave_drops), 'C': ('Crystals singing far away', cave_glass)}
+CAVE = 'A'
+def cave(r): return CAVES[CAVE][1](r)
 def coast(r):
     """Small surf: each wave comes in, falls over, and draws back hissing through the shingle; between them the water works among the stones."""
     body = level(ring(band(weave(r, 'water'), 160, 2600))); hiss = level(ring(band(weave(r, 'rain'), 1800, 11000))); fizz = level(ring(band(stretch('brook', 6.0), 1500, 9000))); t = np.arange(N(D)) / SR; o = np.zeros((2, N(D)))

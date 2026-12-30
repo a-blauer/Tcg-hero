@@ -82,10 +82,6 @@ def shoot(r, k):
     return cut(lay((die(lp(pitch(rec(['Spring Loaded Plastic 4', 'Spring Loaded Plastic 1', 'Spring Loaded Blade 1', 'Spring Loaded Blade 2'][k]), [-3, -1, -9, -8][k]), 2800), 0.09), 0.0, 0.8), (die(note('strum', 50 + k, 0.3), 0.10), 0.0, 0.55), (die(lp(rec('Thunk 2'), 1700), 0.06), 0.0, 0.6), (air(['Slash', 'Swish 4', 'Slash', 'Swish 5'][k], 5, 5200), 0.012, 0.45)), 0.24, 0.1)
 
 # ------------------------------------------------------------------ magic
-@snd('blink', 2)
-def blink(r, k):
-    """Gone in a flurry of paper: the pages rush in, a cork, and one sheet left turning in the air."""
-    a = lp(bit('Riffle Turn Page 2', [1.68, 3.50][k], 0.34, 0.01, 0.05), 5200)[::-1]; pop = die(lp(pitch(rec('Bottle Pop 1'), -6 - k), 1900), 0.08); b = sheet('Paper Flutter', 0.04, 0.4, 3600, 0.02, 0.2); return cut(room(lay((swell(a, 0.27, 0.32), 0.0, 0.8), (pop, 0.30, 1.0), (drum('HDrumS_HitMuted_v2_rr1_Sum', 0, 0.14, 700), 0.30, 0.6), (b, 0.36, 0.28)), wet=0.08), 0.85, 0.3)
 @snd('ward', 2)
 def ward(r, k):
     """A ward raised: a saw blade bent until it hums, and a glass sung under it."""
@@ -109,11 +105,6 @@ def infuse(r, k):
 def big(k=0): return lay((drum('HDrumL_Hit_v3_rr%d_Sum' % (1 + k % 2), 0, 0.6, 700), 0.0, 1.0), (drum('BDrumNew_hit_v3_rr1_Sum', 0, 0.3, 300), 0.0, 0.6))
 def tap(k=0): return drum('HDrumS_Hit_v2_rr%d_Sum' % (1 + k % 2), 0, 0.22, 1600)
 def strum(L, gap=0.022, fam='harp', t60=1.4): return place(*[(note(fam, m, 1.8, t60), i * gap, 1.0 - 0.05 * i) for i, m in enumerate(L)])
-@snd('level_up', 1)
-def level_up(r, k):
-    """The big drum twice, and the whole band answers, strummed from the top down. Then once more, softer, with the last word left to the thumb piano."""
-    A = lay((big(), 0.0, 0.9), (strum([76, 71, 69, 64, 57, 45]), 0.0, 0.8), (tines(69, 1.6, 1.2), 0.03, 0.6), (tines(64, 1.6, 1.2), 0.045, 0.5), (note('balafon', 76, 0.8, 0.5), 0.0, 0.5), (note('balafon', 69, 0.8, 0.5), 0.02, 0.4), (rec('Tamb1_Hit_v1_rr1_Mid', 0, 0.3), 0.0, 0.08))
-    return cut(room(lay((big(1), 0.0, 0.62), (big(), 0.17, 0.72), (A, 0.34, 1.0), (tap(), 0.80, 0.34), (tap(1), 0.92, 0.38), (tines(74, 1.2, 1.0), 1.04, 0.42), (tines(76, 1.4, 1.2), 1.20, 0.5), (note('harp', 52, 1.4, 1.2), 1.20, 0.4)), wet=0.13, t60=0.5), 2.5, 1.0)
 @snd('win', 1)
 def win(r, k):
     """A match won: the figure, the figure a step higher, and home."""
@@ -124,10 +115,6 @@ def win(r, k):
 def lose(r, k):
     """A match lost: the two knocks, slower, and a cello plucked going down."""
     return cut(room(lay((tap(0), 0.0, 0.5), (tap(1), 0.22, 0.45), (note('cello_pluck', 57, 1.0, 0.9), 0.46, 0.8), (note('cello_pluck', 55, 1.0, 0.9), 0.80, 0.8), (note('cello_pluck', 50, 1.8, 1.6), 1.18, 1.0), (note('thumb_low', 62, 1.4, 1.0), 1.19, 0.25), (big(1), 1.18, 0.5)), wet=0.13, t60=0.45), 2.4, 1.0)
-@snd('reward', 2)
-def reward(r, k):
-    """Something good: two taps, an answer, and it is put in your hand."""
-    s = [0, -2][k]; return cut(room(lay((tap(0), 0.0, 0.42), (tap(1), 0.11, 0.48), (tines(76 + s, 1.0, 0.8), 0.22, 0.75), (tines(69 + s, 1.0, 0.8), 0.226, 0.62), (note('balafon', 76 + s, 0.6, 0.35), 0.22, 0.42), (lp(rec('LShaker_Hit_rr1_Mid', 0, 0.2), 5200), 0.22, 0.14), (tines(74 + s, 0.9, 0.7), 0.44, 0.4), (tines(76 + s, 1.0, 0.9), 0.55, 0.45)), wet=0.11, t60=0.35), 1.35, 0.6)
 @snd('tame_ok', 1)
 def tame_ok(r, k):
     """A relic brought back: a gong a long way down, a bowed bar over it, and the answer."""
@@ -170,14 +157,6 @@ def cast(r, k):
 def spark(r, k):
     """A wand's spark: a tin tongue plucked, and the flick of a card."""
     s = [0, 3, -2, 5][k]; return cut(room(lay((die(lp(pitch(rec('Small Can - Pluck Tab %d' % (1 + k % 2)), 4 + s), 4600), 0.16), 0.0, 0.9), (sheet('Riffle Turn Page 1', [1.53, 1.97, 2.31, 3.13][k], 0.06, 6500), 0.0, 0.5), (air('Slash', 6, 5200), 0.01, 0.3)), wet=0.09, t60=0.25), 0.34, 0.16)
-@snd('burst', 3)
-def burst(r, k):
-    """Magic let go all at once: a skin struck, a sheet torn through, and scraps coming down."""
-    s = [0, -2, 1.5][k]; return cut(room(lay((drum('BDrumNew_hit_v5_rr%d_Sum' % (1 + k % 2), 2 + s, 0.3, 700), 0.0, 1.0), (die(lp(pitch(rec('Rip and Tear 1', 0.0, 0.5), -3 + s), 3600), 0.26), 0.0, 0.6), (saw('Wop 01', 0.0, 0.7, s, 1800), 0.0, 0.5), (sheet('Paper Scraps', [0.08, 1.42, 2.24][k], 0.7, 4200, 0.02, 0.4), 0.14, 0.20), (sheet('Paper Flutter 3', 0.0, 0.6, 3200, 0.02, 0.3), 0.18, 0.18)), size=0.02, wet=0.14, t60=0.4), 1.05, 0.45)
-@snd('ray', 3)
-def ray(r, k):
-    """A beam: a cymbal bowed at its edge over a low string, held for a moment."""
-    s = [0, 2, -2][k]; d = 1.05; a = swell(lp(pitch(rec('susCymb1_bow_7', 0.8 + 0.7 * k, 3.4 + 0.7 * k), s), 3600), 0.06, d, 0.8); b = swell(lp(note('cello', 50 + s, d + 0.2), 1800), 0.03, d, 0.8); return cut(room(lay((a, 0.0, 0.7), (b, 0.0, 0.9), (die(lp(pitch(rec('Hammer Strike'), -4), 1600), 0.10), 0.0, 0.5), (swell(lp(bit('Air Vent', 12 + k, d), 1600), 0.1, d), 0.0, 0.25)), wet=0.13, t60=0.4), 1.15, 0.4)
 @snd('goo', 4)
 def goo(r, k):
     """A great weight of jelly coming down: a melon struck, and then everything in it moving."""

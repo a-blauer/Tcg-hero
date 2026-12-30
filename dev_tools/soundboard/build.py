@@ -1,0 +1,69 @@
+import sys,os,json,re,subprocess,wave,math,numpy as np
+sys.path.insert(0,'/tmp/snd'); from list import S,AMB,MUS
+from PIL import Image
+ROOT='/home/claude/tcg-dig'; NEW=ROOT+'/assets/audio/'; OUT='/tmp/snd/site/'; OLD='/tmp/snd/old/'
+os.makedirs(OUT+'audio',exist_ok=True); os.makedirs(OLD,exist_ok=True)
+# the sounds of 1.29.0 (and of the digging test as it was sent)
+if not os.path.exists(OLD+'hit.wav'):
+    subprocess.run("git -C /home/claude/tcg-hero archive HEAD assets/audio data/audio_mix.json | tar -x -C /tmp/snd/old --wildcards 'assets/audio/*.wav' 'assets/audio/amb_*.ogg' data/audio_mix.json && mv /tmp/snd/old/assets/audio/* /tmp/snd/old/ && mv /tmp/snd/old/data/audio_mix.json /tmp/snd/old/mix.json",shell=True,check=True)
+    rev=subprocess.run("git -C /home/claude/tcg-dig log --format=%h -n1 HEAD^1",shell=True,capture_output=True,text=True).stdout.strip(); print('old digging sounds from',rev)
+    for f in subprocess.run("git -C /home/claude/tcg-dig ls-tree --name-only %s assets/audio/"%rev,shell=True,capture_output=True,text=True).stdout.split('\n'):
+        b=os.path.basename(f)
+        if re.match(r'(dig_|cave_in|pack_tear).*\.wav$',b): open(OLD+b,'wb').write(subprocess.run(['git','-C','/home/claude/tcg-dig','show','%s:%s'%(rev,f)],capture_output=True).stdout)
+    open(OLD+'mixdig.json','wb').write(subprocess.run(['git','-C','/home/claude/tcg-dig','show',rev+':data/audio_mix.json'],capture_output=True).stdout)
+MN=json.load(open(ROOT+'/data/audio_mix.json')); MO=json.load(open(OLD+'mixdig.json')); ASK=MN['ask']
+def rd(p): w=wave.open(p); assert w.getframerate()==44100 and w.getnchannels()==1; return np.frombuffer(w.readframes(w.getnframes()),'<i2')
+def db(x): return 20*math.log10(x)
+def pack(sec,names,d,M,tag):
+    buf=[]; at=0; ix={}; gap=np.zeros(int(.03*44100),'<i2')
+    for k in names:
+        ps=[d+k+'.wav']; i=2
+        while os.path.exists(d+'%s_%d.wav'%(k,i)): ps.append(d+'%s_%d.wav'%(k,i)); i+=1
+        if not os.path.exists(ps[0]) or k not in M['sfx']: continue
+        t=[]
+        for p in ps: x=rd(p); t.append([round(at/44100,4),round(len(x)/44100,4)]); buf+=[x,gap]; at+=len(x)+len(gap)
+        ix[k]={'t':t,'g':round(M['sfx'][k]+db(ASK[k]),1)}
+    if not buf: return ix
+    a=np.concatenate(buf); w=wave.open(OUT+'audio/%s-%s.wav'%(tag,sec),'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes(a.astype('<i2').tobytes()); w.close(); return ix
+def mp3(src,dst,loop):
+    b=subprocess.run(['ffmpeg','-v','error','-i',src,'-f','f32le','-ac','2','-ar','44100','-'],capture_output=True,check=True).stdout; x=np.frombuffer(b,'<f4').reshape(-1,2); n=len(x)
+    if loop: x=np.concatenate([x,x[:44100//2]])
+    subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ac','2','-ar','44100','-i','-','-c:a','libmp3lame','-b:a','160k',dst],input=x.astype('<f4').tobytes(),check=True); return round(n/44100,4)
+# pictures: cells of 48
+I=json.load(open(ROOT+'/data/icons24.json')); T=json.load(open(ROOT+'/data/turf.json')); A=ROOT+'/assets/'; ic=Image.open(A+'ui/icons24.png').convert('RGBA'); tf=Image.open(A+'world/turf.png').convert('RGBA'); cells=[]; where={}
+def pic(p):
+    if p in where: return where[p]
+    c=Image.new('RGBA',(48,48),(0,0,0,0))
+    if p.startswith('t:'):
+        x,y=T['at'][p[2:]]; q=T['size']; a=tf.crop((x*q+200,y*q+200,x*q+224,y*q+224)).resize((48,48),0); m=Image.new('L',(48,48),255)
+        for i,j in ((0,0),(2,0),(0,2)):
+            for u in range(2):
+                for v in range(2):
+                    for X,Y in ((i+u,j+v),(47-i-u,j+v),(i+u,47-j-v),(47-i-u,47-j-v)): m.putpixel((X,Y),0)
+        c.paste(a,(0,0),m)
+    elif p=='p:floor':
+        a=Image.new('RGB',(24,24),(138,92,58))
+        for y in range(24):
+            for x in range(24):
+                r=y//6; edge=y%6==5; seam=(x==(5+r*9)%24) and not edge; col=(96,60,38) if edge or seam else [(150,102,64),(140,94,58),(158,110,70),(144,98,62)][r]
+                if not edge and not seam and (x*7+r*13+y*3)%11==0: col=tuple(v-12 for v in col)
+                a.putpixel((x,y),col)
+        c.paste(a.resize((48,48),0),(0,0))
+    elif p.startswith('f:'):
+        a=Image.open('/tmp/snd/pic/%s.png'%p[2:]).convert('RGBA'); a=a.crop(a.getbbox())
+        if a.width<=24 and a.height<=24: a=a.resize((a.width*2,a.height*2),0)
+        if a.width>48: l=a.width-48 if False else 0; a=a.crop((l,0,l+48,a.height))
+        if a.height>48: a=a.crop((0,0,a.width,48))
+        c.paste(a,((48-a.width)//2,48-a.height if a.height>40 else (48-a.height)//2+2),a)
+    else: x,y=I[p]; c=ic.crop((x,y,x+24,y+24)).resize((48,48),0)
+    cells.append(c); where[p]=len(cells)-1; return where[p]
+out={'sections':[],'amb':[],'music':[]}; size=0
+for sec,title,L in S:
+    names=[k for k,_,_ in L]; n=pack(sec,names,NEW,MN,'new'); o=pack(sec,names,OLD,MO,'old'); out['sections'].append({'id':sec,'title':title,'sounds':[{'k':k,'n':lab,'p':pic(p),'new':n[k],'old':o.get(k)} for k,lab,p in L]})
+for k,lab,p in AMB:
+    d=mp3(NEW+k+'.ogg',OUT+'audio/new-%s.mp3'%k,True); d2=mp3(OLD+k+'.ogg',OUT+'audio/old-%s.mp3'%k,True); out['amb'].append({'k':k,'n':lab,'p':pic(p),'new':[d,MN['amb'][k]],'old':[d2,MO['amb'].get(k,-12)]})
+for k,lab,p in MUS: d=mp3(NEW+k+'.ogg',OUT+'audio/%s.mp3'%k,True); out['music'].append({'k':k,'n':lab,'p':pic(p),'new':[d,MN['music'][k]],'old':[d,MO['music'].get(k,-14.0)]})
+W=16; H=(len(cells)+W-1)//W; at=Image.new('RGBA',(W*48,H*48),(0,0,0,0))
+for i,c in enumerate(cells): at.paste(c,(i%W*48,i//W*48))
+at.save(OUT+'pictures.png'); out['cells']=[W,H]; open(OUT+'sounds.json','w').write(json.dumps(out,separators=(',',':'))); print(len(cells),'pictures',at.size,os.path.getsize(OUT+'sounds.json'),'bytes'); 
+at2=Image.new('RGBA',at.size,(236,217,173,255)); at2.alpha_composite(at); at2.save('/tmp/ppl/v.png')

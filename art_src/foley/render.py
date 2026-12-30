@@ -16,8 +16,9 @@ def weigh(x, kind):
     y = shares(x, want, 8.0); P = np.square(np.abs(np.fft.rfft(y))); f = np.fft.rfftfreq(len(y), 1 / SR)
     if kind in ['voice', 'weight', 'blow', 'stone'] and P[f > 2000].sum() / P.sum() < sum(want[4:]) / 180.0: y = shares(np.tanh(y / np.abs(y).max() * 3.0), want, 10.0)
     return y
-def takes(name):
-    fn, n = REG[name]; xs = []
+def takes(name, of=None):
+    """Every take of a sound, brought to one loudness. of: another recipe for it, (fn, takes), as the board shows them."""
+    fn, n = of or REG[name]; xs = []
     for k in range(n):
         r = np.random.default_rng(zlib.crc32(('%s/%d' % (name, k)).encode())); x = np.asarray(fn(r, k), dtype=np.float64); x = weigh(x - x.mean(), mix.SORT[name]); x = fade_ends(hp(x - x.mean(), 48, 3), 0.0006, 0.004); e = np.abs(x) > np.abs(x).max() * 0.0012; xs.append(x[:min(len(x), len(e) - int(e[::-1].argmax()) + N(0.01))])
         xs[-1] = fade_ends(xs[-1], 0.0006, 0.008)

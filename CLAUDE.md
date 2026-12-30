@@ -24,12 +24,17 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.29.2
+- **The sounds the player did not like** are in `art_src/foley/set_again.py`: three versions of each (`OPT`), `PICK` says which one the game has; the caves are `amb.py` (`CAVES`, `CAVE`). What he picks on the sound board is in its database as `marks/pick_<name>` (`pick`: A, B or C; `note`). These are shaped by hand (kind `own` in `mix.py`): a coin is thin and a tear is crisp, and weighing them like the rest made them thick. What happens at once may not begin late: no long swell before a hit.
+- Tunes: `orch(parts, d)` plays a bar on the soundtrack's own instruments (`art_src/synthkit.py`); `kit.TRUE` are the families of recorded notes that are measured exactly.
+- The board itself is `dev_tools/soundboard` (`build.py`, `picks.py`, `index.html`).
+
 ## Added in 1.29.1
 - **How loud everything is, and what kind of sound it is, stands in one table:** `art_src/foley/mix.py` (`SHEET`, `MUSIC`, `AMB`). The number is how loud a sound is *heard* at the volume the game usually asks for it (`usual()` reads that out of the code: `Sfx.play("hit", 0.6)`; what is worked out while playing stands in `BY`). `python3 mix.py` works out every gain again from the files as they are; `render.py` calls it. A new sound needs an entry in `SHEET`, and the tests weigh what is really heard (`Kit.heard`). Never set a gain in `data/audio_mix.json` by hand.
 - **No sound may be dull.** `KIND` in the same file is what each kind of sound is made of (how much of it lies under 120 Hz, to 300, 800, 2000, 5000, 10000 and over); `render.py` (`weigh`, `kit.shares`) brings every take near to it. `lp` in the recipes leaves 2.6 times the number asked for (`CLEAR`); `under` cuts exactly there.
 - **Footsteps and whatever breaks** are `crumbs` (`set_life.py`): dozens of tiny cracks cut out of real ones (`spots`), most at once, the rest trailing off.
 - **Backgrounds:** `art_src/foley/amb.py`, out of `rec/nature` (`WHERE_FROM.md` says whose they are). Nothing that rumbles, always something small and clear a good way off.
-- **I cannot hear.** The sound board is an artifact ("TCG Hero sound board"): every sound to click, new and released, with the player's marks in its database (`marks/<name>`, `settings/balance`). To see what really comes out of the game, put an `AudioEffectCapture` on the three buses and film with `--write-movie`.
+- **I cannot hear.** The sound board is an artifact ("TCG Hero sound board"): every sound to click, new and released, with the player's marks in its database (`marks/<name>`, `settings/balance`). Its files: `dev_tools/soundboard`. What really comes out of the game, bus by bus: `dev_tools/mixfilm.gd` and `mixread.py`.
 - **What a hand holds** (`src/hold_pose.gd`): tables of eight rows (E SE S SW W NW N NE): `[angle, hand x, y from the shoulder, in front?, share of its length seen]`. The weapon stays in the right hand and the shield in the left on every side: facing left the picture is turned over, so the right hand is the far one (`Player.lefty`, `_turn_over`). Strips have rows for how much of the length is seen (`Looks.LEVELS`), written by `art_src/art401_turned.py`; run it after drawing any weapon (`python3 art401_turned.py look sword_3` draws to /tmp/turned.png).
 - **Words:** `DB.many(name)` (whether a name takes "are"), `DB.an(name)`, `DB.n(count, noun)`: use them wherever a line names a material or counts something.
 

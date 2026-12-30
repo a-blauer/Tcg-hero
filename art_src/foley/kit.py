@@ -28,7 +28,7 @@ def lp(x, f, n=4):
     in render.py, by its kind (mix.py)."""
     return under(x, min(16000.0, f * CLEAR), n)
 
-ROOTS = os.environ.get('FOLEY_REC', '/home/claude/samples/vcsl:/home/claude/samples/cc0/repo').split(':'); KEEP = os.path.join(HERE, 'rec')
+ROOTS = os.environ.get('FOLEY_REC', '/home/claude/samples/vcsl:/home/claude/samples/cc0/repo:/home/claude/samples/rb').split(':'); KEEP = os.path.join(HERE, 'rec')
 _index = None; _cache = {}
 def index():
     """Every recording by its file name, without the .wav."""
@@ -75,7 +75,11 @@ def notes(fam):
         L = [(12 * np.log2(f0(raw(n)[int(np.argmax(np.abs(raw(n)) > 0.03)):][:N(1.2)]) / 440.0) + 69, n) for n in index() if fnmatch.fnmatch(n, FAMILY[fam]) or (fam == 'tranh' and fnmatch.fnmatch(n, '?#?_mf_1'))]
         def named(n): q = re.search(r'(?<![A-Za-z])([A-Ga-g])(#?)(\d)(?![\d])', n); return 12 * (int(q.group(3)) + 1) + 'C D EF G A B'.index(q.group(1).upper()) + (1 if q.group(2) else 0)
         off = float(np.median([m - named(n) for m, n in L])); _notes[fam] = sorted((m if abs(m - named(n) - off) < 1.3 else named(n) + off, n) for m, n in L)      # what the ear was fooled about goes by its name
+        if fam in TRUE: _notes[fam] = sorted((_peak(m, n), n) for m, n in _notes[fam])
     return _notes[fam]
+TRUE = set()                              # families whose notes are measured a second time, to a few hundredths of a semitone: whatever plays a tune
+def _peak(m, n):
+    x = raw(n); i = int(np.argmax(np.abs(x) > 0.03)); x = x[i + N(0.02):][:N(0.7)]; P = np.abs(np.fft.rfft(x * np.hanning(len(x)), 1 << 18)); f = np.fft.rfftfreq(1 << 18, 1 / SR); h = 440 * 2 ** ((m - 69) / 12); a, b = np.searchsorted(f, [h * 2 ** (-1.6 / 12), h * 2 ** (1.6 / 12)]); return float(12 * np.log2(f[a + int(P[a:b].argmax())] / 440) + 69)
 def note(fam, midi, d=1.2, t60=None, k=0):
     """A note of an instrument: the nearest one that was recorded, brought to the pitch asked for (69 is the A of 440 Hz)."""
     L = sorted(notes(fam), key=lambda q: abs(q[0] - midi)); m, n = L[min(k, len(L) - 1)]; x = pitch(rec(n, 0, d * 2 + 0.2), midi - m); return die(x, t60, 0.02)[:N(d)] if t60 else x[:N(d)]
