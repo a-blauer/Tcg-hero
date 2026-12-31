@@ -858,7 +858,7 @@ func _send_folk() -> void:
 			"goods": c.get("goods", []), "behind": w.town.queue.size() - 1}
 		if c.has("card"): head["card"] = c.card
 		w.town.counter_ready(c)                                          # a joiner gets the whole counter: who this is, what they think of the shop, and how the haggling stands
-		for k in ["also", "also_gold", "also_words", "lot", "who", "open", "limit", "margin", "pat", "pat0", "settled", "deal", "greeted", "chatted", "names", "crossed", "said", "last", "drop", "pickup", "entrant", "ename"]:      # 0.90.0: and a repair
+		for k in ["also", "also_gold", "also_words", "lot", "who", "open", "limit", "margin", "pat", "pat0", "settled", "deal", "greeted", "chatted", "names", "crossed", "said", "line", "fond", "came", "want", "isle", "last", "drop", "pickup", "entrant", "ename"]:      # 0.90.0: and a repair
 			if c.has(k): head[k] = c[k]
 		head["perks"] = [G.perk("read_room") > 0.0]
 	for a in wanted:
@@ -939,6 +939,7 @@ func sale_(what: String, cid: int, price: int, text: String) -> void:
 	if w == null or not is_host: return
 	for c in w.town.queue:
 		if is_instance_valid(c.n) and c.n.get_instance_id() == cid:
+			air_on(SHOP)                                                # 2.1.0: the gold that rises, the till and what the customer says are seen and heard by whoever served them, too
 			match what:
 				"hold": c["serving"] = 1.2
 				"name", "greet", "chat", "ask": w.town.counter_do(c, what, price, text)      # said by a joiner, done here where the customer is
@@ -946,7 +947,7 @@ func sale_(what: String, cid: int, price: int, text: String) -> void:
 					w.town.serve(c, price, true, String(peers.get(from, {}).get("name", "A friend")))      # at the price agreed here, whatever the joiner's screen last showed
 					told_.rpc_id(from, "toast", [w.town.last_sale, "gold"])
 				"out": w.town.walk_out(c, text)
-			return
+			air_off(); return
 
 @rpc("any_peer", "reliable")
 func talk_(kind: String, i: int) -> void:

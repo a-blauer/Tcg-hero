@@ -1,7 +1,7 @@
 """The card balance page (an artifact, "TCG Hero card balance"): every card as it looks and what its numbers are, for the player to change and to leave notes on.
     1. draw the cards and write /tmp/cards/cards.json: PEEK ext --file=dev_tools/cardboard/cards_out.gd (twice their size, as the game draws them)
     2. python3 data.py      writes OUT: cards.json (numbers, words, how often decks with it win: docs/card_ledger.md) and sheets/NN.webp (ten cards each) beside index.html
-    What he enters is in the artifact's database: cards/<id> = {mark, cost, atk, hp, spd, kw, text, note, at}; only what he changed is there. read.py turns it into a list."""
+    What he enters is in the artifact's database, in a set of its own for each version (SET in index.html; cards/<id> was the first, 2.0.1): cards_210/<id> = {mark, cost, atk, hp, spd, kw, text, note, at}; only what he changed is there. read.py turns it into a list."""
 import json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/cards/site'
 d = json.load(open('/tmp/cards/cards.json')); led = open(sys.argv[2] if len(sys.argv) > 2 else ROOT + '/docs/card_ledger.md').read(); win = {}; roles = {}

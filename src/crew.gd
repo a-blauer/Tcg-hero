@@ -1,6 +1,6 @@
 class_name Crew
 ## 1.19.0: what the staff cost, and what becomes of them.
-## Everyone on the staff (G.state.crew) is paid each morning for the day, out of the shop's gold and then out of the purse. Whoever cannot be paid stays
+## Everyone on the staff (G.state.crew) is paid each working day, in the morning, out of the shop's gold and then out of the purse. Whoever cannot be paid stays
 ## home until they can. Days at work make somebody ready for a promotion (G.hand_level is over their rank), and nothing changes until you give it: it
 ## more than doubles their wage, makes them quicker and brings one upgrade of the three in its row of UPS. People on leave are in G.state.away: they cost nothing, do
 ## nothing and take no place on the staff, and they keep all they have.
@@ -55,9 +55,10 @@ static func here(h) -> bool:
 static func off_words(short := false) -> String:
 	## Why the staff are not here, out of hours. "" while they are.
 	if G.work_hours(): return ""
+	if G.weekend(): return "Off until Monday" if short else "Your staff are off until Monday."
 	var from := G.clock_text(DB.SHIFT_FROM).replace(":00", "")
 	if G.hour() >= DB.DAY_START and G.hour() < DB.SHIFT_FROM: return "In at %s" % from if short else "Staff come in at %s." % from
-	return "Gone home" if short else "Staff have gone home. They come in at %s." % from
+	return "Gone home" if short else ("Staff have gone home. They come in at %s." % from if not G.weekend(int(G.state.day) + (1 if G.hour() >= DB.DAY_START else 0)) else "Staff have gone home until Monday.")
 static func unpaid() -> Array: return G.state.get("crew", []).filter(func(h): return not paid(h))
 static func owed() -> int:
 	var n := 0
@@ -80,8 +81,11 @@ static func _pay_all(purse_too: bool) -> Array:
 	if not out.is_empty(): var t := G.today(); t["wages"] = int(t.get("wages", 0)) + out.reduce(func(n, h): return n + wage(h), 0); G.assign_workers(); G.changed.emit()
 	return out
 static func pay_day() -> void:
-	## Six in the morning.
+	## Six in the morning. 2.1.0: on a weekend they are off, and nothing is owed.
 	if G.state.get("crew", []).is_empty(): return
+	if G.weekend():
+		for h in G.state.crew: h["paid"] = int(G.state.day)
+		return
 	var due := owed(); var got := _pay_all(true); var out := unpaid()
 	if not got.is_empty(): G.news.emit("Wages: %s gold for %d staff." % [Coin.s(due - owed()), got.size()], "wages")
 	if not out.is_empty(): G.news.emit("Not enough gold for wages. %s stay%s home." % [G.and_list(out.map(func(h): return String(h.name))) if out.size() < 4 else "%d staff" % out.size(), "s" if out.size() == 1 else ""], "wages")

@@ -4,6 +4,17 @@ You have inherited a card shop in the city of Inkhaven, and there is a door by t
 from it, print them, and sell them. Go down layer by layer, twelve of them, each stranger than the one above. Grow a garden for paper and ink, build machines that dig for you, and find out how far
 your grandmother got. Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
+**Changes in 2.1.0: Weekends, customers with a life of their own, and a new way to play cards.**
+
+- **The shop is closed on Saturday and Sunday.** Nobody comes in, your staff are off, nobody is paid and nothing is due. Dig, restore cards, play at the tavern, or do nothing. If you'd rather not wait, press "Skip to Monday" on the Today page or in the morning. The clock at the top shows the day of the week. Your race with Vellum & Vane runs from Monday to Friday, and no order, repair or tournament at your shop falls on a weekend.
+- **Customers are people now.** There are 26 ways of talking, from grumpy to dramatic to forgetful, and more than 2,500 things to say. What somebody says depends on who they are, what they came in for, what they bought last time, how you treated them, the weather and what is going on in town. Ask their name, greet them by it, and chat. 85 of them have a story, which they tell you a little at a time, and some of them bring you a present.
+- **A Customers page** in the shop menu (H) has everybody you know by name: how much they like your shop, what kind of cards they like, what they bought last, and what they've told you. If you have a card of the kind they like, they are far more likely to pick it, and they pay more for it.
+- **Every rarity is worth printing.** Everybody comes in for a card of one rarity. Most want a Common or an Uncommon, often several, and those sell within hours. Far fewer want a Rare or better: they pay a lot more, but the card may have to wait for them. A shop that has something for everybody earns the most, from the first layer to the last. Commons are worth half as much again as before, and Uncommons a third more. In the morning you hear which cards people came in for the day before and didn't find.
+- **More customers on the days you are open**, to make up for the weekend.
+- **Card game: a new start to every turn.** You draw until you have 4 cards. Then you pick one: draw another card, or borrow 1 spirit. Borrowed spirit is yours to use right away, and next turn you get 1 less. Both players have 20 health instead of 16.
+- **Decks have 25 cards** instead of 20. If your deck was full, five of your spare cards were added to it. You can change them on the Cards page.
+- **52 cards have new numbers or do something else.** You see the new cards everywhere, on the copies you own too. With Exhume you choose which of your dead creatures comes back, and with Rummage which card you throw away. Candle Wisp comes back to your hand only once. A card without an ability no longer says so.
+
 **Changes in 2.0.1: Damaged cards lie face up, and staff work a shift.**
 
 - **Damaged cards lie face up** on the Restoration Table, caked in dirt that hides all of them. (They used to lie face down, so all you ever cleaned was the back.) The dirt breaks off in clods as you wipe, the picture comes through, and that is how you find out which card you have. Its bends, tears and faded spots are on the real card. "Now worth" shows what that card is worth.
@@ -79,7 +90,7 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 1. **Your first card.** Your grandmother left you an old Card Press, a Card Cutter, some paper and ink, and three cards you already know how to print. Pick one at the press in the back room, print it, and cut it.
 2. **Down the stairs.** The door marked Basement is by the counter. Point at the wall and hold the left mouse button to dig. What glows or glitters in it is worth digging up. If you meet somebody down there, press R for your weapon: an enemy draws back, holds still, and flashes red just before it strikes. That flash is your cue: dash, step back, or raise your shield to parry.
 3. **Learn a new card.** Put the essence in Stock and use it at the Essence Altar. 4 Common essence teach you a new Common card, and from then on you can print it as often as you like.
-4. **Your first sale.** Send your cards to storage from the Finished Cards bin and put them in a Display Case. The shop is open from 2 pm to 8 pm. Serve whoever comes to the counter.
+4. **Your first sale.** Send your cards to storage from the Finished Cards bin and put them in a Display Case. The shop is open from 2 pm to 8 pm, Monday to Friday. Serve whoever comes to the counter.
 5. **Your first game.** Sit down with an Easy player at the Gilded Hand. The first game is free and is explained as you play. The house lends you plain cards for every empty place in your deck, so you need none of your own.
 6. **Your own supplies.** Build a Paper Vat and an Ink Mill. From there the goals (J) lead on.
 
@@ -88,7 +99,9 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 - **Essence.** Five kinds: Common, Uncommon, Rare, Epic and Mythic. At the Essence Altar it teaches you new cards: 4 essence of one rarity for a new card of that rarity. It is always a card you don't know yet, from the layers you have been to. About one in four is a spell or utility card. The deeper the layer, the more often enemies drop essence.
 - **Printing.** Once you know a card, you can print it as often as you like. It takes paper and ink, and no essence. The press shows what each card sells for and how often somebody comes in who would buy it.
 - **Making a card.** Four stations: paper (from fiber), ink (four colors, from plants and minerals), print, cut. Work any station yourself (F): each is a short job done with the mouse, and a streak of good work pays extra. Or hire staff to run it. Better models turn out more. Poor work shows on the card, and lowers its price.
-- **Selling.** The shop is open from 2 pm to 8 pm. Customers pick from your Display Cases and bring the card to the counter. Serve them, or hire a clerk. Everyone comes in with a budget: most have a little, a few have a lot. So cheap cards sell quickly, and expensive ones wait for somebody who can afford them. A better-known shop draws more people, and richer ones. Selling many copies of a card lowers what the next one fetches; the market recovers.
+- **Selling.** The shop is open from 2 pm to 8 pm, Monday to Friday. Customers pick from your Display Cases and bring the card to the counter. Serve them, or hire a clerk. Everyone comes in for a card of one rarity, and with a budget. Most want a Common or an Uncommon, and often take several. Few want a Rare or better, and they bring much more gold. So keep something of everything on show. A better-known shop draws more people, and richer ones. Selling many copies of a card lowers what the next one fetches; the market recovers.
+- **Customers.** Everybody has their own way of talking and a kind of card they like. Ask their name at the counter, greet them by it the next time, and chat: the better they like your shop, the more often they come, the more they pay and the more they tell you about themselves. The Customers page of the shop menu (H) has everybody you know.
+- **Weekends.** On Saturday and Sunday the shop is closed, your staff are off, and nothing is due. Do whatever you like, or skip to Monday.
 - **Booster packs.** Five cards. Fair, Tough and Master players at the Gilded Hand play for one, for a stake, and Vellum & Vane sells them. Most are worth less than they cost, and a few many times more. You can also make packs of your own cards and sell them.
 - **Every morning** a page shows what the shop is running low on and what you could do next. Pin one of the ideas, and it stays on the left of the screen until it is done. Everybody playing gets the page and has a pin of their own.
 - **Under the shop.** Twelve layers, one below the other, and a bottom. Each is large, and nothing in the ground grows back. Each has its own rock, plants, creatures, camps, background sounds and danger: brambles, wasps, water in the walls, marsh gas, spores, falling rocks, loose sand, ghosts, lava, lightning, cold. The lift in your basement goes one layer deeper once you have beaten the lord of the layer you are in and won the next travel tool. Somebody at the Gilded Hand plays cards for each tool.
@@ -102,9 +115,10 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 
 ## The Ring, the card game
 
-- A deck is 20 cards, at most two of any one. For friendly games the house fills the empty places with plain cards. Tournaments and the games for travel tools want 20 of your own.
-- Three lanes. Creatures, spells and traps cost spirit. You get more each round, and what you do not spend is kept, up to 10.
-- Each round both sides fight. A creature strikes what faces it in its lane; if the lane is clear it strikes the rival player, who has 16 health.
+- A deck is 25 cards, at most two of any one. For friendly games the house fills the empty places with plain cards. Tournaments and the games for travel tools want 25 of your own.
+- At the start of each round you draw until you have 4 cards and gain 2 spirit. Then you pick one: another card, or 1 more spirit now and 1 less next round.
+- Three lanes. Creatures, spells and traps cost spirit. What you do not spend is kept, up to 10.
+- Each round both sides fight. A creature hits what faces it in its lane. If the lane is clear, it hits the other player, who has 20 health.
 - "If you fight now" shows what will happen before you press Fight.
 - Every rule and card is listed in `docs/card_ledger.md`.
 
@@ -141,8 +155,8 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 - **Orders and lots:** a Mail-order Desk takes bulk orders by blimp. An Auction Block sells one lot a night.
 - **Events:** host a tournament night at the Play Tables.
 - **Premises:** a Window Display and a better sign (shop screen, Grow) bring more people in. A Cellar ages cards. The loft (shop screen, Grow) is a third room, and there is a floor upstairs with four bedrooms.
-- **Staff:** they work from noon to 8 and are paid every morning, from 10 gold a day each. Days at work make them ready for a promotion, from Apprentice up to Master. It doubles their wage and gives an upgrade you choose. Someone you don't need for now can go on leave.
-- **The rival:** Vellum & Vane, east of the square, races you for the week's takings. Win four weeks and you can buy them out.
+- **Staff:** they work from noon to 8, Monday to Friday, and are paid each working day, from 10 gold a day each. Days at work make them ready for a promotion, from Apprentice up to Master. It doubles their wage and gives an upgrade you choose. Someone you don't need for now can go on leave.
+- **The rival:** Vellum & Vane, east of the square, races you for the week's takings, from Monday to Friday. Win four weeks and you can buy them out.
 - **Your own sets:** at a Typesetter's Desk, name a set, choose six creatures and send it to the printer. Launch day fills the shop.
 
 ## Older versions

@@ -7,7 +7,7 @@ const ROWS := 7                  # as many things that are low as the list has r
 var said := []                   # the ideas as they stood when it was opened: they do not change places while they are being read
 func cover() -> String: return "green"
 func _init(h) -> void:
-	hud = h; var early := G.hour() < 12.0 and G.hour() >= DB.DAY_START; frame("Good morning" if early else "What to do next", 632, 352); sub_label.text = "Day %d" % int(G.state.day); said = Morning.ideas(); rebuild()
+	hud = h; var early := G.hour() < 12.0 and G.hour() >= DB.DAY_START; frame("Good morning" if early else "What to do next", 632, 352); sub_label.text = "%s, day %d" % [G.day_name(), int(G.state.day)] + (".  The shop is closed until Monday." if G.weekend() else ""); said = Morning.ideas(); rebuild()
 
 func refresh() -> void:
 	var st := Desk.page(self, "morning"); _low(st); _next(st)
@@ -24,8 +24,10 @@ func _next(st: Control) -> void:
 	rows = rows.slice(0, Morning.MOST)
 	for i in rows.size(): _idea(st, rows[i], Vector2(251, 45 + i * 45), not mine.is_empty() and i == 0)
 	if rows.is_empty(): var no := Desk.sheet(st, "note", Vector2(251, 45), Vector2(347, 42), ""); Desk.text(no, "Everything is in order. Today is yours: sell some cards, or see what is down there.", Vector2(12, 6), 322, "", 14, 2)
-	Desk.words(st, "Pin one to keep it on the left of your screen." if mine.is_empty() else "Your pinned task stays on the left of your screen until it's done.", Vector2(254, 278), 236, "Light", 13)
-	var b := Desk.key(st, "Start the day" if G.before_open() else "Close", func(): hud.close_window(), Vector2(-11, 274), Vector2(100, 25), "Primary"); b.name = "Start"
+	if G.weekend():                                                    # 2.1.0
+		var sk := Desk.key(st, "Skip to Monday", func(): var ww = hud.world; hud.close_window(false); ww.skip_weekend(), Vector2(-117, 274), Vector2(100, 25), "", "Only the host can skip ahead." if Net.client() else "", "Sleep through the rest of the weekend."); sk.name = "Skip"
+	else: Desk.words(st, "Pin one to keep it on the left of your screen." if mine.is_empty() else "Your pinned task stays on the left of your screen until it's done.", Vector2(254, 278), 236, "Light", 13)
+	var b := Desk.key(st, "Start the day" if G.before_open() or (G.weekend() and G.hour() < 12.0) else "Close", func(): hud.close_window(), Vector2(-11, 274), Vector2(100, 25), "Primary"); b.name = "Start"
 func _idea(st: Control, d: Dictionary, at: Vector2, on: bool) -> void:
 	## One idea on a paper of its own: its picture, what to do, why, and the key that pins it.
 	var s := Desk.sheet(st, "note_mint" if on else "note_photo", at, Vector2(347, 42), ""); s.name = "Idea_" + String(d.id).replace(":", "_").replace(".", "_"); var big := UIKit.sprite("ups24", String(d.icon))

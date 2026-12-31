@@ -17,6 +17,7 @@ const DAY_LEN := 1800.0       # seconds for the whole 24 hours. The waking day, 
 const DAY_START := 6.0        # the hour a day begins: you wake, the staff come in, the blimp flies
 const SHOP_OPEN := 14.0       # 1.26.0: customers come from 2 to 8 in the afternoon (seven and a half minutes). The rest of the day is for getting ready
 const SHOP_CLOSE := 20.0
+const WEEK := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]      # 2.1.0: the first day of a game is a Monday. The shop is closed on Saturday and Sunday (G.weekend)
 const SHIFT_FROM := 12.0      # 2.0.1: the staff work one shift, noon to 8, and go home after it ("Their shifts should be from 12 to 8")
 const SHIFT_TO := 20.0
 const SHIFT_PACE := 1.75      # and get as much done in those eight hours as they did in the fourteen they used to work
@@ -63,7 +64,7 @@ const NODE_EXTRA := {"wood": {"forest": ["resin", 0.3], "swamp": ["resin", 0.3],
 ## below. Someone back in the shop printing is not counted. For each tamer after the first: half as many enemies again, each with three tenths more
 ## health; a boss, of which there is still only one, seven tenths more. Two tamers meet about twice the health that one does.
 const CROWD := {"n": 0.0, "hp": 0.8, "boss": 0.7}      # 0.55.0: with more players there are no more enemies than before; each has four fifths more health for every player after the first
-const PACE := {"xp": 0.5, "customer_base": 38.0, "customer_floor": 3.4, "customer_per_prosperity": 0.16, "station": 3.5,
+const PACE := {"xp": 0.5, "customer_base": 26.0, "customer_floor": 2.6, "customer_per_prosperity": 0.16, "station": 3.5,
 	"essence_foe": 0.2, "essence_leader": 0.4, "essence_creature": 0.0, "essence_study": 0.03, "essence_relic": 0.04, "essence_dry": 0.012, "essence_fed": 0.0, "essence_delve": 0.2, "band_pay": 0.67, "delve_hp": 0.8, "delve_loot": 0.5,      # halved in 0.26.0: eight minutes on the first island gave 28
 	"loot_foe": 0.3, "loot_creature": 0.45, "paper_ink": 0.25}
 
@@ -98,7 +99,7 @@ static func aura_sprite(col: Color, w: float, h: float) -> Sprite2D:
 	var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; core.material = m; s.add_child(core); return s
 const RARITY_COL := [Color("9a9aa2"), Color("5aa85a"), Color("4a8ae0"), Color("a05ae0"), Color("e8b230")]
 # Economy pass (v12.4): the whole curve is set so the Card Works is about eleven hours away, not three. See NOTES.md for the model.
-const RARITY_VALUE := [1.0, 2.2, 5.0, 11.0, 25.0]
+const RARITY_VALUE := [1.5, 3.0, 5.5, 11.0, 25.0]      # 2.1.0: Commons are worth half as much again and Uncommons a third more (they were 1 and 2.2): it is what most customers come in for
 const LEVEL_VALUE := 0.10          # what each level of a card adds to its price
 const RARITY_WEIGHT := [780.0, 150.0, 52.0, 15.0, 3.0]
 const GRADE := {"echo": ["Echo", 1.0, "An old, faded print."], "essence": ["Printed", 2.0, "Printed and cut in a card shop."], "living": ["Living", 2.0, "Made from a creature caught alive."], "pedigree": ["Pedigree", 2.6, "Made from a creature bred in a shop."]}
@@ -501,12 +502,12 @@ const REP_WAS := [0, 30, 100, 220, 400, 650, 980, 1400, 1950, 2650, 3500, 4600] 
 ## Who comes through the door. rank: the reputation rank they first appear at; w: how common; pay: what they offer against a card's worth;
 ## wait: seconds of patience at the counter; rep: reputation for serving them; say: what they say if nothing in the cases suits.
 const PATRONS := {
-	"browser": {"name": "Browser", "rank": 1, "w": 50, "pay": 1.0, "wait": 45.0, "rep": 1, "wants": "any card they like", "say": ""},
-	"kid": {"name": "Youngster", "rank": 1, "w": 22, "pay": 1.0, "wait": 32.0, "rep": 1, "wants": "a cheap common card", "say": "That's too expensive for me."},
-	"player": {"name": "Card player", "rank": 3, "w": 22, "pay": 1.15, "wait": 45.0, "rep": 2, "wants": "a good card for their deck", "say": ""},
-	"collector": {"name": "Collector", "rank": 4, "w": 16, "pay": 1.3, "wait": 60.0, "rep": 3, "wants": "a Rare card or better, or any holo or graded card", "say": "Nothing rare today?"},
-	"tourist": {"name": "Traveler", "rank": 6, "w": 14, "pay": 1.2, "wait": 40.0, "rep": 2, "wants": "a card from one layer", "say": "Nothing from %s?"},
-	"patron": {"name": "Patron", "rank": 8, "w": 7, "pay": 1.5, "wait": 30.0, "rep": 6, "wants": "an Epic card or better", "say": "I heard this was a serious card shop."}}
+	"browser": {"name": "Browser", "rank": 1, "w": 50, "pay": 1.0, "wait": 45.0, "rep": 1, "wants": "any card they like"},
+	"kid": {"name": "Youngster", "rank": 1, "w": 22, "pay": 1.0, "wait": 32.0, "rep": 1, "wants": "a cheap common card"},
+	"player": {"name": "Card player", "rank": 3, "w": 22, "pay": 1.15, "wait": 45.0, "rep": 2, "wants": "a good card for their deck"},
+	"collector": {"name": "Collector", "rank": 4, "w": 16, "pay": 1.3, "wait": 60.0, "rep": 3, "wants": "a Rare card or better, or any holo or graded card"},
+	"tourist": {"name": "Traveler", "rank": 6, "w": 14, "pay": 1.2, "wait": 40.0, "rep": 2, "wants": "a card from one layer"},
+	"patron": {"name": "Patron", "rank": 8, "w": 7, "pay": 1.5, "wait": 30.0, "rep": 6, "wants": "an Epic card or better"}}
 ## Professions: what you get better at by doing it yourself. [name, icon, how it is learned, the bench it belongs to].
 const PROFS := {"paper": ["Papermaking", "paper", "Make sheets by hand at the Paper Vat.", "sheet"], "ink": ["Ink grinding", "ink_k", "Grind pigment by hand at the Ink Mill.", "stir"],
 	"print": ["Printing", "blank_card", "Print sheets by hand at the Card Press.", "press"], "cut": ["Cutting", "deck", "Cut cards by hand at the Card Cutter.", "cut"],
@@ -575,17 +576,10 @@ const RETURN_CHANCE := 0.33           # how often the next customer is someone w
 const RETURN_DAYS := [3, 2]           # 1.21.0: days before someone comes in again: a stranger, and someone who likes the shop (three hearts)
 const STRANGER_WEIGHT := 0.15         # among those, how likely one you never spoke to is to be the one: the people who come back are mostly the ones you got to know
 const LOYAL := {"sale": 6, "clerk": 2, "name": 8, "ask": 4, "chat": 5, "fair": 2, "wrong": -3, "greedy": -4, "left": -8, "heart": 20}
-const HAGGLE_SAY := {"deal": ["Deal. %s.", "All right, %s.", "You're a tough negotiator. %s."], "close": ["Hmm. I could do %s.", "That's a little more than I wanted to pay. How about %s?", "Can we split the difference? %s."],
-	"mid": ["That's pretty expensive. %s.", "I can't pay that much. I can go to %s."], "far": ["That's way too much. %s, and that's it.", "You must be joking. %s."], "final": ["%s. That is my last offer.", "%s is as high as I'll go."]}
-const CHAT := {"browser": ["I just like the pictures, to be honest.", "My brother got me into these."], "kid": ["I'm saving my pocket money for a rare one!", "My friends all have more cards than me."],
-	"player": ["I play at the Gilded Hand most nights.", "I need something that hits harder for my deck."], "collector": ["I keep every card in a sleeve. Condition is everything.", "I only need three more cards to finish a set."],
-	"tourist": ["I take a card home from every town I visit.", "Is it true what they say about your basement?"], "patron": ["I only buy the best. Remember that.", "A serious collection needs serious cards."]}
 ## Not everyone who comes in buys. How likely each kind is to take what they picked up to the counter, before anything else is counted.
 const BUY_CHANCE := {"browser": 0.55, "kid": 0.65, "player": 0.7, "collector": 0.75, "tourist": 0.7, "patron": 0.85}
 const BUY_EXACT := 0.2             # added when the case holds exactly what they came in asking for
 const BUY_GOODS := 0.8             # someone who came in for sleeves or a binder nearly always leaves with them
-const TOO_DEAR := ["I can't afford any of these.", "That's too much for me.", "Do you have anything cheaper?"]      # 1.26.0: said by somebody whose budget is below every card they liked
-const LOOKING := ["Just looking, thanks.", "Maybe next time.", "I'll think about it.", "Only browsing today.", "Not today."]
 const PRICE_TIERS := [["Bargain", 0.85, 0.72, "Prices are 15% lower. More customers come, and each sale gives 50% more reputation."], ["Fair", 1.0, 1.0, "Normal prices."], ["Premium", 1.2, 1.0, "Prices are 20% higher. 1 in 4 customers walks away."]]
 ## Daily goals: [id, what counts, how many (low, high), words, gold a point]. Three are drawn each morning.
 const DAILY := [["sold", "sold", 2, 6, "Sell %d cards", 10], ["gold", "gold", 80, 500, "Earn %s gold from sales", 0.2], ["served", "served", 2, 5, "Serve %d customers yourself", 10], ["made", "made", 4, 14, "Print and cut %d cards", 4], ["opened", "opened", 1, 2, "Learn %d new cards", 25, "Learn a new card"],
@@ -626,9 +620,9 @@ const TOUR_HOUR := 17.0
 const TOUR_STEP := [0.05, 0.4]      # added to skill and to luck for every round you go up the bracket
 const TOURNEYS := [
 	{"name": "Local Open", "fee": 60, "prize": [420, 150, 75], "v": 2, "skill": 0.10, "luck": 0.2, "made": 0, "lo": 1, "hi": 3, "host": [1, 1]},
-	{"name": "Town Cup", "fee": 200, "prize": [1500, 520, 260], "v": 3, "skill": 0.42, "luck": 1.45, "made": 1, "lo": 3, "hi": 6, "host": [2, 4]},
-	{"name": "Masters Cup", "fee": 600, "prize": [4800, 1700, 800], "v": 3, "skill": 0.56, "luck": 1.8, "made": 2, "lo": 5, "hi": 8, "host": [3, 7]},
-	{"name": "Regional Championship", "fee": 1500, "prize": [20000, 7000, 3500], "v": 4, "skill": 0.88, "deep": 2, "luck": 2.9, "made": 3, "lo": 7, "hi": 10}]
+	{"name": "Town Cup", "fee": 200, "prize": [1500, 520, 260], "v": 3, "skill": 0.46, "luck": 1.45, "made": 1, "lo": 3, "hi": 6, "host": [2, 4]},
+	{"name": "Masters Cup", "fee": 600, "prize": [4800, 1700, 800], "v": 3, "skill": 0.61, "luck": 1.8, "made": 2, "lo": 5, "hi": 8, "host": [3, 7]},
+	{"name": "Regional Championship", "fee": 1500, "prize": [20000, 7000, 3500], "v": 4, "skill": 1.0, "deep": 2, "luck": 2.9, "made": 4, "lo": 7, "hi": 10}]
 ## 1.6.0: the first three are played at your own shop, when you host them ("host": how many sets of Play Tables, and the reputation rank,
 ## it takes); their "prize" is no longer paid: winners share the buy-ins (HOST_CUT). The last is the Regional Championship at the
 ## Champions' Hall, every TOUR_EVERY days: the hardest field, gold prizes, and for the champion a card there is no other of.
@@ -689,11 +683,11 @@ const TAVERN_TIERS := [["Easy", 50, Color("8ee08a"), 0.8, 0], ["Fair", 200, Colo
 ## the best decks there are (style: see Ring.STYLE; from: the zones they pick from; looked: how many creatures they choose their twelve from)
 ## and plan a whole turn at once (deep 1), the best of them a round ahead as well (deep 2).
 const RING_MASTERS := {
-	"Corwin Blackglass": {"short": "Corwin", "style": "control", "from": ["crystal", "tundra"], "deep": 1, "looked": 40},
-	"The Gilded Hand": {"short": "The Gilded Hand", "style": "rush", "from": ["volcanic", "desert"], "deep": 2, "looked": 48},
-	"Lady Ashgrove": {"short": "Lady Ashgrove", "style": "wall", "from": ["forest", "swamp", "fungal"], "deep": 1, "looked": 40},
-	"Corvane of the Dunes": {"short": "Corvane", "style": "rush", "from": ["desert", "barrens", "steppe"], "deep": 2, "looked": 40},
-	"Maelis, the Champion": {"short": "Maelis", "style": "balanced", "from": ["volcanic", "crystal", "tundra", "barrens"], "deep": 2, "looked": 60}}
+	"Corwin Blackglass": {"short": "Corwin", "style": "control", "from": ["crystal", "tundra"], "deep": 1, "looked": 50},
+	"The Gilded Hand": {"short": "The Gilded Hand", "style": "rush", "from": ["volcanic", "desert"], "deep": 2, "looked": 60},
+	"Lady Ashgrove": {"short": "Lady Ashgrove", "style": "wall", "from": ["forest", "swamp", "fungal"], "deep": 1, "looked": 50},
+	"Corvane of the Dunes": {"short": "Corvane", "style": "rush", "from": ["desert", "barrens", "steppe"], "deep": 2, "looked": 50},
+	"Maelis, the Champion": {"short": "Maelis", "style": "balanced", "from": ["volcanic", "crystal", "tundra", "barrens"], "deep": 2, "looked": 75}}
 ## What the apothecary and the bakery sell, a few of each a day: [item, price, how many a day].
 const COUNTER_GOODS := {"apoth": [["potion", 28, 8]], "bakery": [["food", 30, 6]]}
 
@@ -714,12 +708,12 @@ const MENTOR := {
 	"How is the shop laid out?": "The front room has the counter, the display cases and anything customers use. The back room (through the Staff door) has your stations and stock. The build menu shows where each fixture goes.",
 	"How do I unlock stations?": "Raise your shop's rank. Selling cards, filling special orders and finishing the day's goals all earn reputation, and every rank unlocks new stations and better machines for good. The Grow page of the shop menu (H) lists them. Bosses teach you weapons, armor and tools.",
 	"How do I get staff to make things?": "Assign someone to a station on the Staff page of the shop menu (H). Then open the station and choose Load to put materials in from your stock. You decide how much. They use only what you load, and the rest of your stock is left alone. You can work any station by hand without loading it.",
-	"What do staff cost?": "Everyone on your staff is paid each morning, from the shop's gold first and then from your purse. Anyone you can't pay stays home until you can. Days at work make them ready for a promotion, which raises their wage and gives an upgrade you choose. You can have three people on staff at a time. If you don't need someone, put them on leave. They cost nothing and keep all they have learned.",
-	"How does the shop sell?": "The shop is open from 2 pm to 8 pm. Customers take cards from your Display Cases to the counter. Serve them yourself or hire a clerk (H, then Staff). A better shop brings in more customers.",
+	"What do staff cost?": "Everyone on your staff is paid each working day, from the shop's gold first and then from your purse. Anyone you can't pay stays home until you can. Days at work make them ready for a promotion, which raises their wage and gives an upgrade you choose. You can have three people on staff at a time. If you don't need someone, put them on leave. They cost nothing and keep all they have learned.",
+	"How does the shop sell?": "The shop is open from 2 pm to 8 pm, Monday to Friday. Customers bring cards from your cases to the counter. Serve them or hire a clerk (H, then Staff). A better shop brings in more customers.",
 	"Why don't my expensive cards sell?": "Every customer comes in with a budget. Most have a little to spend, and only a few can afford a Rare or better, so those cards wait longer for a buyer. Keep some cheap cards out for everyone else. A better-known shop draws customers with more money.",
 	"How do I fight well?": "Enemies draw back, then flash red right before they hit. When you see the flash, dash, step back, or block to parry. If they miss, they lose their balance for a moment, so hit them then. If the ground has a line around it, something is about to land there. Heavy attacks interrupt enemies and break shields. The last hit of a combo is heavy, and so is an attack right after a dash. You can also charge one: hold the attack button and let go when your weapon flashes. The right button does something different with almost every weapon. It takes mana, and a few seconds to come back. A zone weapon's charged attack takes mana too. Landing hits gives mana back.",
 	"How do I gain levels?": "Fight enemies, find new places, serve customers, work the stations well, and play cards.",
-	"How do I go farther down?": "Take the lift by the stairs in your basement. To go one layer down you have to beat the lord of the layer you are on, and you need the right tool. Someone at the Gilded Hand plays cards for each tool. Pay the buy-in and you get three tries. You need a full deck of your own: 20 cards.",
+	"How do I go farther down?": "Take the lift by the stairs in your basement. To go one layer down you have to beat the lord of the layer you are on, and you need the right tool. Someone at the Gilded Hand plays cards for each tool. Pay the buy-in and you get three tries. You need a full deck of your own: 25 cards.",
 	"How do I dig?": "Hold the left mouse button on the wall. What glows or glitters in it is worth digging up. If a wall sounds hollow, there is a cavern behind it. Harder rock takes better tools, which you make at a Crafting Table. Nothing in the ground grows back, so grow what you need in garden beds.",
 	"What can I build underground?": "Press B underground to open the build bar. Put up lights, lay floors, plant a garden, and hold up the roof with beams. A mine cart on rails takes you through long tunnels fast. Bosses have the plans for machines that dig, drill and pick your garden for you.",
 	"What is the Grand Card Hall?": "The empty lot south of the square. Your grandmother always wanted to build it. Bring gold, materials and food from each layer, and the trophy of its lord, and it goes up in twelve stages. Each one helps your shop.",
@@ -1099,7 +1093,6 @@ const DISTRIBUTORS := [{"id": "hartwell", "name": "Hartwell Hobbies", "wants": "
 	{"id": "copper", "name": "Copperline Wholesale", "wants": "uncommon", "base": 10, "pay": 0.8, "rank": 7}]
 static var GRAND_HALL_SITE: Rect2i = CityPlan.hall()                      # on the High Street, south of the square
 const LOFT_COST := {"gold": 8000, "wood": 400, "stone": 300}
-const ASK_HAPPY := "This is exactly what I wanted!"
 const FRONT := ["town_hall", "mailbox", "market_stall", "tavern", "museum", "goods_rack", "appraisal_desk", "auction_block", "window_display", "bargain_bin", "singles_binder", "snack_bar", "deck_table", "trade_counter", "preorder_desk", "vending_machine"]      # fixtures customers use: they go on the shop floor
 func side_of(type: String) -> String:      # 0.90.0: not static: BUILDINGS is a var now
 	## Where a fixture may stand: "front" (the shop floor), "back" (the back room) or "any" (decor and floor coverings).
@@ -1137,7 +1130,7 @@ const JOURNAL := [
 	["below", "Look in the basement", "Your grandmother never said how far down the Basement goes. The door is by the counter."],
 	["dig", "Dig up some essence", "Point at the earth and hold the left mouse button. Dig up four pieces of glowing essence."],
 	["learn", "Learn a new card", "4 Common essence at the Essence Altar teach you a new card. You can print it for good."],
-	["sell", "Make a sale", "Open from 2 pm to 8 pm. Fill your Display Case and serve customers. You'll hear the bell."],
+	["sell", "Make a sale", "Open from 2 pm to 8 pm, Monday to Friday. Fill your Display Case and serve customers."],
 	["seeds", "Buy some seeds", "Ink is made from plants. Buy woad, berry and marigold seeds at Hesper's stall in town."],
 	["bed", "Plant a garden", "In the basement, press B. Put garden beds on a lit floor, then plant your seeds in them."],
 	["duel", "Play a game of cards", "Sit down with an Easy player at the Gilded Hand, on the square. The house lends you cards."],
@@ -1151,13 +1144,13 @@ const JOURNAL := [
 	["pack", "Open a booster pack", "Beat a Fair player or better at the Gilded Hand. Vellum & Vane sells packs too, for more."],
 	["king", "Beat the Slime King", "He's behind a locked gate, north of your basement. The first goblin chest has the key."],
 	["hall1", "Break ground", "The Slime King's crown goes in the Grand Card Hall. Pay for its first stage in town."],
-	["deck", "Build a deck", "Put 20 of your own cards in your deck (C). Don't sell them all. Spell cards count too."],
+	["deck", "Build a deck", "Put 25 of your own cards in your deck (C). Don't sell them all. Spell cards count too."],
 	["tool", "Win the Bramble Shears", "Brambles block the lift shaft. Hattie Briggs plays for her shears at the Gilded Hand."],
 	["down", "Take the lift down", "The lift by the basement stairs goes to the Rootwood now. New creatures mean new cards."],
 	["hall2", "Grow the business", "Press H for the shop menu and expand the shop."],
 	["chief", "Raid the great camp", "Chief Nettlegrin runs the biggest camp in the Topsoil. He has plans for a digging machine."],
 	["machine", "Build a digging machine", "Press B underground and open Machines. It digs while it has coal, even when you're gone."],
-	["cup", "Play in a tournament", "Put 20 of your own cards in your deck. Host a tournament at your Play Tables and enter it."],
+	["cup", "Play in a tournament", "Put 25 of your own cards in your deck. Host a tournament at your Play Tables and enter it."],
 	["fourth", "Reach the fourth layer", "It takes two more lords and two more tools. Make steel tools first: the rock gets harder."],
 	["mythic", "The rarest card", "The last bosses carry Mythic essence, and the biggest chests have it now and then."],
 	["eighth", "Reach the eighth layer", "Somewhere under the Broken Steppe there is a whole city, buried in sand."],
@@ -1170,7 +1163,7 @@ const JOURNAL_DIG3 := ["print", "card", "store", "case", "below", "dig", "learn"
 const JOURNAL_DIG1 := ["print", "card", "store", "case", "below", "dig", "learn", "sell", "restore", "duel", "bed", "press", "blank", "tools", "five", "worker", "camp", "pack", "king", "hall1", "deck", "hall2", "cup", "mythic"]
 
 ## Each goal again in a few words: the one thing to do now. This is the line that stays at the left of the screen.
-const JOURNAL_NOW := ["Print a card at the Card Press", "Cut your printed card at the Card Cutter", "Store your cards at the Finished Cards bin", "Put your cards in a Display Case", "Go down to the Basement, by the counter", "Dig up essence under the shop", "Learn a new card at the Essence Altar", "Put cards in your display case and make a sale", "Buy seeds at Hesper's stall on the square", "Plant a garden in your basement", "Play an Easy player at the Gilded Hand", "Grind ink at the Ink Mill", "Make paper at the Paper Vat", "Restore a damaged card", "Make iron tools", "Make eight cards in all", "Hire someone in the shop menu (H)", "Find the goblin camp, east of your basement", "Win a booster pack at the Gilded Hand", "Beat the Slime King", "Pay for the first stage of the Grand Card Hall", "Put 20 of your own cards in your deck (C)", "Win the Bramble Shears at the Gilded Hand", "Take the lift down to the Rootwood", "Expand the shop from the shop menu (H)", "Beat Chief Nettlegrin in the great camp", "Build a digging machine underground", "Fill your deck and play in a tournament", "Reach the Drowned Shore", "Find a Mythic card", "Reach the Buried City", "Reach the bottom", "Beat the Hollow King", "Finish the Grand Card Hall"]
+const JOURNAL_NOW := ["Print a card at the Card Press", "Cut your printed card at the Card Cutter", "Store your cards at the Finished Cards bin", "Put your cards in a Display Case", "Go down to the Basement, by the counter", "Dig up essence under the shop", "Learn a new card at the Essence Altar", "Put cards in your display case and make a sale", "Buy seeds at Hesper's stall on the square", "Plant a garden in your basement", "Play an Easy player at the Gilded Hand", "Grind ink at the Ink Mill", "Make paper at the Paper Vat", "Restore a damaged card", "Make iron tools", "Make eight cards in all", "Hire someone in the shop menu (H)", "Find the goblin camp, east of your basement", "Win a booster pack at the Gilded Hand", "Beat the Slime King", "Pay for the first stage of the Grand Card Hall", "Put 25 of your own cards in your deck (C)", "Win the Bramble Shears at the Gilded Hand", "Take the lift down to the Rootwood", "Expand the shop from the shop menu (H)", "Beat Chief Nettlegrin in the great camp", "Build a digging machine underground", "Fill your deck and play in a tournament", "Reach the Drowned Shore", "Find a Mythic card", "Reach the Buried City", "Reach the bottom", "Beat the Hollow King", "Finish the Grand Card Hall"]
 
 ## What finishing each goal gives, in the same order. Mostly the stuff the next goal needs, sometimes reputation or experience, now and then gold:
 ## in 0.25 every one of them paid gold and nothing else.  Keys: items {id: n}, essence [how many, strength], rep, xp, gold.

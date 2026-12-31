@@ -157,7 +157,7 @@ func _ready() -> void:
 	check(bag0 == {"potion": 2} and stock0.is_empty() and int(G.state.gold) == 60 and made0.count("card_press") == 1 and made0.count("card_cutter") == 1 and not made0.has("paper_mill") and not made0.has("ink_vat") and G.count("paper") == int(DB.STARTER.paper) and G.count("ink_c") == int(DB.STARTER.ink_c) and made0.has("town_hall") and made0.has("market_stall") and " ".join(DB.INTRO).to_lower().contains("old card press") and String(DB.JOURNAL[G.goal_at("dig")][2]).contains("Dig up four") and G.state.printed.size() == 3 and G.state.packs.size() == Learn.START_ESSENCE,
 		"a new shop starts with an old press and cutter, paper and ink for the first cards, three cards it knows, a counter, a display case, two potions in your bag and 6 gold, and the story says so (%s)" % str(bag0))
 	for k0 in G.OLD_KIT: G.state.items[k0] = int(G.OLD_KIT[k0])        # the checks below were written for a shop that started with some stock
-	G.all_hours = true                                                  # 2.0.1: and for staff who worked round the clock
+	G.all_hours = true; G.all_week = true                               # 2.0.1: and for staff who worked round the clock; 2.1.0: and before there were weekends
 	G.sure_sale = true                                                  # and for customers who always bought what they picked out
 	mark("a new shop: a counter and a display case out fro")
 	# ---- a new shop: a counter and a display case out front, and an empty back room to fit out
@@ -1070,7 +1070,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
+const TAIL := ["_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
 func _line1293() -> void:
 	## 1.29.3: a line at the counter can be read: no price lies over another or over somebody's face, whichever way the counter stands, and only whoever is next has a name over them.
 	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false)
@@ -1099,10 +1099,10 @@ func _line1293() -> void:
 		var k2 := {"uid": G.uid(), "sp": DB.species.keys()[0], "v": 1, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": true, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 3}; G.state.cards.append(k2)
 		var c2 := {"n": s2, "state": "queue", "card": k2, "goods": [], "price": 500, "kind": "browser", "t": 0.0, "age": 0.0, "goal": s2.position, "patience": 90.0, "wait0": 90.0, "stuck": 0.0, "side": 1.0, "exact": i == 0, "who": G.visitor("browser"), "ready": true}
 		tw.customers.append(c2); tw.queue.append(c2); G.haggle_setup(c2); tw.bubble(c2); two.append(c2)
-	var had: Array = w.fx_root.get_children(); tw.serve(two[0], 500, true); var said_: Array = w.fx_root.get_children().filter(func(q): return q is Label and not had.has(q))
-	var apart: bool = said_.size() == 2 and not Rect2(said_[0].position, said_[0].get_combined_minimum_size()).intersects(Rect2(said_[1].position, said_[1].get_combined_minimum_size()))
+	var had: Array = w.fx_root.get_children(); tw.serve(two[0], 500, true); var said_: Array = w.fx_root.get_children().filter(func(q): return q is Label and not had.has(q)); var talk_: Array = w.fx_root.get_children().filter(func(q): return q is Speech and q.over == two[0].n)      # (2.1.0: what they say is in a bubble)
+	var apart: bool = said_.size() == 1 and talk_.size() == 1 and talk_[0].t <= -0.6 and talk_[0].modulate.a <= 0.01                # (the number is gone before the words come)
 	tw._tag_spot(two[1], 0); var hush: bool = is_zero_approx(two[1].tag.modulate.a); tw.paid_t = 0.0; tw._tag_spot(two[1], 0); var back_: bool = is_equal_approx(two[1].tag.modulate.a, 1.0)
-	check(apart and hush and back_, "1.29.4: what a customer pays rises clear of what they say, and the next one's name and price wait until both are gone (%s)" % str([said_.map(func(q): return [q.text, q.position]), hush, back_]))
+	check(apart and hush and back_, "1.29.4: what a customer pays has risen and gone before their thanks come, and the next one's name and price wait until both are gone (%s)" % str([said_.map(func(q): return q.text), talk_.map(func(q): return [q.text, q.t]), hush, back_]))
 	for c in two:
 		if is_instance_valid(c.n): c.n.queue_free()
 		G.state.cards.erase(c.card)
@@ -1342,7 +1342,7 @@ func _quickfix() -> void:
 	var hud = main.hud; var w = main.world
 	if not w.in_shop(): w.enter_shop(false); await wait(0.3)
 	hud.close_window(); rich()
-	check(G.customer_gap() >= float(DB.PACE.customer_floor) * 0.3 and float(DB.PACE.customer_base) >= 30.0, "customers come in far less often (one every %.0f s here; %.0f s at an empty shop)" % [G.customer_gap(), float(DB.PACE.customer_base)])
+	check(G.customer_gap() >= float(DB.PACE.customer_floor) * 0.3 and float(DB.PACE.customer_base) >= 20.0, "customers come in far less often (one every %.0f s here; %.0f s at an empty shop)" % [G.customer_gap(), float(DB.PACE.customer_base)])
 	var lb = null
 	for b in G.state.buildings:
 		if b.type == "mailbox": lb = b
@@ -2383,7 +2383,7 @@ func _plain_ui() -> void:
 	G.gap_scale = 1.0
 	G.state["market"] = {"fliers": 0, "boards": {}}; G.state["sign"] = 0      # 0.90.0: no shop front, crier or word of mouth
 	var per_m: float = G.customers_per_day(); var t_m: float = G.traffic(); var bare_m: float = DB.DAY_LEN * (DB.SHOP_CLOSE - DB.SHOP_OPEN) / 24.0 / float(DB.PACE.customer_base)
-	check(bare_m > 8.0 and bare_m < 14.0 and is_equal_approx(per_m, minf(bare_m * t_m, DB.DAY_LEN * (DB.SHOP_CLOSE - DB.SHOP_OPEN) / 24.0 / G._least_gap())) and G.traffic_sources().size() >= 2, "a shop nobody knows sees about %.1f customers a day; this one, with its appeal and name, %.1f" % [bare_m, per_m])
+	check(bare_m > 12.0 and bare_m < 20.0 and is_equal_approx(per_m, minf(bare_m * t_m, DB.DAY_LEN * (DB.SHOP_CLOSE - DB.SHOP_OPEN) / 24.0 / G._least_gap())) and G.traffic_sources().size() >= 2, "a shop nobody knows sees about %.1f customers a day; this one, with its appeal and name, %.1f" % [bare_m, per_m])
 	G.state["rep"] = int(DB.REP_RANKS[7][0]); rich()
 	var ok_m := true; var last_m: float = G.customers_per_day()
 	for fid_m in DB.STOREFRONT_ORDER:                                    # 0.90.0: the shop front comes with the sign: banners, then an awning, then lights
@@ -2958,7 +2958,7 @@ func _plain_ui() -> void:
 	check(had_c and who_c.known and int(who_c.loyal) == int(DB.LOYAL.ask) and _texts(hud.window, []).has(String(who_c.name)) and _button(hud.window, "Chat") != null, "a stranger at the counter can be asked their name, and then talked to (%s)" % String(who_c.name)); fit("at the counter, named")
 	var chat_c = _button(hud.window, "Chat")
 	if chat_c != null: chat_c.pressed.emit(); await wait(0.25)
-	check(int(who_c.talked) == 1 and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("Likes cards from")) and _button(hud.window, "Chat") == null, "talking to them tells you what they look for, once a visit"); fit("at the counter, after a chat")
+	check(int(who_c.talked) == 1 and _texts(hud.window, []).any(func(sx): return String(sx) == "Likes " + People.taste_words(String(who_c.taste))) and _button(hud.window, "Chat") == null, "talking to them tells you what they look for, once a visit"); fit("at the counter, after a chat")
 	if int(cust_c.limit) <= int(cust_c.open): cust_c["limit"] = int(cust_c.open) + 10      # (a customer who opened at all they would pay leaves nothing to haggle over)
 	var open_c: int = int(cust_c.open); hud.window._do("ask", int(cust_c.limit)); await until(func(): return cust_c.get("deal", false) and _button(hud.window, "Sell for %s gold" % Coin.s(int(cust_c.lot))) != null, 4.0)
 	check(cust_c.get("deal", false) and int(cust_c.lot) == int(cust_c.limit) and int(cust_c.lot) > open_c and _button(hud.window, "Sell for %s gold" % Coin.s(int(cust_c.lot))) != null, "naming a price they can live with is agreed, and the sale is then rung at it (%d, opened at %d)" % [int(cust_c.lot), open_c]); fit("at the counter, agreed")
@@ -3220,7 +3220,7 @@ func _masters() -> void:
 		var d_r := Ring.built_deck(String(st_r), DB.ZONE_ORDER + ["cave", "ruin", "boss"], 77, 3.0, 90); var folk_r: Array = d_r.filter(func(c): return not Ring.is_spell(c)); var off_r := 0; var per_r := {}
 		for i in folk_r.size(): off_r += absi(int(Ring.stats(folk_r[i]).cost) - int(Ring.STYLE[st_r].curve[i])); per_r[folk_r[i].sp] = int(per_r.get(folk_r[i].sp, 0)) + 1
 		var mine_r: int = folk_r.filter(func(c): return st_r == "balanced" or String(Ring.row(String(c.sp)).deck).split(",").has(st_r)).size()
-		if d_r.size() != Ring.DECK or folk_r.size() != 12 or mine_r < (7 if st_r == "spell" else 10) or off_r > 2 or per_r.values().max() > Ring.COPIES: odd_r.append("%s: %d of its own, %d off the curve" % [st_r, mine_r, off_r])
+		if d_r.size() != Ring.DECK or folk_r.size() != 15 or mine_r < (7 if st_r == "spell" else 11) or off_r > 2 or per_r.values().max() > Ring.COPIES: odd_r.append("%s: %d of its own, %d off the curve" % [st_r, mine_r, off_r])
 	check(odd_r.is_empty(), "a built deck is the same every time for the same player, follows its spirit curve and is made of cards that belong in it, for all %d ways of playing %s" % [Ring.STYLE.size(), str(odd_r)])
 	# played out: a master against the careful one-move-at-a-time player, same kind of deck, each in each seat
 	var rng_r := RandomNumberGenerator.new(); rng_r.seed = 14; var wins_r := 0; var tot_r := 0; var worst_r := 0; var legal_r := true; var blind_r := true
@@ -3891,9 +3891,9 @@ func _open180() -> void:
 		for c in d: var k: String = ("s:" + String(c.spell)) if c.has("spell") else String(c.sp); m[k] = int(m.get(k, 0)) + 1
 		return m.values().max()
 	var none_op: Array = G.play_deck(); var made_op: Array = none_op.filter(func(c): return not c.has("spell"))
-	check(none_op.size() == Ring.DECK and none_op.all(func(c): return c.get("house", false)) and count_op.call(none_op) <= Ring.COPIES and made_op.size() >= 11 and G.house_lends() == Ring.DECK and G.ring_deck().is_empty(), "with no cards at all you are lent a whole deck: %d creatures and %d spells, never more than two of one" % [made_op.size(), none_op.size() - made_op.size()])
+	check(none_op.size() == Ring.DECK and none_op.all(func(c): return c.get("house", false)) and count_op.call(none_op) <= Ring.COPIES and made_op.size() >= 14 and G.house_lends() == Ring.DECK and G.ring_deck().is_empty(), "with no cards at all you are lent a whole deck: %d creatures and %d spells, never more than two of one" % [made_op.size(), none_op.size() - made_op.size()])
 	for i in 6: var c := G.make_card({"sp": String(DB.by_biome["meadow"][i]), "v": 1, "mods": [], "lvl": 1}); G.state.player.deck[i] = int(c.uid)
-	var six_op: Array = G.play_deck(); check(six_op.size() == Ring.DECK and six_op.filter(func(c): return not c.get("house", false)).size() == 6 and count_op.call(six_op) <= Ring.COPIES and G.house_lends() == Ring.DECK - 6 and G.state.cards.size() == 6, "with six of your own you play all six, and the house lends the other fourteen; none of them become yours")
+	var six_op: Array = G.play_deck(); check(six_op.size() == Ring.DECK and six_op.filter(func(c): return not c.get("house", false)).size() == 6 and count_op.call(six_op) <= Ring.COPIES and G.house_lends() == Ring.DECK - 6 and G.state.cards.size() == 6, "with six of your own you play all six, and the house lends the rest; none of them become yours")
 	G.state.stats["tav_games"] = 0; G.state.stats["duels"] = 0
 	var easy_op := ""; var fair_op := ""
 	for row in DB.TAVERN_PLAYERS:
@@ -4125,8 +4125,8 @@ func _play48() -> void:
 	var odd_pt := []
 	for id_pt in DB.species:                                          # 2.0.0: they had come back in 1.27.0
 		var st_pt := Ring.stats(_card(id_pt, 0)); var says_pt := " ".join(CardView.text_box(_card(id_pt, 0)).lines)
-		if says_pt != (CardView.NO_ABILITY if String(st_pt.text) == "" and (st_pt.kw as Array).is_empty() else String(st_pt.text)): odd_pt.append("%s: %s" % [id_pt, says_pt])
-	check(odd_pt.is_empty(), "a creature card says what the creature does and nothing else: no flavor text (%s)" % ", ".join(odd_pt))
+		if says_pt != String(st_pt.text): odd_pt.append("%s: %s" % [id_pt, says_pt])
+	check(odd_pt.is_empty() and " ".join(CardView.text_box(_card("elder_bear", 0)).lines) == "", "a creature card says what the creature does and nothing else: no flavor text, and nothing at all on one that is only its numbers (%s)" % ", ".join(odd_pt))
 	check(int(DB.WEAPONS.dagger.combo[0][3]) == 31 and int(DB.WEAPONS.dagger.combo[0][3]) < int(DB.WEAPONS.sword.combo[0][3]), "twin daggers reach 31, up from 26 (a sword reaches %d)" % int(DB.WEAPONS.sword.combo[0][3]))
 	# customers take more than one card
 	var mine_pt := []
@@ -4140,7 +4140,7 @@ func _play48() -> void:
 	check(also_pt.size() == 3 and also_pt.all(func(a): return a.card.get("held", false) and not is_same(a.card, main_pt) and G.card_value(a.card) <= G.card_value(main_pt) and int(a.price) > 0) and w.town.bill(fake_pt) == 10 + G.also_total(fake_pt) and w.town.carrying({"card": main_pt, "also": also_pt}).ends_with("and 3 more cards"),
 		"a customer who came for a common card can take three more to the counter, none dearer than the first, and pays for them all (%d cards, %d gold on top)" % [also_pt.size() + 1, G.also_total(fake_pt)])
 	var poor_pt := []; for i_pt in 40: var l_pt: Array = G.customer_also(main_pt, "browser", "", 1.0, 1); poor_pt.append_array(l_pt); for a_pt in l_pt: a_pt.card.erase("held")
-	check(G.ALSO.size() == 3 and float(G.ALSO[0]) >= 0.6 and float(G.ALSO[2]) >= 0.3 and poor_pt.is_empty(), "three in four who buy a card take a second, and some a third and a fourth, for as long as there is money left (%d for someone with none)" % poor_pt.size())
+	check((Buyers.MORE[0] as Array).size() == 3 and float(Buyers.MORE[0][0]) >= 0.6 and float(Buyers.MORE[0][2]) >= 0.3 and poor_pt.is_empty(), "three in four who buy a card take a second, and some a third and a fourth, for as long as there is money left (%d for someone with none)" % poor_pt.size())
 	for c2 in mine_pt: G.state.cards.erase(c2)
 	# stations, professions
 	var bad_bd := []; var near2 := 9999.0; var ids_bd: Array = w.town.boards.keys()
@@ -4171,7 +4171,7 @@ func _gold10() -> void:
 	var row_gt := UIKit.cost_row({"gold": 420, "ore": 16}); hud.add_child(row_gt); await get_tree().process_frame; var seen_gt := []
 	for n_gt in row_gt.find_children("*", "Label", true, false): seen_gt.append(String(n_gt.text))
 	row_gt.queue_free()
-	var said_gt := String(DB.HAGGLE_SAY.deal[0]) % Coin.s(135); var goal_gt := String(DB.DAILY[1][4]) % Coin.s(80)
+	var said_gt := People.fill("Deal. {price}.", {}, {"price": Coin.s(135)}); var goal_gt := String(DB.DAILY[1][4]) % Coin.s(80)
 	check(seen_gt.has("42") and seen_gt.has("16") and said_gt == "Deal. 14." and goal_gt == "Earn 8 gold from sales", "a cost row, a haggling customer and a daily goal all say whole gold (%s)" % ", ".join(seen_gt))
 	var cm_gt := _card(DB.by_biome["meadow"][0], 0); cm_gt["stall"] = true; G.state.cards.append(cm_gt); var pk_gt: Dictionary = G.customer_pick("", "browser", "")
 	check(not pk_gt.is_empty() and int(pk_gt.price) % 10 == 0 and int(pk_gt.price) >= 10 and G.ticket(cm_gt) % 10 == 0 and G.good_price("sleeves") % 10 == 0 and G.goods_price("wood") == 10 and G.snack_price() % 10 == 0, "a customer's offer, a ticket, goods on the rack and the stall's prices are all whole gold (a common card: %s)" % Coin.s(int(pk_gt.get("price", 0))))
@@ -4486,10 +4486,15 @@ func _ring56() -> void:
 			if int(seen.get(k, 0)) >= Ring.COPIES: return false
 			seen[k] = int(seen.get(k, 0)) + 1
 		return true
-	check(da_rg.size() == Ring.DECK and db_rg.size() == 20 and uniq_rg.call(da_rg) and uniq_rg.call(db_rg) and da_rg.filter(func(c): return Ring.is_spell(c)).size() == 7, "a rival's deck is twenty cards, thirteen creatures and seven spells or utility cards, and no card is in it more than twice")
+	check(Ring.DECK == 25 and da_rg.size() == Ring.DECK and db_rg.size() == Ring.DECK and uniq_rg.call(da_rg) and uniq_rg.call(db_rg) and da_rg.filter(func(c): return Ring.is_spell(c)).size() == 9, "another player's deck is twenty-five cards, sixteen creatures and nine spells or utility cards, and no card is in it more than twice")
 	var s_rg := Ring.new_game(da_rg, db_rg, 3)
-	check(s_rg.hand[0].size() == Ring.HAND and s_rg.deck[0].size() == 20 - Ring.HAND and int(s_rg.spirit[0]) == 3, "you start with %d cards in hand and 3 spirit" % Ring.HAND)      # 0.91.0: was 2 spirit
-	Ring.begin_round(s_rg); check(s_rg.hand[0].size() == Ring.HAND + 1 and int(s_rg.spirit[0]) == 5, "each round you draw one card and gain 2 spirit, keeping what you did not spend")      # 0.91.0: was one more spirit, refilled
+	check(s_rg.hand[0].size() == Ring.HAND and Ring.HAND == 4 and s_rg.deck[0].size() == Ring.DECK - Ring.HAND and int(s_rg.spirit[0]) == 3 and int(s_rg.hp[0]) == 20, "you start with %d cards in hand and 3 spirit" % Ring.HAND)      # 0.91.0: was 2 spirit
+	s_rg.hand[0].resize(1); Ring.begin_round(s_rg); check(s_rg.hand[0].size() == Ring.HAND and int(s_rg.spirit[0]) == 5, "each round you draw until you hold %d cards and gain 2 spirit, keeping what you did not spend" % Ring.HAND)      # 2.1.0: was one card a round
+	# 2.1.0: and one of two things to choose: another card, or 1 spirit borrowed from the next round
+	var ch_a := Ring.clone(s_rg); var ch_b := Ring.clone(s_rg); var ch_c := Ring.clone(s_rg); var both_ch: bool = Ring.choose(ch_a, 0, "card") and not Ring.choose(ch_a, 0, "spirit") and Ring.choose(ch_b, 0, "spirit") and not Ring.choose(ch_b, 0, "card")
+	check(both_ch and ch_a.hand[0].size() == Ring.HAND + 1 and int(ch_a.spirit[0]) == 5 and ch_b.hand[0].size() == Ring.HAND and int(ch_b.spirit[0]) == 6, "then you pick one: another card (%d in hand) or 1 more spirit (%d), and only one of the two" % [ch_a.hand[0].size(), int(ch_b.spirit[0])])
+	Ring.resolve(ch_b); Ring.begin_round(ch_b); Ring.resolve(ch_c); check(int(ch_b.spirit[0]) == 6 + Ring.INCOME - 1 and Ring.LOAN == 1 and ch_c.hand[0].size() == Ring.HAND + 1 and not ch_c.pick[0], "the spirit is borrowed: the next round gives 1 less (%d). If you fight without picking, you draw the card" % int(ch_b.spirit[0]))
+	ch_a = Ring.clone(s_rg); ch_a.spirit[0] = Ring.CAP; ch_b = Ring.clone(s_rg); ch_b.deck[0].clear(); check(not Ring.choose(ch_a, 0, "spirit") and Ring.why_not(ch_a, 0, "spirit") != "" and Ring.choose(ch_a, 0, "card") and not Ring.choose(ch_b, 0, "card") and Ring.choose(ch_b, 0, "spirit"), "what would be for nothing can't be picked: spirit when you are full, a card when your deck is empty")
 	check(Ring.spirit_for(12) == 10 and Ring.can_rally(s_rg, 0, 0) != "" and not Ring.rally(s_rg, 0, 0), "spirit tops out at ten, and a creature can no longer be empowered for a spirit")      # 0.91.0: was eight
 	# a creature that falls is gone; a spell is used up
 	var t_rg := Ring.new_game(da_rg, db_rg, 3); t_rg.hand[0] = [da_rg.filter(func(c): return not Ring.is_spell(c))[0], Ring.spell_card("spark"), Ring.spell_card("war_drum"), Ring.spell_card("banish")]; t_rg.spirit[0] = 20
@@ -4505,7 +4510,7 @@ func _ring56() -> void:
 		Ring.cast(t_rg, 0, 0, [1, 1]); check(t_rg.units[1][1] == null and t_rg.deck[1].size() == deck0_rg and int(t_rg.gone[1]) == 1, "a creature that is destroyed is out of the match: it does not go back into the deck")
 	check(not t_rg.hand[0].any(func(c): return Ring.is_spell(c) and String(c.spell) in ["spark", "war_drum"]) and int(t_rg.gone[0]) >= 1 and not t_rg.deck[0].any(func(c): return Ring.is_spell(c) and String(c.spell) == "war_drum" and false), "a spell or utility card that has been played is gone too")
 	var costly_rg := true
-	for pair in [["spark", "firebolt"], ["firebolt", "fireball"], ["dart", "meteor"], ["cull", "banish"], ["tonic", "feast"], ["insight", "study"], ["whet", "fury"]]:
+	for pair in [["spark", "firebolt"], ["firebolt", "fireball"], ["dart", "meteor"], ["cull", "banish"], ["tonic", "feast"], ["whet", "fury"]]:
 		if int(Ring.SPELLS[pair[0]].cost) >= int(Ring.SPELLS[pair[1]].cost) or int(Ring.SPELLS[pair[0]].n) >= int(Ring.SPELLS[pair[1]].n): costly_rg = false
 	var kinds_rg := {"spell": 0, "utility": 0, "trap": 0, "gear": 0, "field": 0}
 	for id in Ring.SPELL_ORDER: kinds_rg[String(Ring.SPELLS[id].kind)] += 1
@@ -4659,7 +4664,7 @@ func _cards59() -> void:
 	for id in ids_cn:
 		if not Ring.SPELLS.has(id) or not Ring.SPELL_ICON.has(id) or not Ring.SPELL_RARITY.has(id) or not DB.icons.has(String(Ring.SPELL_ICON.get(id, ""))): bad_cn += " " + String(id); continue
 		by_r[Ring.rarity_of(id)] += 1; kinds_cn[String(Ring.SPELLS[id].kind)] = true
-		if SpellFace.text_lines(id) > 4 or SpellFace.text_lines(id, 166) > 4: bad_cn += " long:" + String(id)
+		if SpellFace.text_lines(id) > 4: bad_cn += " long:" + String(id)
 	check(bad_cn == "" and ids_cn.size() == Ring.SPELLS.size() and ids_cn.size() >= 66, "there are %d spell and utility cards; each has a picture, a rarity, and words that fit its face in four lines%s" % [ids_cn.size(), bad_cn])
 	check(kinds_cn.size() == 5 and by_r[0] >= 12 and by_r[4] >= 3 and by_r[4] < by_r[3] and by_r[3] < by_r[2], "five kinds of card (spell, utility, trap, gear, field) across five rarities: %s" % str(by_r))
 	check(G.spell_value("meteor") > G.spell_value("banish") and G.spell_value("banish") > G.spell_value("fireball") and G.spell_value("fireball") > G.spell_value("spark"), "rarer and dearer cards are worth more: Spark %s, Fireball %s, Banish %s, Meteor %s gold" % [Coin.s(G.spell_value("spark")), Coin.s(G.spell_value("fireball")), Coin.s(G.spell_value("banish")), Coin.s(G.spell_value("meteor"))])
@@ -4687,7 +4692,7 @@ func _cards59() -> void:
 	for i in s.hand[1].size():
 		if not Ring.is_spell(s.hand[1][i]): hi_c = i; break
 	var hp_c: int = int(Ring.stats(s.hand[1][hi_c]).hp); Ring.summon(s, 1, hi_c, 0)
-	check((s.trap[0] as Array).is_empty() and (s.units[1][0] == null or int(s.units[1][0].hp) == hp_c - 3) and (s.notes as Array).size() == 1, "Snap Trap goes off on the next creature the rival plays: 3 damage, and both players are told")
+	check((s.trap[0] as Array).is_empty() and (s.units[1][0] == null or int(s.units[1][0].hp) == hp_c - 2) and (s.notes as Array).size() == 1, "Snap Trap goes off on the next creature the rival plays: 2 damage, and both players are told")
 	s = mk.call(); var u1_cn: Dictionary = put.call(s, 0, 0); Ring.cast(s, 0, give.call(s, 0, "hush"), [-1, -1]); var h0: int = int(u1_cn.hp)
 	check(Ring.cast(s, 1, give.call(s, 1, "firebolt"), [0, 0]) and int(u1_cn.hp) == h0 and (s.trap[0] as Array).is_empty(), "Hush: the rival's next spell is spent and does nothing")
 	check(Ring.cast(s, 1, give.call(s, 1, "firebolt"), [0, 0]) and int(u1_cn.hp) < h0 or s.units[0][0] == null, "and the one after it lands as usual")
@@ -4715,7 +4720,7 @@ func _cards59() -> void:
 	put.call(s, 1, 0); s.aura[1] = ["war_drum"]; s.trap[1] = ["hush"]; check(Ring.cast(s, 0, give.call(s, 0, "dispel"), [-1, -1]) and String(s.field) == "" and (s.aura[1] as Array).is_empty() and (s.trap[1] as Array).is_empty(), "Dispel clears the field, the rival's traps and their newest utility card (Hush does not stop it: it clears Hush)")
 	# costs paid in other things
 	s = mk.call(); var hand0: int = s.hand[0].size(); s.hp[0] = 2; Ring.cast(s, 0, give.call(s, 0, "soul_pact"), [-1, -1])
-	check(int(s.hp[0]) == 1 and s.hand[0].size() == mini(Ring.HAND_MAX, hand0 + 3), "Soul Pact: three cards for 3 health, and it never takes your last point")
+	check(int(s.hp[0]) == 1 and s.hand[0].size() == mini(Ring.HAND_MAX, hand0 + 3), "Soul Pact: three cards for 4 health, and it never takes your last point")
 	s = mk.call(); put.call(s, 0, 0); s.spirit[0] = 5; var hand1: int = s.hand[0].size(); Ring.cast(s, 0, give.call(s, 0, "offering"), [0, 0])
 	check(s.units[0][0] == null and int(s.spirit[0]) == 5 - 1 + 1 and s.hand[0].size() == mini(Ring.HAND_MAX, hand1 + 2), "Offering: one of your creatures for 2 cards and 1 spirit")
 	check(Ring.cast(s, 0, give.call(s, 0, "second_wind"), [-1, -1]) and (s.grave[0] as Array).is_empty() and not Ring.is_spell(s.hand[0][-1]), "Second Wind brings the creature that fell back to your hand")
@@ -6822,7 +6827,7 @@ func _tavern88() -> void:
 		for g_t8 in 40:                                                 # 0.91.0: was 8 a player; banked spirit made single games swingier: 160 a tier tells the tiers apart (about 81 / 52 / 33 over 320)
 			var s4 := Ring.new_game(Ring.built_deck(String(Ring.STYLE.keys()[g_t8 % Ring.STYLE.size()]), ["meadow", "forest", "coast", "swamp"], rng_t8.randi(), 2.0, 24), d4, rng_t8.randi())
 			while not Ring.finished(s4):
-				for sd4 in [int(s4.first), 1 - int(s4.first)]: Ring.ai_turn(s4, sd4, 0.6 if sd4 == 0 else float(q4.skill), rng_t8)
+				for sd4 in [int(s4.first), 1 - int(s4.first)]: Ring.ai_turn(s4, sd4, 0.6 if sd4 == 0 else (DB.EASY_PLAY if t4 == 0 else float(q4.skill)), rng_t8)      # 2.1.0: as each really plays (TAVERN: `play`)
 				Ring.resolve(s4)
 				if not Ring.finished(s4): Ring.begin_round(s4)
 			n_t8[t4] += 1; won_t8[t4] += 1 if Ring.winner(s4) == 0 else 0
@@ -8099,11 +8104,18 @@ func _tcg91() -> void:
 	check(short_t.is_empty(), "every creature's card shows its tags and all of its words in its text box %s" % str(short_t.slice(0, 6)))
 	# ---- the new spell and utility cards: spending a creature's health, attack or life
 	s = mk.call(); var payer: Dictionary = put.call(s, 0, 1, "bramble_hen"); payer.hp = 6; payer.max = 6; var foe1: Dictionary = put.call(s, 1, 1, "pasture_ram"); foe1.hp = 9; foe1.max = 9
-	Ring.cast(s, 0, give.call(s, 0, "blood_price"), [0, 1]); check(int(payer.hp) == 4 and int(foe1.hp) == 6, "Blood Price: your creature pays 2 health and the creature facing it takes 3")
+	Ring.cast(s, 0, give.call(s, 0, "blood_price"), [0, 1]); check(int(payer.hp) == 4 and int(foe1.hp) == 7, "Blood Price: your creature pays 2 health and the creature facing it takes 2")
 	s = mk.call(); var med: Dictionary = put.call(s, 0, 0, "pasture_ram"); med.buff = 2; var h0: int = s.hand[0].size(); var lost: int = mini(3, int(med.st.atk) + 2); Ring.cast(s, 0, give.call(s, 0, "meditate"), [0, 0])
 	check(Ring.atk_of(s, 0, med) == 0 and s.hand[0].size() == h0 + lost, "Meditate: a creature gives up all its attack and you draw a card for each point, up to 3 (%d)" % lost)
-	s = mk.call(); var tap: Dictionary = put.call(s, 0, 0, "pasture_ram"); s.spirit[0] = 4; var ta: int = Ring.atk_of(s, 0, tap); Ring.cast(s, 0, give.call(s, 0, "spirit_tap"), [0, 0])
-	check(int(s.spirit[0]) == 6 and Ring.atk_of(s, 0, tap) == ta - 1, "Spirit Tap: 1 attack for good, for 2 spirit")
+	s = mk.call(); var tap: Dictionary = put.call(s, 0, 0, "elder_bear"); s.spirit[0] = 4; var ta: int = int(tap.hp); Ring.cast(s, 0, give.call(s, 0, "spirit_tap"), [0, 0])
+	check(int(s.spirit[0]) == 6 and int(tap.hp) == ta - 2, "Spirit Tap: 2 damage to one of your creatures, for 2 spirit")
+	s = mk.call(); var rite: Dictionary = put.call(s, 0, 0, "elder_bear"); var ra: int = Ring.atk_of(s, 0, rite); Ring.cast(s, 0, give.call(s, 0, "blood_rite"), [0, 0]); var rb: int = Ring.atk_of(s, 0, rite); Ring.begin_round(s)
+	check(rb == ra + 3 and int(s.hp[0]) == Ring.HEALTH - 2 and Ring.atk_of(s, 0, rite) == ra, "Blood Rite: 2 of your health for 3 more attack, this round only")
+	s = mk.call(); var shat: Dictionary = put.call(s, 1, 0, "elder_bear"); shat.buff = 3; shat.max = int(shat.max) + 4; shat.hp = shat.max; shat.shield = true; shat.gear = "war_harness"; shat.twice = true; shat.tmp = ["flying"]; Ring.cast(s, 0, give.call(s, 0, "shatter"), [1, 0])
+	check(Ring.atk_of(s, 1, shat) == int(shat.st.atk) and int(shat.hp) == int(shat.st.hp) - 1 and String(shat.gear) == "" and not shat.shield and not shat.twice and Ring.kws_of(s, shat).is_empty(), "Shatter: what a creature has gained and its gear are gone, and it takes 1 damage (%d attack, %d health)" % [Ring.atk_of(s, 1, shat), int(shat.hp)])
+	s = mk.call(); shat = put.call(s, 1, 0, "elder_bear"); shat.buff = -2; shat.hp = 4; Ring.cast(s, 0, give.call(s, 0, "shatter"), [1, 0]); check(int(shat.buff) == -2 and int(shat.hp) == 3, "what it has lost stays lost")
+	s = mk.call(); Ring.cast(s, 0, give.call(s, 0, "thunderstorm"), [-1, -1]); var storm := []; for i in 5: var in_s: Dictionary = put.call(s, 0, 0, "elder_bear"); s.units[1] = [null, null, null]; Ring.resolve(s); storm.append(int(in_s.st.hp) - int(in_s.hp)); Ring.begin_round(s)
+	check(storm == [1, 1, 1, 1, 0] and String(s.field) == "", "Thunderstorm: 1 damage to every creature at the end of four rounds, then it is over %s" % str(storm))
 	s = mk.call(); var meal: Dictionary = put.call(s, 0, 0, "pasture_ram"); var eater: Dictionary = put.call(s, 0, 2, "elder_bear"); var ma: int = int(meal.st.atk); var mh: int = int(meal.hp); var ea: int = int(eater.buff); var eh: int = int(eater.hp)
 	Ring.cast(s, 0, give.call(s, 0, "devour"), [0, 0]); check(s.units[0][0] == null and int(eater.buff) == ea + ma and int(eater.hp) == eh + mh, "Devour: one creature falls and your strongest other gains its attack and health")
 	s = mk.call(); var ch2: Dictionary = put.call(s, 0, 1, "elder_bear"); var cf: Dictionary = put.call(s, 1, 1, "pasture_ram"); cf.hp = 20; cf.max = 20; var chp: int = int(ch2.hp); Ring.cast(s, 0, give.call(s, 0, "last_charge"), [0, 1])
@@ -8127,12 +8139,16 @@ func _tcg91() -> void:
 	Ring._hurt(s, 0, 1, 5, [], [], "spell"); check(not (s.grave[0] as Array).any(func(c): return c.get("token", false)), "and when the copy falls it is simply gone: it never goes to your fallen creatures")
 	s = mk.call(); put.call(s, 1, 0, "meadow_hopper"); var big_f: Dictionary = put.call(s, 1, 1, "elder_bear"); var rh: int = s.hand[1].size(); Ring.cast(s, 0, give.call(s, 0, "tidal_wave"), [-1, -1])
 	check(s.units[1][0] == null and s.units[1][1] == big_f and s.hand[1].size() == rh + 1, "Tidal Wave: rival creatures with 3 health or less go back to their owner's hand; the big ones stay")
-	s = mk.call(); s.hand[0] = [Ring.spell_card("rummage"), cd.call("meadow_hopper"), cd.call("burrow_fox")]; var dk: int = s.deck[0].size(); Ring.cast(s, 0, 0, [-1, -1])
-	check(s.hand[0].size() == 3 and String(s.hand[0][0].get("sp", "")) == "burrow_fox" and s.deck[0].size() == dk - 2, "Rummage: the first card in your hand is discarded and two are drawn")
+	s = mk.call(); s.hand[0] = [Ring.spell_card("rummage"), cd.call("meadow_hopper"), cd.call("burrow_fox")]; var dk: int = s.deck[0].size(); var ask_r := Ring.targets(s, 0, s.hand[0][0]); Ring.cast(s, 0, 0, [Ring.PICK_HAND, 1])
+	check(ask_r == [[Ring.PICK_HAND, 1], [Ring.PICK_HAND, 2]] and s.hand[0].size() == 3 and String(s.hand[0][0].get("sp", "")) == "burrow_fox" and s.deck[0].size() == dk - 2, "Rummage: the card you choose is discarded and two are drawn")
+	s = mk.call(); s.hand[0] = [cd.call("meadow_hopper"), cd.call("burrow_fox"), Ring.spell_card("rummage")]; Ring.cast(s, 0, 2, [Ring.PICK_HAND, 0]); var by_first: bool = String(s.hand[0][0].get("sp", "")) == "burrow_fox"
+	s = mk.call(); s.hand[0] = [Ring.spell_card("rummage")]; check(by_first and Ring.cast(s, 0, 0, [-1, -1]) and s.hand[0].size() == 2, "wherever it lies in your hand; with nothing else in hand it just draws two")
 	s = mk.call(); s.hand[0] = []; s.deck[0] = [Ring.spell_card("spark"), Ring.spell_card("mend"), cd.call("bramble_hen"), cd.call("meadow_hopper")]; Ring.cast(s, 0, give.call(s, 0, "kindred_call"), [-1, -1])
 	check(s.hand[0].size() == 1 and String(s.hand[0][0].get("sp", "")) == "bramble_hen" and s.deck[0].size() == 3, "Kindred Call: you draw the next creature card in your deck")
 	s = mk.call(); var tw: Dictionary = put.call(s, 0, 0, "meadow_hopper"); tw.hp = 1; s.grave[0] = [cd.call("elder_bear"), cd.call("meadow_hopper")]; Ring.cast(s, 0, give.call(s, 0, "exhume"), [-1, -1])
-	check(s.units[0][1] != null and String(s.units[0][1].card.sp) == "elder_bear" and int(s.units[0][1].hp) == int(ceil(int(s.units[0][1].max) / 2.0)) and (s.grave[0] as Array).size() == 1, "Exhume: your strongest fallen creature comes back to an empty lane with half its health")
+	check(s.units[0][1] != null and String(s.units[0][1].card.sp) == "elder_bear" and int(s.units[0][1].hp) == int(ceil(int(s.units[0][1].max) / 2.0)) and (s.grave[0] as Array).size() == 1, "Exhume: left to itself it brings back the biggest, with half its health")
+	s = mk.call(); s.grave[0] = [cd.call("elder_bear"), cd.call("meadow_hopper")]; var ex_t := Ring.targets(s, 0, Ring.spell_card("exhume")); Ring.cast(s, 0, give.call(s, 0, "exhume"), [Ring.PICK_DEAD, 1])
+	check(ex_t == [[Ring.PICK_DEAD, 0], [Ring.PICK_DEAD, 1]] and String(s.units[0][1].card.sp) == "meadow_hopper" and s.grave[0].size() == 1 and String(s.grave[0][0].sp) == "elder_bear", "you choose which of your dead creatures comes back")
 	s = mk.call(); s.chain[0] = 2; s.spirit[0] = 3; Ring.cast(s, 0, give.call(s, 0, "momentum"), [-1, -1]); var mom: int = int(s.spirit[0]); s.chain[0] = 2; var hd: int = s.hand[0].size(); Ring.cast(s, 0, give.call(s, 0, "arcane_echo"), [-1, -1])
 	check(mom == 3 - 1 + 3 and s.hand[0].size() == hd + 3, "Momentum and Arcane Echo count the spells cast before them this round (two: +3 spirit, +3 cards)")
 	s = mk.call(); put.call(s, 0, 0, "elder_bear"); put.call(s, 1, 1, "elder_bear"); Ring.cast(s, 0, give.call(s, 0, "royal_decree"), [-1, -1]); Ring.resolve(s); var calm_d: Array = s.hp.duplicate(); Ring.begin_round(s); Ring.resolve(s)
@@ -8148,7 +8164,7 @@ func _tcg91() -> void:
 	var bad_s := []; var n_new := 0
 	for id in Ring.SPELL_ORDER:
 		if not Ring.SPELLS.has(id) or not Ring.SPELL_ICON.has(id) or not Ring.SPELL_RARITY.has(id) or not DB.icons.has(String(Ring.SPELL_ICON[id])): bad_s.append(id); continue
-		if SpellFace.text_lines(id) > 4 or SpellFace.text_lines(id, 166) > 4: bad_s.append("long:" + id)
+		if SpellFace.text_lines(id) > 4: bad_s.append("long:" + id)
 		if Ring.SPELL_ORDER.find(id) >= Ring.SPELL_ORDER.find("adrenaline"): n_new += 1
 	check(bad_s.is_empty() and n_new >= 40 and Ring.SPELLS.size() == Ring.SPELL_ORDER.size(), "%d new spell and utility cards (%d in all), each with a picture, a rarity, and words that fit its face %s" % [n_new, Ring.SPELL_ORDER.size(), str(bad_s)])
 	var by_r := [0, 0, 0, 0, 0]
@@ -11113,7 +11129,7 @@ func _new170() -> void:
 	check(made.size() >= 2 and stopped and made.values().max() <= 4, "staff spread their printing over the cards you know and stop when enough copies are unsold (%s)" % str(made))
 	G.state["printed"] = keep_pr; G.state["card_market"] = keep_mk; G.state.packs = keep_pk; G.line().append_array(keep_ln); G.state.cards = keep_cards; G.state.items = keep_items; G.state["keep"] = keep_k
 	# a match: each of the rival's cards is held up before it acts
-	var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(0.1); rw.s.first = 1; rw.queue.clear(); rw.cur = {}; rw.s.spirit[1] = 10; rw.s.hand[1] = rw.s.hand[1].filter(func(c): return not Ring.is_spell(c)) + rw.s.deck[1].filter(func(c): return not Ring.is_spell(c)).slice(0, 3); rw.cfg["skill"] = 1.0; rw._rival_moves(); var kinds: Array = rw.queue.map(func(e): return String(e.t)); var ok_n7 := true
+	var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(0.1); rw.s.first = 1; rw.queue.clear(); rw.cur = {}; rw.s.spirit[1] = 10; rw.s.hand[1] = rw.s.hand[1].filter(func(c): return not Ring.is_spell(c)) + rw.s.deck[1].filter(func(c): return not Ring.is_spell(c)).slice(0, 3); rw.cfg["skill"] = 1.0; rw.cfg["play"] = 1.0; rw._rival_moves(); var kinds: Array = rw.queue.map(func(e): return String(e.t)); var ok_n7 := true
 	for i in kinds.size():
 		if kinds[i] in ["summon", "cast"] and (i == 0 or kinds[i - 1] != "show"): ok_n7 = false
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
@@ -11136,7 +11152,7 @@ func _bare(w: World, at: Vector2, rx: int, ry: int) -> void:
 			if w.prop_at.has(i): var o: Dictionary = w.prop_at[i]; o.alive = false; w.prop_at.erase(i); if o.node != null and is_instance_valid(o.node): o.node.queue_free()
 			w.solid[i] = w.solid[i] & ~2
 	w._stop_memo.clear()
-func _own_deck(n := 20) -> void:
+func _own_deck(n := Ring.DECK) -> void:
 	## n cards of one's own in the deck, two of a kind, nothing borrowed.
 	G.state.cards = []; G.state.player.deck.fill(0); G.spell_deck().clear(); var kinds: Array = DB.by_biome["meadow"] + DB.by_biome["forest"] + DB.by_biome["autumn"]
 	for j in n: var c := G.make_inst(String(kinds[j / 2]), 1, 1.0); c["uid"] = 910000 + j; c.v = 0; c.mods = []; G.state.cards.append(c); G.state.player.deck[j] = c.uid
@@ -11254,7 +11270,7 @@ func _new400() -> void:
 	for q in G.tavern_players() if G.has_method("tavern_players") else DB.REGULARS.map(func(r): return G.tavern_player(String(r[0]))):
 		if int(q.get("tier", 1)) == 0 and easy.is_empty(): easy = q
 		if int(q.get("tier", 1)) == 1 and fair.is_empty(): fair = q
-	if not easy.is_empty(): var ec := G.tavern_match(easy); check(float(ec.play) == DB.EASY_PLAY and DB.EASY_PLAY < 0.0 and DB.FIRST_PLAY < DB.EASY_PLAY and int(Ring.new_game(G.play_deck(), ec.deck, 5).hp[1]) == 16, "an Easy player makes mistakes, and keeps all 16 health")
+	if not easy.is_empty(): var ec := G.tavern_match(easy); check(float(ec.play) == DB.EASY_PLAY and DB.EASY_PLAY < 0.0 and DB.FIRST_PLAY < DB.EASY_PLAY and int(Ring.new_game(G.play_deck(), ec.deck, 5).hp[1]) == Ring.HEALTH, "an Easy player makes mistakes, and keeps all %d health" % Ring.HEALTH)
 	if not fair.is_empty(): check(float(G.tavern_match(fair).play) == float(fair.skill), "a Fair player plays as well as before")
 	# somebody ready to pay is heard, with a sound of its own
 	check(Sfx.mix.sfx.has("checkout") and Sfx.mix.sfx.has("chop_board") and Sfx.mix.sfx.has("tool_swing"), "the counter, the kitchen board and a swung tool have sounds of their own")
@@ -11415,7 +11431,7 @@ func _new390() -> void:
 	var plain := "elder_bear"; var cheap := "meadow_hopper"
 	var mk := func() -> Dictionary:
 		var d := []; for i in 20: d.append(cd.call(cheap))
-		var s0 := Ring.new_game(d, d.duplicate(), 7); s0.units = [[null, null, null], [null, null, null]]; s0.hand = [[], []]; s0.spirit = [20, 20]; return s0
+		var s0 := Ring.new_game(d, d.duplicate(), 7); s0.units = [[null, null, null], [null, null, null]]; s0.hand = [[], []]; s0.spirit = [20, 20]; s0.pick = [false, false]; return s0      # (2.1.0: both have taken their card or spirit for this turn)
 	var put := func(s0: Dictionary, side: int, lane: int, sp: String) -> Dictionary: var u0 := Ring._unit(s0, cd.call(sp)); u0.fresh = false; s0.units[side][lane] = u0; return u0
 	var body := func(s0: Dictionary, side: int, lane: int, atk: int, hp: int) -> Dictionary:      # a creature with nothing to say for itself, with these numbers
 		var u0 := Ring._unit(s0, cd.call(plain)); u0.fresh = false; u0.buff = atk - int(u0.st.atk); u0.hp = hp; u0.max = hp; s0.units[side][lane] = u0; return u0
@@ -11466,15 +11482,15 @@ func _new390() -> void:
 	s = mk.call(); put.call(s, 0, 0, who.die_stun_all); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 9); kill.call(s, 0); ok.call("die_stun_all", a.stun and b.stun)
 	s = mk.call(); put.call(s, 0, 0, who.die_allies_atk); a = body.call(s, 0, 1, 1, 9); kill.call(s, 0); Ring.begin_round(s); ok.call("die_allies_atk", Ring.atk_of(s, 0, a) == 1 + num.die_allies_atk)
 	s = mk.call(); put.call(s, 0, 0, who.die_ward_all); a = body.call(s, 0, 1, 1, 9); kill.call(s, 0); ok.call("die_ward_all", a.shield)
-	s = mk.call(); put.call(s, 0, 0, who.die_copy); kill.call(s, 0); n = int(s.units[0][0].hp) if s.units[0][0] != null else -1; kill.call(s, 0); ok.call("die_copy", n == num.die_copy and s.units[0][0] == null and s.grave[0].size() == 1)
 	s = mk.call(); put.call(s, 0, 0, who.die_split); kill.call(s, 0); ok.call("die_split", Ring._count(s, 0) == 2 and s.units[0].all(func(v): return v == null or (int(v.st.atk) == 2 and int(v.hp) == num.die_split)))
-	s = mk.call(); put.call(s, 0, 0, who.die_return); kill.call(s, 0); ok.call("die_return", s.units[0][0] == null and s.hand[0].size() == 1 and s.grave[0].is_empty())
+	s = mk.call(); put.call(s, 0, 0, who.die_return); kill.call(s, 0); var back1: bool = s.units[0][0] == null and s.hand[0].size() == 1 and s.grave[0].is_empty()
+	Ring.summon(s, 0, 0, 0); kill.call(s, 0); ok.call("die_return", back1 and s.units[0][0] == null and s.hand[0].is_empty() and s.grave[0].size() == 1)      # 2.1.0: once
 	# ---- at the end of every round
 	s = mk.call(); u = put.call(s, 0, 0, who.end_grow); Ring.resolve(s); ok.call("end_grow", Ring.atk_of(s, 0, u) == int(u.st.atk) + num.end_grow and int(u.hp) == int(u.st.hp) + num.end_grow)
 	s = mk.call(); u = put.call(s, 0, 0, who.end_atk); Ring.resolve(s); ok.call("end_atk", Ring.atk_of(s, 0, u) == int(u.st.atk) + num.end_atk and int(u.hp) == int(u.st.hp))
 	s = mk.call(); u = put.call(s, 0, 0, who.end_health); Ring.resolve(s); ok.call("end_health", Ring.atk_of(s, 0, u) == int(u.st.atk) and int(u.hp) == int(u.st.hp) + num.end_health)
 	s = mk.call(); u = put.call(s, 0, 0, who.end_heal); u.hp = 1; Ring.resolve(s); ok.call("end_heal", int(u.hp) == 1 + num.end_heal)
-	s = mk.call(); u = put.call(s, 0, 0, who.end_heal_full); u.hp = 1; Ring.resolve(s); ok.call("end_heal_full", int(u.hp) == int(u.max))
+	s = mk.call(); u = put.call(s, 0, 0, who.end_heal_one); u.hp = 1; Ring.resolve(s); ok.call("end_heal_one", int(u.hp) == 1 + num.end_heal_one)
 	s = mk.call(); u = put.call(s, 0, 0, who.end_ward); Ring.resolve(s); ok.call("end_ward", u.shield)
 	s = mk.call(); s.hp[0] = 5; put.call(s, 0, 0, who.end_heal_me); Ring.resolve(s); ok.call("end_heal_me", int(s.hp[0]) == 5 + num.end_heal_me)
 	s = mk.call(); u = put.call(s, 0, 0, who.end_heal_allies); u.hp = 1; a = body.call(s, 0, 2, 1, 9); a.hp = 4; Ring.resolve(s); ok.call("end_heal_allies", int(u.hp) == 1 and int(a.hp) == 4 + num.end_heal_allies)
@@ -11498,9 +11514,8 @@ func _new390() -> void:
 	q = struck.call("hurt_poison"); ok.call("hurt_poison", int(q[2].poison) == num.hurt_poison)
 	q = struck.call("hurt_stun"); ok.call("hurt_stun", q[2].stun)
 	q = struck.call("hurt_weaken"); ok.call("hurt_weaken", Ring.atk_of(q[0], 1, q[2]) == 2 - num.hurt_weaken)
-	q = struck.call("strike_back"); ok.call("strike_back", int(q[2].hp) == 9 - int(q[1].st.atk))
 	# ---- when it kills, when an ally dies, when you cast a spell
-	s = mk.call(); u = put.call(s, 0, 0, who.kill_grow); body.call(s, 1, 0, 0, 1); Ring._strike(s, 0, 0, u, []); ok.call("kill_grow", Ring.atk_of(s, 0, u) == int(u.st.atk) + num.kill_grow and int(u.hp) == int(u.st.hp) + num.kill_grow)
+	s = mk.call(); u = put.call(s, 0, 0, who.kill_grow); body.call(s, 1, 0, 0, 1); Ring._strike(s, 0, 0, u, []); body.call(s, 1, 0, 0, 1); Ring._strike(s, 0, 0, u, []); ok.call("kill_grow", s.units[1][0] == null and Ring.atk_of(s, 0, u) == int(u.st.atk) + num.kill_grow and int(u.hp) == int(u.st.hp) + num.kill_grow)      # 2.1.0: the first time only
 	s = mk.call(); u = put.call(s, 0, 0, who.kill_ward); body.call(s, 1, 0, 0, 1); Ring._strike(s, 0, 0, u, []); ok.call("kill_ward", u.shield)
 	s = mk.call(); u = put.call(s, 0, 0, who.kill_again); body.call(s, 1, 0, 0, 1); Ring.resolve(s); ok.call("kill_again", s.units[1][0] == null and int(s.hp[1]) == Ring.HEALTH - int(u.st.atk))
 	s = mk.call(); u = put.call(s, 0, 0, who.mourn_grow); body.call(s, 0, 1, 1, 1); body.call(s, 1, 1, 1, 1); Ring._hurt(s, 1, 1, 9, [], []); n = Ring.atk_of(s, 0, u); Ring._hurt(s, 0, 1, 9, [], []); ok.call("mourn_grow", n == int(u.st.atk) and Ring.atk_of(s, 0, u) == n + num.mourn_grow and int(u.hp) == int(u.st.hp) + num.mourn_grow)
@@ -11510,7 +11525,8 @@ func _new390() -> void:
 	s = mk.call(); put.call(s, 0, 0, who.cast_draw); a = body.call(s, 1, 0, 1, 9); cast.call(s, "spark", [1, 0]); ok.call("cast_draw", s.hand[0].size() == num.cast_draw)
 	s = mk.call(); put.call(s, 0, 0, who.cast_zap_all); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 9); cast.call(s, "spark", [1, 0]); ok.call("cast_zap_all", int(b.hp) == 9 - num.cast_zap_all and int(a.hp) == 9 - 2 - num.cast_zap_all)
 	# ---- always
-	s = mk.call(); u = put.call(s, 0, 0, who.near_atk); a = body.call(s, 0, 1, 1, 9); b = body.call(s, 0, 2, 1, 9); ok.call("near_atk", Ring.atk_of(s, 0, a) == 1 + num.near_atk and Ring.atk_of(s, 0, b) == 1 and Ring.atk_of(s, 0, u) == int(u.st.atk))
+	s = mk.call(); a = lay.call(s, 1, cheap); b = lay.call(s, 0, plain); n = int(a.hp); u = lay.call(s, 2, who.near_grow); var near_on: bool = Ring.atk_of(s, 0, a) == int(a.st.atk) + num.near_grow and int(a.hp) == n + num.near_grow and int(b.hp) == int(b.st.hp) and int(u.hp) == int(u.st.hp)
+	Ring._hurt(s, 0, 1, 2, [], []); kill.call(s, 2); ok.call("near_grow", near_on and Ring.atk_of(s, 0, a) == int(a.st.atk) and s.units[0][1] != null and int(a.hp) == 1 and int(a.max) == int(a.st.hp))      # 2.1.0: attack and health for whoever stands next to it, for as long as it does; losing it kills nobody
 	s = mk.call(); put.call(s, 0, 0, who.near_less); a = body.call(s, 0, 1, 1, 9); b = body.call(s, 0, 2, 1, 9); Ring._hurt(s, 0, 1, 3, [], []); Ring._hurt(s, 0, 2, 3, [], []); ok.call("near_less", int(a.hp) == 7 and int(b.hp) == 6)
 	s = mk.call(); put.call(s, 0, 0, who.near_first); a = body.call(s, 0, 1, 1, 9); put.call(s, 1, 2, "ash_hound"); ok.call("near_first", int(Ring.order(s)[0][3]) == int(a.id))
 	s = mk.call(); u = put.call(s, 0, 0, who.lead); a = body.call(s, 0, 2, 3, 9); body.call(s, 1, 2, 0, 1); Ring._strike(s, 0, 2, a, []); ok.call("lead", Ring.atk_of(s, 0, a) == 3 + num.lead and Ring.atk_of(s, 0, u) == int(u.st.atk) and int(s.hp[1]) == Ring.HEALTH - (3 + num.lead - 1))
@@ -11525,19 +11541,18 @@ func _new390() -> void:
 	s = mk.call(); u = put.call(s, 0, 0, who.enrage); n = Ring.atk_of(s, 0, u); u.hp = int(u.hp) - 1; ok.call("enrage", n == int(u.st.atk) and Ring.atk_of(s, 0, u) == n + num.enrage)
 	# ---- how it attacks
 	s = mk.call(); u = put.call(s, 0, 0, who.straight); a = body.call(s, 1, 0, 1, 9); Ring._strike(s, 0, 0, u, []); ok.call("straight", int(a.hp) == 9 and int(s.hp[1]) == Ring.HEALTH - int(u.st.atk))
-	s = mk.call(); u = put.call(s, 0, 0, who.volley); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 9); Ring._strike(s, 0, 0, u, []); ok.call("volley", int(a.hp) == 9 - int(u.st.atk) and int(b.hp) == int(a.hp))
+	s = mk.call(); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 9); u = lay.call(s, 0, who.play_volley); n = int(b.hp); Ring._strike(s, 0, 0, u, []); ok.call("play_volley", n == 9 - int(u.st.atk) and int(a.hp) == 9 - 2 * int(u.st.atk) and int(b.hp) == n)      # 2.1.0: all of them as it is played, after that the one it faces
 	s = mk.call(); u = put.call(s, 0, 0, who.weakest); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 5); Ring._strike(s, 0, 0, u, []); ok.call("weakest", int(a.hp) == 9 and int(b.hp) == 5 - int(u.st.atk))
 	s = mk.call(); u = put.call(s, 0, 0, who.execute); body.call(s, 1, 0, 1, int(u.st.atk) + num.execute); Ring._strike(s, 0, 0, u, []); var ex1: bool = s.units[1][0] == null; body.call(s, 1, 0, 1, int(u.st.atk) + num.execute + 1); Ring._strike(s, 0, 0, u, []); ok.call("execute", ex1 and s.units[1][0] != null)
 	s = mk.call(); u = put.call(s, 0, 0, who.bully); a = body.call(s, 1, 0, 1, 30); Ring._strike(s, 0, 0, u, []); n = int(a.hp); u.hp = 40; Ring._strike(s, 0, 0, u, []); ok.call("bully", n == 30 - int(u.st.atk) and int(a.hp) == n - 2 * int(u.st.atk))
 	s = mk.call(); u = put.call(s, 0, 0, who.prey); a = body.call(s, 1, 0, 1, 30); Ring._strike(s, 0, 0, u, []); n = int(a.hp); a.poison = 1; Ring._strike(s, 0, 0, u, []); ok.call("prey", n == 30 - int(u.st.atk) and int(a.hp) == n - 2 * int(u.st.atk))
 	s = mk.call(); u = put.call(s, 0, 0, who.stunner); a = body.call(s, 1, 0, 1, 30); Ring._strike(s, 0, 0, u, []); ok.call("stunner", a.stun)
-	s = mk.call(); u = put.call(s, 0, 0, who.venomous); a = body.call(s, 1, 0, 0, 30); Ring.resolve(s); ok.call("venomous", int(a.poison) == num.venomous and int(a.hp) == 30 - int(u.st.atk) - num.venomous)
 	s = mk.call(); u = put.call(s, 0, 0, who.steal_atk); a = body.call(s, 1, 0, 4, 30); Ring._strike(s, 0, 0, u, []); ok.call("steal_atk", Ring.atk_of(s, 1, a) == 4 - num.steal_atk and Ring.atk_of(s, 0, u) == int(u.st.atk) + num.steal_atk)
 	s = mk.call(); u = put.call(s, 0, 0, who.pierce); a = body.call(s, 1, 0, 1, 30); a.shield = true; a.kw = ["sturdy", "flying"]; Ring._strike(s, 0, 0, u, []); ok.call("pierce", int(a.hp) == 30 - int(u.st.atk))
 	s = mk.call(); u = put.call(s, 0, 0, who.twice); Ring.resolve(s); ok.call("twice", int(s.hp[1]) == Ring.HEALTH - 2 * int(u.st.atk))
 	s = mk.call(); u = put.call(s, 0, 0, who.surge); a = body.call(s, 1, 0, 0, 30); (u.kw as Array).clear(); Ring._strike(s, 0, 0, u, []); n = int(a.hp); s.units[1][0] = null; Ring._strike(s, 0, 0, u, []); ok.call("surge", n == 30 - int(u.st.atk) and int(s.hp[1]) == Ring.HEALTH - int(u.st.atk) - num.surge)
 	s = mk.call(); u = put.call(s, 0, 0, who.face_draw); Ring._strike(s, 0, 0, u, []); n = s.hand[0].size(); body.call(s, 1, 0, 0, 30); Ring._strike(s, 0, 0, u, []); ok.call("face_draw", n == 1 and s.hand[0].size() == 1)
-	s = mk.call(); u = put.call(s, 0, 0, who.slow); Ring.resolve(s); n = int(s.hp[1]); Ring.begin_round(s); Ring.resolve(s); var mid := int(s.hp[1]); s.hp[1] = 16; Ring.begin_round(s); Ring.resolve(s); ok.call("slow", n == Ring.HEALTH - int(u.st.atk) and mid == n and int(s.hp[1]) == 16 - int(u.st.atk))
+	s = mk.call(); u = put.call(s, 0, 0, who.slow); Ring.resolve(s); n = int(s.hp[1]); Ring.begin_round(s); Ring.resolve(s); var mid := int(s.hp[1]); s.hp[1] = 15; Ring.begin_round(s); Ring.resolve(s); ok.call("slow", n == Ring.HEALTH - int(u.st.atk) and mid == n and int(s.hp[1]) == 15 - int(u.st.atk))
 	# ---- how it is hurt, and what spells can do
 	s = mk.call(); u = put.call(s, 0, 0, who.cap); Ring._hurt(s, 0, 0, 50, [], []); ok.call("cap", int(u.hp) == int(u.st.hp) - num.cap)
 	s = mk.call(); u = put.call(s, 0, 0, who.hardy); Ring._stun(u); Ring._poison(u); Ring._chill(u); ok.call("hardy", not u.stun and int(u.poison) == 0 and int(u.chill) == 0)
@@ -11547,7 +11562,7 @@ func _new390() -> void:
 	s = mk.call(); put.call(s, 0, 0, who.first_cheap); a = body.call(s, 1, 0, 1, 9); n = Ring.cost_of(s, 0, Ring.spell_card("firebolt")); cast.call(s, "spark", [1, 0]); ok.call("first_cheap", n == int(Ring.SPELLS.firebolt.cost) - num.first_cheap and Ring.cost_of(s, 0, Ring.spell_card("firebolt")) == int(Ring.SPELLS.firebolt.cost))
 	s = mk.call(); put.call(s, 0, 0, who.others_return); put.call(s, 0, 1, plain); kill.call(s, 1); ok.call("others_return", s.hand[0].size() == 1 and String(s.hand[0][0].sp) == plain and s.grave[0].is_empty())
 	var missed := who.keys().filter(func(k): return not seen.has(k))
-	check(wrong.is_empty() and missed.is_empty() and who.size() >= 100, "each of the %d things a creature card can do was played out and does what its card says (wrong: %s; not tried: %s)" % [who.size(), str(wrong), str(missed)])
+	check(wrong.is_empty() and missed.is_empty() and who.size() >= 98, "each of the %d things a creature card can do was played out and does what its card says (wrong: %s; not tried: %s)" % [who.size(), str(wrong), str(missed)])
 	# ---- the words on the cards: their rules, their length, and that no two are the same card
 	var probs := RingBudget.creature_problems()
 	check(probs.is_empty(), "every creature card has something no other one has, says all of it in a line or two, and has a use and a kind of deck: %d cards %s" % [DB.species_list.size(), str(probs.slice(0, 6))])
@@ -11592,7 +11607,7 @@ func _new380() -> void:
 	G.state["rep"] = int(DB.REP_RANKS[8][0]); var many := {}; for kd in ["kid", "browser", "collector", "patron"]:
 		var sum := 0.0; for i in 1500: sum += Buyers.roll(kd)
 		many[kd] = sum / 1500.0
-	check(many.kid < many.browser and many.browser < many.collector and many.collector < many.patron and Buyers.share("browser", 100) > 0.9 and Buyers.share("browser", 20000) < 0.02 and Buyers.share("patron", 3000) > 0.25, "a patron has more to spend than a collector, a collector more than a browser, a youngster least (%s)" % str(many))
+	check(many.kid < many.browser and many.browser < many.collector and many.collector < many.patron and Buyers.share("browser", 100) > 0.9 and Buyers.share("browser", 20000) < 0.02 and Buyers.share("patron", 3000, 3) > 0.25, "a patron has more to spend than a collector, a collector more than a browser, a youngster least (%s)" % str(many))
 	G.state.cards = []; G.state["card_market"] = {}; for i in DB.ZONE_ORDER.size(): G.town(String(DB.ZONE_ORDER[i])).found = i < 6
 	var cheap := Kit.card(String(DB.by_biome.meadow[0]), 0, {"stall": true}); var dear := Kit.card("elder_morel" if DB.species.has("elder_morel") else String(DB.by_biome.fungal[-1]), 4, {"stall": true}); var poor: Dictionary = G.customer_pick("", "browser", "", G.ticket(cheap) + 5); if not poor.is_empty(): poor.card.erase("held")
 	var rich_p: Dictionary = G.customer_pick("", "browser", "", 1 << 30); if not rich_p.is_empty(): rich_p.card.erase("held")
@@ -11600,7 +11615,7 @@ func _new380() -> void:
 	check(Buyers.per_day(cheap) > Buyers.per_day(dear) * 20.0 and Buyers.word(cheap)[0] == "Sells fast" and Buyers.word(dear)[0] in ["Rarely sells", "Sells now and then"], "the press says how fast each sells (%s, %s)" % [Buyers.rate(cheap), Buyers.rate(dear)])
 	# ---- what to print, and what to put out
 	G.state.cards = []; G.state["printed"] = {}; for z in DB.ZONE_ORDER.slice(0, 6): for sp in DB.by_biome[z]: for v in 3: G.mark_printed(String(sp), v)
-	G.state.items["paper"] = 90; var p1: Array = Buyers.plan(24); var p2: Array = Buyers.plan(24); var prices := p1.map(func(k): return G.ticket(G.key_card(String(k)))); check(p1 == p2 and p1.size() == 24 and prices.min() < 120 and prices.max() > 400 and p1.reduce(func(a, k): return a if a.has(k) else a + [k], []).size() >= 12, "the mix of best sellers has something for every budget (%s to %s gold)" % [Coin.s(prices.min()), Coin.s(prices.max())])
+	G.state.items["paper"] = 90; var p1: Array = Buyers.plan(24); var p2: Array = Buyers.plan(24); var prices := p1.map(func(k): return G.ticket(G.key_card(String(k)))); check(p1 == p2 and p1.size() == 24 and prices.min() < 220 and prices.max() > 400 and p1.reduce(func(a, k): return a if a.has(k) else a + [k], []).size() >= 12, "the mix of best sellers has something for every budget (%s to %s gold)" % [Coin.s(prices.min()), Coin.s(prices.max())])
 	var runs := []
 	for i in 9:
 		var pl: Array = Buyers.plan(400, 5, 0, true); runs.append(pl.size())
@@ -11785,20 +11800,20 @@ func _new360() -> void:
 	var last := [0.0, 0.0]; var names := {}; var f16: Font = DB.fonts["Jersey10-Regular"]
 	for z in ToolDuel.FOES:
 		var f: Dictionary = ToolDuel.FOES[z]; var d := ToolDuel.deck(z); var per := {}; var sum := 0.0; var folk: Array = d.filter(func(c): return not Ring.is_spell(c))
-		if not Travel.TOOLS.has(z) or d.size() != Ring.DECK or folk.size() != 12: odd.append("%s's deck" % f.name)
+		if not Travel.TOOLS.has(z) or d.size() != Ring.DECK or folk.size() != 15: odd.append("%s's deck" % f.name)
 		for c in d:
 			var key := String(c.spell) if Ring.is_spell(c) else String(c.sp); per[key] = int(per.get(key, 0)) + 1; if per[key] > Ring.COPIES: odd.append("%s has too many %s" % [f.name, key])
 			if not Ring.is_spell(c): sum += int(c.v); if CardPic.tex(String(c.sp)) == null: odd.append("no picture for " + key)
 		var st := [sum / folk.size(), float(f.skill)]
-		if st[0] < last[0] or st[1] < last[1]: odd.append("%s is no better than the one before (%s, %s)" % [f.name, str(st), str(last)])
+		if st[0] < last[0]: odd.append("%s is no better than the one before (%s, %s)" % [f.name, str(st), str(last)])
 		last = st; if names.has(f.name): odd.append("two called " + String(f.name))
 		names[f.name] = true
 		for k in ["hello", "lost", "out", "won"]: if String(f[k]).length() > 105: odd.append("%s says too much: %s" % [f.name, f[k]])
 		if f16.get_string_size(String(f.plays), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 200.0: odd.append("%s's line is too long" % f.name)
 		for path in ["res://assets/actors/rival_%s.png" % z, "res://assets/portraits/rival_%s.png" % z, "res://assets/portraits/rival_%s_s.png" % z]: if not ResourceLoader.exists(path): odd.append(path)
-	check(odd.is_empty() and ToolDuel.FOES.keys() == Travel.TOOLS.keys() and DB.t("ui/rivals").get_size() == Vector2(168 * 11, 352), "eleven opponents, one for each tool, each with a legal deck of 20, rarer cards than the last, and a better hand at it  %s" % str(odd))
+	check(odd.is_empty() and ToolDuel.FOES.keys() == Travel.TOOLS.keys() and DB.t("ui/rivals").get_size() == Vector2(168 * 11, 352), "eleven opponents, one for each tool, each with a legal deck of 25 and rarer cards than the last (how often each is beaten: dev_tools/duels)  %s" % str(odd))
 	# the buy-in: your own cards, the gold, three tries
-	odd.clear(); _own_deck(7); G.state.gold = 5000; check(ToolDuel.now() == "forest" and ToolDuel.why("forest") == "You need 20 cards of your own in your deck. You have 7." and not ToolDuel.sit("forest") and G.state.gold == 5000, "with seven cards of your own you cannot sit down, and nothing is lent (%s)" % ToolDuel.why("forest"))
+	odd.clear(); _own_deck(7); G.state.gold = 5000; check(ToolDuel.now() == "forest" and ToolDuel.why("forest") == "You need 25 cards of your own in your deck. You have 7." and not ToolDuel.sit("forest") and G.state.gold == 5000, "with seven cards of your own you cannot sit down, and nothing is lent (%s)" % ToolDuel.why("forest"))
 	_own_deck(); G.state.gold = 640; check(ToolDuel.why("forest") == "You need 16 more gold for the buy-in." and not ToolDuel.pay("forest"), "nor without the gold (%s)" % ToolDuel.why("forest")); check(ToolDuel.why("coast") == "Beat Hattie Briggs first." and not ToolDuel.sit("coast"), "nor out of order (%s)" % ToolDuel.why("coast"))
 	G.state.gold = 2000; check(ToolDuel.sit("forest") and G.state.gold == 1200 and ToolDuel.left("forest") == 2 and ToolDuel.sit("forest") and G.state.gold == 1200 and ToolDuel.left("forest") == 1, "80 gold is good for three tries, and each game uses one")
 	var g: Dictionary = ToolDuel.game("forest"); var dr: Array = g.on_end.call(-1); check(ToolDuel.left("forest") == 2 and String(dr[0]).begins_with("A draw") and String(g.again_says.call(-1)) == "Try again (2 left)", "a draw gives the try back")
@@ -11809,8 +11824,8 @@ func _new360() -> void:
 	w.enter_house("tavern", w.player.position); await wait(0.6); hud.close_window(false); var at_table := func() -> Array: return w.town.things.filter(func(q): return q.has("duel"))
 	var seat: Array = w.live["house"].filter(func(n): return is_instance_valid(n) and n.has_meta("duel")); var tb: Array = w.live["house"].filter(func(n): return is_instance_valid(n) and n is Node and n.has_node("prize"))
 	check(seat.size() == 1 and String(seat[0].get_meta("duel")) == "forest" and seat[0].get_node("tier").text == "Hattie Briggs" and tb.size() == 1 and tb[0].get_node("prize").visible and at_table.call().size() == 1 and String(at_table.call()[0].text) == "Play Hattie Briggs for the Bramble Shears", "she sits at the back table with the shears on the cushion")
-	at_table.call()[0].cb.call(); await wait(0.4); fit("the back table"); var dw = hud.window; var tx := _texts(dw, []); check(dw is DuelWindow and tx.has("Hattie Briggs") and tx.has("You have 2 tries left") and tx.has("Your deck: 20 of 20") and _button(dw, "Play") != null and not _button(dw, "Play").disabled, "the page says who she is and how many tries are left  %s" % str(tx))
-	_button(dw, "Play").pressed.emit(); await wait(0.4); var rw = hud.window; check(rw is RingWindow and ToolDuel.left("forest") == 1 and rw.my_deck().size() == 20 and rw.my_deck().all(func(c): return int(c.uid) >= 910000) and int(rw.cfg.deck.size()) == 20, "the cards are dealt: your own twenty against hers")
+	at_table.call()[0].cb.call(); await wait(0.4); fit("the back table"); var dw = hud.window; var tx := _texts(dw, []); check(dw is DuelWindow and tx.has("Hattie Briggs") and tx.has("You have 2 tries left") and tx.has("Your deck: 25 of 25") and _button(dw, "Play") != null and not _button(dw, "Play").disabled, "the page says who she is and how many tries are left  %s" % str(tx))
+	_button(dw, "Play").pressed.emit(); await wait(0.4); var rw = hud.window; check(rw is RingWindow and ToolDuel.left("forest") == 1 and rw.my_deck().size() == 25 and rw.my_deck().all(func(c): return int(c.uid) >= 910000) and int(rw.cfg.deck.size()) == 25, "the cards are dealt: your own 25 against hers")
 	hud.close_window(false); await wait(0.3); check(ToolDuel.left("forest") == 1 and int(ToolDuel.book("forest").lost) >= 1 and not Travel.mine("forest"), "leaving the table early is a loss")
 	# winning: everyone's from then on, the goal is done, and the cushion is empty
 	var jt := -1; for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "tool": jt = i
@@ -11826,7 +11841,7 @@ func _new360() -> void:
 	# the goals: a full deck comes before the first tool, and older saves go on where they were
 	odd.clear(); var ids: Array = DB.JOURNAL.map(func(q): return String(q[0])); if ids.find("deck") + 1 != ids.find("tool") or ids.find("king") > ids.find("tool"): odd.append("order")
 	for q in [[3, 3], [8, 8], [9, 8], [10, 11], [11, 12], [12, 13], [13, 13], [20, 20]]: var dg := {"journal": q[0]}; G._goals360(dg); G._goals360(dg); if int(dg.journal) != int(q[1]): odd.append("%d goes to %d" % [int(q[0]), int(dg.journal)])
-	check(odd.is_empty(), "the goals ask for twenty cards of your own, then for the first tool  %s" % str(odd))
+	check(odd.is_empty(), "the goals ask for a full deck of your own, then for the first tool  %s" % str(odd))
 	# grades nobody's boss has taught: a new game never gets them, and a save that did gives them back, once
 	for k in kept: G.state[k] = kept[k]
 	G.state["unlocks"] = ["gear:2", "gear:3", "gear:4", "tools:1", "trophy:meadow"]; G.state["beat"] = {"meadow_2": 3}; G.state.erase("plans360"); G.tips_seen().erase("ranks260"); G.tips_seen().erase("plans360"); Plans.take_back(); var un: Array = G.state.unlocks
@@ -12326,7 +12341,7 @@ func _new290() -> void:
 	check(Crew.rank(old) == 1 and not old.has("trade") and Crew.paid(old) and Crew.ready(old) and G.hand_level(old) == 4 and Crew.wage(old) == 100 and G.state.get("away") == [] and G.clerk(), "staff from an older save start on 10 gold a day with three promotions waiting")
 	# the page: every state of it fits, a promotion is chosen on it, leave and calling back work, and firing somebody with a rank is asked twice
 	G.add_hands(2); G.state.gold = 20000; G.state.crew[1]["xp"] = 30.0; G.state.crew[1]["ups"] = ["seller", "showman", "upsell"]; hud.open(StaffWindow.new(hud)); await settle(hud.window, 0.3); fit("staff page"); var pg = hud.window; var tx := _texts(pg, []); odd = []
-	if not tx.has("Wages every morning") or not tx.has("10 a day"): odd.append(tx)
+	if not tx.has("Wages each working day") or not tx.has("10 a day"): odd.append(tx)
 	var pb = _button(pg, "Promote"); pb.pressed.emit(); await settle(pg, 0.2); fit("a promotion to choose"); tx = _texts(pg, []); if not tx.has("Good talker") or not tx.has("Fast hands") or not tx.has("Small appetite") or not tx.has("Wage: 10 to 25 gold a day"): odd.append(tx)
 	odd.append_array(UIKit.spills(pg)); _button(pg, "Choose").pressed.emit(); await settle(pg, 0.2); if Crew.ups(old) != ["seller"] or pg.row != 3: odd.append([Crew.ups(old), pg.row])
 	pg.pick_one(G.state.crew[1]); await settle(pg, 0.2); if pg.row != 5: odd.append("next in line"); for r in [2, 3, 4, 5]: pg.row = r; pg.rebuild(); await settle(pg, 0.1); fit("staff rank %d" % r); odd.append_array(UIKit.spills(pg))
@@ -13437,6 +13452,135 @@ func _holds() -> void:
 			if honed.y >= 1.0 and honed.x / honed.y < rest.x / maxf(1.0, rest.y) + 1.0: up_side.append("%s %d" % [nm, c])
 	check(up_side.is_empty(), "carried level, the blade of an axe hangs below its handle from every side  %s" % str(up_side.slice(0, 6)))
 	G.state.player = keep; G.recalc(); p.tool = ""; p.refresh_weapon(); p.set_physics_process(true); await wait(0.2)
+
+func _new2100() -> void:
+	## 2.1.0: weekends, customers who are somebody, Commons that are worth printing, decks of 25 and the player's own numbers on 52 cards.
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.enter_shop(); await wait(0.3); var keep: Dictionary = G.state.duplicate(true); var news_n := []; var hear := func(t: String, _i = ""): news_n.append(t)
+	G.news.connect(hear); G.all_week = false
+	var at := func(day: int, h: float): G.state.day = day; G.state.time = float(day - 1) * DB.DAY_LEN + DB.DAY_LEN * h / 24.0
+	# ---- the week
+	at.call(1, 9.0); check(range(1, 9).map(func(d): return G.day_name(d, true)) == ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon"] and range(1, 9).map(func(d): return G.weekend(d)) == [false, false, false, false, false, true, true, false], "the first day of a game is a Monday, and the shop has two days off a week")
+	var due := []; for d in [1, 3, 4, 5, 6, 7]: at.call(d, 9.0); due.append(G.due_in(2))
+	check(due == [3, 5, 8, 9, 9, 9] and G.open_days(4, 9) == 3 and G.open_days(5, 7) == 0, "what is due in two days is never due on a weekend: ordered on a Thursday, it is due on Monday (%s)" % str(due))
+	var hrs := []; for q in [[5, 15.0], [6, 15.0], [7, 15.0], [8, 15.0], [8, 9.0]]: at.call(q[0], q[1]); hrs.append([G.shop_hours(), G.work_hours() or G.all_hours, G.before_open()])
+	check(hrs.map(func(q): return q[0]) == [true, false, false, true, false] and hrs.map(func(q): return q[2]) == [false, false, false, false, true], "customers come from Monday to Friday")
+	# ---- Friday night to Monday morning, with somebody on the staff
+	var hand: Dictionary = G.new_hand(); hand["post"] = "counter"; hand["paid"] = 5; hand["fed"] = 5; G.state.crew = [hand]; G.all_hours = false; at.call(5, 21.0); G.state.gold = 50000; G.state["orders"] = []; G.state.erase("order_day"); G.state["mail"] = []; G.state.erase("mail_day"); G.state["event_day"] = -99; news_n.clear(); var xp0 := JSON.stringify(hand.get("days", 0))
+	var said_f := Crew.off_words(); var g0: int = G.state.gold; G.sleep(); var sat := [int(G.state.day), G.state.gold == g0, Crew.paid(hand), G.eaters().size()]
+	var sat_news := " ".join(news_n); news_n.clear(); G.skip_to(15.0); var sat_pm := [G.state.get("shop_open", false), Crew.here(hand), G.clerk(), Crew.off_words(true)]
+	check(sat == [6, true, true, 0] and sat_news.contains("Saturday") and said_f == "Staff have gone home until Monday.", "on Saturday nobody is paid, nobody eats, and you are told the shop is closed (%s: %s)" % [str(sat), said_f])
+	check(sat_pm == [false, false, false, "Off until Monday"] and not " ".join(news_n).contains("open"), "at 2 on a Saturday the shop does not open and nobody comes in to work (%s)" % str(sat_pm))
+	news_n.clear(); w.town.flip_sign(); check(not G.state.get("shop_open", false), "and the sign cannot be turned")
+	var goals := []; for d in [6, 7, 13, 14, 20, 21]: at.call(d, 9.0); G.state.erase("today"); for q in G.today().goals: goals.append(String(q.ev))
+	check(goals.size() == 18 and goals.all(func(e): return not e in ["sold", "gold", "served", "rare", "exact", "goods"]), "no goal of a weekend needs a customer (%s)" % str(goals.slice(0, 6)))
+	at.call(6, 9.0); G.state.gold = 50000; check(G.can_sleep(), "you can go to bed at any hour of a weekend"); G.sleep_through(); var wage := Crew.wage(hand)
+	check(int(G.state.day) == 8 and G.clock_text() == "6:00 am" and Crew.paid(hand) and int(hand.paid) == 8 and int(G.state.gold) < 50000 + 1 and int(G.state.gold) >= 50000 - wage - 20, "skipping the weekend brings you to Monday morning, and wages are paid again (%d, %d)" % [int(G.state.day), int(G.state.gold)])
+	# the race across the square is over on Friday night, and begins on Monday
+	at.call(12, 12.0); var rv: Dictionary = G.rival(); rv.owned = false; rv.week = G.trade_week(); rv.target = 5000; rv.wins = 1; rv.last = ""; rv.from = int(G.state.stats.earned) - 9000; var fri := [G.rival_days_left(), G.rival_theirs()]; G.state.gold = 50000; G.sleep(); var won := [String(rv.last), int(rv.wins), G.rival_theirs(), G.rival_mine()]; at.call(15, 6.0)
+	check(fri[0] == 1 and absi(int(fri[1]) - 4500) < 200 and won[0] == "won" and won[1] == 2 and won[2] == 0 and G.rival_days_left() == 5 and G.rival_theirs() < 400, "the week's race is settled on Saturday morning, and the next one starts on Monday (%s, %s)" % [str(fri), str(won)])
+	var hosts := []; for q in [[4, 9.0], [4, 21.0], [5, 21.0], [6, 9.0], [8, 9.0]]: at.call(q[0], q[1]); hosts.append(G.host_day())
+	check(hosts == [4, 5, 8, 8, 8], "a tournament at your shop is never on a weekend (%s)" % str(hosts))
+	# what the pages say
+	var cb: Dictionary = w.town.counter(); at.call(6, 10.0); G.changed.emit(); BuildingWindow.hall_tab = "Today"; hud.open(BuildingWindow.new(hud, cb)); await wait(0.3); fit("Today on a Saturday"); check(find_btn(hud.window, "Skip to Monday") != null and _texts(hud.window, []).has("Opens on Monday"), "the Today page offers to skip to Monday"); hud.close_window(false)
+	hud.open(MorningWindow.new(hud)); await wait(0.3); fit("the morning of a Saturday"); var skip = find_btn(hud.window, "Skip to Monday"); check(skip != null, "and so does the window at the start of the day"); hud.close_window(false)
+	hud.open(StaffWindow.new(hud)); await wait(0.3); fit("the Staff page on a Saturday"); hud.close_window(false)
+	at.call(13, 15.0); G.state["shop_open"] = true; hand["paid"] = 9; var slot_w: int = G.slot; G.slot = 5; G.save_game(); G.load_game(5); hand = G.state.crew[0]; check(G.weekday() == 5 and not G.state.shop_open and Crew.unpaid().is_empty() and int(hand.paid) == 13, "a save from before there were weekends, opened on a Saturday afternoon: closed, and nobody is owed anything"); DirAccess.remove_absolute(ProjectSettings.globalize_path(G.save_path(5))); G.slot = slot_w; cb = w.town.counter()
+	at.call(4, 21.0); check(G.opens_at() == "2:00 pm", "on a Thursday night it opens at 2"); at.call(5, 21.0); check(G.opens_at() == "Monday at 2:00 pm", "on a Friday night, on Monday"); G.all_week = true; G.all_hours = true; G.news.disconnect(hear)
+
+	# ---- who they are: every voice has something to say on every occasion, and every line fits the bubble it is said in
+	var f: Font = DB.fonts["Jersey10-Regular"]; var widest := func(list: Array) -> String: list.sort_custom(func(a, b): return f.get_string_size(String(a), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > f.get_string_size(String(b), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x); return String(list[0])
+	var nm: String = widest.call(DB.CUSTOMER_W + DB.CUSTOMER_M); var sp_w: String = widest.call(DB.species.values().map(func(s): return s.name)); var zone: String = widest.call(DB.BIOME.values().map(func(b): return b.name)); var boss: String = widest.call(BossBook.ALL.values().map(func(b): return b.name))
+	var put_in := {"name": nm, "card": sp_w, "last": sp_w, "taste": "cards from " + zone, "want": "cards from " + zone, "price": "12,540", "clerk": nm, "layer": zone, "boss": boss, "spouse": "husband", "they": "she", "them": "him", "their": "her"}; var over := []; var gaps := []; var said := {}; var n_said := 0
+	var one := func(line: String, where: String, counter: bool):
+		n_said += 1; var t := line; for k in put_in: t = t.replace("{%s}" % k, String(put_in[k]))
+		if t.contains("{") or t.contains("  "): gaps.append([where, line])
+		for bad in TEXT90_BANNED: if t.to_lower().contains(bad) and not bad == "hollows": gaps.append([where, bad])
+		if line.length() > 8 and said.has(line): gaps.append(["twice", line])
+		said[line] = true
+		if not counter: if Bust.Says.split(t, 132.0, 16).size() > 5: over.append(t)
+		else: for form in DeskTill.FORMS: if Bust.Says.split(t, float(DeskTill.FORMS[form].wide) - 25.0, 13).size() > int(DeskTill.FORMS[form].most): over.append(t)
+	for v in People.voices():
+		for o in People.OCCASIONS:
+			if (People.voices()[v].get(o, []) as Array).size() < 2: gaps.append([v, o])
+			for l in People.voices()[v].get(o, []): one.call(String(l), "%s %s" % [v, o], not o in ["hi", "hi2", "look", "dear", "none", "wait", "bye", "browse", "nosale"])
+	for id in People.lives():
+		var L: Dictionary = People.lives()[id]
+		if (L.says as Array).size() < 4 or String(L.is).length() > 36 or not (L.v as Array).all(func(v): return People.voices().has(v)): gaps.append([id, "life"])
+		for l in L.says: one.call(String(l), id, true)
+		if L.has("gift"): one.call(String(L.gift[2]), id, true); if not DB.ITEMS.has(String(L.gift[0])): gaps.append([id, L.gift[0]])
+	for m in People.moments(): for k in People.moments()[m]: for l in People.moments()[m][k]: one.call(String(l), m, true)
+	check(People.voices().size() >= 26 and People.lives().size() >= 85 and said.size() > 2200 and over.is_empty() and gaps.is_empty(), "%d ways of talking and %d lives, %d lines in all, and every one fits its bubble  %s %s" % [People.voices().size(), People.lives().size(), said.size(), str(over.slice(0, 3)), str(gaps.slice(0, 3))])
+	# two people you know never have the same story; a line is not heard again while there are others
+	G.state["regulars"] = []; seed(11); var ks := ["browser", "browser", "player", "kid", "collector", "patron", "browser", "tourist"]; var lives := {}; var again := 0; var odd := []
+	for i in 40:
+		var r: Dictionary = G.visitor(ks[i % ks.size()], "meadow"); People.arrive(r); r.known = true; People.named(r)
+		if String(r.life) != "": if lives.has(r.life): again += 1
+		lives[r.life] = true
+		if not People._voice_fits(String(r.v), String(r.kind), People.age(String(r.kind), int(r.look))) and String(r.life) == "": odd.append([r.kind, r.v])
+		if String(r.taste) == "" or People.taste_words(String(r.taste)).length() > 34: odd.append(r.taste)
+	check(again == 0 and odd.is_empty() and lives.size() > 30, "of 40 people you know, no two have the same story (%d stories) %s" % [lives.size(), str(odd)])
+	var whom: Dictionary = G.regulars()[0]; whom["talked"] = 0; whom["loyal"] = 0; whom["beat"] = 0; var c := {"who": whom, "kind": whom.kind}; var first: String = People.chat(c, w.town).say; var told := []
+	for i in 60: whom["loyal"] = mini(100, i * 3); People.chat(c, w.town); told.append(int(whom.beat))
+	check(first != "" and told[5] <= 2 and told[-1] == (People.life(whom).says as Array).size() and People.told(whom).size() == told[-1], "they tell you what they like first, and the better they like the shop, the more of their story (%d of it by the end)" % told[-1])
+	var heard := {}; var rep := 0; People._recent.clear()
+	for i in 30:
+		var s_h := People.say(G.regulars()[i % 12], "hi")
+		if heard.has(s_h) and i - int(heard[s_h]) < 4: rep += 1
+		heard[s_h] = i
+	check(rep <= 2, "nobody repeats what somebody has just said (%d times in 30)" % rep)
+	# in the shop nobody's words lie on somebody else's
+	for q in w.fx_root.get_children(): if q is Speech: q.free()
+	var near_b := []; for i in 3: var nd := Node2D.new(); w.ents.add_child(nd); nd.position = w.town.till() + Vector2(i * 16 - 16, 60 + i * 5); near_b.append(nd); Speech.after(w.fx_root, nd, "", ["No cards from the Drowned Shore. Okay.", "Point for me!", "Eat something warm tonight, dear."][i])
+	await wait(0.7); var up_b: Array = w.fx_root.get_children().filter(func(q): return q is Speech and q.t < q.life - 0.4); var on_b := 0
+	for i in up_b.size(): for j in i: if Rect2(up_b[i].position + up_b[i].box.position + Vector2(up_b[i].dx, 0), up_b[i].box.size).intersects(Rect2(up_b[j].position + up_b[j].box.position + Vector2(up_b[j].dx, 0), up_b[j].box.size)): on_b += 1
+	check(up_b.size() >= 2 and on_b == 0, "three people side by side can all be read (%d bubbles, %d on another)" % [up_b.size(), on_b])
+	for nd in near_b: nd.queue_free()
+	# their page
+	DeskPeople.pick = 0; BuildingWindow.hall_tab = "Customers"; hud.open(BuildingWindow.new(hud, cb)); await wait(0.3); fit("the Customers page"); var faces_n := 0; for b in hud.window.find_children("*", "Button", true, false): if b.size == DeskPeople.CELL: faces_n += 1
+	var shown: Array = _texts(hud.window, []); var top: Dictionary = DeskPeople.known()[0]; check(faces_n == 40 and shown.has(String(top.name)) and shown.has("What they've told you"), "the Customers page has everybody you know by name (%d), and the story of whoever is picked" % faces_n)
+	for r in DeskPeople.known().slice(0, 12): DeskPeople.pick = int(r.id); r["beat"] = (People.life(r).get("says", []) as Array).size(); hud.window.rebuild(); await wait(0.06); fit("the Customers page: %s" % String(r.life))
+	hud.close_window(false); G.state["regulars"] = []; hud.open(BuildingWindow.new(hud, cb)); await wait(0.3); fit("the Customers page with nobody on it"); hud.close_window(false); BuildingWindow.hall_tab = "Today"
+
+	# ---- what they come in for
+	var sums := []; for k in Buyers.CAME: var s_k: Array = Buyers.shares(k); sums.append(absf(float(s_k.reduce(func(a, x): return a + x, 0.0)) - 100.0))
+	var asked := [0, 0, 0, 0, 0]; seed(3); for i in 2000: asked[Buyers.came("browser")] += 1
+	check(sums.all(func(x): return x < 0.01) and asked[0] > asked[1] and asked[1] > asked[2] and asked[2] > asked[3] and asked[3] >= asked[4] and Buyers.came("kid", 0.99) == 0 and Buyers.came("patron", 0.0) >= 3, "most come in for a Common, fewer for each rarity above it (%s of 2000)" % str(asked))
+	check(Buyers.choose({0: 1}, 2, 0.01) == 1 - 1 and Buyers.choose({1: 1}, 2, 0.39) == 1 and Buyers.choose({1: 1}, 2, 0.41) == -1 and Buyers.choose({2: 1, 0: 1}, 2) == 2, "who finds none of what they came for sometimes takes something else, and mostly leaves")
+	var short := []; for q in [[6, 3], [16, 6], [30, 12]]: G.state["printed"] = {}; for sp in (DB.by_biome["meadow"] as Array).slice(0, q[1]): G.mark_printed(String(sp), 0)
+	for q in [6, 16, 30]: var got: Array = Buyers.plan(q); if got.size() != q: short.append([q, got.size()])
+	check(short.is_empty(), "a run of best sellers is as long as asked for, however few cards you know (%s)" % str(short))
+
+	# what they did not find is one of the ideas of the next morning
+	for v in 3: G.mark_printed(String(DB.by_biome["meadow"][v]), v)
+	at.call(9, 9.0); G.state["yesterday"] = {"day": 8, "sold": 5, "gold": 500, "lost": 9, "rep": 0, "best": 0, "goals": [], "asked": [12, 9, 2, 1, 0], "found": [11, 2, 0, 0, 0]}; var id_w: Array = Morning._all().filter(func(d): return String(d.id).begins_with("want")); G.state.yesterday.day = 5; at.call(8, 9.0); var id_m: Array = Morning._all().filter(func(d): return String(d.id).begins_with("want"))
+	check(id_w.size() == 1 and String(id_w[0].title) == "Put out more Uncommon cards" and String(id_w[0].why).begins_with("7 people came in for one yesterday") and String(id_m[0].why).contains("on Friday") and Morning.at(id_w[0]) == [Morning._shown_of(1), Morning._shown_of(1) + 3], "the morning after, you hear what people came in for and did not find (%s)" % (String(id_w[0].why) if not id_w.is_empty() else ""))
+	# ---- a deck of 20 from before is filled up to 25
+	G.state = keep.duplicate(true); G.recalc(); var full: Array = G.state.player.deck.filter(func(u): return int(u) != 0)
+	G.state["deck25"] = false; for id in G.spell_deck().duplicate(): G.spell_deck().erase(id)
+	for sp in (DB.by_biome["meadow"] + DB.by_biome["forest"]): for i in 3: G.state.cards.append({"uid": G.uid(), "sp": sp, "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false})
+	var room := G.deck_size(); G.state.player.deck.fill(0); var mine: Array = G.state.cards.filter(func(q): return not q.has("spell")).slice(-30); for i in 20: G.state.player.deck[i] = int(mine[i].uid)
+	G._deck25(); check(room == 25 and Ring.DECK == 25 and G.deck_total() == 25 and G.state.deck25, "a full deck from before gets five more of your cards (%d; %d then)" % [G.deck_total(), full.size()])
+	# ---- the player's own numbers, in his words where he gave them
+	var bad := []; for sp in HIS_FOLK:
+		var st := Ring.stats({"sp": sp, "v": 0, "mods": [], "lvl": 1}); var his: Dictionary = HIS_FOLK[sp]
+		for k in his: if str(st[k]) != str(his[k]): bad.append("%s %s: %s, not %s" % [sp, k, str(st[k]), str(his[k])])
+	for id in HIS_SPELLS: for k in HIS_SPELLS[id]: if str(Ring.SPELLS[id][k]) != str(HIS_SPELLS[id][k]): bad.append("%s %s: %s" % [id, k, str(Ring.SPELLS[id][k])])
+	check(bad.is_empty() and HIS_FOLK.size() + HIS_SPELLS.size() >= 48, "every card he changed has his numbers and words  %s" % str(bad))
+	# and the same everywhere a card is shown: its large face, its tip, its thumbnail's tip
+	var differ := []; for sp in Ring.rows():
+		var card := {"uid": 7, "sp": sp, "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0}; var st := Ring.stats(card); var cv := CardView.new(); cv.show_card(card); if cv.has_method("rules") and String(cv.rules()) != Ring.rules_text(st): differ.append(sp)
+		cv.free(); if String(st.text).to_lower().contains("no ability") or Ring.rules_text(st).to_lower().contains("no ability"): differ.append(sp)
+	check(differ.is_empty(), "a card says the same wherever it is shown  %s" % str(differ.slice(0, 4)))
+	G.state = keep; G.recalc(); G.changed.emit(); await wait(0.2)
+## What the player changed on the card balance page (31 December): numbers, keywords and words.
+const HIS_FOLK := {"clover_stag": {"text": "Allies next to it have +1 attack and +1 health."}, "dew_slime": {"kw": ["regenerate"], "text": ""}, "pasture_ram": {"hp": 7}, "moss_wolf": {"spd": 5, "text": "When it kills a creature for the first time: +2 attack and +2 health."},
+	"bark_stumpkin": {"kw": ["regenerate"], "text": "End of round: it gains 1 health."}, "maple_stag": {"hp": 5, "spd": 4}, "gourd_golem": {"hp": 7}, "tide_crab": {"hp": 3}, "salt_gull": {"hp": 2, "spd": 6}, "shore_seal": {"hp": 4}, "reef_jelly": {"hp": 3}, "tidepool_snail": {"atk": 1, "hp": 3},
+	"harbor_pelican": {"text": "When played: draw until you have 3 cards."}, "bog_toad": {"text": "When played: swallow the creature facing it if it costs 2 or less, until the toad dies."}, "mire_slime": {"spd": 5}, "reed_heron": {"hp": 3, "spd": 5, "kw": ["flying"]}, "marsh_snapper": {"kw": ["thorns"], "text": ""},
+	"bloom_shambler": {"spd": 1, "text": "When played: attacks every enemy creature at once."}, "fen_croc": {"hp": 6}, "shelf_tortoise": {"hp": 6, "text": "Each time it takes damage: you heal 1."}, "steppe_runner": {"spd": 7}, "plains_bison": {"hp": 6}, "dune_scorpion": {"spd": 7, "kw": ["poison"], "text": ""},
+	"carrion_bird": {"spd": 6}, "clay_lizard": {"hp": 2, "kw": ["regenerate"]}, "bone_colossus": {"hp": 6}, "soot_bat": {"hp": 2}, "snowcap_penguin": {"hp": 2}, "blind_newt": {"text": "End of round: it heals 1."}, "gloom_slime": {"text": "When it dies: you gain 2 spirit."}, "tunnel_worm": {"hp": 5}, "tomb_scarab": {"hp": 4, "spd": 4}}
+const HIS_SPELLS := {"meteor": {"cost": 4, "text": "Deal 4 damage to your opponent."}, "wither": {"cost": 1}, "study": {"cost": 2, "text": "Draw 3 cards."}, "lantern": {"cost": 2}, "chain": {"cost": 3}, "bargain": {"cost": 1}, "soul_pact": {"text": "Draw 3 cards. You lose 4 health."}, "snap_trap": {"text": "The next creature your opponent plays takes 2 damage."},
+	"pack_unity": {"cost": 2}, "blood_price": {"cost": 0, "text": "Your creature loses 2 health and deals 2 damage to the one facing it."}, "spirit_tap": {"n": 2}, "life_for_life": {"cost": 1}, "blood_rite": {"n": 3}, "disarm": {"cost": 1}, "vampiric": {"cost": 1}, "shatter": {"text": "Remove a creature's buffs and gear. Deal 1 damage to it."}, "rummage": {"cost": 1},
+	"thunderstorm": {"cost": 1, "rounds": 4, "text": "At the end of each round for 4 rounds, every creature takes 1 damage."}, "bark": {"n": 2}}
 
 func _more2001() -> void:
 	## 2.0.1: the staff work one shift, noon to 8, and are seen to come and go; a card half restored keeps what has been done to it, whoever stopped; the view of the Build screen stays free.

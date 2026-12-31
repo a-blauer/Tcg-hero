@@ -47,7 +47,7 @@ func refresh() -> void:
 	if int(p.get("pack", 0)) > 0 and stake > 0: y += 36
 	Desk.rule(st, Vector2(x, y + 2), w); y += 7
 	var lent: int = G.house_lends()                                    # 1.8.0: nobody is turned away for want of cards
-	if lent > 0: var t := "Your deck has %s. The house lends you %s to fill it." % [DB.n(Ring.DECK - lent, "card"), DB.n(lent, "basic one")] if lent < Ring.DECK else "The house lends you a deck of 20 basic cards."; Desk.text(st, t, Vector2(x, y), w, "Soft", 14, 3); y += Desk.tall(t, w, "Soft", 14) + 4.0
+	if lent > 0: var t := "Your deck has %s. The house lends you %s to fill it." % [DB.n(Ring.DECK - lent, "card"), DB.n(lent, "basic one")] if lent < Ring.DECK else "The house lends you a deck of %d basic cards." % Ring.DECK; Desk.text(st, t, Vector2(x, y), w, "Soft", 14, 3); y += Desk.tall(t, w, "Soft", 14) + 4.0
 	if G.tavern_beaten().has(String(p.name)): Desk.words(st, "You have beaten them before", Vector2(x, y), w, "Green", 14)
 	var why := why_not(); var f := footer(); f.add_child(UIKit.button("Leave", func(): hud.close_window(), "Ghost")); f.add_child(UIKit.label(why, "Soft")); f.add_child(UIKit.spacer())
 	var pb := UIKit.button("Play" if stake == 0 else "Play for %s gold" % Coin.s(stake), play, "GoldButton"); pb.name = "Play"; pb.disabled = why != ""; pb.tooltip_text = why if why != "" else ("You can't lose anything." if stake == 0 else ("Win, and their booster pack is yours. Lose, and they keep your buy-in. If it's a draw, you get it back." if int(p.get("pack", 0)) > 0 else "Both players put in their buy-in. The winner takes both. If it's a draw, you get yours back.")); f.add_child(pb)

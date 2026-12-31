@@ -5,18 +5,19 @@ class_name DeskShop
 
 # ------------------------------------------------------------------ today
 static func today(win) -> void:
-	var st := Desk.page(win, "today"); var town = win.hud.world.town; var open: bool = G.state.get("shop_open", false); var early: bool = G.before_open(); var night: bool = not early and not G.shop_hours()      # 1.26.0: early: before 2 pm
+	var st := Desk.page(win, "today"); var town = win.hud.world.town; var open: bool = G.state.get("shop_open", false); var early: bool = G.before_open(); var off: bool = G.weekend(); var night: bool = not early and not G.shop_hours() and not off      # 1.26.0: early: before 2 pm
 	# the door, its sign, and the name over it
 	if night: Desk.paint(st, Vector2(27, 19), Vector2(87, 91), func(ci): ci.draw_rect(Rect2(0, 0, 87, 91), Color(0.05, 0.06, 0.2, 0.72)); for k in 9: ci.draw_rect(Rect2(6 + (k * 37) % 78, 5 + (k * 23) % 60, 1, 1), Color(1, 1, 0.9, 0.8)))
-	var sg := TextureButton.new(); sg.texture_normal = UIKit.kit("sign_open" if open else "sign_closed"); sg.focus_mode = Control.FOCUS_NONE; sg.disabled = night or early; sg.tooltip_text = "Closed for the night." if night else ("The shop opens at %s." % G.clock_text(DB.SHOP_OPEN) if early else "The sign on the door. Click to turn it."); sg.pressed.connect(func(): town.flip_sign()); Desk.put(st, sg, Vector2(33, 44), Vector2(74, 46)); UIKit.juice(sg)      # 1.7.0: the sign itself
+	var sg := TextureButton.new(); sg.texture_normal = UIKit.kit("sign_open" if open else "sign_closed"); sg.focus_mode = Control.FOCUS_NONE; sg.disabled = night or early or off; sg.tooltip_text = "Closed for the weekend." if off else "Closed for the night." if night else ("The shop opens at %s." % G.clock_text(DB.SHOP_OPEN) if early else "The sign on the door. Click to turn it."); sg.pressed.connect(func(): town.flip_sign()); Desk.put(st, sg, Vector2(33, 44), Vector2(74, 46)); UIKit.juice(sg)      # 1.7.0: the sign itself
 	var sgl := Desk.words(sg, "Open" if open else "Closed", Vector2(4, 19), 66, "LightStrong", 17, HORIZONTAL_ALIGNMENT_CENTER); sgl.name = "SignWord"
-	Desk.words(st, "Open until %s" % G.clock_text(DB.SHOP_CLOSE) if open else ("Closed for today" if not early and not night else "Opens at %s" % G.clock_text(DB.SHOP_OPEN)), Vector2(20, 122), 100, "LightGood" if open else ("LightWarn" if night else "Light"), 13, HORIZONTAL_ALIGNMENT_CENTER)
-	Desk.key(st, "Go to bed" if night else ("Wait until %s" % G.clock_text(DB.SHOP_OPEN).replace(":00", "") if early else ("Close for today" if open else "Open again")), func():
-		if night or early:
+	Desk.words(st, "Open until %s" % G.clock_text(DB.SHOP_CLOSE) if open else ("Opens on Monday" if off or (night and G.opens_at().begins_with("Monday")) else ("Closed for today" if not early and not night else "Opens at %s" % G.clock_text(DB.SHOP_OPEN))), Vector2(20, 122), 100, "LightGood" if open else ("LightWarn" if night else "Light"), 13, HORIZONTAL_ALIGNMENT_CENTER)
+	Desk.key(st, "Skip to Monday" if off else "Go to bed" if night else ("Wait until %s" % G.clock_text(DB.SHOP_OPEN).replace(":00", "") if early else ("Close for today" if open else "Open again")), func():
+		if night or early or off:
 			var ww = win.hud.world; win.hud.close_window(false)
-			if night: ww.go_to_bed(false)
+			if off: ww.skip_weekend()
+			elif night: ww.go_to_bed(false)
 			else: ww.wait_to_open()
-		else: town.flip_sign(), Vector2(20, 143), Vector2(100, 25), "Ghost" if open else "Primary", "Only the host can skip ahead." if early and Net.client() else "", "Sleep until %s. A new day begins." % G.clock_text(DB.DAY_START) if night else ("Skip ahead to opening time. Your staff keep working." if early else ("No new customers come in until tomorrow." if open else "Customers come in again until %s." % G.clock_text(DB.SHOP_CLOSE))))
+		else: town.flip_sign(), Vector2(20, 143), Vector2(100, 25), "Ghost" if open else "Primary", "Only the host can skip ahead." if (early or off) and Net.client() else "", "Sleep through the rest of the weekend. The shop opens again on Monday." if off else "Sleep until %s. A new day begins." % G.clock_text(DB.DAY_START) if night else ("Skip ahead to opening time. Your staff keep working." if early else ("No new customers come in until tomorrow." if open else "Customers come in again until %s." % G.clock_text(DB.SHOP_CLOSE))))
 	Desk.key(st, "What to do next", func(): var hh = win.hud; hh.close_window(false); hh.open(MorningWindow.new(hh)), Vector2(20, 172), Vector2(100, 21), "Small", "", "What is running low, and what to do next. You can pin a task to the left of your screen.").name = "Ideas"
 	Desk.words(st, "Shop name", Vector2(9, 209), 120, "Light", 13); var le := LineEdit.new(); le.text = G.state.town_name; le.max_length = 18; Desk.put(st, le, Vector2(8, 224), Vector2(122, 22))
 	Desk.key(st, "Rename", func():
@@ -55,7 +56,8 @@ static func _list(win, st: Control, town, open: bool, night: bool, early: bool) 
 static func _fine(open: bool, night: bool, early: bool) -> Array:
 	## The rest of the round: [words, is it as it should be].
 	var out := []; var shown: int = G.state.cards.filter(func(c): return c.get("stall", false)).size(); var crew: Array = G.state.crew
-	if night: out.append(["Closed for the night", true])
+	if G.weekend(): out.append(["Closed for the weekend", true])
+	elif night: out.append(["Closed for the night", true])
 	elif early: out.append(["The shop opens at %s" % G.clock_text(DB.SHOP_OPEN), true])
 	elif open: out.append(["The shop is open", true])
 	out.append(["%d card%s on show" % [shown, "" if shown == 1 else "s"] if shown > 0 else "No cards on show", shown > 0])
@@ -75,12 +77,12 @@ static func _fine(open: bool, night: bool, early: bool) -> Array:
 	out.append(["%d meal%s in stock" % [G.meals_in_stock(), "" if G.meals_in_stock() == 1 else "s"] if G.meals_in_stock() > 0 else "No meals in stock", G.meals_in_stock() > 0]); return out
 static func _slate(st: Control) -> void:
 	## The day's figures in chalk, and the week against the rival.
-	var t := G.today(); var idle: int = G.state.crew.filter(func(h): return String(h.post) == "").size(); Desk.words(st, "Today", Vector2(394, 11), 80, "LightTitle", 17); Desk.words(st, "Day %d" % int(G.state.day), Vector2(500, 13), 92, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT); var i := 0
+	var t := G.today(); var idle: int = G.state.crew.filter(func(h): return String(h.post) == "").size(); Desk.words(st, "Today", Vector2(394, 11), 80, "LightTitle", 17); Desk.words(st, "%s, day %d" % [G.day_name(), int(G.state.day)], Vector2(470, 13), 122, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT); var i := 0
 	for f in [[str(int(t.sold)), "sold", false], [Coin.s(int(t.gold)), "gold earned", false], [str(G.state.cards.filter(func(c): return c.get("stall", false)).size()), "on show", false], [str(int(t.lost)), "lost", int(t.lost) > 0], ["%d/%d" % [G.hands(), G.pop_cap()], "staff" if idle == 0 else "%d with no job" % idle, idle > 0], [str(G.meals_in_stock()), "meals" if not G.any_unfed() else "staff not fed", G.any_unfed()]]:
 		var x := 392.0 + (i % 3) * 67.0; var y := 31.0 + (i / 3) * 37.0; Desk.words(st, String(f[0]), Vector2(x, y), 67, "LightBad" if bool(f[2]) else "LightTitle", 19, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, String(f[1]), Vector2(x, y + 19), 67, "LightBad" if bool(f[2]) else "CaptionLight", 12, HORIZONTAL_ALIGNMENT_CENTER); i += 1
 	Desk.rule(st, Vector2(394, 107), 197, Color(1, 1, 1, 0.22))
 	if G.rival().owned: Desk.text(st, "Your branch across the square sells for you now.", Vector2(396, 114), 194, "Dim", 14, 2, HORIZONTAL_ALIGNMENT_CENTER); return
-	var a := G.rival_mine(); var b := G.rival_theirs(); var most := maxf(1.0, maxf(a, b)); var k := 0; Desk.words(st, "This week", Vector2(394, 109), 100, "CaptionLight", 12); Desk.words(st, "%d day%s left" % [G.rival_days_left(), "" if G.rival_days_left() == 1 else "s"], Vector2(494, 109), 98, "CaptionLight", 12, HORIZONTAL_ALIGNMENT_RIGHT)
+	var a := G.rival_mine(); var b := G.rival_theirs(); var most := maxf(1.0, maxf(a, b)); var k := 0; Desk.words(st, "This week" if not G.weekend() else "Next week", Vector2(394, 109), 100, "CaptionLight", 12); Desk.words(st, "%d day%s left" % [G.rival_days_left(), "" if G.rival_days_left() == 1 else "s"] if not G.weekend() else "starts Monday", Vector2(494, 109), 98, "CaptionLight", 12, HORIZONTAL_ALIGNMENT_RIGHT)
 	for q in [["You", a, a >= b], ["Rival", b, false]]:
 		var y := 122.0 + k * 14.0; k += 1; Desk.words(st, String(q[0]), Vector2(394, y), 36, "Light", 13); var w := maxf(1.0, roundf(104.0 * float(q[1]) / most)); Desk.paint(st, Vector2(430, y + 4), Vector2(104, 7), func(ci): ci.draw_rect(Rect2(0, 0, 104, 7), Color(1, 1, 1, 0.08)); ci.draw_rect(Rect2(0, 0, w, 7), Color("93ea9b") if bool(q[2]) else (Color("f3e8cc") if q[0] == "You" else Color("fc8a7c"))))
 		Desk.words(st, Coin.s(int(q[1])), Vector2(536, y), 57, "Light", 13, HORIZONTAL_ALIGNMENT_RIGHT)

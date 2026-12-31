@@ -362,12 +362,13 @@ func _hall_name() -> String:
 	if hall_tab == "Expand": hall_tab = "Grow"; grow_tab = "Rank and size"
 	if hall_tab == "Projects": hall_tab = "Grow"; grow_tab = "Projects"
 	hall_tab = String({"Overview": "Today", "Production line": "Production"}.get(hall_tab, hall_tab))
-	return hall_tab if hall_tab in ["Today", "Marketing", "Production", "Grow"] else "Today"
+	return hall_tab if hall_tab in ["Today", "Customers", "Marketing", "Production", "Grow"] else "Today"
 func _hall(_r: VBoxContainer) -> void:
 	## The shop's own pages (DeskShop). (Special orders come to the Letter Box.)
 	match _hall_name():
 		"Production": DeskShop.production(self)
 		"Marketing": DeskShop.marketing(self)
+		"Customers": DeskPeople.page(self)
 		"Grow": DeskShop.grow(self)
 		_: DeskShop.today(self); _arrange()
 

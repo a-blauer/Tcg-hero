@@ -189,7 +189,7 @@ func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 	state = {"version": SAVE_VERSION, "seed": seed_, "town_name": town_name, "start_biome": biome, "time": DB.DAY_LEN * DB.DAY_START / 24.0 + 1.0, "day": 1, "gold": 60,
 		"items": {}, "line": [], "q": {},      # nothing to build or print with: wood, stone, fiber and pigments all come from the islands
 		"player": {"x": 0.0, "y": 0.0, "hp": BASE_HP, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
-		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "away": [], "wages290": true, "shop380": true, "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
+		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "away": [], "wages290": true, "shop380": true, "deck25": true, "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
 		"journal": 0, "loads250": true, "plans17": true, "unlocks": [], "beat": {}, "plans360": true, "ranks260": true, "goals260": true, "goals360": true, "goals380": true, "goals390": true, "reps330": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "scenes": {}, "starter": true,
 		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
 	offline_report = {}; recalc()
@@ -271,7 +271,20 @@ func load_game(s: int) -> bool:
 	if above and d.has("town_name") and not FileAccess.file_exists(above_path(s)): DirAccess.copy_absolute(save_path(s), above_path(s))      # 2.0.0: as it was, in case somebody wants it back
 	tips_wait = []; _migrate(d); _below(d); state = d; slot = s; _fix_types(); _old_staff(); _retire_fixtures(); retired_spells(); Loads.older(); Crew.older(); _shop380(); offline_report = {}
 	for r in regulars(): r.erase("in")                                 # nobody is in the shop when a save is opened
-	gear_fit(); recalc(); return true
+	if weekend(): state["shop_open"] = false; Crew.pay_day()          # 2.1.0: a save from before there were weekends may open on one
+	gear_fit(); recalc(); _deck25(); return true
+
+func _deck25() -> void:
+	## 2.1.0: a deck has 25 cards now, not 20. One that was full is filled up again from the cards its owner is not using.
+	if state.get("deck25", false): return
+	state["deck25"] = true; var n := deck_size() - deck_total()
+	if deck_total() < 20 or n <= 0: return
+	var sp := {}; for id in spells(): sp[id] = spell_free(String(id)) - spell_in_deck(String(id))
+	var more := Ring.more_for(ring_deck(), state.cards.filter(func(c): return not c.has("spell") and not _busy(c) and String(c.get("decked", "")) == ""), n, sp)
+	for c in more:
+		if c.has("spell"): spell_deck().append(String(c.spell))
+		else: state.player.deck[state.player.deck.find(0)] = int(c.uid)
+	deck_sync(); tip("deck25", ("Decks are %d cards now. We added %s to yours. You can change them on the Cards page (%s)." % [deck_size(), DB.n(more.size(), "spare card"), key_name("cards")]) if more.size() == n else "Decks are %d cards now. Yours has room for %d more (%s)." % [deck_size(), deck_size() - deck_total(), key_name("cards")])
 
 func above_path(s: int) -> String: return "user://save_%d_before_2.0.json" % s
 const GOALS_ABOVE := ["print", "card", "store", "case", "foe", "learn", "sell", "duel", "press", "blank", "five", "cave", "worker", "deck", "tool", "hall2", "hall1", "dungeon", "travel", "study", "bounty", "cup", "mythic", "relics", "city", "vault", "grand"]      # the goals of 1.29, in their order
@@ -1809,7 +1822,7 @@ func recalc() -> void:
 	bonus = {"hp": 0.0, "def": 0.0, "atk": 0.0, "mana": 0.0, "regen": 0.0, "mend": 0.0, "speed": 0.0, "crit": 0.0, "steal": 0.0, "gold": 0.0, "essence": 0.0, "spell": 0.0}
 	if state.is_empty(): return
 	deck_sync()
-	while state.player.deck.size() < deck_size(): state.player.deck.append(0)      # 0.56.0: an older deck of eight has twelve more places
+	while state.player.deck.size() < deck_size(): state.player.deck.append(0)      # an older deck has more places now (eight until 0.56.0, twenty until 2.1.0)
 	spells()
 	for slot in DB.GEAR_SLOTS:                                     # what is worn
 		var gid := worn(slot)
@@ -1837,7 +1850,7 @@ func recalc() -> void:
 	bonus.speed += (8.0 if has_study("feet") else 0.0) + (10.0 if has_relic("coast") else 0.0)
 	bonus.def = min(bonus.def, 45.0)
 
-func deck_size() -> int: return Ring.DECK      # 0.56.0: twenty cards to a deck, creatures and spells together
+func deck_size() -> int: return Ring.DECK      # creatures and spells together
 # ---- 0.60.0: a spell or utility card is a card like any other. It is kept with your creature cards (state.cards, marked with "spell"), goes
 # in a Display Case or a Singles Binder to be sold, and is bought by customers there. Nobody starts with any: they are made, bought or won.
 func spell_item(id: String) -> Dictionary:
@@ -1886,7 +1899,7 @@ func deck_total() -> int: return deck_count() + spell_deck().size()
 func grant_spell(id: String, n := 1) -> void:
 	for i in n: state.cards.append(spell_item(id))
 	changed.emit()
-const SPELL_RARITY_WORTH := [1.0, 1.5, 2.2, 3.5, 6.0]
+const SPELL_RARITY_WORTH := [1.3, 1.8, 2.4, 3.5, 6.0]
 func spell_value(id: String) -> int: return Coin.q(float(30 + 20 * int(Ring.SPELLS[id].cost)) * float(SPELL_RARITY_WORTH[Ring.rarity_of(id)]))      # 0.59.0: by rarity and cost: 3 gold for a free Common, about 100 for a Mythic
 func tavern_spells() -> Array:
 	## What the Gilded Hand has for sale today: ten cards, different each day, mostly common ones. The rest you make at the press or win.
@@ -1934,7 +1947,7 @@ func house_cards(n: int, own := []) -> Array:
 	var out := []; var have := {}
 	if n <= 0: return out
 	for c in own: var k0 := ("s:" + String(c.spell)) if c.has("spell") else String(c.sp); have[k0] = int(have.get(k0, 0)) + 1
-	var creatures: int = own.filter(func(c): return not c.has("spell")).size(); var want: int = clampi(13 - creatures, 0, n)
+	var creatures: int = own.filter(func(c): return not c.has("spell")).size(); var want: int = clampi(16 - creatures, 0, n)
 	var pool: Array = (DB.by_biome[String(state.start_biome)] as Array) + (DB.by_biome["forest" if String(state.start_biome) != "forest" else "meadow"] as Array)
 	pool.sort_custom(func(a, b): return [int(Ring.stats({"sp": a, "v": 0, "mods": [], "lvl": 1}).cost), String(a)] < [int(Ring.stats({"sp": b, "v": 0, "mods": [], "lvl": 1}).cost), String(b)])
 	var picks := []; var at := 0
@@ -1944,7 +1957,7 @@ func house_cards(n: int, own := []) -> Array:
 			picks.append(["c", String(pool[mini(at, pool.size() - 1)])])
 	var spells_h: Array = Ring.SPELL_ORDER.filter(func(id): return Ring.rarity_of(String(id)) == 0)
 	for turn in 2:
-		for id in spells_h.slice(0, 5): picks.append(["s", String(id)])
+		for id in spells_h.slice(0, 6): picks.append(["s", String(id)])
 	for q in picks:
 		if out.size() >= n: break
 		var spell: bool = q[0] == "s"; var k := ("s:" + String(q[1])) if spell else String(q[1])
@@ -2359,6 +2372,7 @@ func goal_now(at_counter := 0) -> String:
 			if state.cards.any(func(c): return c.get("stall", false)):
 				if state.get("shop_open", false): return "Wait for a customer to bring your card to the counter"
 				if shop_hours(): return "Open the shop again with the sign by the front door"
+				if weekend(): return "Be in your shop on %s, when it opens" % opens_at()
 				return "Be in your shop at %s, when it opens" % clock_text(DB.SHOP_OPEN) if before_open() else "The shop is closed for the night. Go upstairs to bed"
 			if binder().any(func(c): return not state.player.deck.has(int(c.uid))): return "Put your card in a Display Case"
 			if not fresh_cards().is_empty(): return "Store your cards at the Finished Cards bin"
@@ -2883,7 +2897,7 @@ func line_why() -> String:
 	## Why Card Production has nothing to do, in a few words: "out of fiber". "" when someone is at work.
 	if line_hands().any(func(h): return line_doing(h) != ""): return ""
 	if not line_hands().is_empty() and not line_hands().any(func(h): return Crew.paid(h)): return "not paid today"      # 1.19.0
-	if not line_hands().is_empty() and not work_hours(): return Crew.off_words(true).to_lower()      # 2.0.1
+	if not line_hands().is_empty() and not work_hours(): var off_w := Crew.off_words(true); return off_w.left(1).to_lower() + off_w.substr(1)      # 2.0.1
 	var was := by_staff; by_staff = true; var why := _line_why(); by_staff = was; return why
 func _line_why() -> String:
 	if line_cap() == 0: return line_needs()
@@ -3007,50 +3021,61 @@ func dismiss(h: Dictionary) -> void:
 	state.crew.erase(h); assign_workers(); changed.emit()
 
 var too_dear := false               # whether the last customer to look saw something they liked and could not pay for
-func customer_pick(want := "", kind := "browser", isle := "", purse := -1) -> Dictionary:
-	## The card a customer takes from the cases up to the counter, and what they offer for it: {card, price, exact}, or {} if nothing suits.
-	## Each kind of customer has a taste. A browser takes the best card on show; a youngster a Common; a collector a Rare form or
-	## better, or a finished card; a traveler a card from one zone; a patron nothing under Epic. 1.26.0: and nobody takes a card with a ticket over what
-	## they have to spend (purse, Buyers.roll; -1 for no limit). One who came in asking for a finish takes the best card that has it. "exact" means they got
-	## just what they were after, and pay over the odds.
-	var best = null; var exact = null; too_dear = false; var best_v := 0
+func customer_pick(want := "", kind := "browser", isle := "", purse := -1, came := -1, who := {}) -> Dictionary:
+	## The card a customer takes from the cases up to the counter, and what they offer for it: {card, price, exact, fond}, or {} if nothing suits.
+	## Each kind of customer has a taste. A youngster takes a Common; a collector a Rare form or better, or a finished card; a traveler a card from one zone; a patron
+	## nothing under Epic. 1.26.0: and nobody takes a card with a ticket over what they have to spend (purse, Buyers.roll; -1 for no limit).
+	## 2.1.0: and they came in for a card of one rarity (came, Buyers.came; -1: whatever is dearest). Among those they take the best they can pay for, and a kind of card they
+	## are fond of (who, People.fond) before the rest. With none of it in the cases, some take something else (Buyers.ELSE) and the others leave.
+	## One who came in asking for a finish takes the best card that has it. "exact" means they got just what they were after, and pay over the odds.
+	var by := {}; var worth := {}; var exact = null; too_dear = false; var dear_v := {}
 	for c in state.cards:
 		if not c.get("stall", false) or c.get("held", false) or not suits(c, kind, isle): continue
-		var v := card_value(c)
-		if best != null and v <= best_v and (want == "" or not card_is(c, want)): continue      # (cheaper than what they have in hand: no need to look at its ticket)
-		if purse >= 0 and ticket(c) > purse: too_dear = true; continue
+		var r := Buyers.rarity(c, kind) if came >= 0 else 0; var fond: bool = not who.is_empty() and People.fond(who, c); var v := int(card_value(c) * (Buyers.FOND if fond else 1.0))
+		if by.has(r) and v <= int(worth[r]) and (want == "" or not card_is(c, want)): continue      # (not as good as what they have in hand: no need to look at its ticket)
+		if purse >= 0 and ticket(c) > purse: dear_v[r] = true; continue
 		if passes(c): continue                                         # 1.0.2: they have seen plenty of this one lately
-		if best == null or v > best_v: best = c; best_v = v
+		if not by.has(r) or v > int(worth[r]): by[r] = c; worth[r] = v
 		if want != "" and card_is(c, want) and (exact == null or v > card_value(exact)): exact = c
-	if best == null and exact == null: return {}
-	too_dear = false; var pick = exact if exact != null else best; pick["held"] = true
-	var liked: bool = exact != null or kind in ["collector", "tourist", "patron", "player"]
+	var at := (0 if by.has(0) else -1) if came < 0 else Buyers.choose(by, came)
+	if at < 0 and exact == null: too_dear = dear_v.has(came if came >= 0 else 0); return {}
+	var pick = exact if exact != null else by[at]; pick["held"] = true; var is_fond: bool = not who.is_empty() and People.fond(who, pick)
+	var liked: bool = exact != null or is_fond or kind in ["collector", "tourist", "patron", "player"]
 	var price := float(card_value(pick)) * demand_of(pick) * shop_mult() * float(DB.PATRONS[kind].pay) * (1.25 if exact != null else 1.0) * float(DB.PRICE_TIERS[price_tier()][1]) * rank_price() * set_bonus(pick) * card_premium(pick) * feature_bonus(pick)
-	return {"card": pick, "price": Coin.q(price), "exact": liked}
+	return {"card": pick, "price": Coin.q(price), "exact": liked, "fond": is_fond}
 
-const ALSO := [0.75, 0.6, 0.45]     # the chance of a second card, a third, a fourth, for as long as there is money left (1.26.0: it went by the rarity of the first)
-func customer_also(main: Dictionary, kind := "browser", isle := "", k := 1.0, left := -1) -> Array:
+func customer_also(main: Dictionary, kind := "browser", isle := "", k := 1.0, left := -1, came := -1) -> Array:
 	## What else a customer takes to the counter with the card they chose: more cards from the cases that suit them, none dearer than the first, for what they have
 	## left to spend (-1 for no limit). Each is at its ticket price; at the counter there is one price for all of them (lot_price).
+	## 2.1.0: how many by the rarity of the first (Buyers.MORE): Commons go several at once.
 	var out := []
-	for chance in ALSO:
+	for chance in Buyers.MORE[Buyers.rarity(main, kind) if came >= 0 else 0]:
 		if randf() > float(chance) * k and not sure_sale: break      # 0.90.0: k: 1.2 for someone who had a snack
-		var one := also_one(main, kind, isle, left)
+		var one := also_one(main, kind, isle, left, came)
 		if one.is_empty(): break
 		out.append(one)
 		if left >= 0: left -= int(one.price)
 	return out
-func also_one(main: Dictionary, kind := "browser", isle := "", left := -1) -> Dictionary:
+func also_one(main: Dictionary, kind := "browser", isle := "", left := -1, came := -1) -> Dictionary:
 	## The dearest other card on show that suits a customer, costs no more than the one they came for and no more than they have left: {card, price}, held for them.
-	var top := card_value(main); var best = null; var best_v := -1
+	## 2.1.0: no rarer than the first, and with a Rare or better in hand something smaller.
+	var top := card_value(main); var best = null; var best_v := -1; var r0 := Buyers.rarity(main, kind)
 	for c in state.cards:
 		if not c.get("stall", false) or c.get("held", false) or not suits(c, kind, isle): continue
-		var v := card_value(c)
+		var v := card_value(c); var r := Buyers.rarity(c, kind)
+		if came >= 0 and (r > r0 or (r0 >= 2 and r >= r0)): continue
 		if v > top or v <= best_v or (left >= 0 and ticket(c) > left) or passes(c): continue
 		best = c; best_v = v
 	if best == null: return {}
 	best["held"] = true
 	return {"card": best, "price": Coin.q(float(card_value(best)) * demand_of(best) * shop_mult() * float(DB.PATRONS[kind].pay) * float(DB.PRICE_TIERS[price_tier()][1]) * rank_price() * set_bonus(best) * card_premium(best) * feature_bonus(best))}
+func note_ask(came: int, got: int) -> void:
+	## 2.1.0: what people came in for today, by rarity, and how often they found it (came and got: a rarity, -1 for none).
+	if came < 0: return
+	var t := today()
+	for k in ["asked", "found"]: if not t.has(k): t[k] = [0, 0, 0, 0, 0]
+	t.asked[came] = int(t.asked[came]) + 1
+	if got == came: t.found[came] = int(t.found[came]) + 1
 func also_total(c: Dictionary) -> int:
 	var n := 0
 	for a in c.get("also", []): n += Coin.q(a.price)
@@ -3349,7 +3374,7 @@ func feature_count(e: String) -> int: return state.cards.filter(func(c): return 
 func trade_ins() -> Array:
 	## Cards customers want to sell at the Trade-in Counter today: [{uid, card, ask, isle}]. In good condition, and some from the next island along.
 	if best_level("trade_counter") < 1: return []
-	if int(state.get("tradein_day", -1)) != int(state.day):
+	if int(state.get("tradein_day", -1)) != int(state.day) and not weekend():
 		state["tradein_day"] = int(state.day); state["tradeins"] = []
 		var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, "tradeins"]); var keep := rng; rng = r; var isles: Array = isles_seen().duplicate()
 		for b in isle_order():
@@ -3426,13 +3451,13 @@ func drop_offer() -> Dictionary:
 		var c := {"uid": 0, "sp": inst.sp, "v": maxi(1, int(inst.v)), "mods": [], "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": randi() % 100000, "worn": true}
 		if card.is_empty() or card_value(c) > card_value(card): card = c
 	card["uid"] = uid()
-	return {"card": card, "fee": maxi(20, Coin.q(full_value(card) * REPAIR_SHARE)), "due": int(state.day) + REPAIR_DAYS}
+	return {"card": card, "fee": maxi(20, Coin.q(full_value(card) * REPAIR_SHARE)), "due": due_in(REPAIR_DAYS)}
 func take_repair(who: Dictionary, kind: String, offer: Dictionary) -> Dictionary:
 	## The card is handed over at the counter: it becomes an order.
 	var o := {"uid": uid(), "who": int(who.get("id", 0)), "name": String(who.get("name", "A customer")), "kind": kind, "look": int(who.get("look", 0)), "hue": float(who.get("hue", 0.0)),
 		"card": offer.card, "fee": int(offer.fee), "day": int(state.day), "due": int(offer.due), "stage": "in"}
 	repairs().append(o); changed.emit(); return o
-func repair_late(o: Dictionary) -> int: return maxi(0, (int(o.sent) if o.has("sent") else int(state.day)) - int(o.due))      # days past the due day it went in the mail (or, unsent, today)
+func repair_late(o: Dictionary) -> int: return open_days(int(o.due), int(o.sent) if o.has("sent") else int(state.day))      # working days past the due day it went in the mail (or, unsent, today)
 func repair_fee(o: Dictionary) -> int:
 	## What they pay: the fee agreed, more for great work and less for rough, and less again for every day it was late.
 	var g := clampi(int(o.get("grade", 1)), 0, 2)
@@ -3507,13 +3532,13 @@ func mail_orders() -> Array:
 	## New ones arrive each morning, and each stands for three days.
 	if best_level("mail_desk") < 1: return []
 	if not state.has("mail"): state["mail"] = []
-	if int(state.get("mail_day", -1)) != int(state.day):
+	if int(state.get("mail_day", -1)) != int(state.day) and not weekend():      # 2.1.0: no mail on a weekend
 		state["mail_day"] = int(state.day); state.mail = state.mail.filter(func(o): return int(o.due) >= int(state.day))
 		var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, "mail"]); var isles := isles_seen()
 		while state.mail.size() < 2 + best_level("mail_desk"):
 			var by_isle := r.randf() < 0.5; var rar = [0, 0, 0, 1, 1, 2][r.randi() % 6]
 			state.mail.append({"uid": uid(), "who": DB.ORDER_NAMES[r.randi() % DB.ORDER_NAMES.size()], "kind": "isle" if by_isle else "rarity", "key": String(isles[r.randi() % isles.size()]) if by_isle else str(rar),
-				"n": r.randi_range(3, 6) if (by_isle or rar < 2) else r.randi_range(2, 3), "due": int(state.day) + 2, "tip": snappedf(r.randf_range(float(ORDER_TIP[0]), float(ORDER_TIP[1])), 0.01)})
+				"n": r.randi_range(3, 6) if (by_isle or rar < 2) else r.randi_range(2, 3), "due": due_in(2), "tip": snappedf(r.randf_range(float(ORDER_TIP[0]), float(ORDER_TIP[1])), 0.01)})
 	return state.mail
 func mail_words(o: Dictionary) -> String:
 	return "%s from %s" % [DB.n(int(o.n), "card"), String(DB.BIOME[o.key].name)] if o.kind == "isle" else DB.n(int(o.n), String(DB.RARITY[int(o.key)]) + " card")
@@ -3604,7 +3629,7 @@ func host() -> Dictionary: return state.get("host", {})
 func host_live() -> bool: var h := host(); return not h.is_empty() and int(h.day) == int(state.day) and String(h.phase) in ["reg", "play"]
 func host_seats() -> int: return mini(16, DB.HOST_SEATS * count_of("tavern"))      # sixteen at most: the biggest bracket
 func host_fee(i: int) -> int: return Coin.q(int(DB.TOURNEYS[i].fee)) * (3 if GrandHall.has("arena") else 1)      # the Grand Card Hall's Tournament Arena: players pay three times as much to play here
-func host_day() -> int: return int(state.day) if hour() < DB.TOUR_HOUR - DB.HOST_NOTICE else int(state.day) + 1
+func host_day() -> int: return open_day(int(state.day) if hour() < DB.TOUR_HOUR - DB.HOST_NOTICE else int(state.day) + 1)      # 2.1.0: never on a weekend
 func host_tier_why(i: int) -> String:
 	## Why the shop cannot put on tournament i, or "" if it can.
 	if i < 0 or i >= 3: return "Played at the Champions' Hall."
@@ -4308,31 +4333,53 @@ func buy_loft() -> bool:
 
 # ------------------------------------------------------------------ the rival: Vellum & Vane, across the square
 func week() -> int: return (int(state.day) - 1) / 7
+# ---- 2.1.0: the week. The shop is closed on Saturday and Sunday: no customers, no staff, no wages, and nothing falls due. ("There should be weekends where the shop isnt open, and
+# players have time to do other things.") Only the frame of it: what there might be to do on a weekend comes later.
+var all_week := false           # the tests of everything else: every day is a working day
+func weekday(d := -1) -> int: return posmod((int(state.day) if d < 0 else d) - 1, 7)      # 0 is Monday, 5 and 6 the weekend
+func weekend(d := -1) -> bool: return not all_week and weekday(d) >= 5
+func day_name(d := -1, short := false) -> String: var n := String(DB.WEEK[weekday(d)]); return n.left(3) if short else n
+func open_day(d: int) -> int:
+	## That day, or the Monday after it if the shop is closed then.
+	while weekend(d): d += 1
+	return d
+func open_days(from: int, to: int) -> int:
+	## How many working days there are after one day, up to and with another.
+	var n := 0
+	for d in range(from + 1, to + 1): if not weekend(d): n += 1
+	return n
+func due_in(n: int) -> int:
+	## The day that is n working days from now.
+	var d := int(state.day)
+	for i in n: d = open_day(d + 1)
+	return open_day(d)
+func trade_week() -> int: return week() if all_week else (int(state.day) + 1) / 7      # the week as the shops count it: it is over on Friday night
 func rival() -> Dictionary:
 	## The race for the week's takings: {week, from (your takings when it began), target (what they will take), wins, losses, last, slow, owned}.
-	if not state.has("rival"): state["rival"] = {"week": week(), "from": int(state.stats.earned), "target": int(350.0 * int(state.hall_level) * (1.0 + 0.15 * rep_rank())), "wins": 0, "losses": 0, "last": "", "slow": -1, "owned": false}
+	if not state.has("rival"): state["rival"] = {"week": trade_week(), "from": int(state.stats.earned), "target": int(350.0 * int(state.hall_level) * (1.0 + 0.15 * rep_rank())), "wins": 0, "losses": 0, "last": "", "slow": -1, "owned": false}
 	return state.rival
 func rival_mine() -> int: return int(state.stats.earned) - int(rival().from)
-func rival_days_left() -> int: return 7 - (int(state.day) - 1) % 7
+func rival_days_left() -> int: return 7 - weekday() if all_week else (5 - weekday() if not weekend() else 5)      # 2.1.0: working days
 func rival_theirs() -> int:
-	## What they have taken so far this week: it comes in steadily, a seventh of their week each day.
-	var into: float = float((int(state.day) - 1) % 7) + clampf(fmod(float(state.time), DB.DAY_LEN) / DB.DAY_LEN, 0.0, 1.0)
-	return int(float(rival().target) * into / 7.0)
-func rival_slow() -> bool: return not rival().owned and int(rival().slow) == week()
+	## What they have taken so far this week: it comes in steadily, a fifth of their week each working day.
+	if weekend(): return 0
+	var into: float = float(weekday()) + clampf(fmod(float(state.time), DB.DAY_LEN) / DB.DAY_LEN, 0.0, 1.0)
+	return int(float(rival().target) * into / (7.0 if all_week else 5.0))
+func rival_slow() -> bool: return not rival().owned and int(rival().slow) == trade_week()
 func rival_tick() -> void:
-	## Each morning: the branch pays in if it is yours; and when a week has turned, the race is settled and a new one begins.
+	## Each morning: the branch pays in if it is yours; and when a week is over (2.1.0: on Saturday morning), the race is settled and a new one begins.
 	var r := rival()
 	if r.owned:
-		var inc := Coin.q(branch_income()); state.gold += inc; toast.emit("Your second branch earned %s gold." % Coin.s(inc), "gold"); r.week = week(); return
-	if week() == int(r.week): return
+		var inc := Coin.q(branch_income()); state.gold += inc; toast.emit("Your second branch earned %s gold." % Coin.s(inc), "gold"); r.week = trade_week(); return
+	if trade_week() == int(r.week): return
 	var mine := rival_mine(); var theirs := int(r.target)
 	if mine >= theirs:
 		r.wins = int(r.wins) + 1; r.last = "won"; add_rep(40); r.target = int(maxf(theirs * 1.25, mine * 0.85))
 		news.emit("You outsold Vellum & Vane, %s gold to %s." % [Coin.s(mine), Coin.s(theirs)], "gold")
 	else:
-		r.losses = int(r.losses) + 1; r.last = "lost"; r.slow = week(); r.target = int(theirs * 1.08)
+		r.losses = int(r.losses) + 1; r.last = "lost"; r.slow = trade_week(); r.target = int(theirs * 1.08)
 		news.emit("Vellum & Vane outsold you, %s gold to %s." % [Coin.s(theirs), Coin.s(mine)], "house")
-	r.week = week(); r.from = int(state.stats.earned)
+	r.week = trade_week(); r.from = int(state.stats.earned)
 func can_buy_rival() -> String:
 	## Why you cannot buy them out yet, or "" if you can.
 	var r := rival()
@@ -4384,7 +4431,7 @@ func set_why(nm: String, species: Array) -> String:
 	return "" if can_pay(set_cost(species)) else "You can't afford the printer yet."
 func commission_set(nm: String, species: Array) -> bool:
 	if set_why(nm, species) != "": return false
-	pay(set_cost(species)); state["set_run"] = {"name": nm.strip_edges(), "species": species.duplicate(), "due": int(state.day) + 2, "packs": set_packs(), "worth": set_worth(species)}
+	pay(set_cost(species)); state["set_run"] = {"name": nm.strip_edges(), "species": species.duplicate(), "due": due_in(2), "packs": set_packs(), "worth": set_worth(species)}
 	changed.emit(); return true
 func launch_on() -> bool: return int(state.get("launch_day", -99)) == int(state.day)
 func launch_tick() -> void:
@@ -4437,7 +4484,7 @@ var _food_t := 0.0
 func bare_stations() -> int:
 	## Stations switched on with nobody posted at them. Worked out from the staff list itself, so it is right for a joiner and at night too.
 	return state.buildings.filter(func(b): return needs_hand(b) and b.get("on", true) and hand_at(str(int(b.uid))) == null).size() + (1 if line_bare() else 0)      # 0.88.0: Card Production with nobody on it counts as one
-func eaters() -> Array: return state.crew.filter(func(h): return String(h.get("post", "")) != "" and Crew.paid(h) and not Crew.has(h, "frugal"))      # 1.19.0: who needs a meal today
+func eaters() -> Array: return [] if weekend() else state.crew.filter(func(h): return String(h.get("post", "")) != "" and Crew.paid(h) and not Crew.has(h, "frugal"))      # 1.19.0: who needs a meal today
 func any_unfed() -> bool: return meals_in_stock() <= 0 and eaters().any(func(h): return not fed(h))      # with a meal in stock they are fed at once, so this is only ever true with none
 func attention() -> Array:
 	## 0.77.0: what in the shop is waiting for you, most pressing first: [{icon, text, btn, act}]. act is "open", "fill", "load:<uid>" or "tab:<page>" ("" for nothing to press).
@@ -4731,16 +4778,19 @@ func clock_text(h := -1.0) -> String:
 	var hh := int(h) % 24; var mm := int(fmod(h, 1.0) * 60.0) / 10 * 10
 	return "%d:%02d %s" % [12 if hh % 12 == 0 else hh % 12, mm, "am" if hh < 12 else "pm"]
 func day_of(t: float) -> int: return int(floor((t - DB.DAY_LEN * DB.DAY_START / 24.0) / DB.DAY_LEN)) + 1      # a day begins at 6 am, not at midnight
-func shop_hours() -> bool: var h := hour(); return h >= DB.SHOP_OPEN and h < DB.SHOP_CLOSE      # 1.26.0: customers come in from 2 to 8
+func shop_hours() -> bool: var h := hour(); return h >= DB.SHOP_OPEN and h < DB.SHOP_CLOSE and not weekend()      # 1.26.0: customers come in from 2 to 8
 var all_hours := false          # the tests of what staff do: they work round the clock, at the pace of old
 func shift_pace() -> float: return 1.0 if all_hours else float(DB.SHIFT_PACE)
-func work_hours() -> bool: var h := hour(); return all_hours or (h >= DB.SHIFT_FROM and h < DB.SHIFT_TO)      # 2.0.1: the staff are at work: one shift, noon to 8 (they came in at 6 and stayed until the shop closed)
+func work_hours() -> bool: var h := hour(); return all_hours or (h >= DB.SHIFT_FROM and h < DB.SHIFT_TO and not weekend())      # 2.0.1: the staff are at work: one shift, noon to 8 (they came in at 6 and stayed until the shop closed)
 func run_hours() -> bool: var h := hour(); return h >= DB.DAY_START and h < DB.SHOP_CLOSE       # a machine that needs nobody (a feed hopper) runs from 6 until the shop closes
 var closing := false             # 8 o'clock has struck and somebody is still in the shop: the clerk sees them out (Town)
 func dock_hours() -> bool: var h := hour(); return h >= DB.DAY_START and h < DB.NIGHT           # the blimp flies
-func before_open() -> bool: var h := hour(); return h >= DB.DAY_START and h < DB.SHOP_OPEN      # today's customers are still to come
+func before_open() -> bool: var h := hour(); return h >= DB.DAY_START and h < DB.SHOP_OPEN and not weekend()      # today's customers are still to come
 func after_midnight() -> bool: return hour() < DB.DAY_START
-func can_sleep() -> bool: var h := hour(); return h >= DB.BED_FROM or h < DB.DAY_START
+func can_sleep() -> bool: var h := hour(); return h >= DB.BED_FROM or h < DB.DAY_START or weekend()      # 2.1.0: on a weekend at any hour
+func opens_at() -> String:
+	## When the shop opens next: "2:00 pm", "Monday at 2:00 pm".
+	var d := open_day(int(state.day) + (0 if hour() >= DB.DAY_START and hour() < DB.SHOP_CLOSE else 1)); return clock_text(DB.SHOP_OPEN) if d - int(state.day) <= 1 and not weekend() else "%s at %s" % [day_name(d), clock_text(DB.SHOP_OPEN)]
 func late_fare() -> int: return int(DB.LATE_FARE) if after_midnight() else 0
 func tick(dt: float) -> void:
 	full_step(dt)                                                    # 0.82.0: each player's own food bar, a joiner's too
@@ -4749,9 +4799,9 @@ func tick(dt: float) -> void:
 func _host_tick(dt: float) -> void:
 	var h0 := hour(); state.time += dt; state.play_time = float(state.get("play_time", 0.0)) + dt; var h1 := hour()
 	host_tick()                                                       # 1.6.0: the tournament you are hosting
-	if h0 < DB.SHOP_OPEN - 1.0 and h1 >= DB.SHOP_OPEN - 1.0: news.emit("The shop opens in an hour.", "house")
+	if not weekend() and h0 < DB.SHOP_OPEN - 1.0 and h1 >= DB.SHOP_OPEN - 1.0: news.emit("The shop opens in an hour.", "house")
 	if h0 < DB.SHOP_OPEN and h1 >= DB.SHOP_OPEN: _open_up()
-	if h0 < DB.SHOP_CLOSE - 1.0 and h1 >= DB.SHOP_CLOSE - 1.0: news.emit("The shop closes in an hour.", "house")
+	if not weekend() and h0 < DB.SHOP_CLOSE - 1.0 and h1 >= DB.SHOP_CLOSE - 1.0: news.emit("The shop closes in an hour.", "house")
 	if h0 < DB.SHOP_CLOSE and h1 >= DB.SHOP_CLOSE: _night()
 	if h0 > 12.0 and h1 < 12.0: news.emit("It's past midnight. A new day starts at %s." % clock_text(DB.DAY_START), "map")      # (the dig test: no blimp to miss)
 	var d := day_of(state.time)                                       # 0.89.0: no more falling asleep at 2 am: stay up as long as you like, and the day turns at 6
@@ -4759,11 +4809,13 @@ func _host_tick(dt: float) -> void:
 		state.day = d; _new_day(); changed.emit()
 
 func _open_up() -> void:
-	## 2 pm: the shop opens by itself, every day.
+	## 2 pm: the shop opens by itself, Monday to Friday.
+	if weekend(): return
 	state["shop_open"] = true; news.emit("The shop is open until %s." % clock_text(DB.SHOP_CLOSE), "house"); opened_up.emit(); changed.emit()
 func _night() -> void:
 	## 8 pm. The sign is turned, whoever is in the shop is served and leaves, the staff go home.
 	state["shop_open"] = false; var t := today()
+	if weekend(): night_fell.emit(); changed.emit(); return
 	news.emit("The shop is closed. Today: %d card%s, %s gold." % [int(t.sold), "" if int(t.sold) == 1 else "s", Coin.s(int(t.gold))] if int(t.gold) > 0 else "The shop is closed for the night.", "house"); night_fell.emit(); changed.emit()
 func skip_to(h: float) -> void:
 	## 1.26.0: waiting for the shop to open: the clock runs on to an hour later today, and the staff go on working meanwhile.
@@ -4774,7 +4826,7 @@ func skip_to(h: float) -> void:
 		if run_hours(): sim_buildings(s, 0)
 
 func sleep(late := false) -> Dictionary:
-	## To bed. The clock jumps to 6 the next morning and the new day begins. Returns what the night cost: {"fare": gold paid to be brought home}.
+	## To bed. (See sleep_through for the rest of a weekend at once.) The clock jumps to 6 the next morning and the new day begins. Returns what the night cost: {"fare": gold paid to be brought home}.
 	var fare := 0
 	if late: fare = mini(funds(), Coin.q(DB.LATE_FARE)); _take(fare)
 	var day_now := floorf((float(state.time) - DB.DAY_LEN * DB.DAY_START / 24.0) / DB.DAY_LEN)      # the day that is ending, counted from 6 am
@@ -4783,6 +4835,12 @@ func sleep(late := false) -> Dictionary:
 	var d := day_of(state.time)
 	if d != int(state.day): state.day = d; _new_day()
 	state["shop_open"] = false; recalc(); changed.emit(); return {"fare": fare}
+
+func sleep_through() -> Dictionary:
+	## 2.1.0: straight to Monday morning. Each day passes as it would: machines that need nobody go on working.
+	var out := {}
+	while weekend(): skip_to(DB.SHOP_CLOSE); out = sleep()
+	return out
 
 func gallery_cap() -> int: return 4 + 2 * int(state.hall_level)
 func gallery_pay(c: Dictionary) -> float: return card_value(c) * 0.03 * (1.0 + prosperity() / 200.0)      # what a day's visitors pay to see one card
@@ -4802,12 +4860,15 @@ func _day_turns() -> void:
 	var gone := {}                                                    # trees and rocks are back, all but the ones that never grow again (World.once)
 	for k in state.get("cut", {}): if int(state.cut[k]) >= World.NEVER: gone[k] = state.cut[k]
 	state["cut"] = gone; state["chips"] = {}
+	var off := weekend(int(state.day) - 1)                             # 2.1.0: yesterday the shop was closed
+	if weekend(): tip("weekend", "The shop is closed on Saturday and Sunday. Nobody works, and nobody is paid."); news.emit("It's %s. The shop is closed until Monday." % day_name(), "house")
 	if tour_day(): news.emit("The Regional Championship is tonight at the Champions' Hall. Doors open at 5 pm.", "star")      # 1.2.0, 1.6.0
 	var hn := host()
 	if not hn.is_empty() and int(hn.day) == int(state.day) and String(hn.phase) == "reg": news.emit("Tonight at 5 pm: your %s. Players buy in at the counter." % String(DB.TOURNEYS[int(hn.tier)].name), "star")
 	var income := gallery_income()
-	if income >= 1.0 and has_building("museum"): earn(int(income)); news.emit("Gallery: %s gold." % Coin.s(int(income)), "gold")
-	auction_night(); market_day(); cellar_night(); staff_night(); rival_tick(); launch_tick(); bounties(); orders(); mail_orders(); trade_ins()
+	if income >= 1.0 and has_building("museum") and not off: earn(int(income)); news.emit("Gallery: %s gold." % Coin.s(int(income)), "gold")
+	if not off: auction_night(); staff_night()
+	market_day(); cellar_night(); rival_tick(); launch_tick(); bounties(); orders(); mail_orders(); trade_ins()
 	var vend := vending_night()
 	if int(vend[0]) > 0: news.emit("Vending Machine: %d pack%s, %s gold." % [int(vend[0]), "" if int(vend[0]) == 1 else "s", Coin.s(int(vend[1]))], "gold")
 	var y: Dictionary = state.get("today", {})
@@ -4942,7 +5003,7 @@ func visitor(kind: String, isle := "") -> Dictionary:
 	var look := _new_look(kind); var names: Array = DB.names(Looks.fem(Looks.visitor(kind, look))).filter(func(n): return not used.has(n))
 	var fresh_id := uid()
 	var fresh := {"id": fresh_id, "uid": fresh_id, "name": String(names[randi() % names.size()]) if not names.is_empty() else "Visitor %d" % (regulars().size() + 1), "kind": kind, "look": look, "hue": snappedf(randf(), 0.01),
-		"isle": isle, "likes": String(DB.BIOMES[randi() % DB.BIOMES.size()]) if isle == "" else isle, "visits": 0, "loyal": 0, "known": false, "talked": 0, "day": int(state.day)}
+		"isle": isle, "visits": 0, "loyal": 0, "known": false, "talked": 0, "day": int(state.day)}
 	regulars().append(fresh)
 	if regulars().size() > DB.REGULAR_CAP:                             # the town only keeps track of so many: the stranger you know least is forgotten
 		var drop: Dictionary = {}
@@ -5034,7 +5095,7 @@ func haggle_setup(c: Dictionary) -> void:
 	if c.has("limit"): return
 	var who: Dictionary = c.get("who", {}); var kind := String(c.get("kind", "browser")); var hs := hearts(who)
 	c["lot"] = Coin.q(float(lot_ticket(c)) * (1.0 + 0.01 * float(prof_level("charisma") - 1))); c["open"] = int(c.lot)      # Charisma: they open a little higher for someone they like dealing with
-	var likes: bool = c.has("card") and not who.is_empty() and String(DB.species[c.card.sp].biome) == String(who.get("likes", ""))
+	var likes: bool = c.has("card") and (c.get("fond", false) or People.fond(who, c.card))
 	var m: float = randf_range(0.06, 0.28) + (0.10 if c.get("exact", false) else 0.0) + 0.03 * float(hs) + (0.08 if has_study("bargain") else 0.0) + minf(0.08, prosperity() / 800.0) + (0.10 if likes else 0.0) + perk("silver_tongue")
 	c["margin"] = m; c["limit"] = maxi(int(c.lot), Coin.down(float(c.lot) * (1.0 + m) + 5.0))      # in whole gold: on a cheap card there may be no room to go up at all
 	c["pat"] = maxi(1, 2 + (1 if hs >= 3 else 0) + int(perk("patient_ear")) + (1 if kind in ["collector", "patron"] else 0) - (1 if kind == "kid" else 0)); c["pat0"] = int(c.pat)
@@ -5069,6 +5130,7 @@ func today() -> Dictionary:
 		if hands() > 0 and r.randf() < 0.5: pool = pool.filter(func(g): return g[0] != "served")
 		if not _already("bed"): pool = pool.filter(func(g): return g[0] != "harvest")      # (nothing grows yet)
 		if not has_building("restoration_table"): pool = pool.filter(func(g): return g[0] != "restore")
+		if weekend(): pool = pool.filter(func(g): return not String(g[1]) in ["sold", "gold", "served", "rare", "exact", "goods"])      # 2.1.0: nothing that needs a customer
 		for i in 3:
 			var g: Array = pool.pop_at(r.randi() % pool.size()); var scale := clampf(0.05 + 0.07 * rep_rank() + 0.04 * int(state.hall_level), 0.0, 1.0)
 			var n := int(round(lerpf(float(g[2]), float(g[3]), scale * r.randf_range(0.6, 1.0))))
@@ -5160,12 +5222,12 @@ func orders() -> Array:
 	## The orders on the book. Old ones lapse after three days; empty lines fill each morning.
 	if not state.has("orders"): state["orders"] = []
 	state.orders = state.orders.filter(func(o): return not o.done and int(o.due) >= int(state.day))
-	if int(state.get("order_day", -1)) != int(state.day) or int(state.get("order_cap", 0)) < order_slots():      # each morning, and the moment a better name earns another line in the book
+	if (int(state.get("order_day", -1)) != int(state.day) or int(state.get("order_cap", 0)) < order_slots()) and not weekend():      # each morning, and the moment a better name earns another line in the book
 		state["order_day"] = int(state.day); state["order_cap"] = order_slots(); var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, "orders", state.orders.size()])
 		while state.orders.size() < order_slots():
 			var ask := asked_for(r); var sp := String(ask[0]); var v := int(ask[1]); var s: Dictionary = DB.species[sp]; var b := String(s.biome)
 			var worth := float(s.value) * float(DB.RARITY_VALUE[v])
-			state.orders.append({"uid": uid(), "who": DB.ORDER_NAMES[r.randi() % DB.ORDER_NAMES.size()], "sp": sp, "v": v, "tip": snappedf(r.randf_range(float(ORDER_TIP[0]), float(ORDER_TIP[1])), 0.01), "pay": Coin.q((worth * 2.4 + 40.0) * (float(DB.PREORDER_PAY) if best_level("preorder_desk") > 0 else 1.0)), "rep": 14 + 10 * v + 2 * level_of(b), "due": int(state.day) + (5 if best_level("preorder_desk") > 0 else 3), "done": false})
+			state.orders.append({"uid": uid(), "who": DB.ORDER_NAMES[r.randi() % DB.ORDER_NAMES.size()], "sp": sp, "v": v, "tip": snappedf(r.randf_range(float(ORDER_TIP[0]), float(ORDER_TIP[1])), 0.01), "pay": Coin.q((worth * 2.4 + 40.0) * (float(DB.PREORDER_PAY) if best_level("preorder_desk") > 0 else 1.0)), "rep": 14 + 10 * v + 2 * level_of(b), "due": due_in(5 if best_level("preorder_desk") > 0 else 3), "done": false})
 	return state.orders
 
 func order_card(o: Dictionary) -> Variant:

@@ -62,9 +62,9 @@ static func back(ci: CanvasItem) -> void:
 	Logo.draw_back(ci, Rect2(0, 0, 40, 52), Logo.of(G.state)); ci.draw_rect(Rect2(1, 1, 38, 50), Color(0.08, 0.05, 0.1, 0.45))
 	var f: Font = DB.fonts["Jersey10-Regular"]; ci.draw_string(f, Vector2(1, 33), "?", HORIZONTAL_ALIGNMENT_CENTER, 38, 16, Color("ffd24a"))
 const WIN := Rect2(3, 3, 34, 28)       # the picture on it
-static func words(ci: CanvasItem, kws: Array, text: String, dark: bool, pale := false) -> void:
+static func words(ci: CanvasItem, kws: Array, text: String, dark: bool) -> void:
 	## 1.27.0: what is written on the card, far too small to read: a chip in the color of each keyword's tag, and a line for each line of words.
-	var x := 6.0; var y := 42.0; var col := Color("d1c5ad") if dark else Color("2b2536"); col.a = 0.42 if pale else 0.72
+	var x := 6.0; var y := 42.0; var col := Color("d1c5ad") if dark else Color("2b2536"); col.a = 0.72
 	for k in kws: var c: Color = CardTag.COL[CardTag.KIND[k]][0]; var w := clampf(roundf(String(Ring.KW[k][0]).length() * 1.3) + 3.0, 7.0, 13.0); ci.draw_rect(Rect2(x, y, w, 2), c); ci.draw_rect(Rect2(x, y, w, 1), CardTag.COL[CardTag.KIND[k]][1]); x += w + 1.0
 	if not kws.is_empty(): y += 3.0
 	var left := text.length() * 0.62
@@ -96,7 +96,7 @@ static func face(ci: CanvasItem, inst: Dictionary, kind := "card") -> void:
 	if mc != Vector2i.ZERO:                                                                   # the print sits off the middle: one border wider
 		if mc.x != 0: ci.draw_rect(Rect2(1 if mc.x > 0 else 37, 3, 2, 46), rc.darkened(0.1))
 		if mc.y != 0: ci.draw_rect(Rect2(3, 1 if mc.y > 0 else 49, 34, 2), rc.darkened(0.1))
-	words(ci, Ring.KW_ORDER.filter(func(k): return (st.kw as Array).has(k)), String(st.text) if String(st.text) != "" or not (st.kw as Array).is_empty() else CardView.NO_ABILITY, v >= 4, String(st.text) == "")
+	words(ci, Ring.KW_ORDER.filter(func(k): return (st.kw as Array).has(k)), String(st.text), v >= 4)
 	CardView.num(ci, Vector2(0, 39), 15, str(st.atk), 13 if int(st.atk) < 10 else 11); CardView.num(ci, Vector2(25, 39), 15, str(st.hp), 13 if int(st.hp) < 10 else 11)
 	if kind == "creature": ci.draw_rect(Rect2(2, 2, 13, 13), ink); ci.draw_texture_rect(DB.icon("paw"), Rect2(3, 3, 11, 11), false)
 	else: CardView.num(ci, Vector2(3, 12), 10, str(st.cost), 13)

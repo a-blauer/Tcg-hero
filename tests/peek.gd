@@ -39,7 +39,7 @@ func want(k: String) -> bool:
 		if a.begins_with("--only="): return k in a.split("=")[1].split(",")
 	return true
 func _ready() -> void:
-	G.ask_class = false                                             # 1.1.0: no class unless a test picks one
+	G.ask_class = false; G.all_week = true                          # 1.1.0: no class unless a test picks one; 2.1.0: nor weekends
 	main = get_parent(); DirAccess.make_dir_recursive_absolute(PEEK)
 	G.new_game("Larkspur", "meadow", 4242, 9)
 	for k0 in G.OLD_KIT: G.state.items[k0] = int(G.OLD_KIT[k0])      # these runs were written for a shop that started with some stock
@@ -7394,7 +7394,8 @@ func _arms220() -> void:
 				await wait(0.5); print("HARV ", id, " ", wh, " ", sd, " dealt ", snappedf((1e7 - c.hp) / G.weapon_damage(), 0.01) if is_instance_valid(c) else -1.0, " blows, state ", p.state); ri += 1
 			sheet.save_png("%s/%s_%s.png" % [OS.get_environment("PEEK_DIR"), String(id).replace(":", "_"), wh])
 const ECON := {"hall": [1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5], "rank": [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11], "look": [10, 25, 40, 60, 90, 120, 150, 180, 220, 260, 320, 380], "made": [2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5], "shelf": [8, 16, 20, 28, 36, 40, 44, 56, 60, 64, 80, 88],
-	"aim": [65, 150, 290, 600, 1000, 1400, 1800, 3000, 4000, 5500, 7200, 9500], "wages": [0, 10, 20, 50, 85, 130, 180, 260, 420, 580, 740, 900]}
+	"aim": [90, 210, 400, 840, 1400, 1960, 2520, 4200, 5600, 7700, 10000, 13300],      # 2.1.0: on an open day, of which there are five in a week (they were for seven)
+	 "wages": [0, 10, 20, 50, 85, 130, 180, 260, 420, 580, 740, 900]}
 func _econ260() -> void:
 	## 1.26.0: what the counter takes in a day while each zone is being played: the size, name and looks a shop usually has by then, the cards it usually
 	## knows by then (another draw of them each time, "sets" of them), printed each morning by the press's own mix (Buyers.plan), put out as places come free,
@@ -7445,7 +7446,7 @@ func _days260(n: int, set_i: int, days: int, packs: bool, r: Dictionary) -> void
 	var people := int(round(G.customers_per_day())); var rep0: int = G.state.rep; var kinds: Array = G.state.printed.keys(); var room: int = ECON.shelf[n]
 	for d in days + 2:
 		G.state.day = 100 * (n + 1) + 20 * set_i + d; G.state["today"] = {}; G.market_day(); var on: bool = d >= 2
-		for key in Buyers.plan(maxi(0, int(room * 1.5) - G.state.cards.size())): var c := G.key_card(String(key)); c.merge({"uid": G.uid(), "stall": false, "show": false, "mint": false, "q": ECON.made[n]}, true); G.state.cards.append(c)
+		for key in Buyers.plan(maxi(0, int(room * 2.1) - G.state.cards.size())): var c := G.key_card(String(key)); c.merge({"uid": G.uid(), "stall": false, "show": false, "mint": false, "q": ECON.made[n], "day0": int(G.state.day)}, true); G.state.cards.append(c)
 		_shelve260(room)
 		if packs and Packs.ready():
 			while G.boosters().size() < 3 + n / 2:
@@ -7453,20 +7454,21 @@ func _days260(n: int, set_i: int, days: int, packs: bool, r: Dictionary) -> void
 				var cs: Array = pc.slice(0, 5).map(func(sp): return G.key_card("%s:0" % sp)) + [G.key_card("%s:2" % pr[0])]; G.boosters().append({"uid": G.uid(), "q": 1.0, "c": cs.map(func(c): c["q"] = ECON.made[n]; return [G.mkey(c), G.card_value(c)])})
 		var pk0 := G.boosters().size()
 		for i in people:
-			var who := G.roll_patron(); var kind := String(who.kind); var purse := Buyers.roll(kind); var spent := 0
+			var who := G.roll_patron(); var kind := String(who.kind); var came := Buyers.came(kind); var purse := Buyers.roll(kind, came); var spent := 0      # (2.1.0: and what they came in for)
 			if on: r.crowd += 1
 			if packs and not G.goods_stock().is_empty() and randf() < 0.25:
 				var got: int = G.sell_goods(G.pick_goods(kind, true, -1, purse)) if randf() < float(DB.BUY_GOODS) else 0
 				if on: r.pg += got / 10.0
 				continue
-			var pick := G.customer_pick("", kind, String(who.isle), purse)
+			var pick := G.customer_pick("", kind, String(who.isle), purse, came)
 			if pick.is_empty():
 				if on: r.none += 1
 				continue
 			if randf() > G.buy_chance(kind, bool(pick.exact)): pick.card.erase("held"); continue
 			if on: r.buys += 1
-			for q in [pick] + G.customer_also(pick.card, kind, String(who.isle), 1.0, purse - int(pick.price)):
+			for q in [pick] + G.customer_also(pick.card, kind, String(who.isle), 1.0, purse - int(pick.price), came):
 				if on: r.sold += 1; r.gold += float(q.price) / 10.0; r.by[int(q.card.v)] += float(q.price) / 10.0
+				if on and r.has("wait"): r.wait[int(q.card.v)] += float(int(G.state.day) - int(q.card.get("day0", G.state.day))) + float(i) / maxf(1.0, people); r.n[int(q.card.v)] += 1      # how long it lay in the shop, in working days
 				spent += int(q.price); G.ring_up(q.card, int(q.price), kind, false); G.state.rep = rep0
 			var m := G.basket_goods(kind, 1) if packs else 0
 			if m > 0:

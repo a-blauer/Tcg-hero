@@ -201,7 +201,7 @@ static func _grade(win, c: Dictionary) -> void:
 
 # ================================================================== repairs: the Appraisal Desk (the Restoration Table shows the same trays)
 static func due_words(o: Dictionary) -> String:
-	var left: int = int(o.due) - int(G.state.day); return "%d day%s late" % [-left, "" if left == -1 else "s"] if left < 0 else ("Due today" if left == 0 else "Due in %d day%s" % [left, "" if left == 1 else "s"])
+	var left: int = int(o.due) - int(G.state.day); return "%d day%s late" % [maxi(1, G.repair_late(o)), "" if G.repair_late(o) <= 1 else "s"] if left < 0 else ("Due today" if left == 0 else "Due in %d day%s" % [left, "" if left == 1 else "s"])
 static func fix_why(win) -> String:
 	## Why a card cannot be restored right now, or "".
 	var t: Dictionary = win._table(); return "You need a Restoration Table." if t.is_empty() else ("" if Loads.can(t, G.restore_cost()) else "You need 1 gel and 1 paper.")

@@ -122,6 +122,6 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if not card.is_empty(): CardView.cut(self, off, col_of(id)); CardMake.edge(self, card, W, H)
 
-static func text_lines(spell_id: String, width := W - 26) -> int:
-	## How many lines the card's words take at that width: the face has room for four.
-	var f: Font = DB.fonts["Jersey10-Regular"]; return int(round(f.get_multiline_string_size(String(Ring.SPELLS[spell_id].text), HORIZONTAL_ALIGNMENT_LEFT, width, 16, -1, TextServer.BREAK_WORD_BOUND).y / f.get_height(16)))
+static func text_lines(spell_id: String, width := 116.0) -> int:
+	## How many lines the card's words take at that width, broken as the face breaks them (words_of): it has room for four.
+	return CardView.wrap_at(DB.fonts["Jersey10-Regular"], String(Ring.SPELLS[spell_id].text), width, 16).size()

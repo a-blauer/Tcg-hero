@@ -40,7 +40,7 @@ func refresh() -> void:
 	var pd: Dictionary = DB.PATRONS[String(c.get("kind", "browser"))]
 	if c.has("drop") or c.has("pickup"): sub_label.text = "repair drop-off" if c.has("drop") else "repair pickup"; DeskTill.repair(self); return      # 0.90.0
 	if not c.get("remote", false): town.counter_ready(c)              # a joiner is sent all this by the host's game
-	if c.has("card"): sub_label.text = "%s wants %s" % [String(pd.name).to_lower(), String(pd.wants)]; DeskTill.sale(self)
-	else: sub_label.text = "%s wants items from the rack" % String(pd.name).to_lower(); DeskTill.goods(self)      # sleeves, binders, mats and packs have a ticket price, and nobody haggles over them
+	if c.has("card"): sub_label.text = "%s came in for %s" % [G.who_name(c.get("who", {}), String(c.get("kind", "browser"))), People.one_words(c) if c.has("came") else String(pd.wants)]; DeskTill.sale(self)
+	else: sub_label.text = "%s wants something from the rack" % G.who_name(c.get("who", {}), String(c.get("kind", "browser"))); DeskTill.goods(self)      # sleeves, binders, mats and packs have a ticket price, and nobody haggles over them
 
 static func _wear(ci: CanvasItem, card: Dictionary) -> void: CardMake.wear(ci, card, float(CardView.W), float(CardView.H))      # 0.92.0: drawn with the other marks of a card's making

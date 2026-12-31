@@ -24,6 +24,10 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - A damaged card is restored face up: dirt hides it, and wiping it off is how you find out what it is. He noticed at once when only its back was cleaned: work by hand must be done to the thing itself.
 - Nothing in the ground grows back. Whatever looks like a tree, a rock or a plant can be gathered. Resources are scarce and set into the rock.
 - Sounds are made from recordings of real things, bright and short; no synthesizer, no rising chimes, nothing muffled, no long horns.
+- Every rarity is worth printing, by demand and by how fast it sells, never by paper or time: a mix earns the most at every stage (`dev_tools/rarity.gd` measures it).
+- Customers are people: each has a way of talking and something they like, and says what fits the moment. Lines are short, dry and kind.
+- The shop is closed on Saturday and Sunday. What there will be to do then is his to decide.
+- The numbers and words of the cards are his (`HIS_FOLK`, `HIS_SPELLS` in the tests).
 - Gold from fighting stays small: the shop is where money is made. Few pop-ups. No hands or arms at the stations. Story is on hold, and so is the look of the bosses until he has played them.
 - He looks at pictures of the running game. Finished work comes with them.
 
@@ -47,7 +51,8 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 ## Where the rest is
 - Creatures and bosses: `art_src/art400_*.py` draw them, `src/clay.gd` reads them; whatever wants a picture asks `Clay.pic`. Bosses: `src/boss_book.gd` lists them, `src/boss_fight.gd` is the engine, `src/fights_*.gd` the fights.
 - People: `art_src/art400_people.py` (small), `art_src/art360_faces.py` (up close), `src/looks.gd` (what can be chosen).
-- The shop: `src/town.gd` (fixtures, customers), `src/buyers.gd` (who buys), `src/crew.gd` (staff: they work noon to 8, ask `Crew.here`), `src/half_done.gd` (a card half restored), `src/desk_*.gd` (pages), `src/work_*.gd` (work by hand), `src/ranks.gd` and `src/plans.gd` (what is unlocked), `src/grand_hall.gd`.
+- The shop: `src/town.gd` (fixtures, customers), `src/buyers.gd` (who buys what), `src/people.gd` with `data/talk` (who they are and what they say), `src/desk_people.gd` (their page), `src/crew.gd` (staff: they work noon to 8, ask `Crew.here`), `src/half_done.gd` (a card half restored), `src/desk_*.gd` (pages), `src/work_*.gd` (work by hand), `src/ranks.gd` and `src/plans.gd` (what is unlocked), `src/grand_hall.gd`.
+- The clock and the week: `G.shop_hours`, `work_hours`, `weekend`; whatever is due some day asks `G.due_in(n)` (working days). Tests of anything else run with `G.all_week` and `G.all_hours` on.
 - The card game: `src/ring.gd` and `data/ring_cards.json` (written by `dev_tools/ring_cards.py`). Read `docs/card_rules.md` first, and run the balance checks it names after. He balances cards himself on the artifact "TCG Hero card balance" (`dev_tools/cardboard`).
 - Sound: `art_src/foley` (`kit.py` says how; `mix.py` holds how loud each sound is; `set_again.py` what he chose). I cannot hear: he listens on the artifact "TCG Hero sound board" (`dev_tools/soundboard`), and his marks are in its database.
 - Playing together: `src/net_meet.gd` (finding), `src/net_link.gd` (the line, encrypted), `src/net.gd`, `src/net_show.gd`. Whatever one player sees or hears, everyone there must. Check every value that comes from another game where it arrives.

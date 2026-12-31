@@ -27,7 +27,7 @@ h1{font-size:clamp(34px,5vw,48px);color:#fff3d6}
 </style>
 <header class="top"><div class="wrap">
 <h1>TCG Hero card balance</h1>
-<p>Click a card and change its numbers, mark it or write a note. It is saved as you go, and I put it into the game from here.</p>
+<p>These are the cards as they are in version 2.1.0, with your 52 changes in them. Click a card to change its numbers, mark it or write a note. It is saved as you go, and I put it into the game from here.</p>
 </div></header>
 
 <style>
@@ -144,7 +144,7 @@ h1{font-size:clamp(34px,5vw,48px);color:#fff3d6}
 <script>
 {
 const $=s=>document.querySelector(s), make=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-const KEY='tcg-hero-cards', NUM=[['cost','Cost',0,10],['atk','Attack',0,20],['hp','Health',1,30],['spd','Speed',1,9]], WORD={cost:'cost',atk:'attack',hp:'health',spd:'speed'};
+const SET='cards_210', KEY='tcg-hero-'+SET, NUM=[['cost','Cost',0,10],['atk','Attack',0,20],['hp','Health',1,30],['spd','Speed',1,9]], WORD={cost:'cost',atk:'attack',hp:'health',spd:'speed'};
 const KIND={creature:'Creature',spell:'Spell',utility:'Utility card',gear:'Gear',trap:'Trap',field:'Field'}, MARK={strong:'Too strong',fine:'Fine',weak:'Too weak'};
 let cards=[],by={},kw=[],ch={},db=null,sel=null,shown=[],tile={},timer={},onlyMine=false;
 
@@ -164,7 +164,7 @@ function keep(){try{localStorage.setItem(KEY,JSON.stringify(ch))}catch(e){}}
 function save(id){
   ch[id]={...mine(id),at:new Date().toISOString()};keep();paint(id);tally();
   $('#saved').textContent=db?'Saving…':'Saved on this device.';clearTimeout(timer[id]);
-  timer[id]=setTimeout(()=>{if(!db)return;db.doc('cards/'+id).set(ch[id]).then(()=>{if(sel===id)$('#saved').textContent='Saved.'}).catch(()=>{$('#saved').textContent='This could not be saved online. Use "Copy the list" at the bottom and paste it to me.'})},500);
+  timer[id]=setTimeout(()=>{if(!db)return;db.doc(SET+'/'+id).set(ch[id]).then(()=>{if(sel===id)$('#saved').textContent='Saved.'}).catch(()=>{$('#saved').textContent='This could not be saved online. Use "Copy the list" at the bottom and paste it to me.'})},500);
 }
 function put(id,f,v){
   const c=by[id],m={...mine(id)},now=c[f];
@@ -198,7 +198,7 @@ function list(){
 }
 function tally(){
   const all=cards.filter(c=>touched(c.id));
-  $('#count').textContent=shown.length+' of '+cards.length+' cards'+(all.length?' · you have changed or marked '+all.length:'')+'. "Wins" is how often a deck with the card in it won, over 12,000 simulated matches between equal players. 50% is average.';
+  $('#count').textContent=shown.length+' of '+cards.length+' cards'+(all.length?' · you have changed or marked '+all.length:'')+'. "Wins" is how often a deck with the card in it won, over 10,000 simulated matches between equal players. 50% is average.';
   $('#howmany').textContent=all.length?'Your changes: '+all.length+(all.length===1?' card':' cards'):'Your changes';$('#empty').hidden=all.length>0;$('#copy').hidden=!all.length;
   $('#list').replaceChildren(...all.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{
     const m=mine(c.id),t=[MARK[m.mark],...lines(c.id)].filter(Boolean).join(', '),b=make('button',{type:'button'},make('b',{textContent:c.name}),t?': '+t:'',m.note?(t?'. ':': ')+'Note: '+m.note:'');
@@ -256,8 +256,8 @@ async function start(d){
   for(const id in ch)if(by[id])paint(id);
   list();pick(by[d?.sel]?d.sel:shown[0]?.id||cards[0].id,false);
   const c=await (window.claude?.use?.('db')??null);if(!c)return;db=c;
-  db.collection('cards').onSnapshot(q=>{let any=false;for(const s of q.docs){const m=s.data();if(by[s.id]&&!(ch[s.id]?.at>m.at)&&!same(ch[s.id],m)){ch[s.id]={...m};paint(s.id);any=true;if(s.id===sel)form()}}if(any){keep();tally()}},()=>{});
-  for(const id in ch)if(by[id]&&ch[id].at)db.doc('cards/'+id).get().then(s=>{if(!s.exists||!(s.data().at>=ch[id].at))return db.doc('cards/'+id).set(ch[id])}).catch(()=>{});
+  db.collection(SET).onSnapshot(q=>{let any=false;for(const s of q.docs){const m=s.data();if(by[s.id]&&!(ch[s.id]?.at>m.at)&&!same(ch[s.id],m)){ch[s.id]={...m};paint(s.id);any=true;if(s.id===sel)form()}}if(any){keep();tally()}},()=>{});
+  for(const id in ch)if(by[id]&&ch[id].at)db.doc(SET+'/'+id).get().then(s=>{if(!s.exists||!(s.data().at>=ch[id].at))return db.doc(SET+'/'+id).set(ch[id])}).catch(()=>{});
 }
 window.claude?.hot?.snapshot(()=>({sel,find:$('#find').value,kind:$('#kind').value,cost:$('#cost').value,where:$('#where').value,sort:$('#sort').value}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

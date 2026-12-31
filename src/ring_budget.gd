@@ -1,15 +1,17 @@
 class_name RingBudget
 ## 1.27.0: the rules every card of the card game keeps, checked (tests/smoke.gd) and written up in docs/card_ledger.md (tests/balance.gd).
 ##
-## Creatures: no two do the same thing. A creature has something no other one does (its fx), or a pair of keywords no other one has, or it is there for its numbers alone.
+## Creatures: no two do the same thing. A creature has something no other one does (its fx), or keywords no other one has, or it is there for its numbers alone. Two with the same
+## keywords and nothing else have to differ in cost, or each be better than the other at something (2.1.0).
 ## Its words are short and say what the fx does; the numbers in them are the fx's. How strong it is for its cost is not worked out on paper: it is measured
 ## (tests/balance.gd plays thousands of matches), and nothing may win much more or less often than other cards of its cost.
 ##
 ## Spells, utility, traps, gear and fields: cards that do the same thing (the same kind, target and operation) form a family. Within a
 ## family, what a card does for each spirit spent, counting the card itself as one more spirit, must not fall as the cost rises; and no
-## two cards of a family may cost the same.
+## two cards of a family may cost the same. Cards the player has set the numbers of himself are his to judge (HIS).
 
 const LONGEST := 100         # letters on a creature card, at most
+const HIS := ["meteor", "study", "soul_pact"]      # 2.1.0: his numbers ("Here are my changes to balance") that do not fit their family
 
 static func plain(sp: String) -> Dictionary: return {"sp": sp, "v": 0, "mods": [], "lvl": 1, "grade": "living", "gen": 0}
 
@@ -24,8 +26,10 @@ static func creature_problems() -> Array:
 		var st: Dictionary = c.st; var sp := String(c.sp); var r := Ring.row(sp); var fx := String(st.tr); var text := String(st.text)
 		if not Ring.rows().has(sp): out.append("%s: has no row in data/ring_cards.json" % sp); continue
 		var kws: Array = (st.kw as Array).duplicate(); kws.sort(); var key := fx if fx != "" else ("+".join(kws) if not kws.is_empty() else "plain, costs %d" % int(st.cost))
-		if seen.has(key): out.append("%s and %s: the same card twice (%s)" % [seen[key], sp, key])
-		seen[key] = sp
+		for o in seen.get(key, []):
+			var so := Ring.stats(plain(String(o))); var fs := ["atk", "hp", "spd"]
+			if fx != "" or (int(so.cost) == int(st.cost) and (fs.all(func(f): return int(so[f]) >= int(st[f])) or fs.all(func(f): return int(st[f]) >= int(so[f])))): out.append("%s and %s: the same card twice (%s)" % [o, sp, key])
+		seen.get_or_add(key, []).append(sp)
 		if (fx == "") != (text == ""): out.append("%s: %s" % [sp, "does something its card does not say" if text == "" else "says something it does not do"])
 		if text.length() > LONGEST: out.append("%s: %d letters on the card" % [sp, text.length()])
 		if text != "" and not text.ends_with("."): out.append("%s: its words end without a period" % sp)
@@ -64,7 +68,9 @@ static func spell_problems() -> Array:
 		var ids: Array = fams[f]
 		if String(Ring.SPELLS[ids[0]].op) == "kill": continue            # a kill's number is the biggest it can destroy: checked by cost order alone
 		for i in range(1, ids.size()):
-			var a: String = ids[i - 1]; var b: String = ids[i]; var ca := int(Ring.SPELLS[a].cost); var cb := int(Ring.SPELLS[b].cost)
+			var a: String = ids[i - 1]; var b: String = ids[i]
+			if HIS.has(a) or HIS.has(b): continue
+			var ca := int(Ring.SPELLS[a].cost); var cb := int(Ring.SPELLS[b].cost)
 			if ca == cb: out.append("%s and %s: the same thing at the same cost" % [a, b]); continue
 			if amount(b) / float(cb + 1) < amount(a) / float(ca + 1) - 0.001: out.append("%s: does less for its cost than %s" % [b, a])
 	return out

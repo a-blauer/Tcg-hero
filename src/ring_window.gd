@@ -22,6 +22,7 @@ const HAND_X := 136.0
 const HAND_W := 368.0
 const HAND_Y := 288.0               # a card in the hand shows its top; under the pointer it rises whole
 const SPIRIT_R := Rect2(4, 279, 124, 77)
+const PICK_R := Rect2(512, 279, 124, 77)      # 2.1.0: what you choose between in every turn: across from your spirit, beside the hand
 const OVER := Rect2(TW / 2 - 160, 70, 320, 150)
 const GLASS := Color(0.09, 0.07, 0.12, 0.94)
 const INK := Color("1a1220")
@@ -62,6 +63,10 @@ var help := false
 var tick := 0.0
 var b_fight: Button
 var b_undo: Button
+var b_card: Button        # 2.1.0: one more card, or one more spirit: one of the two in each of your turns
+var b_spirit: Button
+var asking := {}          # 2.1.0: a card that lets you choose another one is waiting for it: {"hi" where it is in your hand, "of" [[target, card], ...]}
+var ask_on := -1          # which of them the pointer is on
 var b_again: Button
 var b_done: Button
 var b_help: Button
@@ -137,6 +142,8 @@ func _init(h, config: Dictionary) -> void:
 	b_fight = UIKit.button("Fight!", _fight, "Primary"); b_fight.tooltip_text = "End your turn. Every creature attacks, in order."; table.add_child(b_fight)
 	b_fight.mouse_entered.connect(func(): fight_hover = true); b_fight.mouse_exited.connect(func(): fight_hover = false)
 	b_undo = UIKit.button("Undo", _undo, "Ghost"); b_undo.tooltip_text = "Undo everything you played this round."; table.add_child(b_undo)
+	b_card = UIKit.button("Draw a card", func(): _choose("card")); b_spirit = UIKit.button("Borrow 1 spirit", func(): _choose("spirit"))
+	for bt in [b_card, b_spirit]: bt.visible = false; bt.add_theme_font_size_override("font_size", 16); table.add_child(bt)
 	b_again = UIKit.button(cfg.get("again", "Play again"), _again, "Primary"); b_again.visible = false; table.add_child(b_again)
 	b_done = UIKit.button("Done", func(): hud.close_window(), "Ghost"); b_done.visible = false; table.add_child(b_done)
 	b_help = UIKit.button("How to play", func(): help = not help, "Ghost"); table.add_child(b_help)
@@ -150,6 +157,7 @@ func _place_buttons() -> void:
 	var fh: float = maxf(b_fight.get_combined_minimum_size().y, 30.0); var uh: float = b_undo.get_combined_minimum_size().y
 	b_fight.size = Vector2(130, fh); b_fight.position = Vector2(SIDE_X, roundf(MID_Y + 1.0 - fh / 2.0))
 	b_undo.size = Vector2(130, uh); b_undo.position = Vector2(SIDE_X, fore_rect().end.y + 4.0)
+	for k in 2: var bt: Button = [b_card, b_spirit][k]; bt.size = Vector2(PICK_R.size.x - 12.0, 24); bt.position = PICK_R.position + Vector2(6, 21 + 27 * k)
 	b_close.size = Vector2(18, 18); b_close.position = Vector2(TW - 20, 1)
 	var hw: float = b_help.get_combined_minimum_size().x; b_help.size = Vector2(hw, 18); b_help.position = Vector2(b_close.position.x - 3 - hw, 1); top_right = b_help.position.x - 5.0
 	var ah: float = maxf(b_again.get_combined_minimum_size().y, b_done.get_combined_minimum_size().y)
@@ -168,6 +176,7 @@ func lesson() -> String:
 	## 1.8.0: the first game at the tables is taught: one line at a time, for the thing to do now.
 	if not cfg.get("teach", false) or phase != "you" or help: return ""
 	var done := _played(); var mine: int = (s.units[0] as Array).filter(func(u): return u != null).size()
+	if bool(s.pick[0]) and int(s.round) <= 2: return "Pick one on the right: another card, or 1 spirit from next round."
 	match int(s.round):
 		1: return "Now press Fight. Creatures attack the lane across from them." if done else "Drag a creature into a lane. The number in the corner is its cost."
 		2: return "Press Fight when you are ready." if done else "If nobody is across from a creature, it hits your opponent."
@@ -198,8 +207,8 @@ func _rival_moves() -> void:
 	var pre := Ring.clone(s); var n0: int = (s.notes as Array).size()
 	var acts := Ring.ai_turn(s, 1, float(cfg.get("play", cfg.get("skill", 0.5))), rng, int(cfg.get("deep", 0)))
 	(s.notes as Array).resize(n0)
-	var st := pre
-	if not acts.is_empty(): queue.append({"t": "msg", "text": "%s's turn" % _short_name(), "d": 1.1})
+	var st := pre; var took := String(s.took[1]); if took != "": Ring.choose(st, 1, took)      # (what they took is theirs before they play anything)
+	queue.append({"t": "msg", "text": "%s's turn" % _short_name(), "d": 1.1, "took": took} if not acts.is_empty() else {"t": "msg", "text": "%s does not play anything." % _short_name(), "d": 1.2, "took": took})
 	if cfg.has("saw"): for a0 in acts: if not reveal_trap(a0[2]): cfg.saw.call(("s:" + String(a0[2].spell)) if Ring.is_spell(a0[2]) else String(a0[2].sp))      # 1.24.0: whoever plays for a travel tool brings the same deck every time, so what you have seen of it is worth keeping
 	for a in acts:
 		var e := {"t": "summon", "side": 1, "lane": a[1]} if a[0] == "summon" else {"t": "cast", "side": 1, "at": a[1], "card": a[2]}
@@ -208,7 +217,6 @@ func _rival_moves() -> void:
 		queue.append({"t": "show", "card": a[2], "at": a[1] if a[0] == "cast" else [1, int(a[1])], "summon": a[0] == "summon"})
 		e["pre"] = before; e["post"] = Ring.clone(st); e["notes"] = (st.notes as Array).duplicate(); st.notes = []
 		queue.append(e)
-	if acts.is_empty(): queue.append({"t": "msg", "text": "%s does not play anything." % _short_name(), "d": 1.2})
 
 func _open_round() -> void:
 	if int(s.round) == 1 and cfg.has("style"): say = String(cfg.style); say_t = 6.0      # a master's deck is no secret: everyone in the tavern knows how they play
@@ -222,9 +230,47 @@ func _fight() -> void:
 	if int(s.first) == 0: _rival_moves()
 	queue.append({"t": "clash"})
 
+func _choose(what: String) -> void:
+	## 2.1.0: the choice of every turn: one more card, or one more spirit.
+	if phase != "you" or not bool(s.pick[0]): return
+	var no := Ring.why_not(s, 0, what)
+	if no != "": _note(no + "."); Sfx.play("error", 0.5); return
+	Ring.choose(s, 0, what); _took_fx(0, what); _sync(); _forecast()
+	if what == "card": snap = Ring.clone(s); played_snap = played.size()      # a card you have seen is not put back: Undo goes back to here
+
+func _took_fx(side: int, what: String) -> void:
+	if what == "card":
+		if side == 0: hand_hide = 1; hand_hide_t = 0.5
+		_fx("cards", 0.0, 0.5, _deck_at(side), _hand_at(side), Color.WHITE, {"n": 1}); _snd(0.1, "card", 0.5); return
+	var from := PICK_R.get_center() if side == 0 else _hero_at(1)
+	_fx("stream", 0.0, 0.5, from, _pool_at(side), Color("6aa8ff"), {"n": 8}); _fx("glow", 0.35, 0.4, _pool_at(side), _pool_at(side), Color("6aa8ff"), {"r": 18.0}); _snd(0.0, "infuse", 0.5)
+
+func _ask(hi: int) -> void:
+	## A card that lets you choose another one (Rummage, Exhume): the ones there are, laid out over the table.
+	asking = {"hi": hi, "of": Ring.choices(s, 0, s.hand[0][hi])}; ask_on = -1; sel_card = -1; _drop(); Sfx.play("ui_open", 0.5)
+const ASK_X := 250.0
+func ask_rect(i: int) -> Rect2:
+	## In one row or two, left of where the card pointed at is held up to be read.
+	var n: int = (asking.of as Array).size(); var per: int = n if n <= 7 else mini(7, ceili(n / 2.0)); var rows := ceili(float(n) / per); var row := i / per; var in_row := mini(per, n - row * per); var w := HAND_CW + 8.0; var h := HAND_CH + 8.0
+	return Rect2(roundf(ASK_X - (in_row * w - 8.0) / 2.0 + (i % per) * w), roundf(minf(150.0, 206.0 - rows * h / 2.0) + row * h), HAND_CW, HAND_CH)
+func _ask_input(e: InputEvent) -> void:
+	if e is InputEventMouse:
+		mouse = e.position; ask_on = -1
+		for i in (asking.of as Array).size(): if ask_rect(i).has_point(e.position): ask_on = i
+	if not (e is InputEventMouseButton and e.pressed): return
+	if e.button_index == MOUSE_BUTTON_LEFT and ask_on >= 0: var hi := int(asking.hi); var at: Array = asking.of[ask_on][0]; asking = {}; ask_on = -1; _commit(hi, at)
+	elif e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: asking = {}; ask_on = -1; Sfx.play("ui_close", 0.5)
+func _draw_ask() -> void:
+	var c := table; var card: Dictionary = s.hand[0][int(asking.hi)]; c.draw_rect(Rect2(0, 0, TW, TH), Color(0.04, 0.03, 0.06, 0.72)); var top := ask_rect(0).position.y
+	_str(Vector2(0, top - 26), {"rummage": "Choose a card to discard", "reanimate": "Choose a creature to bring back"}.get(String(Ring.SPELLS[card.spell].op), "Choose a card"), Color("fff6d0"), Rect2(0, 0, ASK_X * 2.0, 0), HORIZONTAL_ALIGNMENT_CENTER, F15, 24, 5)
+	_str(Vector2(0, top - 11), "Click anywhere else to take %s back." % Ring.name_of(card), Color("d1c5ad"), Rect2(0, 0, ASK_X * 2.0, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 16, 4)
+	for i in (asking.of as Array).size():
+		var r := ask_rect(i); _draw_face(asking.of[i][1], r)
+		c.draw_rect(r.grow(2 if i == ask_on else 1), Color("ffe08a") if i == ask_on else Color(1, 0.86, 0.45, 0.35 + 0.2 * sin(tick * 4.0)), false, 2.0 if i == ask_on else 1.0)
+
 func _undo() -> void:
 	if phase != "you" or snap.is_empty(): return
-	s = Ring.clone(snap); played.resize(mini(played.size(), played_snap)); sel_card = -1; _drop(); fx.clear(); pops = pops.filter(func(p): return float(p.t) >= 0.0)
+	asking = {}; s = Ring.clone(snap); played.resize(mini(played.size(), played_snap)); sel_card = -1; _drop(); fx.clear(); pops = pops.filter(func(p): return float(p.t) >= 0.0)
 	for id in disp:
 		var d: Dictionary = disp[id]; d.erase("next"); d.erase("leave_t"); d.alpha = 1.0
 	_sync(); _forecast(); show_hp = [int(s.hp[0]), int(s.hp[1])]; Sfx.play("ui_close", 0.5)
@@ -339,6 +385,7 @@ func _held() -> int:
 func _drop() -> void: dragging = false; press_i = -1; aim = []; prev = {}; prev_key = ""
 
 func _table_input(e: InputEvent) -> void:
+	if not asking.is_empty(): _ask_input(e); return
 	if e is InputEventMouseMotion:
 		mouse = e.position; skip_on = phase == "busy" and skip_rect().has_point(e.position); _hover(e.position)
 		if press_i >= 0 and phase == "you" and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 and not dragging and e.position.distance_to(press_at) > 5.0:
@@ -422,6 +469,10 @@ func _why(hi: int, at: Array) -> String:
 
 func _commit(hi: int, at: Array) -> void:
 	var card: Dictionary = s.hand[0][hi]; var pre := Ring.clone(s)
+	if Ring.is_spell(card) and int(at[0]) == -1:                         # 2.1.0: it lets you choose a card: if there are several, they are laid out first
+		var ch := Ring.choices(s, 0, card)
+		if ch.size() > 1: _ask(hi); return
+		if ch.size() == 1: at = ch[0][0]
 	if Ring.is_spell(card):
 		if not Ring.cast(s, 0, hi, at): return
 		sel_card = -1; _drop(); _play_fx(0, card, at, pre, s)
@@ -885,9 +936,8 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 				if pre.units[side][l] == null: lane3 = l; break
 			var ep := _unit_mid(side, lane3)
 			_fx("smoke", 0.0, 0.9, ep + Vector2(0, 16), ep, Color("6a5a70"), {"r": 22.0}); _fx("motes", 0.1, 0.8, ep + Vector2(0, 18), ep, Color("d8c8ff"), {"r": 18.0, "n": 14})
-			var gc = null
-			for c4 in pre.grave[side]:
-				if not Ring.is_spell(c4) and (gc == null or Ring.power(c4) > Ring.power(gc)): gc = c4
+			var gc = pre.grave[side][int(at[1])] if int(at[0]) == Ring.PICK_DEAD else null      # the one that was chosen, or the biggest
+			if gc == null: for c4 in pre.grave[side]: if not Ring.is_spell(c4) and (gc == null or Ring.power(c4) > Ring.power(gc)): gc = c4
 			if gc != null: _fx("ghost", 0.15, 0.6, ep + Vector2(0, 30), ep, Color("d8c8ff"), {"card": gc, "flip": side == 1})
 			_snd(0.0, "c_die", 0.4); _snd(0.4, "blink", 0.6); return 0.6
 		"return_to_earth":
@@ -985,11 +1035,13 @@ func _process(dt: float) -> void:
 	if not cur.is_empty():
 		cur_t += dt; _run(cur, cur_t)
 		if cur_t >= float(cur.get("d", 0.0)): _end(cur); cur = {}; hurry = false
-	if phase != "you" and (dragging or sel_card >= 0): sel_card = -1; _drop()
-	b_fight.disabled = phase != "you"; b_undo.disabled = phase != "you" or not _played(); b_fight.visible = phase == "you" and not help; b_undo.visible = b_fight.visible
+	if phase != "you" and (dragging or sel_card >= 0 or not asking.is_empty()): sel_card = -1; asking = {}; _drop()
+	b_fight.disabled = phase != "you"; b_undo.disabled = phase != "you" or not _played(); b_fight.visible = phase == "you" and not help and asking.is_empty(); b_undo.visible = b_fight.visible; b_help.visible = asking.is_empty()
+	for k in 2: var bt: Button = [b_card, b_spirit][k]; bt.visible = b_fight.visible and bool(s.pick[0]); bt.disabled = Ring.why_not(s, 0, ["card", "spirit"][k]) != ""; bt.tooltip_text = Ring.why_not(s, 0, ["card", "spirit"][k]) if bt.disabled else PICK_TIP[k]
 	table.queue_redraw(); fx_canvas.queue_redraw(); upper.queue_redraw(); over_all.queue_redraw(); fx_rect.position = shake_off.round()
 
-func _played() -> bool: return not snap.is_empty() and (s.hand[0].size() != snap.hand[0].size() or int(s.spirit[0]) != int(snap.spirit[0]))
+const PICK_TIP := ["Draw 1 more card from your deck.", "Gain 1 spirit now. You gain 1 less next round."]
+func _played() -> bool: return not snap.is_empty() and (s.pick[0] != snap.pick[0] or s.hand[0].size() != snap.hand[0].size() or int(s.spirit[0]) != int(snap.spirit[0]))
 
 func _begin(e: Dictionary) -> void:
 	if String(e.t) != "show" and not reveal.is_empty() and not String(e.t) in ["summon", "cast"]: reveal = {}
@@ -1003,6 +1055,7 @@ func _begin(e: Dictionary) -> void:
 			e.d = float(e.d)
 			if e.get("small", false): _note(String(e.text))
 			else: banner = e.text; banner_t = float(e.d); banner_d = float(e.d)
+			if String(e.get("took", "")) != "": _took_fx(1, String(e.took))
 		"your_turn":
 			e.d = 0.0; tell = ""; beat = {}; _sync(); snap = Ring.clone(s); played_snap = played.size(); phase = "you"; _forecast(); show_hp = [int(s.hp[0]), int(s.hp[1])]
 			banner = "Your turn"; banner_t = 1.2; banner_d = 1.2
@@ -1022,6 +1075,7 @@ func _begin(e: Dictionary) -> void:
 		"clash":
 			e.d = 0.0
 			for id in disp: disp[id].fresh = false
+			if bool(s.pick[0]) and Ring.why_not(s, 0, "card") == "": _took_fx(0, "card")      # nothing chosen: it is the card
 			var n0: int = (s.notes as Array).size(); var evs := Ring.resolve(s); fc = {}; var said := []
 			for k in range((s.notes as Array).size() - 1, n0 - 1, -1):          # 0.88.0: a trap or a Lifeline is told at the strike it belongs to
 				var nt2: Dictionary = s.notes[k]
@@ -2028,6 +2082,7 @@ func _draw_tray() -> void:
 		gem(c, pc, (Color("3b73c4") if not going else Color(0.52, 0.75, 0.98, 0.4 + 0.6 * absf(sin(tick * 6.0)))) if full else Color("36323e"), full and not going)      # 1.2.0: spirit is counted in cut crystals
 		if not full and i < next_at: _pring(c, pc, 3.0, Color(0.6, 0.75, 1.0, 0.7))      # what next round brings
 		if spend > sp and i >= sp and i < spend: _pring(c, pc, 4.0, Color("ff5a5a"))
+	if b_card.visible: c.draw_style_box(UIKit.piece("paper_card", 5, 5, 5, 5, 0, 0, 0, 0), PICK_R); _str(Vector2(PICK_R.position.x, PICK_R.position.y + 15), "Pick one", UIKit.INK, PICK_R, HORIZONTAL_ALIGNMENT_CENTER, F15, 16)
 	# above Fight: whose turn it is, or what a fight would do
 	var fr := fore_rect() if phase != "busy" else Rect2(SIDE_X, MID_Y - 14.0, 130, 88)
 	if reveal.is_empty() and phase == "busy": _draw_beat()
@@ -2093,6 +2148,7 @@ func _draw_held() -> void:
 func _tip_card() -> Dictionary:
 	## 0.95.0: the card to show for the thing under the pointer, as the real card: {card, at ("hand", "unit", "icon"), live (a creature in play),
 	## cap (a line said with it), cap_col}. Empty when there is no card to show (a rival's face-down trap, a waiting Banner, nothing).
+	if not asking.is_empty(): return {"card": asking.of[ask_on][1], "at": "ask"} if ask_on >= 0 else {}
 	if _held() >= 0 and (hover_card < 0 or dragging): return {}
 	if hover_card >= 0 and hover_card < s.hand[0].size() and not dragging:
 		var hc: Dictionary = s.hand[0][hover_card]; var cap := ""
@@ -2267,6 +2323,7 @@ func _draw_card_tip(tc: Dictionary) -> void:
 	var cw := float(CardView.W); var ch := float(CardView.H); var x := 0.0; var y := 0.0; var side := 0
 	match String(tc.at):
 		"hand": var hr := hand_rect(hover_card); x = hr.get_center().x - cw / 2.0; y = TH - 4.0 - ch
+		"ask": x = SHOWN.position.x + 1.0; y = 68.0
 		"unit":
 			var d: Dictionary = tc.live; side = 0 if int(d.lane) < 2 else 1; var ur := slot_rect(int(d.side), int(d.lane))      # beside the card: to its right, or to its left in the last lane
 			x = ur.end.x + 22.0 if side == 0 else ur.position.x - 4.0 - cw; y = ur.get_center().y - ch / 2.0
@@ -2341,7 +2398,8 @@ func _draw_rows(rows: Array, lines: Array, r: Rect2) -> void:
 				for ln in lines[k]: _str(Vector2(box.position.x, cy + lh - 2.0), String(ln), row[2], box, HORIZONTAL_ALIGNMENT_LEFT, String(row[3]), int(row[4])); cy += lh
 				cy += 2.0
 
-const RULES := ["Play cards with your spirit, then press Fight. You gain 2 spirit every round and keep what you do not spend, up to 10.",
+const RULES := ["At the start of each round you draw until you have 4 cards, and you gain 2 spirit. Then pick one: another card, or 1 more spirit now and 1 less next round.",
+	"Play cards with your spirit, then press Fight. You keep the spirit you do not spend, up to 10.",
 	"Drag a card into place, or click it and then click where it goes. Right-click to put it back. Undo takes back everything from this round.",
 	"Your cards are along the bottom, and your opponent's are along the top. Creatures go in the empty lanes on your side. Each round, every creature attacks once, in the order the small numbers show.",
 	"It hits the creature facing it. If that lane is empty, it hits your opponent.",
@@ -2410,6 +2468,7 @@ func _draw_upper() -> void:
 		_str(Vector2(br.position.x, MID_Y + 6), banner, Color(Color("fff6d0"), ba), br.grow(-16), HORIZONTAL_ALIGNMENT_CENTER, F15, 24, 5)
 	_draw_tray(); _draw_reveal(); _draw_held()
 	if help: _draw_help()
+	if not asking.is_empty(): _draw_ask()
 	if phase == "over":
 		var o := over_r; c.draw_rect(Rect2(0, TOP, TW, TH - TOP), Color(0.04, 0.03, 0.06, 0.55)); c.draw_style_box(UIKit.shell_box("navy"), o.grow(8)); c.draw_style_box(UIKit.paper_box(), o)
 		var w := Ring.winner(s); var rc := Color("9a5a08") if w == 0 else (Color("9c1f2b") if w == 1 else UIKit.INK)

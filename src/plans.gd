@@ -65,7 +65,7 @@ static func learn(boss: String) -> Array:
 	G.state["unlocks"] = un
 	if not beaten(boss):
 		if not G.state.has("beat"): G.state["beat"] = {}
-		G.state.beat[boss] = true
+		G.state.beat[boss] = true; G.state["last_boss"] = String(BossBook.ALL[boss].name); G.state["last_boss_day"] = int(G.state.day)      # 2.1.0: customers have heard about it
 	if not got.is_empty(): G.changed.emit()
 	return got
 static func due() -> Array:

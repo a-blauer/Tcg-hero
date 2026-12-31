@@ -1167,13 +1167,17 @@ func wait_to_open() -> void:
 	if sleeping or player == null or Net.client() or not G.before_open(): return
 	sleeping = true; hud.close_window(false); var ws := WaitScreen.new(); ws.hud = hud; hud.root.add_child(ws)
 	if Net.on: Net.air_on(Net.SHOP); Net.show("toast", Vector2.INF, ["%s waited for the shop to open. It's %s." % [Net.my_name, G.clock_text(DB.SHOP_OPEN)], "house"]); Net.air_off()
-func bed(late := false) -> Dictionary:
+func skip_weekend() -> void:
+	## 2.1.0: straight to Monday morning, from the Today page or the window at the start of the day.
+	if sleeping or player == null or Net.client() or not G.weekend(): return
+	sleeping = true; hud.close_window(false); var sl = Sleep.new(); sl.hud = hud; sl.through = true; hud.root.add_child(sl)
+func bed(late := false, through := false) -> Dictionary:
 	## The night itself: wherever you were, you wake at home, rested, at 6. Out on an island at 2 am, the night blimp brings you back, and charges for it.
 	if not zone.is_empty() and not in_shop(): leave()
 	var off_home: bool = not in_shop() and isle_at(player.position) != "city"
 	if off_home: arrive("home")
-	var res := G.sleep(late and off_home); res["home"] = off_home
-	if Net.on: Net.air_on(Net.SHOP); Net.show("toast", Vector2.INF, ["%s slept through the night. It's morning for everyone." % Net.my_name, "house"]); Net.air_off()
+	var res := G.sleep_through() if through else G.sleep(late and off_home); res["home"] = off_home
+	if Net.on: Net.air_on(Net.SHOP); Net.show("toast", Vector2.INF, [("%s skipped the weekend. It's Monday morning." if through else "%s slept through the night. It's morning for everyone.") % Net.my_name, "house"]); Net.air_off()
 	if not in_shop(): enter_shop()
 	player.position = _free_near(up_bed_spot(0)); player.vel = Vector2.ZERO; player.hp = G.max_hp(); player.mana = G.max_mana(); player.auto_aim = player.auto_aim; _limits(); bake_view()      # 0.74.0: you wake by your own bed, upstairs (0.92.0 round 3: bake_view)
 	store_player(); G.save_game(); return res

@@ -65,8 +65,8 @@ static func _foot(win, st: Control, n: int, room: int) -> void:
 	if due > 0:
 		Desk.words(st, "%d not paid today" % Crew.unpaid().size(), Vector2(13, 279), 110, "LightWarn", 13)
 		Desk.key(st, "Pay %s" % Coin.s(due), func(): Sfx.play("coin" if Crew.pay_now() > 0 else "error", 0.7); win.rebuild(), Vector2(128, 276), Vector2(116, 19), "Small", "" if G.funds() >= Coin.q(Crew.unpaid().map(func(h): return Crew.wage(h)).min()) else "The shop and your purse are both short of gold.", "Pay them for today and they come in to work."); return
-	var short: bool = G.funds() < bill; Desk.words(st, "Wages every morning", Vector2(13, 279), 120, "LightWarn" if short else "Dim", 13)
-	var bl := UIKit.icon_label("gold", Coin.s(bill), "LightBad" if short else "LightStrong"); bl.tooltip_text = "Paid each morning from the shop's gold, then from your purse.\n" + "Anyone you can't pay stays home until you can."; bl.mouse_filter = Control.MOUSE_FILTER_STOP; var hb := UIKit.hbox(0); hb.alignment = BoxContainer.ALIGNMENT_END; hb.add_child(bl); Desk.put(st, hb, Vector2(140, 278), Vector2(104, 18))
+	var short: bool = G.funds() < bill; Desk.words(st, "Wages each working day", Vector2(13, 279), 120, "LightWarn" if short else "Dim", 13)
+	var bl := UIKit.icon_label("gold", Coin.s(bill), "LightBad" if short else "LightStrong"); bl.tooltip_text = "Paid in the morning from the shop's gold, then from your purse. Weekends are free.\n" + "Anyone you can't pay stays home until you can."; bl.mouse_filter = Control.MOUSE_FILTER_STOP; var hb := UIKit.hbox(0); hb.alignment = BoxContainer.ALIGNMENT_END; hb.add_child(bl); Desk.put(st, hb, Vector2(140, 278), Vector2(104, 18))
 
 static func _nobody(st: Control) -> void:
 	var s := Desk.sheet(st, "note", Vector2(260, 5), Vector2(341, 78)); Desk.box(s, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Vector2(8, 7), Vector2(64, 64)); Desk.pic(s, UIKit.smooth(DB.icon("pop"), 3), Vector2(16, 17)); Desk.words(s, "Jobs", Vector2(82, 8), 240, "Title", 19); Desk.text(s, "Hire someone, then choose their job. They sell and make things while you are out.", Vector2(82, 31), 248, "Soft", 14, 3)

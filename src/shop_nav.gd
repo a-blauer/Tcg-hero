@@ -2,8 +2,8 @@ class_name ShopNav
 ## 0.77.0: one set of tabs for everything about running the shop. They sit in the title band of the shop's own pages (Today, Marketing,
 ## Production, Grow), of the Staff screen and of Operations, which are all the same size and stand in the same place: moving between
 ## them reads as turning a page, and there is always a way back. A tab says how many things on its page are waiting for you.
-const TABS := ["Today", "Staff", "Marketing", "Production", "Grow", "Operations"]
-const TIP := {"Today": "What needs your attention  (H)", "Staff": "Jobs, wages and promotions", "Marketing": "Customers and how to attract more",
+const TABS := ["Today", "Staff", "Customers", "Marketing", "Production", "Grow", "Operations"]
+const TIP := {"Today": "What needs your attention  (H)", "Staff": "Jobs, wages and promotions", "Customers": "The people you know by name", "Marketing": "How to bring more people in",
 	"Production": "Every step of making a card", "Grow": "Shop size, sign and projects", "Operations": "City buildings, deliveries, contracts"}
 
 static func waiting(t: String) -> int:
@@ -13,7 +13,7 @@ static func waiting(t: String) -> int:
 		"Operations": return G.crates().size()
 	return 0
 
-const ICON := {"Today": "house", "Staff": "staff", "Marketing": "star", "Production": "deck", "Grow": "hammer", "Operations": "map"}
+const ICON := {"Today": "house", "Staff": "staff", "Customers": "heart", "Marketing": "star", "Production": "deck", "Grow": "hammer", "Operations": "map"}
 
 static func add(head: HBoxContainer, hud, cur: String) -> void:
 	## 0.90.0: the tabs stand in the window's own tab row, with Q and E at either end (see GameWindow.add_tab).

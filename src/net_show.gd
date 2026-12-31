@@ -33,6 +33,8 @@ static func one(w, k: String, at: Vector2, a: Array, from: int) -> void:
 		"toast":
 			if not String(a[0]).begins_with(Net.my_name + " sold "): G.toast.emit(String(a[0]), String(a[1]))      # (you were told of your own sale when you made it)
 		"news": G.news.emit(String(a[0]), String(a[1]))
+		"csay":                                                       # 2.1.0: a customer in the host's shop says something
+			var cs = Net.mirror.get(int(a[0])); if is_instance_valid(cs): Speech.after(w.fx_root, cs, String(a[1]).substr(0, 24), String(a[2]).substr(0, 120)).t = -clampf(float(a[3]), 0.0, 2.0) if a.size() > 3 and a[3] is float else 0.0
 		"tip":
 			if w.player.position.distance_to(at) < 260.0: G.tip(String(a[0]), String(a[1]))
 		"struck":                                                     # someone's blow landed on it: it flashes and is knocked back for everyone

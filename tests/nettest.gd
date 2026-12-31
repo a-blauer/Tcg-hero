@@ -57,7 +57,7 @@ func vat250() -> Dictionary:
 func dk(key: String) -> int: return int(G.state.get("q", {}).get(key, 0))
 
 func _ready() -> void:
-	DoorFade.at_once = true; G.all_hours = true                          # (doors at once, and staff who work round the clock)
+	DoorFade.at_once = true; G.all_hours = true; G.all_week = true       # (doors at once, and staff who work round the clock)
 	if "--stranger" in OS.get_cmdline_user_args(): await _stranger(); return
 	if "--picture" in OS.get_cmdline_user_args(): await _picture(); return
 	if "--byword" in OS.get_cmdline_user_args(): await _byword(); return
@@ -419,6 +419,7 @@ func _join() -> void:
 		return null
 	var win8: bool = hud8.window is SaleWindow and hud8.window.c.has("who") and (not hud8.window.c.has("card") or hud8.window.c.has("limit"))
 	say(win8, "the joiner's counter shows who the customer is and how the haggling stands")
+	if win8: say(String(hud8.window.c.get("line", "")).length() > 2 and (hud8.window.sub_label.text.contains(" came in for a") or hud8.window.sub_label.text.contains("wants something")), "and what they say as they put it down, and what they came in for: \"%s\", %s" % [String(hud8.window.c.get("line", "")), hud8.window.sub_label.text])      # 2.1.0
 	if win8:
 		var who8: Dictionary = hud8.window.c.who
 		if not who8.get("known", false):
@@ -438,6 +439,7 @@ func _join() -> void:
 			say(up8 and deal8 and mid8 >= open8 and int(Net.till.lot) >= mid8 and await until(func(): return hud8.window is SaleWindow and int(hud8.window.c.lot) == int(Net.till.lot) and hud8.window.find_children("Laid", "", true, false).size() + hud8.window.find_children("*", "CardView", true, false).size() >= 1 + (Net.till.get("also", []) as Array).size(), 5.0), "the joiner haggles the same way: too much brings a counter-offer and costs patience, then a price is settled (%d, then %d, opened at %d)" % [mid8, int(Net.till.lot), open8])
 	var gold8 := int(G.state.gold); var cards8: int = G.state.cards.size(); var rc: Dictionary = Net.till.duplicate(true); rc["remote"] = true
 	w.town.serve(rc, 0, true); hud8.close_window(false)
+	say(await until(func(): return w.fx_root.get_children().any(func(q): return q is Speech and q.over != null and Net.mirror.values().has(q.over) and q.t > 0.2), 12.0), "and hears them say thank you: the bubble is over their head on the joiner's screen too (%s)" % str(w.fx_root.get_children().filter(func(q): return q is Speech).map(func(q): return q.text)))
 	say(await until(func(): return int(G.state.gold) > gold8 and (G.state.cards.size() < cards8 and G.state.cards.size() >= cards8 - 4 if rc.has("card") else G.state.cards.size() == cards8), 10.0), "ringing it up puts the gold in the shop's till and takes what was bought out of the case (gold %d to %d, %d cards)" % [gold8, int(G.state.gold), cards8 - G.state.cards.size()])
 	# a word with the staff, and with someone in the street: both are in the host's game, and the host is still away
 	var heard := [""]; G.toast.connect(func(text, _icon): heard[0] = String(text))

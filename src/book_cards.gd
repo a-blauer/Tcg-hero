@@ -119,7 +119,7 @@ static func _box(win, st: Control) -> void:
 	var l1 := UIKit.label("Your deck", "Strong"); l1.add_theme_font_size_override("font_size", 15); win.put(l1, Vector2(526, 31), Vector2(98, 16))
 	var l2 := UIKit.label("%d of %d cards" % [n, size], "Caption" if n == size else "Warn"); l2.add_theme_font_size_override("font_size", 12); win.put(l2, Vector2(526, 45), Vector2(98, 14))
 	var tip := "%s, %s. A card costs %.1f spirit on average.\nYour deck is only for playing cards. It doesn't affect fights underground." % [DB.n(G.deck_count(), "creature"), DB.n(G.spell_deck().size(), "spell"), Ring.mean_cost(G.ring_deck())]
-	if n < size: tip += "\nWhen you play at a table, the house fills your %d empty spots with basic cards. Tournaments require 20 cards of your own." % (size - n)
+	if n < size: tip += "\nWhen you play at a table, the house fills your %d empty spots with basic cards. Tournaments require %d cards of your own." % [size - n, size]
 	for l in [l1, l2]: l.tooltip_text = tip; l.mouse_filter = Control.MOUSE_FILTER_STOP
 	var held = _held(win)
 	if held != null: return
@@ -129,9 +129,10 @@ static func _box(win, st: Control) -> void:
 		if c != null: all.append([int(Ring.stats(c).cost), 0, String(DB.species[c.sp].name), c])
 	for s in G.spell_deck(): all.append([int(Ring.SPELLS[s].cost), 1, String(Ring.SPELLS[s].name), {"spell": String(s)}])
 	all.sort_custom(func(a, b): return [a[0], a[1], a[2]] < [b[0], b[1], b[2]])
-	var y := 69.0; var foot := 306.0; var pitch := minf(DeckRow.H, (foot - y - 2.0) / maxf(1.0, all.size()))      # twenty cards still fit
+	var y := 69.0; var foot := 306.0; var pitch := minf(DeckRow.H, (foot - y - 2.0) / maxf(1.0, all.size()))      # a full deck still fits
+	if pitch < DeckRow.SLIM: pitch = floorf(pitch)
 	for i in all.size():
-		var c: Dictionary = all[i][3]; var tall := minf(foot - y, 226.0 * DeckRow.K) if i == all.size() - 1 else pitch; var dr := DeckRow.new().setup(c, tall)
+		var c: Dictionary = all[i][3]; var tall := minf(foot - y, 226.0 * DeckRow.K) if i == all.size() - 1 and pitch >= DeckRow.SLIM else pitch; var dr := DeckRow.new().setup(c, tall)
 		dr.pressed.connect(func():
 			if c.has("spell"): win.sel_spell = String(c.spell); win.cards_view = "Spells and utility"
 			else: win.sel_card = int(c.uid); win.cards_view = "Creatures"
@@ -195,6 +196,7 @@ static func _held(win):
 	var y := 293.0
 	for a in acts:
 		var b := UIKit.button(String(a[0]), a[1], String(a[2]) if String(a[2]) != "Button" else ""); b.disabled = bool(a[3]); b.tooltip_text = String(a[4]); var small: bool = String(a[2]) == "Small"
+		if not small: b.add_theme_font_size_override("font_size", CardView.fit(b.get_theme_font("font"), b.text, 78.0, [16, 15, 14, 13, 12]))      # (whole, beside the other one)
 		win.put(b, Vector2(594 if small else 500, y), Vector2(42 if small else 92, 21))
 	if note != "": var nl := UIKit.label(note, "CaptionLight", true); nl.add_theme_constant_override("line_spacing", -3); win.put(nl, Vector2(501, 316), Vector2(136, 42))
 	return face

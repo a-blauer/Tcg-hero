@@ -12,7 +12,7 @@ const PIG_AT := {"woad": "Blue flowers, in a garden below", "berries": "Berry bu
 const SAME := {"dig": ["ess"], "restore": ["old", "build:restoration_table"], "bed": ["garden", "item"], "tools": ["mytools", "build:smelter"], "king": ["boss:meadow_3"], "below": ["ess"], "print": ["print", "one"], "card": ["print", "one"], "store": ["case"], "case": ["case"], "foe": ["ess"], "learn": ["learn", "ess"], "sell": ["case"], "press": ["item:fiber", "paper", "build:paper_mill"], "blank": ["ink", "item", "build:ink_vat"], "five": ["print"], "worker": ["hire"], "deck": ["deck"], "tool": ["tool", "deck"], "down": ["layer"], "chief": ["boss:meadow_1"],
 	"fourth": ["tool", "layer"], "eighth": ["tool", "layer"], "bottom": ["tool", "layer"], "machine": ["item"], "hall2": ["size"], "hall1": ["hall", "boss:meadow_3"], "grand": ["hall"], "study": ["build:library"], "cup": ["cup"]}      # what would only say the main goal over again
 const FAMILY := {"lantern": "north", "old": "cards", "garden": "make", "mytools": "north", "paper": "make", "ink": "make", "item": "make", "hire": "staff", "promote": "staff", "job": "staff", "load": "staff", "meals": "staff", "wages": "staff", "build": "grow", "model": "grow", "size": "grow", "hall": "grow", "tool": "north", "zone": "north", "layer": "north", "boss": "north",
-	"deck": "north", "learn": "learn", "ess": "learn", "print": "cards", "case": "cards", "cheap": "cards", "one": "cards", "pack": "cards", "goods": "cards", "order": "order"}
+	"deck": "north", "learn": "learn", "ess": "learn", "print": "cards", "case": "cards", "cheap": "cards", "want": "cards", "one": "cards", "pack": "cards", "goods": "cards", "order": "order"}
 const ROOM := {"make": 2, "staff": 2, "grow": 1, "north": 1, "learn": 1, "cards": 2, "order": 1}      # so that the five are not all of one kind
 
 # ------------------------------------------------------------------ how the shop stands
@@ -114,6 +114,8 @@ static func _sell(out: Array) -> void:
 		var k := clampi(n - cards + 2, 3, 12); _add(out, "print", "deck", "Print %d cards" % k, "You have %s to sell, and you sell about %d a day." % ["%d card%s" % [cards, _s(cards)] if cards > 0 else "nothing", n], "Card Press, then Cutter", k, 88.0 if cards == 0 else 66.0)
 	if room > 0 and free > 0 and (shown.size() < n or room * 2 >= cap):
 		var k := mini(room, free); _add(out, "case", "deck", "Fill your display case%s" % ("" if G.cases().size() == 1 else "s"), "There is room for %d more card%s, and you have some to put in." % [k, _s(k)], "At a Display Case", shown.size() + k, 84.0 if shown.is_empty() else 56.0)
+	var missed := _missed(known)
+	if missed[0] >= 0: _add(out, "want:%d" % missed[0], "deck", "Put out more %s cards" % String(DB.RARITY[missed[0]]), "%d people came in for one %s and didn't find any." % [missed[1], missed[2]], "At a Display Case", _shown_of(missed[0]) + 3, 58.0 + minf(9.0, missed[1]))
 	var cheap := shown.filter(func(c): return Buyers.share("browser", float(G.ticket(c))) >= 0.5)
 	if shown.size() >= 4 and cheap.size() < 3: _add(out, "cheap", "deck", "Put out some cheaper cards", "Most customers can't afford the cards you have on show.", "Commons and Uncommons", 3, 64.0)
 	elif not shown.is_empty():
@@ -133,6 +135,15 @@ static func _sell(out: Array) -> void:
 		var k := mini(3, Packs.possible())
 		if k > 0: _add(out, "pack", "booster", "Seal %d booster pack%s" % [k, _s(k)], "You have the cards for %s, and %s on the Goods Rack." % ["one" if k == 1 else "them", "it sells" if k == 1 else "they sell"], "At the Pack Sealer", k, 47.0)
 	if G.rack_level() > 0 and _goods() < 3: _add(out, "goods", "sleeves", "Stock the Goods Rack", "It is almost empty. Make sleeves, binders, playmats or packs for it.", "Sleeves, packs and more", 5, 40.0)
+static func _missed(known: Array) -> Array:
+	## 2.1.0: the rarity most people came in for last time and did not find, of those you can print: [rarity or -1, how many people, when].
+	var y: Dictionary = G.state.get("yesterday", {}); var out := [-1, 0, ""]; var ago := int(G.state.day) - int(y.get("day", 0))
+	if not y.has("asked") or ago > 3: return out
+	for v in 5:
+		var n := int(y.asked[v]) - int(y.found[v])
+		if n >= (4 if v < 2 else 3) and n > int(out[1]) and known.any(func(k): return Buyers.rarity(G.key_card(String(k))) == v): out = [v, n, "yesterday" if ago == 1 else "on %s" % G.day_name(int(y.day))]
+	return out
+static func _shown_of(v: int) -> int: return on_show().filter(func(c): return Buyers.rarity(c) == v).size()
 static func _card_name(c: Dictionary) -> String: return G.inst_name(c) if c.has("spell") else "%s %s" % [String(DB.RARITY[int(c.v)]), String(DB.species[c.sp].name)]
 
 static func _learn(out: Array) -> void:
@@ -235,6 +246,7 @@ static func at(p: Dictionary) -> Array:
 		"meals": return [G.meals_in_stock(), want]
 		"goods": return [_goods(), want]
 		"case": return [on_show().size(), want]
+		"want": return [_shown_of(int(b)), want]
 		"cheap": return [on_show().filter(func(c): return Buyers.share("browser", float(G.ticket(c))) >= 0.5).size(), want]
 		"print", "learn", "pack", "one": return [_count(id) - from, want]
 		"ess": return [Learn.have(int(b)) + (G.bag().packs as Array).filter(func(q): return int(q.g) == int(b) + 1).size(), want]

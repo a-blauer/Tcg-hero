@@ -30,6 +30,7 @@ var homes_at := []          # 0.92.0: the houses in sight as CityPlan.houses() p
 var bits := []              # 0.92.0: what stands round the doors and yards: [prop, tile] (for the tests)
 
 var paid_t := 0.0                        # while what somebody paid and said is still rising over the counter, whoever is next keeps their own name and price to themselves
+const AFTER_GOLD := 0.62              # 2.1.0: seconds from the gold somebody paid to what they say: the bubble comes when the number has gone
 const PAID_UP := Vector2(0, -46)         # how far over somebody's feet the gold they paid rises: clear of what they say below it ("Thank you!"), which it used to lie on
 
 func _ready() -> void:
@@ -827,6 +828,7 @@ func counter_ready(c: Dictionary) -> void:
 	## Everything the counter needs to know about this customer, worked out once: what they would pay, their patience, the names to greet them by.
 	if c.has("card"): G.haggle_setup(c)
 	counter_names(c)
+	if not c.has("line"): c["line"] = People.opening(c)               # 2.1.0: what they say as they come up, in their own way of talking
 func counter_do(c: Dictionary, what: String, n := 0, text := "") -> void:
 	## One thing said or asked at the counter. It happens in the game that owns the customer: a joiner's game sends it here (see Net.sale_).
 	##   "name": ask a stranger their name.  "greet": greet a regular as `text`.  "chat": pass the time of day.  "ask": name a price of n for all they carry.
@@ -834,20 +836,20 @@ func counter_do(c: Dictionary, what: String, n := 0, text := "") -> void:
 	match what:
 		"name":
 			if who.is_empty() or who.get("known", false) or c.get("greeted", false): return
-			who["known"] = true; c["greeted"] = true; G.loyal_add(who, "ask"); G.prof_gain("charisma", 3); c["said"] = "I'm %s. Nice to meet you." % String(who.name); bubble(c)
+			People.named(who); who["known"] = true; c["greeted"] = true; G.loyal_add(who, "ask"); G.prof_gain("charisma", 3); c["said"] = People.say(who, "name"); bubble(c)
 		"greet":
 			if who.is_empty() or c.get("greeted", false): return
 			c["greeted"] = true
-			if text == String(who.name): G.loyal_add(who, "name"); G.prof_gain("charisma", 10); c["said"] = "You remembered! Good to see you again."
-			else: G.loyal_add(who, "wrong"); c["said"] = "It's %s, actually." % String(who.name)
+			if text == String(who.name): G.loyal_add(who, "name"); G.prof_gain("charisma", 10); c["said"] = People.say(who, "met")
+			else: G.loyal_add(who, "wrong"); c["said"] = People.say(who, "wrong")
 		"chat":
 			if who.is_empty() or c.get("chatted", false): return
-			c["chatted"] = true; G.loyal_add(who, "chat"); G.prof_gain("charisma", 6); var first: bool = int(who.get("talked", 0)) == 0; who["talked"] = int(who.get("talked", 0)) + 1
-			var lines: Array = DB.CHAT.get(kind, DB.CHAT.browser)
-			c["said"] = ("I'm always looking for cards from %s." % String(DB.BIOME[who.likes].name)) if (first and DB.BIOME.has(String(who.get("likes", "")))) else String(lines[randi() % lines.size()])
+			c["chatted"] = true; G.loyal_add(who, "chat"); G.prof_gain("charisma", 6); var talk := People.chat(c, self); c["said"] = String(talk.say)
+			if talk.has("gift"): G.add(String(talk.gift[0]), int(talk.gift[1])); Sfx.play("reward", 0.7); G.toast.emit("%s gave you %s." % [String(who.name), DB.n(int(talk.gift[1]), String(DB.ITEMS[talk.gift[0]][0]).to_lower())], String(talk.gift[0]))
 		"ask":
 			if not c.has("card"): return
-			var out := G.haggle_ask(c, n); var hl: Array = DB.HAGGLE_SAY[String(out.res)]; c["said"] = String(hl[randi() % hl.size()]) % ("%s gold%s" % [Coin.s(int(out.price)), G.lot_words(c)]); c["last"] = String(out.res); bubble(c)
+			var out := G.haggle_ask(c, n); c["said"] = People.say(who, String(out.res), {"price": "%s gold%s" % [Coin.s(int(out.price)), G.lot_words(c)]}); c["last"] = String(out.res); bubble(c)
+			if String(out.res) == "far": who["soured"] = true             # they will think of it next time
 
 func haggle_chance(c: Dictionary) -> float:
 	return clampf(0.45 + (0.2 if c.get("exact", false) else 0.0) + (0.15 if G.has_study("bargain") else 0.0) + min(0.15, G.prosperity() / 400.0), 0.1, 0.9)
@@ -869,10 +871,11 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 		G.ring_up(c.card, price, kd, c.get("exact", false), by_player)
 		for i in also.size(): G.ring_up(also[i].card, int(each[1 + i]), kd, false, by_player); price += int(each[1 + i])      # the rest of what they carried up
 		if clerked and Crew.one_more():                                 # an Upseller talks them into another
-			var om := G.also_one(c.card, kd, String(c.get("isle", "")))
-			if not om.is_empty(): var op := Coin.q(int(om.price) * G.counter_gain(om.card)); G.ring_up(om.card, op, kd, false, false); price += op; world.number(s.position + PAID_UP + Vector2(0, -16), "And this one too.", Color("e8e0ff"))
+			var om := G.also_one(c.card, kd, String(c.get("isle", "")), -1, int(c.get("came", -1)))
+			if not om.is_empty(): var op := Coin.q(int(om.price) * G.counter_gain(om.card)); G.ring_up(om.card, op, kd, false, false); price += op; remark(c, "And this one too.")
 		G.case_refill()
 	else: price = 0
+	People.bought(c, fair)                                            # 2.1.0: and what they went home with
 	if c.has("who"):                                                  # they remember how it went: served by you, and at the price they first offered, counts for most
 		G.loyal_add(c.who, "sale" if by_player else "clerk")
 		if by_player and fair: G.loyal_add(c.who, "fair")
@@ -880,7 +883,7 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 	price += G.sell_goods(goods, by_player and not c.has("card"), G.counter_gain() if clerked else 1.0); queue.erase(c); c.state = "paid"; c.wait = 1.1; c.goal = s.position
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
 	paid_t = 0.6; world.number(s.position + PAID_UP, "+%s gold" % Coin.s(price), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
-	world.number(s.position + Vector2(0, -22), "Thank you!" if not c.get("exact", false) else "Just what I wanted!", Color("8af0d0"))
+	remark(c, "bye", {}, true, AFTER_GOLD)
 	if by_player and who == "": G.toast.emit("Sold: %s for %s gold." % [what, Coin.s(price)], "gold")
 	elif who != "": G.toast.emit("%s sold %s for %s gold." % [who, what, Coin.s(price)], "gold"); last_sale = "Sold: %s for %s gold." % [what, Coin.s(price)]
 
@@ -896,14 +899,31 @@ func walk_out(c: Dictionary, text: String) -> void:
 	if c.has("entrant"): G.host_left(int(c.entrant))                  # 1.6.0: gone home without buying in
 	queue.erase(c); c.state = "out"; c.goal = door(); c.age = 0.0
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
-	world.number(c.n.position + Vector2(0, -30), text, Color("ffb0a0"))
+	remark(c, text)
+
+# ------------------------------------------------------------------ 2.1.0: what the people in the shop say
+var quiet_t := 0.0                  # how long until somebody may say something that nobody needs to hear
+func remark(c: Dictionary, what: String, more := {}, must := true, late := 0.0) -> void:
+	## A few words over a customer's head, in their own way of talking: what is an occasion (People.say: "hi", "none", "bye"...), or the words themselves. Never more than three
+	## bubbles in the room; what only passes the time (must false) waits until it is quiet. late: so many seconds from now (once the gold they paid has risen).
+	if what == "" or not is_instance_valid(c.get("n")) or not world.in_shop() and not Net.on: return
+	var up: int = world.fx_root.get_children().filter(func(q): return q is Speech and q.over != null and q.over != c.n).size()
+	if up >= (3 if must else 1) or (not must and quiet_t > 0.0): return
+	var who: Dictionary = c.get("who", {}); quiet_t = 5.0; var line := People.say(who, what, more) if People.OCCASIONS.has(what) else what; var nm := String(who.name) if who.get("known", false) else ""
+	if line == "": return
+	Speech.after(world.fx_root, c.n, nm, line).t = -late; Net.show("csay", c.n.position, [c.n.get_instance_id(), nm, line, late])
+func _hello(c: Dictionary) -> void:
+	## Through the door: somebody who knows you says so, a stranger now and then says what they think of the place.
+	var who: Dictionary = c.get("who", {}); var back: bool = who.get("known", false)
+	if randf() < (0.75 if back else 0.25): remark(c, "hi2" if back else "hi", {}, false)
 
 func flip_sign() -> void:
 	## 1.26.0: the shop opens at 2 by itself and shuts at 8. In between, the sign closes it for the rest of the day, or opens it again.
+	if G.weekend(): Sfx.play("ui_click"); G.toast.emit("The shop is closed on weekends. It opens on %s." % G.opens_at(), "house"); return
 	if G.before_open(): Sfx.play("ui_click"); G.toast.emit("The shop opens at %s." % G.clock_text(DB.SHOP_OPEN), "house"); return
-	if not G.shop_hours(): Sfx.play("error"); G.toast.emit("The shop is closed for the night. It opens at %s." % G.clock_text(DB.SHOP_OPEN), "house"); return
+	if not G.shop_hours(): Sfx.play("error"); G.toast.emit("The shop is closed for the night. It opens %s." % ("at " + G.opens_at() if not G.opens_at().contains(" at ") else "on " + G.opens_at()), "house"); return
 	G.state["shop_open"] = not G.state.get("shop_open", false); Sfx.play("ui_open", 0.9)
-	G.toast.emit("The shop is open until %s." % G.clock_text(DB.SHOP_CLOSE) if G.state.shop_open else "The shop is closed. It opens again tomorrow at %s." % G.clock_text(DB.SHOP_OPEN), "house"); G.changed.emit()
+	G.toast.emit("The shop is open until %s." % G.clock_text(DB.SHOP_CLOSE) if G.state.shop_open else ("The shop is closed. It opens again tomorrow at %s." % G.clock_text(DB.SHOP_OPEN) if not G.weekend(int(G.state.day) + 1) else "The shop is closed until Monday."), "house"); G.changed.emit()
 func _opened_up() -> void:
 	## 2 pm, for whoever is in the shop.
 	bell()
@@ -932,7 +952,7 @@ func _draw_door_sign() -> void:
 func _customer_tick(dt: float) -> void:
 	## When the sign says OPEN, people come in off the street, look over a display case, pick a card and take it to the counter.
 	## There they wait, in a line, to be served: by you, or by the clerk once you have hired one. They do not wait for ever.
-	paid_t = maxf(0.0, paid_t - dt)
+	paid_t = maxf(0.0, paid_t - dt); quiet_t = maxf(0.0, quiet_t - dt)
 	if world.in_shop(): _shop_dress()                                # the sign by the door is each player's own to see
 	elif sign_node != null and is_instance_valid(sign_node): sign_node.queue_free(); sign_node = null
 	if Net.client(): return                                           # playing together the customers are in the host's game, and shown here
@@ -959,10 +979,10 @@ func _customer_tick(dt: float) -> void:
 			var who := G.roll_patron(); var kind := String(who.kind)
 			var reg: Dictionary = G.visitor(kind, String(who.isle))          # a face: someone who has been in before, or a new one who will be remembered
 			s.texture = DB.t(Looks.visitor(kind, int(reg.look))); Looks.vary(s, s.texture.resource_path, float(reg.hue))      # the same person looks the same every visit (0.92.0: a child is drawn as one; 1.21.0: and no two collectors are the same man)
-			reg["in"] = 1; reg["visits"] = int(reg.get("visits", 0)) + 1; reg["day"] = int(G.state.day)
-			var nc := {"purse": Buyers.roll(kind), "n": s, "state": "in", "goal": front_pos(cs, 0.6), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": _customer_want() if kind in ["browser", "collector", "patron"] else "", "kind": kind, "isle": String(who.isle), "goods_only": for_goods, "who": reg, "walk": way}
+			People.arrive(reg); var came: int = -1 if G.sure_sale else Buyers.came(kind)      # 2.1.0: and what they have come for: a card of one rarity
+			var nc := {"purse": Buyers.roll(kind, came), "came": came, "n": s, "state": "in", "goal": front_pos(cs, 0.6), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": _customer_want() if kind in ["browser", "collector", "patron"] else "", "kind": kind, "isle": String(who.isle), "goods_only": for_goods, "who": reg, "walk": way}
 			customers.append(nc); _snack_first(nc)
-			if way.is_empty(): bell()          # the bell over the door: someone has come in
+			if way.is_empty(): bell(); _hello(nc)          # the bell over the door: someone has come in
 	_host_town(dt)                                                     # 1.6.0: tonight's tournament players: in to buy in, to their seats, and home again
 	if G.clerk() and not queue.is_empty() and queue[0].get("ready", false):                  # the clerk rings them through, one at a time
 		clerk_t += dt * G.hand_speed(Crew.clerk())                        # 1.19.0: the quicker they are, the sooner
@@ -975,7 +995,7 @@ func _customer_tick(dt: float) -> void:
 			var wk: Array = c.walk; var to_w: Vector2 = wk[0] - s.position
 			if to_w.length() < 2.0:
 				wk.pop_front()
-				if wk.is_empty(): c.age = 0.0; bell()          # the bell over the door: someone has come in
+				if wk.is_empty(): c.age = 0.0; bell(); _hello(c)          # the bell over the door: someone has come in
 			else: s.position += to_w.normalized() * minf(44.0 * dt, to_w.length()); Looks.go(s, _facing(c, s, to_w), 44.0 * dt)
 			continue
 		var to: Vector2 = c.goal - s.position
@@ -993,49 +1013,51 @@ func _customer_tick(dt: float) -> void:
 			Looks.go(s, _facing(c, s, to), maxf(16.0 * dt, s.position.distance_to(before))); continue
 		s.position = c.goal if c.age >= 14.0 else s.position; c.age = 0.0; c.stuck = 0.0; s.frame = 34 + int(c.t * 2.0) % 2
 		match String(c.state):
-			"in": c.state = "browse"; c.wait = randf_range(1.6, 3.0)
+			"in":
+				c.state = "browse"; c.wait = randf_range(1.6, 3.0)
+				if randf() < 0.3: remark(c, "browse", {}, false)
 			"browse":
 				c.wait -= dt
 				if c.wait <= 0.0:
 					var want: String = c.get("want", ""); var kind: String = String(c.get("kind", "browser")); var pd: Dictionary = DB.PATRONS[kind]
 					if c.get("goods_only", false):                        # at the rack: one to three things, then the counter
 						var purse_g: int = int(c.get("purse", -1)); var gl := G.pick_goods(kind, true, -1, purse_g)
-						if gl.is_empty(): world.number(s.position + Vector2(0, -32), "Is everything sold out?" if G.goods_stock().is_empty() else "That's too expensive for me.", Color("ffd0a0")); G.today()["lost"] = int(G.today().lost) + 1; c.state = "out"; c.goal = door(); continue
+						if gl.is_empty(): remark(c, "none" if G.goods_stock().is_empty() else "dear", {"want": "card goods"}); G.today()["lost"] = int(G.today().lost) + 1; c.state = "out"; c.goal = door(); continue
 						if randf() > float(DB.BUY_GOODS) and not G.sure_sale: _just_looking(c); continue
 						var gw: float = float(pd.wait) * G.rank_patience() * G.appeal_patience() * (float(DB.SNACK_WAIT) if c.get("fed", false) else 1.0)
 						c["goods"] = gl; c["price"] = 0; c["exact"] = false; c["patience"] = gw; c["wait0"] = gw
 						var cases2 := shop_cases()                              # with the goods under their arm, some look in the cases too: a card goes on the same bill
 						if not cases2.is_empty() and randf() < float(G.ALSO_CARD.get(kind, 0.3)) * G.basket_k * G.snack_k(c):
-							var left_g: int = maxi(0, purse_g - G.goods_total(gl)) if purse_g >= 0 else -1; var pick2 := G.customer_pick("", kind, String(c.get("isle", "")), left_g)
+							var left_g: int = maxi(0, purse_g - G.goods_total(gl)) if purse_g >= 0 else -1; var pick2 := G.customer_pick("", kind, String(c.get("isle", "")), left_g, int(c.get("came", -1)), c.get("who", {}))
 							if not pick2.is_empty() and (randf() <= G.buy_chance(kind, pick2.exact, c) or G.sure_sale):
-								c["card"] = pick2.card; c["price"] = pick2.price; c["exact"] = pick2.exact; c["also"] = G.customer_also(pick2.card, kind, String(c.get("isle", "")), G.snack_k(c), maxi(0, left_g - int(pick2.price)) if left_g >= 0 else -1); c["also_gold"] = G.also_total(c); c["also_words"] = G.also_words(c)
+								c["card"] = pick2.card; c["price"] = pick2.price; c["exact"] = pick2.exact; c["fond"] = pick2.fond; c["also"] = G.customer_also(pick2.card, kind, String(c.get("isle", "")), G.snack_k(c), maxi(0, left_g - int(pick2.price)) if left_g >= 0 else -1, int(c.get("came", -1))); c["also_gold"] = G.also_total(c); c["also_words"] = G.also_words(c)
 								c.erase("goods_only"); c.state = "stop"; c.goal = front_pos(cases2[randi() % cases2.size()], 0.6); c["wait"] = randf_range(1.4, 2.4); c.age = 0.0; c.stuck = 0.0; continue
 							elif not pick2.is_empty(): pick2.card.erase("held")
 						_join_line(c)
 						if not G.clerk(): G.tip("serve", "A customer is waiting. Press E at the counter.")
 						continue
-					var purse: int = int(c.get("purse", -1)); var pick := G.customer_pick(want, kind, String(c.get("isle", "")), purse)
+					var purse: int = int(c.get("purse", -1)); var came: int = int(c.get("came", -1)); var pick := G.customer_pick(want, kind, String(c.get("isle", "")), purse, came, c.get("who", {}))
+					G.note_ask(came, -1 if pick.is_empty() else Buyers.rarity(pick.card, kind))
 					if pick.is_empty():                                    # nothing in the cases for the likes of them: they say so, and you know what to stock
-						var say := String(pd.say); if say.contains("%s"): say = say % String(DB.BIOME[c.isle].name)
-						if G.too_dear: say = String(DB.TOO_DEAR[randi() % DB.TOO_DEAR.size()])      # 1.26.0: there was something they liked, and they did not have the money for it
+						var dear: bool = G.too_dear                           # 1.26.0: there was something they liked, and they did not have the money for it
 						if _to_bin(c, kind): continue                                # nothing in the cases for them, but something in the bin: they go and look
-						if say != "": world.number(s.position + Vector2(0, -32), say, Color("ffd0a0")); G.today()["lost"] = int(G.today().lost) + 1
+						remark(c, "dear" if dear else "none", {"want": People.want_words(c)}); People.let_down(c); G.today()["lost"] = int(G.today().lost) + 1
 						c.state = "out"; c.goal = door(); continue
 					if G.price_tier() == 2 and not pick.exact and randf() < 0.25:      # premium prices: some look at the ticket and put it back
-						pick.card.erase("held"); world.number(s.position + Vector2(0, -32), "That's too expensive.", Color("ffb0a0"))
+						pick.card.erase("held")
 						if _to_bin(c, kind): continue
-						G.today()["lost"] = int(G.today().lost) + 1; c.state = "out"; c.goal = door(); continue
+						remark(c, "dear"); G.today()["lost"] = int(G.today().lost) + 1; c.state = "out"; c.goal = door(); continue
 					if randf() > G.buy_chance(kind, pick.exact, c):          # they turn it over, look at the ticket, and put it back
 						pick.card.erase("held")
 						if _to_bin(c, kind): continue
 						_just_looking(c); continue
 					var wt: float = float(pd.wait) * G.rank_patience() * G.appeal_patience() * (float(DB.SNACK_WAIT) if c.get("fed", false) else 1.0)
-					c["card"] = pick.card; c["price"] = pick.price; c["exact"] = pick.exact; c["goods"] = []; c["also"] = G.customer_also(pick.card, kind, String(c.get("isle", "")), G.snack_k(c), maxi(0, purse - int(pick.price)) if purse >= 0 else -1); c["also_gold"] = G.also_total(c); c["also_words"] = G.also_words(c); c["patience"] = wt; c["wait0"] = wt
+					c["card"] = pick.card; c["price"] = pick.price; c["exact"] = pick.exact; c["fond"] = pick.fond; c["goods"] = []; c["also"] = G.customer_also(pick.card, kind, String(c.get("isle", "")), G.snack_k(c), maxi(0, purse - int(pick.price)) if purse >= 0 else -1, came); c["also_gold"] = G.also_total(c); c["also_words"] = G.also_words(c); c["patience"] = wt; c["wait0"] = wt
 					var gn := G.basket_goods(kind, 1 + (c.also as Array).size(), G.snack_k(c))      # cards in hand, some go by the Goods Rack before the counter: sleeves, a binder, a mat, a pack, all on one bill
 					if gn > 0 and not racks().is_empty(): c["rack_n"] = gn; c.state = "stop"; c.goal = front_pos(racks()[randi() % racks().size()], 0.6); c["wait"] = randf_range(1.4, 2.4); c.age = 0.0; c.stuck = 0.0
 					else: _join_line(c)
 					if want != "" and not pick.exact:                      # they asked, you had none: they settle, and you know what to make
-						world.number(s.position + Vector2(0, -32), DB.ASK[want], Color("e8e0ff"))
+						remark(c, String(DB.ASK[want]))
 						match want:
 							"holo": G.tip("ask_holo", "Customers want holo cards. A few of the cards you print are holo. Put one on display.")
 							"graded": G.tip("ask_graded", "Collectors want graded cards. You can grade them at a Grading Desk.")
@@ -1049,7 +1071,7 @@ func _customer_tick(dt: float) -> void:
 			"bin":                                                       # at the Bargain Bin: a moment to rummage, then one card and the money left for it
 				c.wait -= dt; s.frame = 34 + int(c.t * 3.0) % 2
 				if c.wait <= 0.0:
-					if not _bin(s, String(c.get("kind", "browser"))): world.number(s.position + Vector2(0, -32), "There's nothing left.", Color("ffd0a0")); G.today()["lost"] = int(G.today().lost) + 1
+					if not _bin(s, String(c.get("kind", "browser"))): remark(c, "none", {"want": People.want_words(c)}); People.let_down(c); G.today()["lost"] = int(G.today().lost) + 1
 					c.state = "out"; c.goal = door(); c.age = 0.0
 			"snack":                                                     # 0.90.0: at the Snack Bar on the way in: fed, they browse in a better mood
 				c.wait -= dt; s.frame = 34 + int(c.t * 3.0) % 2
@@ -1070,7 +1092,7 @@ func _customer_tick(dt: float) -> void:
 					_tag_spot(c, queue.find(c)); var k: float = clampf(float(c.patience) / float(c.wait0), 0.0, 1.0); var bar: ColorRect = c.tag.get_node("wait"); bar.size.x = 20.0 * k; bar.color = Color("8af0a0") if k > 0.5 else (Color("ffe08a") if k > 0.22 else Color("ff8a7a"))
 				if c.patience <= 0.0:
 					if c.has("who"): G.loyal_add(c.who, "left")
-					walk_out(c, "I can't wait all day."); G.today()["lost"] = int(G.today().lost) + 1; G.add_rep(-2)
+					walk_out(c, "wait"); G.today()["lost"] = int(G.today().lost) + 1; G.add_rep(-2)
 			"paid":
 				c.wait -= dt
 				if c.wait <= 0.0: c.state = "out"; c.goal = door(); c.age = 0.0
@@ -1084,7 +1106,7 @@ func _customer_tick(dt: float) -> void:
 var also_card_k := 1.0              # the tests turn this up (everyone who came for goods looks in the cases) or off
 func _just_looking(c: Dictionary) -> void:
 	## A customer who found something and did not buy it. Not a lost sale: nothing was wrong with the shop.
-	world.number(c.n.position + Vector2(0, -32), String(DB.LOOKING[randi() % DB.LOOKING.size()]), Color("d8d0e8")); G.today()["looked"] = int(G.today().get("looked", 0)) + 1
+	remark(c, "look"); G.today()["looked"] = int(G.today().get("looked", 0)) + 1
 	c.state = "out"; c.goal = door(); c.age = 0.0
 
 func _of_type(type: String) -> Array: return G.state.buildings.filter(func(b): return b.type == type)
@@ -1145,7 +1167,7 @@ func _repair_customer(o: Dictionary, offer: Dictionary) -> Dictionary:
 	var s := Sprite2D.new(); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17)
 	s.texture = DB.t(Looks.visitor(kind, int(who.get("look", 0)))); Looks.vary(s, s.texture.resource_path, float(who.get("hue", 0.0)))
 	var e: Vector2i = shop_zone().entry; s.position = Vector2(e.x * T, (e.y + 1.5) * T); world.ents.add_child(s)
-	who["in"] = 1; who["visits"] = int(who.get("visits", 0)) + 1; who["day"] = int(G.state.day)
+	People.arrive(who)
 	var w: float = float(DB.PATRONS[kind].wait) * G.rank_patience() * 1.5
 	var c := {"n": s, "state": "stop", "goal": till() + till_dir() * line_gap() * (queue.size() + 1), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": kind, "isle": "", "who": who,
 		"goods": [], "exact": false, "patience": w, "wait0": w, "wait": 0.3}
@@ -1174,7 +1196,8 @@ func _repair_serve(c: Dictionary, by_player: bool, who := "") -> void:
 		var o := G.repair_by(int(c.pickup))
 		got = G.pay_repair(o, by_player) if not o.is_empty() else 0
 		paid_t = 0.6; world.number(s.position + PAID_UP, "+%s gold" % Coin.s(got), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
-		world.number(s.position + Vector2(0, -22), "Thank you!" if G.repair_late(o) == 0 else "That took a while.", Color("8af0d0") if G.repair_late(o) == 0 else Color("ffb0a0"))
+		remark(c, "fixed" if G.repair_late(o) == 0 else "late", {}, true, AFTER_GOLD)
+		if c.has("who") and G.repair_late(o) == 0: c.who["mended"] = int(G.state.day)
 		if who != "": last_sale = "%s took %s gold for a repair." % [who, Coin.s(got)]
 	if by_player: G.prof_gain("charisma", 2)
 	queue.erase(c); c.state = "paid"; c.wait = 1.1; c.goal = s.position
@@ -1481,7 +1504,7 @@ func nearest() -> Dictionary:
 			return {"pos": world.stock_spot(), "r": 30.0, "text": "Open the stock  (carrying %d)" % loose if loose > 0 else "Open the stock", "cb": func(): world.hud.open(ShelfWindow.new(world.hud))}
 		if sign_node != null and is_instance_valid(sign_node) and pp.distance_to(sign_node.position + Vector2(0, 14)) < 20.0 and (best.is_empty() or best.has("wide") and absf(pp.x - best.pos.x) > 22.0):      # (in the middle of the doorway it is the door)
 			if G.before_open(): return {"pos": sign_node.position, "r": 22.0, "text": "Wait until the shop opens  (%s)" % G.clock_text(DB.SHOP_OPEN) if not Net.client() else "The shop opens at %s" % G.clock_text(DB.SHOP_OPEN), "cb": world.wait_to_open if not Net.client() else flip_sign}
-			if not G.shop_hours(): return {"pos": sign_node.position, "r": 22.0, "text": "Closed until %s" % G.clock_text(DB.SHOP_OPEN), "cb": flip_sign}
+			if not G.shop_hours(): return {"pos": sign_node.position, "r": 22.0, "text": "Closed until %s" % G.opens_at(), "cb": flip_sign}
 			return {"pos": sign_node.position, "r": 22.0, "text": "Close the shop for today" if G.state.get("shop_open", false) else "Open the shop", "cb": flip_sign}
 	if not world.in_shop() and world.in_house() == "" and grand != null and is_instance_valid(grand):      # the Grand Card Hall: looked over, and built on, from its own steps
 		grand_sync(); var gd: float = Vector2(maxf(0.0, absf(world.player.position.x - grand.position.x) - 26.0), world.player.position.y - grand.position.y - 18.0).length()
@@ -2452,9 +2475,9 @@ func _entrant_serve(c: Dictionary, by_player: bool, who := "") -> void:
 	var fee := G.host_register(k, extra); queue.erase(c)
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
 	if fee <= 0:
-		world.number(s.position + Vector2(0, -30), "Are there any seats left?", Color("ffb0a0")); c.state = "out"; c.goal = door(); c.age = 0.0; return
+		remark(c, "Are there any seats left?"); c.state = "out"; c.goal = door(); c.age = 0.0; return
 	paid_t = 0.6; world.number(s.position + PAID_UP, "+%s gold" % Coin.s(fee + goods_gold), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
-	world.number(s.position + Vector2(0, -22), "Where do I sit?" if randf() < 0.3 else "Wish me luck!", Color("8af0d0"))
+	remark(c, "Where do I sit?" if randf() < 0.3 else "Wish me luck!", {}, true, AFTER_GOLD)
 	if by_player: G.prof_gain("charisma", 1)
 	if who != "": last_sale = "%s took %s's buy-in." % [who, String(c.ename)]
 	var si := seat_info(int(G.host().people[k].seat))

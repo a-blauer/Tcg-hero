@@ -5,6 +5,7 @@ extends Control
 ## a key moves the morning along.
 
 var hud
+var through := false            # 2.1.0: the rest of the weekend at once: it is Monday when you wake
 var late := false               # you did not go to bed: it is 2 am and you have dropped where you stood
 var t := 0.0
 var done := false
@@ -27,7 +28,7 @@ func _input(e: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	t += dt
-	if t >= DAWN and not done: done = true; out = hud.world.bed(late); Sfx.play("ui_open", 0.5)
+	if t >= DAWN and not done: done = true; out = hud.world.bed(late, through); Sfx.play("ui_open", 0.5)
 	if t >= LEN: get_tree().paused = false; hud.world.sleeping = false; queue_free(); return
 	fig.modulate.a = clampf((t - DAWN - 0.25) / 0.4, 0.0, 1.0) * clampf((LEN - t) / 0.45, 0.0, 1.0); queue_redraw()
 
@@ -77,21 +78,21 @@ func _draw() -> void:
 		for i in 3: var z := fposmod(t * 0.5 + i * 0.33, 1.0); _text(f, Vector2(264 + z * 20 + sin(z * 9.0) * 3.0, 214 - z * 44).round(), "z", 24, 14 + int(z * 9.0), Color(0.82, 0.88, 1.0, sin(z * PI) * (1.0 - k)), HORIZONTAL_ALIGNMENT_LEFT, 4)
 	# the calendar turns
 	var day := int(G.state.day)
-	draw_string(f, Vector2(492, 45), "Day", HORIZONTAL_ALIGNMENT_CENTER, 76, 15, Color(UIKit.CREAM * dim, 1.0)); draw_string(f, Vector2(492, 94), str(day), HORIZONTAL_ALIGNMENT_CENTER, 76, 44 if day < 100 else 34, Color(UIKit.INK, 1.0))
+	draw_string(f, Vector2(492, 45), G.day_name(), HORIZONTAL_ALIGNMENT_CENTER, 76, 15, Color(UIKit.CREAM * dim, 1.0)); draw_string(f, Vector2(492, 94), str(day), HORIZONTAL_ALIGNMENT_CENTER, 76, 44 if day < 100 else 34, Color(UIKit.INK, 1.0))
 	if done and t < DAWN + 0.75: var q := (t - DAWN) / 0.75; draw_set_transform(Vector2(492, 50) + Vector2(q * 26.0, q * q * 210.0), q * 1.1, Vector2(2, 2.0 - q * 0.7)); draw_texture_rect_region(cal, Rect2(1, 0, 36, 29), Rect2(1, 13, 36, 29), Color(dim, 1.0 - q)); draw_set_transform(Vector2(492, 50) + Vector2(q * 26.0, q * q * 210.0), q * 1.1, Vector2(1, 1.0 - q * 0.35)); draw_string(f, Vector2(1, 42), str(day - 1), HORIZONTAL_ALIGNMENT_CENTER, 74, 44 if day <= 100 else 34, Color(UIKit.INK, 1.0 - q)); draw_set_transform(Vector2.ZERO)
 	var low := clampf(t / 0.5, 0.0, 1.0) if not done else clampf((t - DAWN - 0.45) / 0.35, 0.0, 1.0)      # 1.17.0: the words stood on a patterned rug: the foot of the picture darkens behind them
 	for y0 in 18: draw_rect(Rect2(0, 288 + y0 * 4, 640, 4), Color(0.07, 0.05, 0.11, low * 0.72 * smoothstep(0.0, 1.0, minf(1.0, (y0 + 1) / 8.0))))
 	if not done: _text(f, Vector2(0, 330), "You are so tired that you fall asleep on the spot." if late else "Good night", 640, 26, Color(0.86, 0.91, 1.0, clampf(t / 0.5, 0.0, 1.0)))
 	else:
 		var b := clampf((t - DAWN - 0.45) / 0.35, 0.0, 1.0); var y: Dictionary = G.state.get("yesterday", {})
-		if not y.is_empty() and b > 0.0:                               # yesterday, on a note pinned under the shelf
+		if not y.is_empty() and b > 0.0 and int(y.get("day", 0)) >= int(G.state.day) - 1:                               # yesterday, on a note pinned under the shelf
 			var rows := [["Cards sold", str(int(y.get("sold", 0)))], ["Gold earned", Coin.s(int(y.get("gold", 0)))], ["Customers lost", str(int(y.get("lost", 0)))], ["Reputation", "%+d" % int(y.get("rep", 0))]]
 			var out_n: int = Crew.unpaid().size(); var crew_n: int = G.hands(); var at := Vector2(34, 156); draw_style_box(UIKit.piece("note", 8, 8, 8, 8, 0, 0, 0, 0), Rect2(at, Vector2(147, 97 + (19 if crew_n > 0 else 0) + (15 if out_n > 0 else 0)))); draw_texture(UIKit.kit("pin_red"), at + Vector2(66, -3)); draw_string(f, at + Vector2(12, 21), "Yesterday", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.INK); var i := 0
 			for r in rows: draw_string(f2, at + Vector2(12, 39 + i * 15), String(r[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIKit.INK); draw_string(f, at + Vector2(70, 39 + i * 15), String(r[1]), HORIZONTAL_ALIGNMENT_RIGHT, 60, 14, UIKit.INK); i += 1
 			if crew_n > 0:                                                # 1.19.0: and what the staff were paid this morning
 				draw_rect(Rect2(at + Vector2(12, 90), Vector2(118, 1)), UIKit.LINE); var last := [["Wages today", "-" + Coin.s(int(G.today().get("wages", 0))), UIKit.INK]]; if out_n > 0: last.append(["Not paid", "%d staff" % out_n, Color("9a2f28")])
 				for j in last.size(): draw_string(f2, at + Vector2(12, 104 + j * 15), String(last[j][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, last[j][2]); draw_string(f, at + Vector2(70, 104 + j * 15), String(last[j][1]), HORIZONTAL_ALIGNMENT_RIGHT, 60, 14, last[j][2])
-		var line := "%s. The shop opens at %s." % [G.clock_text(DB.DAY_START), G.clock_text(DB.SHOP_OPEN)]
+		var line := "%s. The shop opens at %s." % [G.clock_text(DB.DAY_START), G.clock_text(DB.SHOP_OPEN)] if not G.weekend() else "It's %s. The shop is closed until Monday." % G.day_name()
 		_text(f, Vector2(0, 308 if out.get("home", false) else 318), "Good morning", 640, 26, Color(1, 0.88, 0.58, b)); _text(f2, Vector2(0, 328 if out.get("home", false) else 338), line, 640, 16, Color(0.98, 0.95, 0.87, b))
 		if out.get("home", false): _text(f2, Vector2(0, 346), "The night blimp brought you home." + (" It cost %s gold." % Coin.s(int(out.fare)) if int(out.get("fare", 0)) > 0 else ""), 640, 16, Color(1, 0.80, 0.58, b))
 	if a < 1.0: draw_rect(Rect2(0, 0, 640, 360), Color(0.05, 0.04, 0.09, 1.0 - a))

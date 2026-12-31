@@ -53,10 +53,10 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ every card's win rate when played
 func random_deck(r: RandomNumberGenerator) -> Array:
-	## Thirteen creatures, more cheap ones than dear ones, as in a deck somebody would play, and seven spell cards drawn evenly from all of them, so every card turns up.
+	## Sixteen creatures, more cheap ones than dear ones, as in a deck somebody would play, and nine spell cards drawn evenly from all of them, so every card turns up.
 	var sps: Array = DB.species_list; var out := []; var have := {}; var tw := [0.0, 1.0, 1.0, 0.9, 0.9, 0.7, 0.45, 0.45, 0.45]; var tot := 0.0
 	for sp in sps: tot += float(tw[clampi(int(Ring.row(sp).cost), 1, 8)])
-	while out.size() < 13:
+	while out.size() < 16:
 		var x := r.randf() * tot; var sp: String = sps[0]
 		for s2 in sps:
 			x -= float(tw[clampi(int(Ring.row(s2).cost), 1, 8)])
@@ -110,7 +110,7 @@ func sim_cards() -> Dictionary:
 
 # ------------------------------------------------------------------ 1.27.0: decks with a plan
 func style_deck(style: String, r: RandomNumberGenerator) -> Array:
-	## Twelve creatures that belong in this kind of deck, one for each step of its curve, no more than two alike, and its eight other cards.
+	## Creatures that belong in this kind of deck, one for each step of its curve, no more than two alike, and its other cards.
 	var st: Dictionary = Ring.STYLE[style]; var out := []; var have := {}; var mine: Array = DB.species_list.filter(func(sp): return style == "balanced" or String(Ring.row(sp).deck).split(",").has(style))
 	for want in st.curve:
 		for off in [0, 1, -1, 2, -2, 3, -3]:
@@ -120,7 +120,7 @@ func style_deck(style: String, r: RandomNumberGenerator) -> Array:
 	for id in (Ring.STYLE.balanced.spells if "--same-spells" in OS.get_cmdline_user_args() else st.spells): out.append(Ring.spell_card(String(id)))
 	return out
 func ablate(style: String, n: int) -> void:
-	## What each of the eight other cards of a kind of deck brings it: how often it wins against the rest with that card taken out for a Barkskin.
+	## What each of the other cards of a kind of deck brings it: how often it wins against the rest with that card taken out for a Barkskin.
 	var r := RandomNumberGenerator.new(); r.seed = seed_ + 9; var ks: Array = Ring.STYLE.keys().filter(func(k): return k != style)
 	for out_ in [""] + (Ring.STYLE[style].spells as Array):
 		var won := 0
@@ -155,7 +155,7 @@ func sim_styles(n: int) -> void:
 func reference_deck(r: RandomNumberGenerator) -> Array:
 	## An ordinary player's deck: a plan, and some choice of cards for it.
 	var zs := []; for i in 3: zs.append(DB.BIOMES[r.randi() % DB.BIOMES.size()])
-	return Ring.built_deck(String(Ring.STYLE.keys()[r.randi() % Ring.STYLE.size()]), zs, r.randi(), 2.0, 24)
+	return Ring.built_deck(String(Ring.STYLE.keys()[r.randi() % Ring.STYLE.size()]), zs, r.randi(), 2.0, 30)
 
 func sim_tours() -> Array:
 	var r := RandomNumberGenerator.new(); r.seed = seed_ + 1; var out := []

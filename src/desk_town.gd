@@ -83,11 +83,11 @@ static func _rival(win, st: Control) -> void:
 	var rv := G.rival(); var mine := G.rival_mine(); var theirs := G.rival_theirs(); var i := _note(st); var s := Desk.sheet(st, "note", Vector2(200, 5), Vector2(401, 70))
 	if rv.owned: Desk.words(s, "Your second branch", Vector2(12, 7), 300, "Title", 18); Desk.words(s, "Corvin runs it: %s gold each morning." % Coin.s(G.branch_income()), Vector2(12, 32), 370, "Green", 15); Desk.text(i, "You bought Vellum & Vane. What it sells still goes in its window.", Vector2(12, 10), 154, "", 14, 5)
 	else:
-		var dl := G.rival_days_left(); var top: float = maxf(1.0, maxf(float(rv.target), float(mine))); Desk.words(s, "This week's sales", Vector2(12, 5), 200, "Title", 17); Desk.words(s, "%d day%s left" % [dl, "" if dl == 1 else "s"], Vector2(270, 8), 119, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); var y := 28.0
+		var dl := G.rival_days_left(); var top: float = maxf(1.0, maxf(float(rv.target), float(mine))); Desk.words(s, "This week's sales" if not G.weekend() else "Next week's sales", Vector2(12, 5), 200, "Title", 17); Desk.words(s, "%d day%s left" % [dl, "" if dl == 1 else "s"] if not G.weekend() else "starts Monday", Vector2(270, 8), 119, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); var y := 28.0
 		for row in [["You", mine, "bar_xp"], ["Vellum & Vane", theirs, "bar_hp"]]: Desk.words(s, String(row[0]), Vector2(12, y), 90, "Strong", 14); Desk.bar(s, float(row[1]) / top, Vector2(106, y + 5), 196, 8, String(row[2])); Desk.words(s, "%s gold" % Coin.s(int(row[1])), Vector2(306, y), 83, "", 14, HORIZONTAL_ALIGNMENT_RIGHT); y += 18.0
 		var won := int(rv.wins); Desk.words(i, "Won %d, lost %d" % [won, int(rv.losses)], Vector2(12, 7), 154, "Title", 17)
 		for k in 5: Desk.icon(i, "star", Vector2(12 + k * 20, 29), "A week you outsold them.", Color.WHITE if k < won else Color(0.35, 0.28, 0.26, 0.4))
-		Desk.text(i, "Their target this week: %s gold. Beat it for reputation." % Coin.s(int(rv.target)), Vector2(12, 50), 154, "Soft", 13, 3)
+		Desk.text(i, "Their target %s week: %s gold. Beat it for reputation." % ["this" if not G.weekend() else "next", Coin.s(int(rv.target))], Vector2(12, 50), 154, "Soft", 13, 3)
 	# ---- booster packs: three kinds, each with what is left of it today; and at the right the three single cards in the window
 	Desk.words(st, "Booster packs", Vector2(210, 80), 200, "LightStrong", 15)
 	for k: int in [1, 2, 3]:

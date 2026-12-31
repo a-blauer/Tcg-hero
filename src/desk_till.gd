@@ -73,7 +73,7 @@ static func _page(win, kind: String, who: Dictionary, said: String, behind: int,
 static func _talk(win, st: Control, who: Dictionary) -> void:
 	## One thing to say before the money: ask a stranger's name, name a regular, or pass the time of day. It stands beside them, under what they said.
 	if who.is_empty(): return
-	var c: Dictionary = win.c; var at: Vector2 = st.get_meta("say"); var y := at.y; var row: bool = String(st.get_meta("form")) == "row"; var likes: String = String(DB.BIOME[who.likes].name) if int(who.get("talked", 0)) > 0 and DB.BIOME.has(String(who.get("likes", ""))) else ""
+	var c: Dictionary = win.c; var at: Vector2 = st.get_meta("say"); var y := at.y; var row: bool = String(st.get_meta("form")) == "row"; var likes := "Likes %s" % People.taste_words(String(who.taste)) if int(who.get("talked", 0)) > 0 and who.has("taste") else ""
 	if not c.get("greeted", false):
 		if not who.get("known", false): Desk.key(st, "Ask their name", func(): win._do("name"), at, Vector2(88, 19), "Small", "", "Next time they come in, you can greet them by name."); return
 		var names: Array = c.get("names", []); var wide := 88.0 if not row else floorf((RIGHT + 5.0 - at.x + 3.0) / maxf(1.0, names.size())) - 3.0
@@ -87,18 +87,11 @@ static func _talk(win, st: Control, who: Dictionary) -> void:
 		Desk.key(st, "Chat", func(): win._do("chat"), Vector2(x, y), Vector2(88 if not row else 56, 19), "Small", "", "Make small talk. They will like the shop more, and tell you what they are looking for."); if row: x += 62.0
 		else: y += 24.0
 	if likes != "":
-		if row: Desk.words(st, "Likes cards from %s" % likes, Vector2(x + 1, y + 1), RIGHT + 4.0 - x, "Light", 14)
-		else: Desk.text(st, "Likes cards from %s" % likes, Vector2(x + 1, y), 88, "Light", 14, 3)
+		if row: Desk.words(st, likes, Vector2(x + 1, y + 1), RIGHT + 4.0 - x, "Light", 14)
+		else: Desk.text(st, likes, Vector2(x + 1, y), 88, "Light", 14, 3)
 static func _off(win, st: Control, says: String, bye: String) -> void:
 	Desk.key(st, says, func(): win.town.walk_out(win.c, bye); win.hud.close_window(), Vector2(-6, 282), Vector2(96, 20), "Small")
 
-static func ask_line(c: Dictionary) -> String:
-	## What they say as they put it all down.
-	var n := G.lot_cards(c).size(); var g: int = (c.get("goods", []) as Array).size()
-	if c.get("exact", false): return DB.ASK_HAPPY if n + g == 1 else "This is exactly what I wanted! I'll take these too."
-	if g > 0: return "I'd like all of this, please."
-	if n > 1: return "I'll take %s, please." % ("both of these" if n == 2 else "all %d of these" % n)
-	return "I'll take the %s, please." % (G.inst_name(c.card) if c.card.has("spell") else String(DB.species[c.card.sp].name))
 static func worth_line(c: Dictionary) -> String:
 	var n := G.lot_cards(c).size(); var w := Coin.s(G.lot_worth(c))
 	if not (c.get("goods", []) as Array).is_empty(): return "All of it together is worth %s." % w
@@ -109,7 +102,7 @@ static func sell_line(c: Dictionary) -> String:
 static func sale(win) -> void:
 	## Cards they brought up from the cases: what they offer for all of it against what it is worth, and three sizes of ask while their patience lasts.
 	var c: Dictionary = win.c; var far: bool = c.get("remote", false); var kind := String(c.get("kind", "browser")); var who: Dictionary = c.get("who", {}); var behind: int = int(c.get("behind", 0)) if far else (win.town.queue as Array).size() - 1
-	var f := form(c); var L: Dictionary = FORMS[f]; var slip: Rect2 = L.slip; var IN := slip.size.x - 24.0; var said := String(c.get("said", "")); var st := _page(win, kind, who, said if said != "" else ask_line(c), behind, f); _lay(st, c, f)
+	var f := form(c); var L: Dictionary = FORMS[f]; var slip: Rect2 = L.slip; var IN := slip.size.x - 24.0; var said := String(c.get("said", "")); var st := _page(win, kind, who, said if said != "" else String(c.get("line", "")), behind, f); _lay(st, c, f)
 	if not c.has("limit"): Desk.words(Desk.sheet(st, "note", slip.position, slip.size), "One moment...", Vector2(12, 32), IN, "Soft", 16, HORIZONTAL_ALIGNMENT_CENTER); return      # a joiner is sent all this by the host's game
 	_talk(win, st, who)
 	var worth: int = G.lot_worth(c); var price := G.lot_price(c); var done: bool = c.get("settled", false); var what := G.lot_words(c); var s := Desk.sheet(st, "note", slip.position, slip.size); var gy := 0.0 if f != "row" else 5.0      # (the slip under a row is a little taller: its lines stand further apart)
@@ -135,33 +128,33 @@ static func sale(win) -> void:
 	var ky := 62.0 + gy * 3.0; var kw := 66.0 if f != "two" else 48.0; Desk.words(s, "Ask for", Vector2(12, ky + 1), 44, "Soft", 14)
 	for i in 3: Desk.key(s, Coin.s(asks[i]), func(): win._do("ask", asks[i]), Vector2(58 + i * (kw + 4.0), ky), Vector2(kw, 19), "Small", "The price is settled." if done else "", ["A small increase. Safe.", "A fair increase.", "A big increase. If it is much more than they would pay, they lose patience fast."][i] + " Ask %s gold%s." % [Coin.s(asks[i]), what if what != "" else " for the card"])
 	var pips := UIKit.pips(maxi(0, int(c.pat)), int(c.pat0), "How many more times you can raise the price before they make a final offer."); pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var pr := UIKit.hbox(4); pr.alignment = BoxContainer.ALIGNMENT_END; var pl := UIKit.label("patience", "Soft"); pl.add_theme_font_size_override("font_size", 14 if f != "two" else 12); pr.add_child(pl); pr.add_child(pips); var px0 := 58.0 + 3.0 * (kw + 4.0); Desk.put(s, pr, Vector2(px0, ky + 1), Vector2(slip.size.x - 12.0 - px0, 18))
-	Desk.key(st, sell_line(c), func(): win.town.serve(c, G.lot_price(c), true); win.hud.close_window(false), L.till.position, L.till.size, "GoldButton"); _off(win, st, "Not for sale", "Maybe next time.")
+	Desk.key(st, sell_line(c), func(): win.town.serve(c, G.lot_price(c), true); win.hud.close_window(false), L.till.position, L.till.size, "GoldButton"); _off(win, st, "Not for sale", "nosale")
 
 static func goods(win) -> void:
 	## Only things from the rack: they have a ticket price, and nobody haggles over them. They lie on the mat, and the slip is the bill.
 	var c: Dictionary = win.c; var far: bool = c.get("remote", false); var kind := String(c.get("kind", "browser")); var who: Dictionary = c.get("who", {}); var list: Array = c.get("goods", []); var behind: int = int(c.get("behind", 0)) if far else (win.town.queue as Array).size() - 1
-	var said := String(c.get("said", "")); var f := form(c); var L: Dictionary = FORMS[f]; var slip: Rect2 = L.slip; var IN := slip.size.x - 24.0; var st := _page(win, kind, who, said if said != "" else ("Just this, please." if list.size() == 1 else "Just these, please."), behind, f); _talk(win, st, who); _lay(st, c, f); var n := list.size()
+	var said := String(c.get("said", "")); var f := form(c); var L: Dictionary = FORMS[f]; var slip: Rect2 = L.slip; var IN := slip.size.x - 24.0; var st := _page(win, kind, who, said if said != "" else String(c.get("line", "")), behind, f); _talk(win, st, who); _lay(st, c, f); var n := list.size()
 	var s := Desk.sheet(st, "note", slip.position, slip.size); var y := 6.0; var foot := slip.size.y - 24.0
 	for k in mini(n, 4):
 		if n > 4 and k == 3: Desk.words(s, "and %d more" % (n - 3), Vector2(12, y), 180, "Soft", 13); break
 		Desk.words(s, G.goods_words([list[k]]), Vector2(12, y), IN - 90.0, "", 14); Desk.words(s, "%s gold" % Coin.s(int(list[k][1])), Vector2(IN - 73.0, y), 85, "", 14, HORIZONTAL_ALIGNMENT_RIGHT); y += 14.0
 	Desk.rule(s, Vector2(12, foot), IN); Desk.words(s, "Total", Vector2(12, foot + 1), 100, "Strong", 16); Desk.words(s, "%s gold" % Coin.s(win.town.bill(c)), Vector2(IN - 148.0, foot), 160, "Title", 18, HORIZONTAL_ALIGNMENT_RIGHT)
-	Desk.key(st, "Sell for %s gold" % Coin.s(win.town.bill(c)), func(): win.town.serve(c, 0, true); win.hud.close_window(false), L.till.position, L.till.size, "GoldButton"); _off(win, st, "Not for sale", "Maybe next time.")
+	Desk.key(st, "Sell for %s gold" % Coin.s(win.town.bill(c)), func(): win.town.serve(c, 0, true); win.hud.close_window(false), L.till.position, L.till.size, "GoldButton"); _off(win, st, "Not for sale", "nosale")
 
 static func repair(win) -> void:
 	## A card left for repair, or the fee for one. No haggling: the fee was agreed when the card was left.
 	var c: Dictionary = win.c; var o: Dictionary = G.repair_by(int(c.pickup)) if c.has("pickup") else {}
 	if c.has("pickup") and o.is_empty(): return
 	var far: bool = c.get("remote", false); var kind := String(c.get("kind", "browser")); var who: Dictionary = c.get("who", {}); var behind: int = int(c.get("behind", 0)) if far else (win.town.queue as Array).size() - 1; var card: Dictionary = c.drop.card if c.has("drop") else o.card; var late := G.repair_late(o) if c.has("pickup") else 0; var g := clampi(int(o.get("grade", 1)), 0, 2)
-	var st := _page(win, kind, who, "Could you restore this for me?" if c.has("drop") else (["It's fixed. Thanks.", "Looks great. Thanks!", "Like new! Thank you!"][g] if late == 0 else "It's fixed, but it took a while."), behind); var cv := CardView.new(); cv.show_card(card); Desk.put(st, cv, Vector2(10, 9), Vector2(CardView.W, CardView.H))
+	var st := _page(win, kind, who, String(c.get("line", "")), behind); var cv := CardView.new(); cv.show_card(card); Desk.put(st, cv, Vector2(10, 9), Vector2(CardView.W, CardView.H))
 	if card.get("worn", false): var wo := Control.new(); wo.set_anchors_preset(Control.PRESET_FULL_RECT); wo.mouse_filter = Control.MOUSE_FILTER_IGNORE; cv.add_child(wo); wo.draw.connect(SaleWindow._wear.bind(wo, card))      # dull, creased and dog-eared, so it reads as worn at a glance
 	var s := Desk.sheet(st, "note", FORMS.one.slip.position, FORMS.one.slip.size); var y := 9.0; var rows: Array = []
-	if c.has("drop"): rows = [["Fee", "%s gold on pickup" % Coin.s(int(c.drop.fee)), "Strong"], ["Due", "day %d" % int(c.drop.due), ""], ["Takes", "1 gel and 1 paper", ""], ["Repairs here", "%d of %d" % [G.repairs().size(), G.repair_cap()], ""]]
+	if c.has("drop"): rows = [["Fee", "%s gold on pickup" % Coin.s(int(c.drop.fee)), "Strong"], ["Due", "%s, day %d" % [G.day_name(int(c.drop.due)), int(c.drop.due)], ""], ["Takes", "1 gel and 1 paper", ""], ["Repairs here", "%d of %d" % [G.repairs().size(), G.repair_cap()], ""]]
 	else:
 		rows = [["Fee agreed", "%s gold" % Coin.s(int(o.fee)), ""], ["Work", ["Rough  -20%", "Good", "Mint  +25%"][g], "Warn" if g == 0 else ("Green" if g == 2 else "")]]
 		if late > 0: rows.append(["Late", "%d day%s  -%d%%" % [late, "" if late == 1 else "s", int(round(100.0 * minf(1.0 - G.REPAIR_FLOOR, G.REPAIR_LATE * late)))], "Warn"])
 	y = 6.0
 	for r in rows: Desk.words(s, String(r[0]), Vector2(12, y), 120, "Soft", 15); Desk.words(s, String(r[1]), Vector2(235, y), 200, String(r[2]), 15, HORIZONTAL_ALIGNMENT_RIGHT); y += 18.0
 	if c.has("pickup"): Desk.rule(s, Vector2(12, 62), 423.0); Desk.words(s, "They pay", Vector2(12, 63), 100, "Strong", 16); Desk.words(s, "%s gold" % Coin.s(G.repair_fee(o)), Vector2(275, 62), 160, "Title", 18, HORIZONTAL_ALIGNMENT_RIGHT)
-	if c.has("drop"): Desk.key(st, "Accept it", func(): win.town.serve(c, 0, true); win.hud.close_window(false), FORMS.one.till.position, FORMS.one.till.size, "GoldButton"); _off(win, st, "Not now", "Maybe another time, then.")
+	if c.has("drop"): Desk.key(st, "Accept it", func(): win.town.serve(c, 0, true); win.hud.close_window(false), FORMS.one.till.position, FORMS.one.till.size, "GoldButton"); _off(win, st, "Not now", "nosale")
 	else: Desk.key(st, "Take %s gold" % Coin.s(G.repair_fee(o)), func(): win.town.serve(c, 0, true); win.hud.close_window(false), FORMS.one.till.position, FORMS.one.till.size, "GoldButton")
