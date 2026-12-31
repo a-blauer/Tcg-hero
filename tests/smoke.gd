@@ -4728,7 +4728,7 @@ func _cards59() -> void:
 	check(sp_now == 5 and int(s.spirit[0]) == sp_now + Ring.INCOME - 2, "Overcharge gives 2 spirit now and takes 2 from the next round's gain")      # 0.91.0: was 3 now      # 0.91.0: Stash is retired (spirit is banked anyway)
 	s = mk.call(); var t_cn: Dictionary = put.call(s, 1, 0); t_cn.max = 30; t_cn.hp = 30; Ring.cast(s, 0, give.call(s, 0, "zap"), [1, 0]); Ring.cast(s, 0, give.call(s, 0, "spark"), [1, 0]); Ring.cast(s, 0, give.call(s, 0, "crescendo"), [1, 0])
 	check(int(t_cn.hp) == 30 - 1 - 2 - (2 + 2 * 2), "Crescendo deals 2, and 2 more for each spell cast before it this round (third spell: 6)")
-	s = mk.call(); put.call(s, 0, 0); s.aura[1] = ["toll_gate"]; check(Ring.cost_of(s, 0, Ring.spell_card("firebolt")) == 3 and Ring.cost_of(s, 0, Ring.spell_card("insight")) == 2, "Toll Gate: the rival's spells cost 1 more; their utility cards do not")
+	s = mk.call(); put.call(s, 0, 0); s.aura[1] = ["toll_gate"]; check(Ring.cost_of(s, 0, Ring.spell_card("firebolt")) == 3 and Ring.cost_of(s, 0, Ring.spell_card("insight")) == 1, "Toll Gate: the rival's spells cost 1 more; their utility cards do not")
 	s.aura[0] = ["armory"]; s.aura[1] = []; var hi2 := -1
 	for i in s.hand[0].size():
 		if not Ring.is_spell(s.hand[0][i]): hi2 = i; break
@@ -13566,6 +13566,8 @@ func _new2100() -> void:
 		for k in his: if str(st[k]) != str(his[k]): bad.append("%s %s: %s, not %s" % [sp, k, str(st[k]), str(his[k])])
 	for id in HIS_SPELLS: for k in HIS_SPELLS[id]: if str(Ring.SPELLS[id][k]) != str(HIS_SPELLS[id][k]): bad.append("%s %s: %s" % [id, k, str(Ring.SPELLS[id][k])])
 	check(bad.is_empty() and HIS_FOLK.size() + HIS_SPELLS.size() >= 48, "every card he changed has his numbers and words  %s" % str(bad))
+	var bt := {}; for q in RingBudget.beaten(): bt[q[0]] = q[1]
+	check(bt.keys().all(func(k): return BEATEN.has(k)), "no other card is beaten outright by one that costs no more (tell him, with a way out)  %s" % str(bt))      # 2.1.1
 	# and the same everywhere a card is shown: its large face, its tip, its thumbnail's tip
 	var differ := []; for sp in Ring.rows():
 		var card := {"uid": 7, "sp": sp, "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0}; var st := Ring.stats(card); var cv := CardView.new(); cv.show_card(card); if cv.has_method("rules") and String(cv.rules()) != Ring.rules_text(st): differ.append(sp)
@@ -13578,9 +13580,12 @@ const HIS_FOLK := {"clover_stag": {"text": "Allies next to it have +1 attack and
 	"harbor_pelican": {"text": "When played: draw until you have 3 cards."}, "bog_toad": {"text": "When played: swallow the creature facing it if it costs 2 or less, until the toad dies."}, "mire_slime": {"spd": 5}, "reed_heron": {"hp": 3, "spd": 5, "kw": ["flying"]}, "marsh_snapper": {"kw": ["thorns"], "text": ""},
 	"bloom_shambler": {"spd": 1, "text": "When played: attacks every enemy creature at once."}, "fen_croc": {"hp": 6}, "shelf_tortoise": {"hp": 6, "text": "Each time it takes damage: you heal 1."}, "steppe_runner": {"spd": 7}, "plains_bison": {"hp": 6}, "dune_scorpion": {"spd": 7, "kw": ["poison"], "text": ""},
 	"carrion_bird": {"spd": 6}, "clay_lizard": {"hp": 2, "kw": ["regenerate"]}, "bone_colossus": {"hp": 6}, "soot_bat": {"hp": 2}, "snowcap_penguin": {"hp": 2}, "blind_newt": {"text": "End of round: it heals 1."}, "gloom_slime": {"text": "When it dies: you gain 2 spirit."}, "tunnel_worm": {"hp": 5}, "tomb_scarab": {"hp": 4, "spd": 4}}
-const HIS_SPELLS := {"meteor": {"cost": 4, "text": "Deal 4 damage to your opponent."}, "wither": {"cost": 1}, "study": {"cost": 2, "text": "Draw 3 cards."}, "lantern": {"cost": 2}, "chain": {"cost": 3}, "bargain": {"cost": 1}, "soul_pact": {"text": "Draw 3 cards. You lose 4 health."}, "snap_trap": {"text": "The next creature your opponent plays takes 2 damage."},
+const HIS_SPELLS := {"meteor": {"cost": 4, "text": "Deal 4 damage to your opponent."}, "wither": {"cost": 1}, "study": {"cost": 2, "text": "Draw 3 cards."}, "lantern": {"cost": 2}, "chain": {"cost": 3}, "insight": {"cost": 1}, "bargain": {"cost": 1}, "soul_pact": {"text": "Draw 3 cards. You lose 4 health."}, "snap_trap": {"text": "The next creature your opponent plays takes 2 damage."},
 	"pack_unity": {"cost": 2}, "blood_price": {"cost": 0, "text": "Your creature loses 2 health and deals 2 damage to the one facing it."}, "spirit_tap": {"n": 2}, "life_for_life": {"cost": 1}, "blood_rite": {"n": 3}, "disarm": {"cost": 1}, "vampiric": {"cost": 1}, "shatter": {"text": "Remove a creature's buffs and gear. Deal 1 damage to it."}, "rummage": {"cost": 1},
 	"thunderstorm": {"cost": 1, "rounds": 4, "text": "At the end of each round for 4 rounds, every creature takes 1 damage."}, "bark": {"n": 2}}
+
+## 2.1.1: cards another card does all of and more, for no more spirit, since his changes (the first two were so before): he has been told, and decides.
+const BEATEN := ["firebolt", "rally_cry", "pack_unity", "disarm", "vampiric", "bark", "scavenge", "bargain", "rummage"]
 
 func _more2001() -> void:
 	## 2.0.1: the staff work one shift, noon to 8, and are seen to come and go; a card half restored keeps what has been done to it, whoever stopped; the view of the Build screen stays free.

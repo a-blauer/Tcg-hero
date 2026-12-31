@@ -11,7 +11,7 @@ class_name RingBudget
 ## two cards of a family may cost the same. Cards the player has set the numbers of himself are his to judge (HIS).
 
 const LONGEST := 100         # letters on a creature card, at most
-const HIS := ["meteor", "study", "soul_pact"]      # 2.1.0: his numbers ("Here are my changes to balance") that do not fit their family
+const HIS := ["meteor", "soul_pact"]      # 2.1.0: his numbers ("Here are my changes to balance") that do not fit their family
 
 static func plain(sp: String) -> Dictionary: return {"sp": sp, "v": 0, "mods": [], "lvl": 1, "grade": "living", "gen": 0}
 
@@ -73,6 +73,60 @@ static func spell_problems() -> Array:
 			var ca := int(Ring.SPELLS[a].cost); var cb := int(Ring.SPELLS[b].cost)
 			if ca == cb: out.append("%s and %s: the same thing at the same cost" % [a, b]); continue
 			if amount(b) / float(cb + 1) < amount(a) / float(ca + 1) - 0.001: out.append("%s: does less for its cost than %s" % [b, a])
+	return out
+
+static func _cards(n: int) -> Dictionary: return {"draw": n, "draw_dead": n, "draw_attack": n}
+static func does(id: String) -> Dictionary:
+	## 2.1.1: what a card that is not a creature does, in parts that can be held beside another card's: {"hit": 3, "heal": 2}. What it takes from you besides spirit is a part
+	## below zero, and what lasts for the match counts for this round too. A card that does something of its own has a part of its own.
+	var d: Dictionary = Ring.SPELLS[id]; var n := int(d.n); var o := {}; var dr := int(d.get("draw", 0))
+	match String(d.op):
+		"dmg": o = {"hit": n}
+		"blast": o = {"hit": n, "beside": 1}
+		"dmg_all": o = {"hit": n, "beside": n, "all": n}
+		"ping": o = {"hit": n}; dr = 1
+		"drain": o = {"hit": n, "heal": 2}
+		"venom": o = {"hit": 1, "poison": 1}
+		"poison_all": o = {"hit": 1, "beside": 1, "all": 1, "poison": 1, "poison_all": 1}
+		"kill", "face": o = {String(d.op): n}
+		"stun": o = {"stun": 1, "less_now": 9}
+		"stun2": o = {"stun": 2, "less_now": 9}
+		"stun_all": o = {"stun": 1, "less_now": 9, "stun_all": 1}
+		"atk": o = {"more": n, "more_now": n} if n > 0 else {"less": -n, "less_now": -n}
+		"disarm": o = {"less_now": n}
+		"atk_temp": o = {"more_now": n}
+		"pay_rally": o = {"more_now": n, "health": -int(d.lose)}
+		"atk_round": o = {"more_now": n, "more_now_all": n, "more_now_three": n}
+		"stampede": o = {"more_now": n, "more_now_all": n, "more_now_three": n, "trample_now": 1}
+		"kin_rally": o = {"more_now_three": n}
+		"hp": o = {"life": n}
+		"grow": o = {"life": n, "more": n, "more_now": n}
+		"grow_all": o = {"life": n, "more": n, "more_now": n, "grow_all": n}
+		"heal": o = {"mend": n}
+		"heal_all": o = {"mend": n, "mend_all": n}
+		"cleanse": o = {"mend": n, "cure": 1}
+		"heal_me": o = {"heal": n}
+		"give_kw": o = {String(d.kw) + "_now": 1, "life": n}; if String(d.kw) == "guard": o["in_the_way"] = -1      # (Guard is also a burden: it takes the blows meant for you)
+		"draw": o = _cards(n)
+		"pact": o = _cards(n); o["health"] = -int(d.lose)
+		"rummage": o = _cards(n); o["discard"] = -1
+		"grave_draw": o = {"draw_dead": n}
+		"atk_draw": o = {"draw_attack": n, "disarmed": -1}
+		"equip":
+			o = {"thorn_mail": {"life": 2}, "tower_shield": {"life": 2}, "war_harness": {"more": 1, "more_now": 1}, "blood_charm": {"more": 1, "more_now": 1}, "banner": {"more": 1, "more_now": 1, "banner": 1}}.get(id, {id: 1}).duplicate()
+			var kw: String = Ring.GEAR_KW.get(id, "thorns" if id == "thorn_mail" else ""); if kw != "": o[kw] = 1; o[kw + "_now"] = 1; o["in_the_way"] = -1 if kw == "guard" else 0
+		_: o = {id: 1}
+	for i in dr: for k in ["draw", "draw_dead", "draw_attack"]: o[k] = int(o.get(k, 0)) + 1
+	return o
+static func beaten() -> Array:
+	## [["disarm", "wither"], ...]: cards another card does all of, and more, for no more spirit. Every card is to have a use of its own; a change to one number can take another
+	## card's away (Deep Study at 2 spirit took Insight's), and he balances them himself: run this after his changes, and tell him.
+	var out := []; var all := {}
+	for id in Ring.SPELLS: all[id] = does(String(id))
+	for a in all:
+		for b in all:
+			if a == b or int(Ring.SPELLS[b].cost) > int(Ring.SPELLS[a].cost): continue
+			if (all[a].keys() + all[b].keys()).all(func(k): return int(all[b].get(k, 0)) >= int(all[a].get(k, 0))): out.append([a, b])
 	return out
 
 static func name_clashes() -> Array:

@@ -127,7 +127,7 @@ const SPELLS := {
 	"recall": {"name": "Recall", "kind": "spell", "cost": 0, "on": "own", "op": "bounce", "n": 1, "text": "Return one of your creatures to your hand, fully healed."},
 	"tonic": {"name": "Tonic", "kind": "spell", "cost": 1, "on": "", "op": "heal_me", "n": 4, "text": "You heal 4."},
 	"feast": {"name": "Banquet", "kind": "spell", "cost": 2, "on": "", "op": "heal_me", "n": 6, "draw": 1, "text": "You heal 6. Draw a card."},
-	"insight": {"name": "Insight", "kind": "utility", "cost": 2, "on": "", "op": "draw", "n": 2, "text": "Draw 2 cards."},
+	"insight": {"name": "Insight", "kind": "utility", "cost": 1, "on": "", "op": "draw", "n": 2, "text": "Draw 2 cards."},
 	"study": {"name": "Deep Study", "kind": "utility", "cost": 2, "on": "", "op": "draw", "n": 3, "text": "Draw 3 cards."},
 	"kindle": {"name": "Kindle", "kind": "utility", "cost": 1, "on": "", "op": "spirit", "n": 1, "later": true, "text": "Next round you gain 1 more spirit. Draw a card."},
 	"wellspring": {"name": "Wellspring", "kind": "utility", "cost": 3, "on": "", "op": "aura", "n": 1, "text": "Stays in play. You gain 1 more spirit every round. Draw a card."},

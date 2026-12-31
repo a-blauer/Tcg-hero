@@ -4,6 +4,10 @@ You have inherited a card shop in the city of Inkhaven, and there is a door by t
 from it, print them, and sell them. Go down layer by layer, twelve of them, each stranger than the one above. Grow a garden for paper and ink, build machines that dig for you, and find out how far
 your grandmother got. Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
+**Changes in 2.1.1: Insight costs less.**
+
+- **Insight costs 1 spirit instead of 2.** Deep Study draws 3 cards for 2 spirit now, so there was no reason left to play Insight.
+
 **Changes in 2.1.0: Weekends, customers with a life of their own, and a new way to play cards.**
 
 - **The shop is closed on Saturday and Sunday.** Nobody comes in, your staff are off, nobody is paid and nothing is due. Dig, restore cards, play at the tavern, or do nothing. If you'd rather not wait, press "Skip to Monday" on the Today page or in the morning. The clock at the top shows the day of the week. Your race with Vellum & Vane runs from Monday to Friday, and no order, repair or tournament at your shop falls on a weekend.
