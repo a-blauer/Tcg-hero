@@ -1070,7 +1070,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
+const TAIL := ["_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
 func _line1293() -> void:
 	## 1.29.3: a line at the counter can be read: no price lies over another or over somebody's face, whichever way the counter stands, and only whoever is next has a name over them.
 	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false)
@@ -2933,18 +2933,23 @@ func _plain_ui() -> void:
 		var hc := {"price": 100, "kind": "browser", "who": {"loyal": 0}}; G.haggle_setup(hc)
 		var hl := {"price": 100, "kind": "browser", "who": {"loyal": 100}}; G.haggle_setup(hl); loyal_gain_c += float(int(hl.limit) - int(hc.limit)) / 60.0
 		var lim_c: int = int(hc.limit)
-		var r1: Dictionary = G.haggle_ask(hc, lim_c + 4)                      # a little over: they come most of the way up
+		var r1: Dictionary = G.haggle_ask(hc, lim_c + 4)                      # a little over: they come half the way up
 		var p1: int = int(hc.lot); var r2: Dictionary = G.haggle_ask(hc, lim_c)   # at their limit: taken
 		if String(r2.res) == "deal" or (String(r1.res) == "final" and int(hc.lot) >= p1): deals_c += 1
 		if not hc.has("lot") or int(hc.lot) < 100: gone_c += 1
 		gains_c += float(int(hc.lot) - 100) / 60.0
-	check(deals_c == 60 and gone_c == 0 and gains_c > 5.0 and loyal_gain_c > 8.0, "haggling is a back and forth: an ask over their limit brings a counter-offer, an ask at it is taken, nobody leaves (average +%d%%), and a loyal regular will go %d%% further" % [int(gains_c), int(loyal_gain_c)])
-	var far_c := {"price": 100, "kind": "browser", "who": {"loyal": 40}}; G.haggle_setup(far_c); var near_c: Dictionary = far_c.duplicate(true); var pat_c: int = int(far_c.pat)
-	var rf: Dictionary = G.haggle_ask(far_c, int(far_c.limit) * 2); var rn: Dictionary = G.haggle_ask(near_c, int(near_c.limit) + 3)
-	check((String(rf.res) == "far" or String(rf.res) == "final") and int(far_c.pat) == pat_c - 2 and int(near_c.pat) == pat_c - 1 and int(near_c.lot) >= int(far_c.lot) and int(far_c.who.loyal) < 40, "a greedy ask costs twice the patience, moves them least, and they like you less for it; a near one moves them most (%d against %d)" % [int(far_c.lot), int(near_c.lot)])
+	check(deals_c == 60 and gone_c == 0 and gains_c > 2.0 and loyal_gain_c > 3.0, "haggling is a back and forth: an ask a little over their limit brings a counter-offer, an ask at it is taken, nobody leaves over that (average +%.1f%%), and a loyal regular will go %.1f%% further" % [gains_c, loyal_gain_c])
+	var far_c := {"price": 1000, "kind": "browser", "who": {"loyal": 40}}; G.haggle_setup(far_c); far_c["looks"] = 0.3; var near_c: Dictionary = far_c.duplicate(true); var cool_c: Dictionary = far_c.duplicate(true); cool_c["looks"] = 0.0; var pat_c: int = int(far_c.pat); var was_f: int = int(far_c.lot)
+	var rf: Dictionary = G.haggle_ask(far_c, int(far_c.limit) * 2); var rn: Dictionary = G.haggle_ask(near_c, int(near_c.limit) + 30); var rl: Dictionary = G.haggle_ask(cool_c, int(cool_c.limit) * 2); var lk_f: int = int(far_c.who.loyal); var rf2: Dictionary = G.haggle_ask(far_c, int(far_c.limit) * 2)
+	check(String(rf.res) == "far" and int(far_c.lot) == was_f and lk_f < 40 and String(rf2.res) == "gone" and String(rl.res) == "gone" and String(rn.res) == "close" and int(near_c.pat) == pat_c - 1 and int(near_c.lot) >= was_f, "asked for far too much, whoever looks keen warns you once and leaves the second time, and whoever looks lukewarm leaves at once; they like you less for it. A near miss brings them half the way up (%d from %d)" % [int(near_c.lot), was_f])
+	seed(77); var yes_c := [0, 0, 0]                                      # 2.1.2: "Its too easy to upsell the customers on price"
+	for i_c in 900:
+		var hq := {"price": 1000, "kind": "browser", "who": {"loyal": 20}}; G.haggle_setup(hq)
+		for k_c in 3: yes_c[k_c] += int(int(hq.limit) >= Coin.q(float(hq.lot) * [1.08, 1.16, 1.30][k_c]))
+	check(yes_c[0] in range(360, 630) and yes_c[1] in range(180, 420) and yes_c[2] in range(36, 200), "of 900 customers %d would pay 8%% more, %d 16%% more and %d 30%% more" % yes_c)
 	var end_c := {"price": 100, "kind": "kid", "who": {}}; G.haggle_setup(end_c)
-	for i_c in 5: G.haggle_ask(end_c, int(end_c.limit) + 30)
-	var last_c: int = int(end_c.lot); G.haggle_ask(end_c, int(end_c.limit) + 30)
+	for i_c in 5: G.haggle_ask(end_c, int(end_c.limit) + 15)
+	var last_c: int = int(end_c.lot); G.haggle_ask(end_c, int(end_c.limit) + 15)
 	check(end_c.get("settled", false) and int(end_c.lot) == last_c and last_c >= 100, "out of patience, they name a last offer and it stands (%d)" % last_c)
 	# at the counter
 	if not w_f.in_shop(): w_f.enter_shop(); await wait(0.3)
@@ -6667,7 +6672,7 @@ func _cardline88() -> void:
 	else: G.state["line_top"] = keep_top
 	G.assign_workers(); G.changed.emit()
 func _restore88() -> void:
-	## 0.88.0: restoring a worn card by hand is a game of four steps played on the card itself: clean, flatten, mend, touch up.
+	## 0.88.0: restoring a worn card by hand is a game of three steps played on the card itself: clean, flatten, mend. (2.1.2: matching inks and dabbing them on faded spots is gone.)
 	var hud = main.hud; var w = main.world
 	if not w.in_shop(): w.enter_shop(false); await wait(0.3)
 	G.state.hall_level = max(int(G.state.hall_level), 4); rich()
@@ -6683,7 +6688,7 @@ func _restore88() -> void:
 	if G.card_value(cb_r) > G.card_value(ca_r): ca_r["bonus"] = 4.0      # the first card is the most valuable, so the second comes up next
 	var wear_of := func(c: Dictionary) -> String:
 		var g: WorkRestore = WorkWindow.bench("restore"); g.opts = {"card": c}; add_child(g)
-		var t := "%s %s %s %s" % [str(g.ridges.map(func(r): return snappedf(float(r.y), 0.1))), str(g.tears.map(func(t2): return (t2.pts as PackedVector2Array)[0])), str(g.spots.map(func(s2): return s2.p)), str(snappedf(g.grime[1234], 0.001))]
+		var t := "%s %s %s" % [str(g.ridges.map(func(r): return snappedf(float(r.y), 0.1))), str(g.tears.map(func(t2): return (t2.pts as PackedVector2Array)[0])), str(snappedf(g.grime[1234], 0.001))]
 		remove_child(g); g.free(); return t
 	var wa_r: String = wear_of.call(ca_r); var wa2_r: String = wear_of.call(ca_r); var wb_r: String = wear_of.call(cb_r)
 	check(wa_r == wa2_r and wa_r != wb_r, "each card is worn its own way, and the same card always the same way")
@@ -6704,12 +6709,13 @@ func _restore88() -> void:
 	var crew_r: Array = G.state.crew; G.state.crew = []; gel0_r = G.count("gel"); pap0_r = G.count("paper")      # nobody printing cards while the bench's own gel and paper are counted
 	fit("restore bench")
 	var g_r: WorkRestore = ww_r.game; var went_r := true
-	for i_r in 4:
+	check(g_r.steps == ["Clean", "Flatten", "Mend"], "three steps: no inks to match and nothing to paint")
+	for i_r in 3:
 		var s0_r := g_r.step; g_r.auto(true); await wait(0.2); fit("restore bench, step %d" % (i_r + 2))
 		went_r = went_r and g_r.step == s0_r + 1
 	var good_r: float = g_r.result_q; var scores_r := str(g_r.scores)
 	await until(func(): return ww_r.grade >= 0); await wait(0.1); fit("restore bench, result")
-	check(went_r and ww_r.grade == 2 and not ca_r.get("worn", false) and ca_r.get("mint", false) and int(G.state.stats.get("restored", 0)) == rs0_r + 1, "careful work goes through all four steps, restores the card and leaves it mint (%d%%: %s; went %s, grade %d, worn %s, mint %s, restored +%d)" % [int(good_r * 100.0), scores_r, went_r, ww_r.grade, ca_r.get("worn", false), ca_r.get("mint", false), int(G.state.stats.get("restored", 0)) - rs0_r])
+	check(went_r and ww_r.grade == 2 and not ca_r.get("worn", false) and ca_r.get("mint", false) and int(G.state.stats.get("restored", 0)) == rs0_r + 1, "careful work goes through all three steps, restores the card and leaves it mint (%d%%: %s; went %s, grade %d, worn %s, mint %s, restored +%d)" % [int(good_r * 100.0), scores_r, went_r, ww_r.grade, ca_r.get("worn", false), ca_r.get("mint", false), int(G.state.stats.get("restored", 0)) - rs0_r])
 	check(G.count("gel") >= gel0_r - 1 and G.count("gel") <= gel0_r and G.count("paper") >= pap0_r - 1 and G.count("paper") <= pap0_r, "the work uses at most 1 gel and 1 paper (gel %d from %d, paper %d from %d)" % [G.count("gel"), gel0_r, G.count("paper"), pap0_r])
 	G.state.crew = crew_r
 	await until(func(): return hud.window is WorkWindow and hud.window.game is WorkRestore and hud.window.game.card_inst == cb_r)
@@ -8108,7 +8114,17 @@ func _tcg91() -> void:
 	s = mk.call(); var med: Dictionary = put.call(s, 0, 0, "pasture_ram"); med.buff = 2; var h0: int = s.hand[0].size(); var lost: int = mini(3, int(med.st.atk) + 2); Ring.cast(s, 0, give.call(s, 0, "meditate"), [0, 0])
 	check(Ring.atk_of(s, 0, med) == 0 and s.hand[0].size() == h0 + lost, "Meditate: a creature gives up all its attack and you draw a card for each point, up to 3 (%d)" % lost)
 	s = mk.call(); var tap: Dictionary = put.call(s, 0, 0, "elder_bear"); s.spirit[0] = 4; var ta: int = int(tap.hp); Ring.cast(s, 0, give.call(s, 0, "spirit_tap"), [0, 0])
-	check(int(s.spirit[0]) == 6 and int(tap.hp) == ta - 2, "Spirit Tap: 2 damage to one of your creatures, for 2 spirit")
+	check(int(s.spirit[0]) == 5 and int(tap.hp) == ta - 2, "Spirit Tap: 2 damage to one of your creatures, for 1 spirit")
+	# 2.1.2: his Disarm (it attacks last as well) and Pack Unity (health for the round, used up before their own)
+	s = mk.call(); put.call(s, 0, 0, "shelf_tortoise"); var cat212: Dictionary = put.call(s, 1, 1, "frost_lynx"); s.spirit[0] = 9; var fa: int = Ring.atk_of(s, 1, cat212); var was_first: bool = int(Ring.order(s)[0][3]) == int(cat212.id); Ring.cast(s, 0, give.call(s, 0, "disarm"), [1, 1])
+	var now_last: bool = int(Ring.order(s)[-1][3]) == int(cat212.id) and Ring.atk_of(s, 1, cat212) == fa - 2; s.spirit[1] = 9; Ring.cast(s, 1, give.call(s, 1, "quicken"), [1, 1]); var again: bool = int(Ring.order(s)[0][3]) == int(cat212.id); cat212.late = true; cat212.haste = false; Ring.begin_round(s)
+	check(was_first and now_last and again and int(Ring.order(s)[0][3]) == int(cat212.id) and Ring.atk_of(s, 1, cat212) == fa, "Disarm: 2 less attack and it attacks last, Swift or not, for this round; a Quicken after it puts it first")
+	s = mk.call(); var trio := []; for l in 3: trio.append(put.call(s, 0, l, "elder_bear")); trio[l].max = 5; trio[l].hp = [5, 5, 1][l]
+	s.spirit[0] = 9; var a3: int = Ring.atk_of(s, 0, trio[0]); Ring.cast(s, 0, give.call(s, 0, "pack_unity"), [-1, -1]); var up3: Array = trio.map(func(q): return [int(q.hp), int(q.max)]); var a4: int = Ring.atk_of(s, 0, trio[0])
+	Ring._hurt(s, 0, 0, 1, [], [], "zap"); Ring._hurt(s, 0, 1, 3, [], [], "zap"); var mid3: Array = trio.map(func(q): return int(q.hp)); Ring.begin_round(s)
+	check(a4 == a3 + 2 and up3 == [[7, 7], [7, 7], [3, 7]] and mid3 == [6, 4, 3] and trio.map(func(q): return [int(q.hp), int(q.max)]) == [[5, 5], [4, 5], [1, 5]] and Ring.atk_of(s, 0, trio[0]) == a3, "Pack Unity: 2 more attack and health for the round; damage takes that health first, and what is left of it goes, which hurts and heals nobody  %s" % str(trio.map(func(q): return [int(q.hp), int(q.max)])))
+	s = mk.call(); for l in 3: put.call(s, 0, l, "elder_bear")
+	s.spirit = [9, 9]; var one_b: Dictionary = s.units[0][1]; var own_hp: int = int(one_b.hp); Ring.cast(s, 0, give.call(s, 0, "pack_unity"), [-1, -1]); Ring.cast(s, 1, give.call(s, 1, "shatter"), [0, 1]); check(int(one_b.max) == own_hp and int(one_b.hp) == own_hp - 1 and Ring.atk_of(s, 0, one_b) == int(one_b.st.atk), "Shatter takes what Pack Unity gave as well")
 	s = mk.call(); var rite: Dictionary = put.call(s, 0, 0, "elder_bear"); var ra: int = Ring.atk_of(s, 0, rite); Ring.cast(s, 0, give.call(s, 0, "blood_rite"), [0, 0]); var rb: int = Ring.atk_of(s, 0, rite); Ring.begin_round(s)
 	check(rb == ra + 3 and int(s.hp[0]) == Ring.HEALTH - 2 and Ring.atk_of(s, 0, rite) == ra, "Blood Rite: 2 of your health for 3 more attack, this round only")
 	s = mk.call(); var shat: Dictionary = put.call(s, 1, 0, "elder_bear"); shat.buff = 3; shat.max = int(shat.max) + 4; shat.hp = shat.max; shat.shield = true; shat.gear = "war_harness"; shat.twice = true; shat.tmp = ["flying"]; Ring.cast(s, 0, give.call(s, 0, "shatter"), [1, 0])
@@ -13453,6 +13469,46 @@ func _holds() -> void:
 	check(up_side.is_empty(), "carried level, the blade of an axe hangs below its handle from every side  %s" % str(up_side.slice(0, 6)))
 	G.state.player = keep; G.recalc(); p.tool = ""; p.refresh_weapon(); p.set_physics_process(true); await wait(0.2)
 
+func _new2120() -> void:
+	## 2.1.2: a ladder beside everybody who has come down, and customers who put it back when they are asked for far too much.
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); var keep: Dictionary = G.state.duplicate(true); var none := []; var bad := []; var moved := []; var met := {}; var places := 0
+	for l in [0, 2, 5, 8, 11]:
+		var d: Dig = await _dig_there(l)
+		for c in d.gen.caves:
+			var who = null; var kind := ""
+			for t in c.things: if String(t.kind) in ["player", "trader", "miner"]: who = Vector2(int(t.x), int(t.y)); kind = String(t.kind)
+			if c.has("scene"):
+				for s in Scenes.of(d.gen.z):
+					if String(s.id) == String(c.scene) and not (s.get("folk", []) as Array).is_empty(): var a: Array = s.folk[0].at; who = Vector2(Vector2i(c.at)) + Vector2(float(a[0]), float(a[1])); kind = "scene"
+			if who == null: continue
+			places += 1; var at := DigLadder.spot(d, c, who, kind != "player")
+			if at.is_empty(): none.append("%d %s" % [l, kind]); continue
+			if int(met.get(kind, 0)) >= 2: continue
+			met[kind] = int(met.get(kind, 0)) + 1; d.find(int(c.id)); w.player.position = Dig.p_of(Vector2i(c.at)); w._update_chunks(true)      # and there it stands
+			var id := "ladder:%d" % int(c.id); await until(func(): return d.life.own.list.any(func(q): return q.id == id and not (q.nodes as Array).is_empty()), 6.0)
+			var L: Array = d.life.own.list.filter(func(q): return q.id == id)
+			if L.size() != 1 or (L[0].nodes as Array).is_empty(): bad.append("%d %s: %d there" % [l, kind, L.size()]); continue
+			var tl: Vector2i = L[0].tile; var by: Array = d.life.own.list.filter(func(q): return q.kind != "ladder" and q.has("tile") and Vector2(q.tile).distance_to(Vector2(tl)) < 1.0)
+			if Vector2(tl).distance_to(who) > 10.5 or not by.is_empty() or (w.solid[Dig.world_i(tl.x, tl.y)] & 2) == 0: bad.append("%d %s: %s from %s, on %s" % [l, kind, str(tl), str(who), str(by.map(func(q): return q.kind))])
+			var ix := tl.y * Dig.W + tl.x; Dig.st().put[str(ix - 1)] = "torch"; Dig.st().put[str(ix + 1)] = "torch"; d.life.own.list = d.life.own.list.filter(func(q): return q.id != id)      # with something of yours on both sides of it, it stands where it stood
+			d.life.own._way_down(c, who, kind != "player"); var tl2 = d.life.own.list.filter(func(q): return q.id == id).map(func(q): return q.tile); if tl2 != [tl]: moved.append("%d %s: %s, then %s" % [l, kind, str(tl), str(tl2)])
+			Dig.st().put.erase(str(ix - 1)); Dig.st().put.erase(str(ix + 1))
+	check(moved.is_empty(), "and it never moves, whatever you build beside it  %s" % str(moved))
+	check(none.is_empty() and places >= 20, "everybody underground has a ladder near them (%d places; without: %s)" % [places, str(none)])
+	check(bad.is_empty() and met.size() == 4, "it stands there when you come by, on a tile of its own, for card players, traders, miners and places with people (%s; %s)" % [str(met), str(bad)])
+	G.state = keep; w.dig.turn_to(0); w.enter_shop(); await wait(0.3)
+	# ---- at the counter: far too much, twice
+	var tw: Town = w.town; var was_open: bool = G.state.get("shop_open", false); G.state["shop_open"] = false
+	for c in tw.customers: if is_instance_valid(c.n): c.n.queue_free()
+	tw.customers.clear(); tw.queue.clear(); var card := {"uid": G.uid(), "sp": DB.by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": true, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 1}; G.state.cards.append(card)
+	var man: Dictionary = G.visitor("browser"); man["loyal"] = 30; var sp := Sprite2D.new(); sp.texture = DB.t("actors/villager_a"); sp.hframes = 17; sp.vframes = Looks.ROWS; sp.offset = Vector2(0, -17); w.ents.add_child(sp); sp.position = tw.till()
+	var cu := {"n": sp, "state": "queue", "card": card, "goods": [], "price": 50, "kind": "browser", "t": 0.0, "age": 0.0, "goal": sp.position, "patience": 60.0, "wait0": 60.0, "stuck": 0.0, "side": 1.0, "exact": false, "who": man}
+	tw.customers.append(cu); tw.queue.append(cu); hud.open(SaleWindow.new(hud, tw, cu)); await wait(0.3); cu["looks"] = 0.3; var rep0: int = G.rep(); var lost0: int = int(G.today().lost)
+	hud.window._do("ask", int(cu.limit) * 3); await wait(0.2); var warned: bool = tw.queue.has(cu) and String(cu.get("last", "")) == "far" and hud.window is SaleWindow; fit("at the counter, asked for far too much")
+	if hud.window is SaleWindow: hud.window._do("ask", int(cu.limit) * 3); await wait(0.3)
+	check(warned and not tw.queue.has(cu) and String(cu.state) == "out" and not card.get("held", false) and G.state.cards.has(card) and int(G.today().lost) == lost0 + 1 and G.rep() <= rep0 and not hud.window is SaleWindow, "asked for three times the price, a customer who looked keen warns you, then puts the card back and leaves (%s, %s, %d lost)" % [str(warned), String(cu.state), int(G.today().lost) - lost0])
+	hud.close_window(false); tw.customers.erase(cu); if is_instance_valid(sp): sp.queue_free()
+	G.state = keep; G.state["shop_open"] = was_open; G.changed.emit(); w.enter_shop(); await wait(0.2)
 func _new2100() -> void:
 	## 2.1.0: weekends, customers who are somebody, Commons that are worth printing, decks of 25 and the player's own numbers on 52 cards.
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.enter_shop(); await wait(0.3); var keep: Dictionary = G.state.duplicate(true); var news_n := []; var hear := func(t: String, _i = ""): news_n.append(t)
@@ -13502,7 +13558,7 @@ func _new2100() -> void:
 	for v in People.voices():
 		for o in People.OCCASIONS:
 			if (People.voices()[v].get(o, []) as Array).size() < 2: gaps.append([v, o])
-			for l in People.voices()[v].get(o, []): one.call(String(l), "%s %s" % [v, o], not o in ["hi", "hi2", "look", "dear", "none", "wait", "bye", "browse", "nosale"])
+			for l in People.voices()[v].get(o, []): one.call(String(l), "%s %s" % [v, o], not o in ["hi", "hi2", "look", "dear", "none", "wait", "bye", "browse", "nosale", "gone"])
 	for id in People.lives():
 		var L: Dictionary = People.lives()[id]
 		if (L.says as Array).size() < 4 or String(L.is).length() > 36 or not (L.v as Array).all(func(v): return People.voices().has(v)): gaps.append([id, "life"])
@@ -13576,16 +13632,16 @@ func _new2100() -> void:
 	G.state = keep; G.recalc(); G.changed.emit(); await wait(0.2)
 ## What the player changed on the card balance page (31 December): numbers, keywords and words.
 const HIS_FOLK := {"clover_stag": {"text": "Allies next to it have +1 attack and +1 health."}, "dew_slime": {"kw": ["regenerate"], "text": ""}, "pasture_ram": {"hp": 7}, "moss_wolf": {"spd": 5, "text": "When it kills a creature for the first time: +2 attack and +2 health."},
-	"bark_stumpkin": {"kw": ["regenerate"], "text": "End of round: it gains 1 health."}, "maple_stag": {"hp": 5, "spd": 4}, "gourd_golem": {"hp": 7}, "tide_crab": {"hp": 3}, "salt_gull": {"hp": 2, "spd": 6}, "shore_seal": {"hp": 4}, "reef_jelly": {"hp": 3}, "tidepool_snail": {"atk": 1, "hp": 3},
+	"bark_stumpkin": {"kw": ["regenerate"], "text": "End of round: it gains 1 health."}, "maple_stag": {"hp": 5, "spd": 4}, "gourd_golem": {"hp": 7}, "tide_crab": {"hp": 3}, "salt_gull": {"hp": 1, "spd": 6}, "shore_seal": {"hp": 4}, "reef_jelly": {"hp": 3}, "tidepool_snail": {"atk": 1, "hp": 3},
 	"harbor_pelican": {"text": "When played: draw until you have 3 cards."}, "bog_toad": {"text": "When played: swallow the creature facing it if it costs 2 or less, until the toad dies."}, "mire_slime": {"spd": 5}, "reed_heron": {"hp": 3, "spd": 5, "kw": ["flying"]}, "marsh_snapper": {"kw": ["thorns"], "text": ""},
 	"bloom_shambler": {"spd": 1, "text": "When played: attacks every enemy creature at once."}, "fen_croc": {"hp": 6}, "shelf_tortoise": {"hp": 6, "text": "Each time it takes damage: you heal 1."}, "steppe_runner": {"spd": 7}, "plains_bison": {"hp": 6}, "dune_scorpion": {"spd": 7, "kw": ["poison"], "text": ""},
 	"carrion_bird": {"spd": 6}, "clay_lizard": {"hp": 2, "kw": ["regenerate"]}, "bone_colossus": {"hp": 6}, "soot_bat": {"hp": 2}, "snowcap_penguin": {"hp": 2}, "blind_newt": {"text": "End of round: it heals 1."}, "gloom_slime": {"text": "When it dies: you gain 2 spirit."}, "tunnel_worm": {"hp": 5}, "tomb_scarab": {"hp": 4, "spd": 4}}
 const HIS_SPELLS := {"meteor": {"cost": 4, "text": "Deal 4 damage to your opponent."}, "wither": {"cost": 1}, "study": {"cost": 2, "text": "Draw 3 cards."}, "lantern": {"cost": 2}, "chain": {"cost": 3}, "insight": {"cost": 1}, "bargain": {"cost": 1}, "soul_pact": {"text": "Draw 3 cards. You lose 4 health."}, "snap_trap": {"text": "The next creature your opponent plays takes 2 damage."},
-	"pack_unity": {"cost": 2}, "blood_price": {"cost": 0, "text": "Your creature loses 2 health and deals 2 damage to the one facing it."}, "spirit_tap": {"n": 2}, "life_for_life": {"cost": 1}, "blood_rite": {"n": 3}, "disarm": {"cost": 1}, "vampiric": {"cost": 1}, "shatter": {"text": "Remove a creature's buffs and gear. Deal 1 damage to it."}, "rummage": {"cost": 1},
+	"pack_unity": {"cost": 2, "text": "If you have 3 creatures, they have +2 attack and +2 health this round."}, "firebolt": {"cost": 2, "n": 4, "text": "Deal 4 damage to a creature."}, "thorn_mail": {"cost": 2}, "stampede": {"cost": 2, "n": 1, "text": "Your creatures gain Trample and +1 attack this round."}, "scavenge": {"cost": 2, "n": 4, "text": "Draw a card for each of your creatures that has died, up to 4."}, "blood_price": {"cost": 0, "text": "Your creature loses 2 health and deals 2 damage to the one facing it."}, "spirit_tap": {"cost": 0, "n": 1, "text": "Deal 2 damage to one of your creatures. Gain 1 spirit."}, "life_for_life": {"cost": 1}, "blood_rite": {"n": 3}, "disarm": {"cost": 1, "text": "An enemy creature has 2 less attack and attacks last this round."}, "vampiric": {"cost": 1}, "shatter": {"text": "Remove a creature's buffs and gear. Deal 1 damage to it."}, "rummage": {"cost": 1},
 	"thunderstorm": {"cost": 1, "rounds": 4, "text": "At the end of each round for 4 rounds, every creature takes 1 damage."}, "bark": {"n": 2}}
 
-## 2.1.1: cards another card does all of and more, for no more spirit, since his changes (the first two were so before): he has been told, and decides.
-const BEATEN := ["firebolt", "rally_cry", "pack_unity", "disarm", "vampiric", "bark", "scavenge", "bargain", "rummage"]
+## 2.1.1: cards another card does all of and more, for no more spirit (2.1.2: what is left of nine): he has been told, and decides.
+const BEATEN := ["disarm", "vampiric", "bargain", "rummage"]
 
 func _more2001() -> void:
 	## 2.0.1: the staff work one shift, noon to 8, and are seen to come and go; a card half restored keeps what has been done to it, whoever stopped; the view of the Build screen stays free.
@@ -13632,9 +13688,14 @@ func _more2001() -> void:
 	for i in dirt.size(): off_h = maxf(off_h, absf(dirt[i] - g.grime[i]))
 	check(p1 > p0 + 0.005 and absf(g.progress() - p1) < 0.005 and off_h < 0.01, "you find it exactly as you left it, saved and all (%.3f, %.3f; no speck of dirt off by more than %.3f)" % [p1, g.progress(), off_h])
 	for i in g.grime.size(): g.grime[i] *= 0.03
-	g._clean_done(); g.pressing = 0; g.press_off = 0.0; g.pressure = float(g.ridges[0].need); g._flatten(0); g.tears[0].prog = 6; g.release(Vector2.ZERO); var spots_h: Array = g.spots.map(func(s): return s.p); hud.close_window(); await wait(0.2)
+	g._clean_done(); g.pressing = 0; g.press_off = 0.0; g.pressure = float(g.ridges[0].need); g._flatten(0); g.tears[0].prog = 6; g.release(Vector2.ZERO); hud.close_window(); await wait(0.2)
 	Jobs.open(hud, tb, Jobs.restore_old(tb)); await wait(0.2); g = hud.window.game
-	check(g.step == 1 and bool(g.ridges[0].done) and not bool(g.ridges[1].done) and g.spots.map(func(s): return s.p) == spots_h and g.scores.size() == 1 and g.hint.begins_with("Press on a bend"), "a step done stays done, with its mark, and the rest is still to do (step %d)" % g.step); hud.close_window(); await wait(0.2)
+	check(g.step == 1 and bool(g.ridges[0].done) and not bool(g.ridges[1].done) and int(g.tears[0].prog) == 6 and g.scores.size() == 1 and g.hint.begins_with("Press on a bend"), "a step done stays done, with its mark, and the rest is still to do (step %d)" % g.step); hud.close_window(); await wait(0.2)
+	# 2.1.2: a card left at the painting, when there still was any, has everything behind it that there is: put it on the bench and it is done
+	var keep_o: Dictionary = (G.state.player.old_next as Dictionary).duplicate(true); var hf_o: Dictionary = G.state.player.old_next.half; Jobs.open(hud, tb, Jobs.restore_old(tb)); await wait(0.1); g = hud.window.game; var full_t: Array = g.tears.map(func(q): return [(q.pts as PackedVector2Array).size() - 1, 0.0, 9.0, true, 0.9]); var full_r: Array = g.ridges.map(func(_q): return [0.0, true, 0.9]); hud.close_window(); await wait(0.1)
+	G.state.player.old_next = keep_o.duplicate(true); hf_o = G.state.player.old_next.half; hf_o.erase("n"); hf_o["p"] = 0.8; hf_o["hold"] = 0.0; hf_o["h"] = {"st": 3, "sc": [["Clean", 0.9], ["Flatten", 0.9], ["Mend", 0.9]], "ss": [0.9, 0.9, 0.9], "fn": 0, "r": full_r, "t": full_t, "s": [], "m": [], "real": true}
+	check(absf(HalfDone.of(G.state.player.old_next) - 0.995) < 0.01, "four fifths of four steps is all of three"); Jobs.open(hud, tb, Jobs.restore_old(tb)); await wait(0.2); g = hud.window.game
+	check(g.reveal >= 0.0 and g.scores.size() == 3 and g.result_q > 0.85, "a card left at the old fourth step comes up finished (%.2f)" % g.result_q); hud.close_window(); await wait(0.2); G.state.player["old_next"] = keep_o
 	# a worker takes it over only when there is nothing else, and yours is as far as they brought it
 	at.call(15.0); G.assign_workers(); tick.call(2); check(tb.get("old") is Dictionary and int(tb.old.no) != id_h and int(G.state.player.old_next.no) == id_h, "a card you left halfway waits for you while there are others")
 	tb.erase("old"); G.state.items["old_card"] = 1; tick.call(2); check(tb.get("old") is Dictionary and int(tb.old.no) == id_h and HalfDone.of(tb.old) > 0.3, "with no other left, a worker goes on with yours from where you stopped (%.2f)" % HalfDone.of(tb.get("old", {})))
@@ -13642,7 +13703,7 @@ func _more2001() -> void:
 	check(G.count("old_card") == 0 and G.state.cards.size() == n_h + 1 and not G.state.cards[-1].has("half") and not tb.has("old"), "and finishes it, and nothing of that is left on the card")
 	# your own worn card, begun by a worker and done by you
 	var wc: Dictionary = G.state.cards[-1]; wc["worn"] = true; wc.erase("stall"); wc.erase("held"); tick.call(1); check(HalfDone.of(wc) > 0.0 and int(tb.get("on_card", -1)) == int(wc.uid), "a worn card keeps it too"); HalfDone.put(wc, 0.8, "staff"); at.call(9.0); G.assign_workers()
-	Jobs.open(hud, tb, Jobs.restore(tb, wc)); await wait(0.2); g = hud.window.game; check(g.step == 3 and g.scores.size() == 3 and absf(float(g.sum_up()) - HalfDone.STAFF) < 0.02, "what a worker did counts as good work, not great"); g.settle(1.0); await wait(0.3); check(not wc.get("worn", false) and not wc.has("half"), "done, it is a card like any other"); hud.close_window(false); await wait(0.1)
+	Jobs.open(hud, tb, Jobs.restore(tb, wc)); await wait(0.2); g = hud.window.game; check(g.step == 2 and g.scores.size() == 2 and absf(float(g.sum_up()) - HalfDone.STAFF) < 0.02, "what a worker did counts as good work, not great"); g.settle(1.0); await wait(0.3); check(not wc.get("worn", false) and not wc.has("half"), "done, it is a card like any other"); hud.close_window(false); await wait(0.1)
 	# ---- the Build screen: the view stays free while something is tried on
 	G.state["finish"] = {}; G.state.gold = 5000; hud.open_decor(); await wait(0.4); var ds = hud.decor; DecorScreen.out_part = "front"; ds.set_tab("outside"); await wait(0.1); var r0 := [w.cam.limit_left, w.cam.limit_top, w.cam.limit_right, w.cam.limit_bottom]; ds.try_on("paint", "blue"); await wait(0.1)
 	var r1 := [w.cam.limit_left, w.cam.limit_top, w.cam.limit_right, w.cam.limit_bottom]; var c0: Vector2 = w.cam.position; w.cam.position += Vector2(-90, 0); ds._clamp_view(); var c1: Vector2 = w.cam.position; ds.try_on("paint", "teal"); await wait(0.1)

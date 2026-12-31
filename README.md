@@ -4,6 +4,21 @@ You have inherited a card shop in the city of Inkhaven, and there is a door by t
 from it, print them, and sell them. Go down layer by layer, twelve of them, each stranger than the one above. Grow a garden for paper and ink, build machines that dig for you, and find out how far
 your grandmother got. Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
+**Changes in 2.1.2: Eight cards, no more painting, and customers who say no.**
+
+- **Restoring a card takes three steps now:** clean it, flatten it, mend it. The painting step is gone. If you left a card at the painting step, it is finished as soon as you go back to it.
+- **It is harder to talk customers into a higher price.** About six in ten will pay 8% more than they offered, four in ten 16% more, and one in six 30% more. Before, everybody paid 16% more. The words beside their offer tell you how much room there is: somebody keen will usually go higher, somebody lukewarm rarely will. Ask for far too much and they may put the card back and leave.
+- **A new sound when a customer is ready to pay:** two quick taps on a little bell on the counter.
+- **Everybody you meet underground has a ladder** close by, so you can see how they got there. Traders and people with a stall also have a hook for their crates. The ladders are only for show: you can't climb them.
+- **Salt Gull** has 1 health instead of 2.
+- **Firebolt** deals 4 damage instead of 3.
+- **Thorn Mail** costs 2 spirit instead of 1.
+- **Pack Unity** gives your three creatures 2 health as well as 2 attack, for this round. Damage uses up that health first, and what is left of it goes when the round is over.
+- **Spirit Tap** gives you 1 spirit instead of 2.
+- **Disarm** also makes the creature attack last this round, even if it has Swift.
+- **Stampede** gives your creatures 1 more attack instead of 2. They still gain Trample.
+- **Gather the Fallen** draws up to 4 cards instead of 3.
+
 **Changes in 2.1.1: Insight costs less.**
 
 - **Insight costs 1 spirit instead of 2.** Deep Study draws 3 cards for 2 spirit now, so there was no reason left to play Insight.

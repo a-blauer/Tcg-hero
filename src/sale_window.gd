@@ -2,8 +2,8 @@ class_name SaleWindow
 extends GameWindow
 ## At the counter. A customer has brought a card up from the cases and you ring it through. This is where Charisma is used:
 ## you greet them (ask a new face their name; pick a regular's name from three), talk to them, and haggle. Haggling is a back and forth:
-## you name a price, they take it or come part of the way up, and when their patience is gone they name a last offer that stands.
-## Nobody walks out because you asked once. People you treat well grow loyal: they buy more often and pay more.
+## you name a price, they take it, come a little way up or stay where they are, and when their patience is gone their last offer stands. Whoever is asked for far too much
+## minds, and may leave (G.haggle_ask). People you treat well grow loyal: they buy more often and pay more.
 
 var town
 var c: Dictionary

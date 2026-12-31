@@ -21,11 +21,12 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - People: anime style, large heads, two clear eyes, calm faces; men's eyes for men and women's for women; no beard on a woman, no girl's hair on a man; clothes in one piece. Creatures are one whole body, never separate shapes, and turn to face you.
 - Card art and the look of cards do not change. A deck gives nothing in a fight. How rare a copy is changes its looks and its price, never a match. No flavor text on cards.
 - No ring round a boss, few rings of shots, and nothing may trap the hero. Every blow is seen coming: `CUE` is 0.42 s and nothing shortens it. Health of the easy card players is not lowered.
-- A damaged card is restored face up: dirt hides it, and wiping it off is how you find out what it is. He noticed at once when only its back was cleaned: work by hand must be done to the thing itself.
+- A damaged card is restored face up: dirt hides it, and wiping it off is how you find out what it is. He noticed at once when only its back was cleaned: work by hand must be done to the thing itself. Three steps (clean, flatten, mend) and nothing to paint: he did not like that part.
+- Whoever is underground shows how they got there: a ladder stands near them (`DigLadder`).
 - Nothing in the ground grows back. Whatever looks like a tree, a rock or a plant can be gathered. Resources are scarce and set into the rock.
 - Sounds are made from recordings of real things, bright and short; no synthesizer, no rising chimes, nothing muffled, no long horns.
 - Every rarity is worth printing, by demand and by how fast it sells, never by paper or time: a mix earns the most at every stage (`dev_tools/rarity.gd` measures it).
-- Customers are people: each has a way of talking and something they like, and says what fits the moment. Lines are short, dry and kind.
+- Customers are people: each has a way of talking and something they like, and says what fits the moment. Lines are short, dry and kind. Asking for more than they offer is a gamble, read from how they look (`G.haggle_setup`, `haggle_ask`), never free gold.
 - The shop is closed on Saturday and Sunday. What there will be to do then is his to decide.
 - The numbers and words of the cards are his (`HIS_FOLK`, `HIS_SPELLS` in the tests).
 - Gold from fighting stays small: the shop is where money is made. Few pop-ups. No hands or arms at the stations. Story is on hold, and so is the look of the bosses until he has played them.

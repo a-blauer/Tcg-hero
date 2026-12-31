@@ -138,7 +138,7 @@ static func seal(st: Dictionary) -> Dictionary:
 			return ("a booster pack that will sell for %s gold" % Coin.s(gold)) if made == 1 else "%d booster packs that will sell for %s gold in all" % [made, Coin.s(gold)]}
 
 static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
-	## 0.88.0: restoring one worn card by hand, on that very card: clean it, flatten it, mend it and touch up its picture.
+	## 0.88.0: restoring one worn card by hand, on that very card: clean it, flatten it and mend it.
 	var id := int(c.uid); var cost := G.restore_cost()
 	var find := func() -> Dictionary: return G.card_any(id)          # 0.90.0: one of yours, or a customer's left for repair
 	var keep := func(p: float, h: Dictionary) -> void: _keep(find.call(), p, h)      # 2.0.1: what is done to it stays done, if you leave (HalfDone)

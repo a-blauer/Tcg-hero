@@ -106,7 +106,7 @@ const HAND_MAX := 7
 ## that cost 3 or more cost one or two less, so that a round's income still buys a real play.
 const SPELLS := {
 	"spark": {"name": "Spark", "kind": "spell", "cost": 1, "on": "foe", "op": "dmg", "n": 2, "text": "Deal 2 damage to a creature."},
-	"firebolt": {"name": "Firebolt", "kind": "spell", "cost": 2, "on": "foe", "op": "dmg", "n": 3, "text": "Deal 3 damage to a creature."},
+	"firebolt": {"name": "Firebolt", "kind": "spell", "cost": 2, "on": "foe", "op": "dmg", "n": 4, "text": "Deal 4 damage to a creature."},
 	"fireball": {"name": "Fireball", "kind": "spell", "cost": 3, "on": "foe", "op": "blast", "n": 5, "text": "Deal 5 damage to a creature and 1 to those next to it."},
 	"banish": {"name": "Banish", "kind": "spell", "cost": 5, "on": "foe", "op": "kill", "n": 99, "text": "Destroy a creature."},
 	"cull": {"name": "Cull", "kind": "spell", "cost": 2, "on": "foe", "op": "kill", "n": 3, "text": "Destroy a creature with 3 health or less."},
@@ -165,7 +165,7 @@ const SPELLS := {
 	"hush": {"name": "Hush", "kind": "trap", "cost": 1, "on": "", "op": "trap", "n": 1, "text": "The next spell your opponent casts does nothing."},
 	"vengeance": {"name": "Vengeance", "kind": "trap", "cost": 1, "on": "", "op": "trap", "n": 3, "text": "When one of your creatures dies, your opponent takes 3 damage."},
 	"pitfall": {"name": "Pitfall", "kind": "trap", "cost": 1, "on": "", "op": "trap", "n": 2, "text": "The next creature to hit you directly takes 2 damage and is stunned."},
-	"thorn_mail": {"name": "Thorn Mail", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It gains 2 health and has Thorns."},
+	"thorn_mail": {"name": "Thorn Mail", "kind": "gear", "cost": 2, "on": "own", "op": "equip", "n": 1, "text": "It gains 2 health and has Thorns."},
 	"lifeline": {"name": "Lifeline", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It has Regenerate: the first time it would die, it stays at 1 health."},
 	"twin_fang": {"name": "Twin Fang", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "Each time it attacks, your opponent also takes 1 damage."},
 	"banner": {"name": "Banner", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It and the creatures next to it have +1 attack."},
@@ -182,11 +182,11 @@ const SPELLS := {
 	"summoning_circle": {"name": "Summoning Circle", "kind": "utility", "cost": 2, "on": "", "op": "prep", "n": 2, "text": "The next creature you play has +2 attack and +2 health."},
 	"vigor_totem": {"name": "Totem of Vigor", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 2, "text": "Stays in play. Creatures you play start with +2 health."},
 	"kin_fury": {"name": "Kindred Fury", "kind": "spell", "cost": 1, "on": "own", "op": "kin_atk", "n": 1, "text": "Give a creature +1 attack for each creature you have."},
-	"pack_unity": {"name": "Pack Unity", "kind": "spell", "cost": 2, "on": "", "op": "kin_rally", "n": 2, "text": "If you have 3 creatures in play, they have +2 attack this round."},
+	"pack_unity": {"name": "Pack Unity", "kind": "spell", "cost": 2, "on": "", "op": "kin_rally", "n": 2, "life": 2, "text": "If you have 3 creatures, they have +2 attack and +2 health this round."},
 	"blood_price": {"name": "Blood Price", "kind": "spell", "cost": 0, "on": "own", "op": "hp_hit", "n": 2, "lose": 2, "text": "Your creature loses 2 health and deals 2 damage to the one facing it."},
 	"last_charge": {"name": "Last Charge", "kind": "spell", "cost": 1, "on": "own", "op": "sac_hit", "n": 1, "text": "Sacrifice a creature. The one facing it takes its health as damage."},
 	"meditate": {"name": "Meditate", "kind": "utility", "cost": 1, "on": "own", "op": "atk_draw", "n": 3, "text": "Your creature loses all attack. Draw a card for each point, up to 3."},
-	"spirit_tap": {"name": "Spirit Tap", "kind": "utility", "cost": 0, "on": "own", "op": "hurt_spirit", "n": 2, "dmg": 2, "text": "Deal 2 damage to one of your creatures. Gain 2 spirit."},
+	"spirit_tap": {"name": "Spirit Tap", "kind": "utility", "cost": 0, "on": "own", "op": "hurt_spirit", "n": 1, "dmg": 2, "text": "Deal 2 damage to one of your creatures. Gain 1 spirit."},
 	"shield_wall": {"name": "Shield Wall", "kind": "spell", "cost": 1, "on": "own", "op": "exhaust_ward", "n": 1, "text": "Your creature skips its next attack. Your others gain a ward."},
 	"devour": {"name": "Devour", "kind": "spell", "cost": 2, "on": "own", "op": "devour", "n": 1, "text": "Sacrifice a creature. Your strongest gains its attack and health."},
 	"bone_armor": {"name": "Bone Armor", "kind": "spell", "cost": 1, "on": "own", "op": "hp_ward", "n": 2, "text": "Your creature loses 2 health. It and the allies next to it gain a ward."},
@@ -203,11 +203,11 @@ const SPELLS := {
 	"steal_strength": {"name": "Steal Strength", "kind": "spell", "cost": 2, "on": "foe", "op": "steal_atk", "n": 2, "text": "An enemy creature loses 2 attack this round. Yours facing it gains 2."},
 	"silence": {"name": "Silence", "kind": "spell", "cost": 1, "on": "foe", "op": "silence", "n": 1, "text": "A creature loses its keywords and its text for the match."},
 	"weary": {"name": "Weary", "kind": "spell", "cost": 2, "on": "foe", "op": "stun2", "n": 2, "text": "An enemy creature misses its next two attacks."},
-	"disarm": {"name": "Disarm", "kind": "spell", "cost": 1, "on": "foe", "op": "disarm", "n": 2, "text": "An enemy creature has 2 less attack this round."},
+	"disarm": {"name": "Disarm", "kind": "spell", "cost": 1, "on": "foe", "op": "disarm", "n": 2, "text": "An enemy creature has 2 less attack and attacks last this round."},
 	"provoke": {"name": "Provoke", "kind": "spell", "cost": 1, "on": "own", "op": "give_kw", "kw": "guard", "n": 2, "text": "Give one of your creatures Guard this round and 2 health."},
 	"take_wing": {"name": "Take Wing", "kind": "spell", "cost": 0, "on": "own", "op": "give_kw", "kw": "flying", "n": 0, "text": "Give one of your creatures Flying this round."},
 	"vampiric": {"name": "Vampiric Kiss", "kind": "spell", "cost": 1, "on": "own", "op": "give_kw", "kw": "lifelink", "n": 0, "text": "Give one of your creatures Lifelink this round."},
-	"stampede": {"name": "Stampede", "kind": "spell", "cost": 2, "on": "", "op": "stampede", "n": 2, "text": "Your creatures gain Trample and +2 attack this round."},
+	"stampede": {"name": "Stampede", "kind": "spell", "cost": 2, "on": "", "op": "stampede", "n": 1, "text": "Your creatures gain Trample and +1 attack this round."},
 	"hex": {"name": "Hex", "kind": "spell", "cost": 3, "on": "foe", "op": "hex", "n": 1, "text": "An enemy creature loses its keywords and its text, and has 1 attack."},
 	"shatter": {"name": "Shatter", "kind": "spell", "cost": 1, "on": "foe", "op": "shatter", "n": 1, "text": "Remove a creature's buffs and gear. Deal 1 damage to it."},
 	"earthquake": {"name": "Earthquake", "kind": "spell", "cost": 3, "on": "", "op": "quake", "n": 3, "text": "Deal 3 damage to every creature without Flying, including yours."},
@@ -216,7 +216,7 @@ const SPELLS := {
 	"arcane_search": {"name": "Arcane Search", "kind": "utility", "cost": 1, "on": "", "op": "tutor_spell", "n": 1, "text": "Draw a spell or utility card, or any card if you have none left."},
 	"exhume": {"name": "Exhume", "kind": "spell", "cost": 4, "on": "", "op": "reanimate", "n": 1, "text": "Choose one of your dead creatures. It returns to an empty lane, at half health."},
 	"return_to_earth": {"name": "Return to Earth", "kind": "utility", "cost": 1, "on": "", "op": "recycle", "n": 1, "text": "Shuffle your dead creatures back into your deck. Draw a card."},
-	"scavenge": {"name": "Gather the Fallen", "kind": "utility", "cost": 2, "on": "", "op": "grave_draw", "n": 3, "text": "Draw a card for each of your creatures that has died, up to 3."},
+	"scavenge": {"name": "Gather the Fallen", "kind": "utility", "cost": 2, "on": "", "op": "grave_draw", "n": 4, "text": "Draw a card for each of your creatures that has died, up to 4."},
 	"arcane_echo": {"name": "Arcane Echo", "kind": "utility", "cost": 1, "on": "", "op": "combo_draw", "n": 1, "text": "Draw a card, and 1 more for each spell you cast earlier this round."},
 	"momentum": {"name": "Momentum", "kind": "utility", "cost": 1, "on": "", "op": "combo_spirit", "n": 1, "text": "Gain 1 spirit, and 1 more for each spell you cast earlier this round."},
 	"royal_decree": {"name": "Royal Decree", "kind": "spell", "cost": 1, "on": "", "op": "truce", "n": 0, "text": "No creature attacks this round, yours or theirs."},
@@ -357,10 +357,18 @@ static func begin_round(s: Dictionary) -> void:
 		if has_aura(s, side, "lantern"): _draw(s, side)
 		for u in s.units[side]:
 			if u == null: continue
-			u.fresh = false; u.rally = 0; u.haste = false; u.twice = false; u.tmp = []
+			_lapse(u)
 			if bool(u.get("tire", false)): u.tire = false; u.stun = true
 			if int(u.chill) > 0: u.chill = int(u.chill) - 1
 			if has_aura(s, side, "spring") and heals(s): u.hp = mini(int(u.max), int(u.hp) + 1)
+
+static func _lapse(u: Dictionary) -> void:
+	## What a creature had for one round only is over.
+	u.fresh = false; u.rally = 0; u.haste = false; u.twice = false; u.late = false; u.tmp = []; _lose_extra(u)
+static func _lose_extra(u: Dictionary) -> void:
+	## 2.1.2: health for one round (Pack Unity) is used up before a creature's own (`extra` is what is left of it), and what is left of it goes. That kills nobody and heals nobody.
+	if int(u.extra_max) <= 0: return
+	u.max = maxi(1, int(u.max) - int(u.extra_max)); u.hp = clampi(int(u.hp) - int(u.extra), 1, int(u.max)); u.extra = 0; u.extra_max = 0
 
 static func choose(s: Dictionary, side: int, what: String) -> bool:
 	## 2.1.0: once in each of your turns: "card" draws one more card, "spirit" gains one more spirit now and one less next round. Whoever has not chosen when the fight begins draws the card.
@@ -404,7 +412,7 @@ static func can_summon(s: Dictionary, side: int, hi: int, lane: int) -> String:
 
 static func _unit(s: Dictionary, card: Dictionary) -> Dictionary:
 	var st := stats(card); s.n = int(s.n) + 1
-	return {"card": card, "st": st, "hp": int(st.hp), "max": int(st.hp), "fresh": true, "stun": false, "brace": false, "poison": 0, "rally": 0, "id": int(s.n), "buff": 0, "shield": false, "chill": 0, "haste": false, "twice": false, "gear": "",
+	return {"card": card, "st": st, "hp": int(st.hp), "max": int(st.hp), "fresh": true, "stun": false, "brace": false, "poison": 0, "rally": 0, "id": int(s.n), "buff": 0, "shield": false, "chill": 0, "haste": false, "twice": false, "late": false, "extra": 0, "extra_max": 0, "gear": "",
 		"kw": (st.kw as Array).duplicate(), "tr": String(st.tr), "tn": int(st.tn), "mute": false, "regen": false, "tmp": [], "daze": 0, "tire": false, "rest": false, "held": null}
 
 static func summon(s: Dictionary, side: int, hi: int, lane: int) -> bool:
@@ -460,13 +468,13 @@ static func _arrive(s: Dictionary, side: int, lane: int, u: Dictionary) -> void:
 		"play_push":
 			if tg != null: _shift(s, foe, lane)
 		"play_swallow":
-			if tg != null and int(tg.st.cost) <= n: u.held = tg; s.units[foe][lane] = null
+			if tg != null and int(tg.st.cost) <= n: _lapse(tg); u.held = tg; s.units[foe][lane] = null
 		"play_bounce_all":
 			for l in LANES:
 				var v = s.units[foe][l]
 				if v != null and int(v.st.cost) <= n: _leave(s, foe, l, true)
 		"play_mimic":
-			if tg != null: u.buff = maxi(0, int(tg.st.atk) + int(tg.buff)) - int(u.st.atk); u.max = maxi(1, int(tg.hp)); u.hp = int(u.max)
+			if tg != null: u.buff = maxi(0, int(tg.st.atk) + int(tg.buff)) - int(u.st.atk); u.max = maxi(1, int(tg.hp) - int(tg.extra)); u.hp = int(u.max)
 		"play_rally":
 			for v in s.units[side]:
 				if v != null and int(v.id) != int(u.id): v.rally = int(v.rally) + n
@@ -688,7 +696,7 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 		"heal":
 			if heals(s): u.hp = mini(int(u.max), int(u.hp) + n)
 		"shield": u.shield = true
-		"haste": u.haste = true
+		"haste": u.haste = true; u.late = false                             # (first or last: the card played later decides)
 		"twice": u.twice = true
 		"bounce":
 			if ts == side: _leave(s, ts, tl, true)
@@ -717,7 +725,7 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 			u.buff = int(u.buff) + n * _count(s, side)
 		"kin_rally":
 			for v in s.units[side]:
-				if v != null: v.rally = int(v.rally) + n
+				if v != null: v.rally = int(v.rally) + n; var hv := int(d.life); v.max = int(v.max) + hv; v.hp = int(v.hp) + hv; v.extra = int(v.extra) + hv; v.extra_max = int(v.extra_max) + hv
 		"hp_hit":
 			if s.units[foe][tl] != null: _hurt(s, foe, tl, n + more, [], [], "spell")
 			_lose(s, side, tl, int(d.lose))
@@ -758,7 +766,7 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 			if s.units[side][tl] != null: s.units[side][tl].rally = int(s.units[side][tl].rally) + n
 		"silence": u.mute = true; u.tmp = []
 		"stun2": _stun(u); u.daze = 1 if u.stun else 0
-		"disarm": u.rally = int(u.rally) - n                                 # 1.4.0: 2 less attack this round (the round's bonus is cleared each round)
+		"disarm": u.rally = int(u.rally) - n; u.late = true; u.haste = false     # 1.4.0: 2 less attack this round (the round's bonus is cleared each round); 2.1.2: and it goes last
 		"give_kw":                                                          # 1.4.0: a spell gives a keyword for this round only; gear gives it for the match
 			(u.tmp as Array).append(String(d.kw))
 			if n > 0: u.max = int(u.max) + n; u.hp = int(u.hp) + n
@@ -767,7 +775,7 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 				if v != null: (v.tmp as Array).append("trample"); v.rally = int(v.rally) + n
 		"hex": u.mute = true; u.tmp = []; u.buff = 1 - int(u.st.atk)
 		"shatter":
-			u.shield = false; u.gear = ""; u.buff = mini(0, int(u.buff)); u.rally = mini(0, int(u.rally)); u.tmp = []; u.haste = false; u.twice = false      # 2.1.0: all it has gained goes
+			_lose_extra(u); u.shield = false; u.gear = ""; u.buff = mini(0, int(u.buff)); u.rally = mini(0, int(u.rally)); u.tmp = []; u.haste = false; u.twice = false      # 2.1.0: all it has gained goes
 			u.max = mini(int(u.max), int(u.st.hp) + int(u.get("up", 0))); u.hp = mini(int(u.hp), int(u.max)); _hurt(s, ts, tl, n + more, [], [], "spell")
 		"quake":
 			for sd in 2:
@@ -820,7 +828,7 @@ static func _lose(s: Dictionary, side: int, lane: int, n: int, ev := []) -> void
 	## A creature pays health for something: no ward or keyword stops it.
 	var u = s.units[side][lane]
 	if u == null: return
-	u.hp = int(u.hp) - n
+	u.hp = int(u.hp) - n; u.extra = maxi(0, int(u.extra) - n)
 	if int(u.hp) <= 0: _fall(s, side, lane, ev)
 static func _on_cast(s: Dictionary, side: int) -> void:
 	## 1.27.0: what your creatures do when you cast a spell, once the spell has done its work.
@@ -930,7 +938,7 @@ static func _hurt(s: Dictionary, side: int, lane: int, dmg: int, ev: Array, from
 		if fx == "cap": dmg = mini(dmg, int(u.tn))
 		if u.shield and dmg > 0 and kind != "poison" and not pierce: u.shield = false; ev.append({"t": "block", "side": side, "lane": lane, "id": u.id}); return 0
 		if u.shield and pierce: u.shield = false                        # it breaks the ward on its way through
-		u.hp = int(u.hp) - dmg; ev.append({"t": kind, "from": from, "side": side, "lane": lane, "dmg": dmg, "left": max(0, int(u.hp)), "id": u.id, "stun": bool(u.stun), "poison": int(u.poison), "chill": int(u.chill)})
+		u.hp = int(u.hp) - dmg; u.extra = maxi(0, int(u.extra) - dmg); ev.append({"t": kind, "from": from, "side": side, "lane": lane, "dmg": dmg, "left": max(0, int(u.hp)), "id": u.id, "stun": bool(u.stun), "poison": int(u.poison), "chill": int(u.chill)})
 		if dmg > 0:
 			match fx:                                                       # each time it takes damage
 				"hurt_atk": _grown(s, ev, side, u, int(u.tn), 0)
@@ -970,12 +978,12 @@ static func _at_player(s: Dictionary, side: int, lane: int, u: Dictionary, atk: 
 	if _tr(u) == "face_draw": _draw(s, side); _trig_ev(ev, side, lane, u, "Draws a card")
 
 static func order(s: Dictionary) -> Array:
-	## Who strikes when this round: whoever is made to go first, then Swift, then by speed; ties go to whoever plays first.
+	## Who strikes when this round: whoever is made to go first, then Swift, then by speed; ties go to whoever plays first. Whoever is made to go last goes last, whatever else it has.
 	var list := []
 	for side in 2:
 		for lane in LANES:
 			var u = s.units[side][lane]
-			if u != null: list.append([side, lane, (5000 if u.haste or _near(s, side, lane, "near_first") > 0 else 0) + (2500 if has_kw(s, u, "swift") else 0) + int(u.st.spd) * 4 + (2 if side == int(s.first) else 0) + (1 if lane == 0 else 0), u.id])
+			if u != null: list.append([side, lane, (-20000 if u.late else (5000 if u.haste or _near(s, side, lane, "near_first") > 0 else 0)) + (2500 if has_kw(s, u, "swift") else 0) + int(u.st.spd) * 4 + (2 if side == int(s.first) else 0) + (1 if lane == 0 else 0), u.id])
 	list.sort_custom(func(a, b): return a[2] > b[2] or (a[2] == b[2] and a[3] < b[3]))
 	return list
 
@@ -1068,7 +1076,7 @@ static func _score(s: Dictionary, side: int) -> float:
 			var u = s.units[sd][l]
 			if u == null: continue
 			var a := atk_of(s, sd, u)
-			v += (float(u.hp) * 0.55 + float(a) * 1.0 + (1.0 if u.shield else 0.0) + (1.2 if String(u.gear) != "" else 0.0) + _kw_worth(s, sd, u, a)) * sign
+			v += (float(int(u.hp) - int(u.extra)) * 0.55 + float(a) * 1.0 + (1.0 if u.shield else 0.0) + (1.2 if String(u.gear) != "" else 0.0) + _kw_worth(s, sd, u, a)) * sign
 			var fac = s.units[1 - sd][l]
 			if not guarded:
 				if fac == null: free += a
@@ -1154,7 +1162,7 @@ static func _look(s: Dictionary, side: int, deep: int) -> float:
 		for sd in 2:
 			c.spirit[sd] = clampi(int(c.spirit[sd]) + income(c, sd), 0, CAP); c.next[sd] = 0; c.chain[sd] = 0      # 0.91.0: banked spirit and two more
 			for u in c.units[sd]:
-				if u != null: u.fresh = false; u.haste = false; u.twice = false; u.rally = 0; u.tmp = []
+				if u != null: _lapse(u)
 		var scratch := RandomNumberGenerator.new(); scratch.seed = int(s.seed) + int(s.round) * 31
 		_greedy(c, side, 1.0, scratch, 0); resolve(c); v = (1.0 - T_BLEND) * v + T_BLEND * _score(c, side)
 	return v

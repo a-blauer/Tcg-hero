@@ -144,7 +144,7 @@ h1{font-size:clamp(34px,5vw,48px);color:#fff3d6}
 <script>
 {
 const $=s=>document.querySelector(s), make=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-const SET='cards_210', KEY='tcg-hero-'+SET, NUM=[['cost','Cost',0,10],['atk','Attack',0,20],['hp','Health',1,30],['spd','Speed',1,9]], WORD={cost:'cost',atk:'attack',hp:'health',spd:'speed'};
+const SET='cards_212', KEY='tcg-hero-'+SET, NUM=[['cost','Cost',0,10],['atk','Attack',0,20],['hp','Health',1,30],['spd','Speed',1,9]], WORD={cost:'cost',atk:'attack',hp:'health',spd:'speed'};
 const KIND={creature:'Creature',spell:'Spell',utility:'Utility card',gear:'Gear',trap:'Trap',field:'Field'}, MARK={strong:'Too strong',fine:'Fine',weak:'Too weak'};
 let cards=[],by={},kw=[],ch={},db=null,sel=null,shown=[],tile={},timer={},onlyMine=false;
 

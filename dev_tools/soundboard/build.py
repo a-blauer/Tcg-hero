@@ -4,17 +4,18 @@ list.py names every sound in plain words. The player's marks are in the artifact
 import sys,os,json,re,subprocess,wave,math,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from list import S,AMB,MUS
 from PIL import Image
-ROOT='/home/claude/tcg-dig'; NEW=ROOT+'/assets/audio/'; OUT='/tmp/snd/site/'; OLD='/tmp/snd/old/'
+ROOT=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')); NEW=ROOT+'/assets/audio/'; OUT='/tmp/snd/site/'; OLD='/tmp/snd/old/'
 os.makedirs(OUT+'audio',exist_ok=True); os.makedirs(OLD,exist_ok=True)
-# the sounds of 1.29.0 (and of the digging test as it was sent)
-if not os.path.exists(OLD+'hit.wav'):
-    subprocess.run("git -C /home/claude/tcg-hero archive HEAD assets/audio data/audio_mix.json | tar -x -C /tmp/snd/old --wildcards 'assets/audio/*.wav' 'assets/audio/amb_*.ogg' data/audio_mix.json && mv /tmp/snd/old/assets/audio/* /tmp/snd/old/ && mv /tmp/snd/old/data/audio_mix.json /tmp/snd/old/mix.json",shell=True,check=True)
-    rev=subprocess.run("git -C /home/claude/tcg-dig log --format=%h -n1 HEAD^1",shell=True,capture_output=True,text=True).stdout.strip(); print('old digging sounds from',rev)
-    for f in subprocess.run("git -C /home/claude/tcg-dig ls-tree --name-only %s assets/audio/"%rev,shell=True,capture_output=True,text=True).stdout.split('\n'):
-        b=os.path.basename(f)
-        if re.match(r'(dig_|cave_in|pack_tear).*\.wav$',b): open(OLD+b,'wb').write(subprocess.run(['git','-C','/home/claude/tcg-dig','show','%s:%s'%(rev,f)],capture_output=True).stdout)
-    open(OLD+'mixdig.json','wb').write(subprocess.run(['git','-C','/home/claude/tcg-dig','show',rev+':data/audio_mix.json'],capture_output=True).stdout)
-MN=json.load(open(ROOT+'/data/audio_mix.json')); MO=json.load(open(OLD+'mixdig.json')); ASK=MN['ask']
+# "Before" is 1.29.0 (OLD holds its sounds, and mixdig.json how loud they were), but for what was made again since: the release that had the last one he did not like
+WAS={'checkout':'fb0e236','pour':'8170acf','beat_perfect':'8170acf','work_good':'8170acf','work_great':'8170acf','tame_ok':'8170acf'}
+def git(*a): return subprocess.run(['git','-C',ROOT]+list(a),capture_output=True,check=True).stdout
+MO=json.load(open(OLD+'mixdig.json'))
+for k,rev in WAS.items():
+    mix=json.loads(git('show',rev+':data/audio_mix.json')); MO['sfx'][k]=mix['sfx'][k]; names=[f for f in git('ls-tree','--name-only',rev,'assets/audio/').decode().split('\n') if re.fullmatch(re.escape(k)+r'(_\d+)?\.wav',os.path.basename(f))]
+    for f in names: open(OLD+os.path.basename(f),'wb').write(git('show',rev+':'+f))
+    i=len(names)+1
+    while os.path.exists(OLD+'%s_%d.wav'%(k,i)): os.remove(OLD+'%s_%d.wav'%(k,i)); i+=1
+MN=json.load(open(ROOT+'/data/audio_mix.json')); ASK=MN['ask']
 def rd(p): w=wave.open(p); assert w.getframerate()==44100 and w.getnchannels()==1; return np.frombuffer(w.readframes(w.getnframes()),'<i2')
 def db(x): return 20*math.log10(x)
 def pack(sec,names,d,M,tag):
@@ -60,7 +61,7 @@ def pic(p):
         c.paste(a,((48-a.width)//2,48-a.height if a.height>40 else (48-a.height)//2+2),a)
     else: x,y=I[p]; c=ic.crop((x,y,x+24,y+24)).resize((48,48),0)
     cells.append(c); where[p]=len(cells)-1; return where[p]
-out={'sections':[],'amb':[],'music':[]}; size=0
+out={'sections':[],'amb':[],'music':[],'again':'2026-12-30T07:28:14Z','redone':'2026-12-31T01:33:44Z'}; size=0
 for sec,title,L in S:
     names=[k for k,_,_ in L]; n=pack(sec,names,NEW,MN,'new'); o=pack(sec,names,OLD,MO,'old'); out['sections'].append({'id':sec,'title':title,'sounds':[{'k':k,'n':lab,'p':pic(p),'new':n[k],'old':o.get(k)} for k,lab,p in L]})
 for k,lab,p in AMB:
@@ -68,5 +69,4 @@ for k,lab,p in AMB:
 for k,lab,p in MUS: d=mp3(NEW+k+'.ogg',OUT+'audio/%s.mp3'%k,True); out['music'].append({'k':k,'n':lab,'p':pic(p),'new':[d,MN['music'][k]],'old':[d,MO['music'].get(k,-14.0)]})
 W=16; H=(len(cells)+W-1)//W; at=Image.new('RGBA',(W*48,H*48),(0,0,0,0))
 for i,c in enumerate(cells): at.paste(c,(i%W*48,i//W*48))
-at.save(OUT+'pictures.png'); out['cells']=[W,H]; open(OUT+'sounds.json','w').write(json.dumps(out,separators=(',',':'))); print(len(cells),'pictures',at.size,os.path.getsize(OUT+'sounds.json'),'bytes'); 
-at2=Image.new('RGBA',at.size,(236,217,173,255)); at2.alpha_composite(at); at2.save('/tmp/ppl/v.png')
+at.save(OUT+'pictures.png'); out['cells']=[W,H]; open(OUT+'sounds.json','w').write(json.dumps(out,separators=(',',':'))); print(len(cells),'pictures',at.size,os.path.getsize(OUT+'sounds.json'),'bytes');

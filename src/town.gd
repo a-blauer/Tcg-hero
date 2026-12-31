@@ -848,7 +848,10 @@ func counter_do(c: Dictionary, what: String, n := 0, text := "") -> void:
 			if talk.has("gift"): G.add(String(talk.gift[0]), int(talk.gift[1])); Sfx.play("reward", 0.7); G.toast.emit("%s gave you %s." % [String(who.name), DB.n(int(talk.gift[1]), String(DB.ITEMS[talk.gift[0]][0]).to_lower())], String(talk.gift[0]))
 		"ask":
 			if not c.has("card"): return
-			var out := G.haggle_ask(c, n); c["said"] = People.say(who, String(out.res), {"price": "%s gold%s" % [Coin.s(int(out.price)), G.lot_words(c)]}); c["last"] = String(out.res); bubble(c)
+			var out := G.haggle_ask(c, n)
+			if String(out.res) == "gone":                                 # 2.1.2: asked for far too much, and they put it back
+				who["soured"] = true; G.today()["lost"] = int(G.today().lost) + 1; G.add_rep(-1); G.toast.emit("%s left. That was far more than they wanted to pay." % G.who_name(who, kind), "house"); walk_out(c, "gone"); return
+			c["said"] = People.say(who, String(out.res), {"price": "%s gold%s" % [Coin.s(int(out.price)), G.lot_words(c)]}); c["last"] = String(out.res); bubble(c)
 			if String(out.res) == "far": who["soured"] = true             # they will think of it next time
 
 func haggle_chance(c: Dictionary) -> float:

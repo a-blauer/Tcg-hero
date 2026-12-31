@@ -1,4 +1,4 @@
-"""What the player entered on the card balance page, as a list. Save the artifact's collection "cards_210" (SET in index.html) to a file with db_list (as_file), then: python3 read.py FILE"""
+"""What the player entered on the card balance page, as a list. Save the artifact's collection "cards_212" (SET in index.html) to a file with db_list (as_file), then: python3 read.py FILE"""
 import json, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); now = {c['id']: c for c in json.load(open(sys.argv[2] if len(sys.argv) > 2 else '/home/claude/cardboard_site/cards.json'))['cards']}
 for l in open(sys.argv[1]):

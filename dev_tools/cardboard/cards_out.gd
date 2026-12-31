@@ -5,7 +5,8 @@ func run(pk) -> void:
 	var keys := []
 	for sp in Ring.rows(): if DB.species.has(sp): keys.append("%s:0" % sp)
 	for id in Ring.SPELLS: keys.append("s:" + String(id))
-	print("HARV cards ", keys.size()); var n := 0
+	print("HARV cards ", keys.size()); var n := 0; var beat := {}
+	for q in RingBudget.beaten(): beat.get_or_add(q[0], []).append(String(Ring.SPELLS[q[1]].name))      # which cards do all it does, and more, for no more spirit
 	for k in keys:
 		var c: Dictionary = G.key_card(String(k)); var cv := CardView.new(); cv.hints = false; cv.scale = Vector2(2, 2); vp.add_child(cv); cv.show_card(c); cv.set_process(false); cv.shine = 1.2
 		await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
@@ -13,7 +14,7 @@ func run(pk) -> void:
 		vp.get_texture().get_image().save_png("/tmp/cards/png/%s.png" % id); cv.queue_free()
 		var d := {"id": id, "name": Ring.name_of(c)}
 		if c.has("spell"):
-			var s: Dictionary = Ring.SPELLS[c.spell]; d.merge({"kind": String(s.kind), "cost": int(s.cost), "text": String(s.text), "rarity": G.spell_rarity(String(c.spell)), "all": s})
+			var s: Dictionary = Ring.SPELLS[c.spell]; d.merge({"kind": String(s.kind), "cost": int(s.cost), "text": String(s.text), "rarity": G.spell_rarity(String(c.spell)), "all": s, "beat": beat.get(c.spell, [])})
 		else:
 			var r: Dictionary = Ring.rows()[c.sp]; var sp2: Dictionary = DB.species[c.sp]; d.merge({"kind": "creature", "cost": r.cost, "atk": r.atk, "hp": r.hp, "spd": r.spd, "kw": r.kw, "text": String(r.text), "tip": String(r.tip), "deck": String(r.get("deck", "")), "zone": String(sp2.biome), "zone_name": String(sp2.biome), "boss": bool(sp2.get("boss", false)), "tier": int(sp2.tier), "fx": String(r.fx), "n": int(r.n)})
 		out.append(d); n += 1

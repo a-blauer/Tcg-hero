@@ -5096,29 +5096,32 @@ func haggle_setup(c: Dictionary) -> void:
 	var who: Dictionary = c.get("who", {}); var kind := String(c.get("kind", "browser")); var hs := hearts(who)
 	c["lot"] = Coin.q(float(lot_ticket(c)) * (1.0 + 0.01 * float(prof_level("charisma") - 1))); c["open"] = int(c.lot)      # Charisma: they open a little higher for someone they like dealing with
 	var likes: bool = c.has("card") and (c.get("fond", false) or People.fond(who, c.card))
-	var m: float = randf_range(0.06, 0.28) + (0.10 if c.get("exact", false) else 0.0) + 0.03 * float(hs) + (0.08 if has_study("bargain") else 0.0) + minf(0.08, prosperity() / 800.0) + (0.10 if likes else 0.0) + perk("silver_tongue")
-	c["margin"] = m; c["limit"] = maxi(int(c.lot), Coin.down(float(c.lot) * (1.0 + m) + 5.0))      # in whole gold: on a cheap card there may be no room to go up at all
+	var m: float = maxf(0.0, -0.05 + 0.42 * pow(randf(), 2.4) + (0.05 if c.get("exact", false) else 0.0) + 0.015 * float(hs) + (0.03 if has_study("bargain") else 0.0) + minf(0.03, prosperity() / 2000.0) + (0.05 if likes else 0.0) + perk("silver_tongue"))      # 2.1.2: "Its too easy to upsell the customers on price" (it was 0.06 to 0.28 and more on top: every ask of 16% was taken). Many have next to no room, a few have a lot
+	c["margin"] = m; c["looks"] = m + randf_range(-0.10, 0.10); c["limit"] = maxi(int(c.lot), Coin.down(float(c.lot) * (1.0 + m) + 5.0))      # in whole gold: on a cheap card there may be no room to go up at all
 	c["pat"] = maxi(1, 2 + (1 if hs >= 3 else 0) + int(perk("patient_ear")) + (1 if kind in ["collector", "patron"] else 0) - (1 if kind == "kid" else 0)); c["pat0"] = int(c.pat)
 func haggle_mood(c: Dictionary) -> String:
-	## How keen they look: the one clue to how far they would go.
-	var m := float(c.get("margin", 0.0)); return "keen" if m >= 0.3 else ("interested" if m >= 0.18 else "lukewarm")
+	## How keen they look: the one clue to how far they would go. 2.1.2: it is only how they look, and a little off either way.
+	var m := float(c.get("looks", c.get("margin", 0.0))); return "keen" if m >= 0.21 else ("interested" if m >= 0.10 else "lukewarm")
 func haggle_range(c: Dictionary) -> Array:
 	## With Read the room: the limit, to within a tenth either way.
 	var l := float(c.limit); return [maxi(int(c.lot), Coin.down(l * 0.95)), Coin.q(l * 1.06)]
 func haggle_ask(c: Dictionary, ask: int) -> Dictionary:
-	## You name a price. At or under their limit, they take it. Over it, they come part of the way up, the more readily the closer you were,
-	## and lose patience. Out of patience, they name a last offer: it stands, and nothing more can be asked. Returns {"res": deal | close | mid | far | final, "price"}.
+	## You name a price. At or under their limit, they take it. 2.1.2: a little over it, they come half the way up; well over it, they stay where they are; far over it, they mind:
+	## whoever looks lukewarm leaves at once, and anybody else warns you once. Every no costs patience, and out of patience their last offer stands. (Before, whatever you
+	## asked, they came up part of the way, so asking for more never cost a thing.) On a cheap card one gold more is a lot in percent, and nobody minds that.
+	## Returns {"res": deal | close | mid | far | final | gone, "price"}.
 	haggle_setup(c)
 	if c.get("settled", false): return {"res": "final", "price": int(c.lot)}
 	if ask <= int(c.limit):
 		c["lot"] = ask; c["settled"] = true; c["deal"] = true
 		prof_gain("charisma", 4 + int(100.0 * (float(ask) / maxf(1.0, float(c.open)) - 1.0) / 3.0)); return {"res": "deal", "price": ask}
-	var over := float(ask - int(c.limit)) / float(c.limit); var res := "close" if over <= 0.10 else ("mid" if over <= 0.25 else "far")
-	var up: float = {"close": 0.6, "mid": 0.35, "far": 0.12}[res]; c["pat"] = int(c.pat) - (2 if res == "far" else 1)
-	if res == "far": loyal_add(c.get("who", {}), "greedy")
-	var before := int(c.lot); c["lot"] = maxi(before, Coin.down(lerpf(float(before), float(c.limit), up) + 5.0))
+	var more := ask - int(c.limit); var over := float(more) / float(c.limit); var res := "close" if over <= 0.06 or more <= 10 else ("mid" if over <= 0.18 or more <= 20 else "far")
+	if res == "far": loyal_add(c.get("who", {}), "greedy"); c["pat"] = 0 if haggle_mood(c) == "lukewarm" or c.get("warned", false) else mini(1, int(c.pat)); c["warned"] = true
+	else: c["pat"] = int(c.pat) - 1
+	if res != "close": c["limit"] = maxi(int(c.lot), int(c.limit) - Coin.q(float(c.open) * 0.04))      # (and they are a little less willing than they were)
+	var before := int(c.lot); if res == "close": c["lot"] = maxi(before, Coin.down(lerpf(float(before), float(c.limit), 0.5) + 5.0))
 	if int(c.lot) > before: prof_gain("charisma", 2)
-	if int(c.pat) <= 0: c["settled"] = true; res = "final"
+	if int(c.pat) <= 0: c["settled"] = true; res = "gone" if res == "far" else "final"
 	return {"res": res, "price": int(c.lot)}
 
 func today() -> Dictionary:

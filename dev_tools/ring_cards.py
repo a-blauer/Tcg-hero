@@ -30,7 +30,7 @@ C = {
 "scarecrow": (4, 3, 9, 2, "guard", "alone", 4, "+4 attack while it is your only creature.", "Play it when you have lost everything else."),
 # ---- Saltwind Coast
 "tide_crab": (1, 2, 3, 3, "", "play_push", 1, "When played: move the creature facing it one lane over.", "Gets a big creature out of the way."),
-"salt_gull": (1, 1, 2, 6, "flying", "play_steal", 1, "When played: steal 1 spirit from your opponent.", "Play it when your opponent is saving up."),
+"salt_gull": (1, 1, 1, 6, "flying", "play_steal", 1, "When played: steal 1 spirit from your opponent.", "Play it when your opponent is saving up."),
 "shore_seal": (1, 1, 4, 2, "", "near_less", 1, "Allies next to it take 1 less damage.", "Put it in the center between two creatures."),
 "reef_jelly": (1, 1, 3, 4, "", "hurt_poison", 1, "Poisons creatures that attack it.", "Put it in front of something with a lot of health."),
 "tidepool_snail": (1, 1, 3, 1, "sturdy", "", 0, "", "Small attacks hardly hurt it."),

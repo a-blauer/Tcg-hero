@@ -3938,10 +3938,7 @@ func _ready() -> void:
 			await wait(0.05); await shot(tag + "_3_mending")
 			for i in range(pts.size() / 2, pts.size()): g.at(g.CP + pts[i])
 			g.up(); g.auto(true); g.pops.clear(); await wait(0.5)
-			var s0: Dictionary = g._spot_now(); g.at(g.CP + (s0.p as Vector2) + Vector2(3, 2)); await wait(0.05); await shot(tag + "_4_inks")
-			g.down(g.WELLS[int(s0.right) if k_r == 0 else (int(s0.right) + 1) % 4]); g.up(); g.at(g.CP + (s0.p as Vector2) + Vector2(1, 1)); await wait(0.05); await shot(tag + "_4_aim")
-			g.down(g.CP + (s0.p as Vector2)); g.up(); await wait(0.3); await shot(tag + "_4_dabbed")
-			g.auto(k_r == 0); g.at(Vector2(330, 300)); g.pops.clear(); var t_r := g.age
+			g.at(Vector2(330, 300)); g.pops.clear(); var t_r := g.age
 			while g.age - t_r < 0.55: await get_tree().process_frame
 			await shot(tag + "_5_reveal")
 			while not g.over: await get_tree().process_frame

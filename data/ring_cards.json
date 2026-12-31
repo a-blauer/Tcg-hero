@@ -24,7 +24,7 @@
 	"thorn_fox": {"cost": 2, "atk": 3, "hp": 3, "spd": 7, "kw": [], "fx": "hurt_weaken", "n": 1, "text": "Creatures that attack it lose 1 attack.", "tip": "Wears down a creature that stays in front of it.", "deck": "control"},
 	"scarecrow": {"cost": 4, "atk": 3, "hp": 9, "spd": 2, "kw": ["guard"], "fx": "alone", "n": 4, "text": "+4 attack while it is your only creature.", "tip": "Play it when you have lost everything else.", "deck": "wall"},
 	"tide_crab": {"cost": 1, "atk": 2, "hp": 3, "spd": 3, "kw": [], "fx": "play_push", "n": 1, "text": "When played: move the creature facing it one lane over.", "tip": "Gets a big creature out of the way.", "deck": "control"},
-	"salt_gull": {"cost": 1, "atk": 1, "hp": 2, "spd": 6, "kw": ["flying"], "fx": "play_steal", "n": 1, "text": "When played: steal 1 spirit from your opponent.", "tip": "Play it when your opponent is saving up.", "deck": "rush"},
+	"salt_gull": {"cost": 1, "atk": 1, "hp": 1, "spd": 6, "kw": ["flying"], "fx": "play_steal", "n": 1, "text": "When played: steal 1 spirit from your opponent.", "tip": "Play it when your opponent is saving up.", "deck": "rush"},
 	"shore_seal": {"cost": 1, "atk": 1, "hp": 4, "spd": 2, "kw": [], "fx": "near_less", "n": 1, "text": "Allies next to it take 1 less damage.", "tip": "Put it in the center between two creatures.", "deck": "pack"},
 	"reef_jelly": {"cost": 1, "atk": 1, "hp": 3, "spd": 4, "kw": [], "fx": "hurt_poison", "n": 1, "text": "Poisons creatures that attack it.", "tip": "Put it in front of something with a lot of health.", "deck": "wall"},
 	"tidepool_snail": {"cost": 1, "atk": 1, "hp": 3, "spd": 1, "kw": ["sturdy"], "fx": "", "n": 0, "text": "", "tip": "Small attacks hardly hurt it.", "deck": "wall"},

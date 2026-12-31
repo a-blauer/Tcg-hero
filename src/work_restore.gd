@@ -1,12 +1,12 @@
 class_name WorkRestore
 extends WorkGame
 ## 0.88.0: Restoring a worn card by hand at the Restoration Table, seen from above. The card itself lies on the bench, drawn just as the
-## game draws it everywhere else, with its wear laid over it: dust, bends, tears and faded spots. No two cards are worn alike, and the same
+## game draws it everywhere else, with its wear laid over it: dust, bends and tears. No two cards are worn alike, and the same
 ## card is always worn the same way: the wear grows from the card's own number.
 ##   1. Clean: wipe the dust off with a soft cloth. Scrub one place too long and its ink starts to lift.
 ##   2. Flatten: press on each bend with the bone folder and push down until it lies flat. Too little and it springs back; too much dents it.
 ##   3. Mend: trace each tear and crease from its gold dot with the glue brush. The closer to the line, the cleaner the mend.
-##   4. Touch up: dip the brush in the ink that matches the picture around a faded spot, then dab the middle of the spot.
+## (Until 2.1.1 there was a fourth step, matching inks and dabbing them on faded spots: "I really dont like the painting portion of the restoration process. lets remove that part.")
 ## A loupe at the side shows what is under the hand three times larger.
 ## 2.0.1: A damaged card out of the ground (card.old) lies there face up, caked in dirt (Crust): nobody can tell what it is until the dirt comes off, and wiping it off
 ## is how you find out. The rest is done to the card itself, as with any other. (In 2.0.0 it lay face down and only its back was ever cleaned.)
@@ -21,9 +21,7 @@ const CLOTH_R := 14.0
 const PRESS_SPAN := 72.0        # how far the folder is pushed for full pressure
 const LOUPE := Vector2(296, 134)
 const LOUPE_R := 46.0
-const WELLS := [Vector2(230, 46), Vector2(274, 46), Vector2(318, 46), Vector2(362, 46)]
-const TRAY := Rect2(196, 210, 190, 40)
-const WELL_R := 14.0
+const TRAY := Rect2(218, 210, 146, 40)
 const DUST := Color("6e6150")
 const WASH := Color("f4ecd8")
 
@@ -31,7 +29,6 @@ var card_inst := {}
 var vp: SubViewport             # the card with its wear on it, drawn once a frame into a picture the bench lays down and the loupe enlarges
 var cv: CardView
 var layer: Control
-var plain_vp: SubViewport       # the card as printed, with no wear: the touch-up inks are matched to it
 var wr := RandomNumberGenerator.new()
 var grime := PackedFloat32Array()
 var wear := PackedFloat32Array()
@@ -59,13 +56,6 @@ var tick_q := 0
 var tears := []                 # {pts, kind, prog, dev, seen, done, t}
 var tracing := -1
 var off_t := 0.0
-var spots := []                 # {p, r, rows, col, inks, right, near, done, got, sc, pos, own}
-var smudges := []
-var ink := -1                   # which well the brush was last dipped in, -1 for a dry brush
-var sampled := false
-var plain_img: Image = null
-var cands := []                 # likely places for a faded spot: [where, how big]
-var spot_n := 2
 var motes := []                 # [pos, vel, life, colour, size]
 var step_sc := []
 var reveal := -1.0
@@ -79,10 +69,10 @@ var crumble_t := 0.0
 var found := -1.0               # when the card came to light
 
 func begin() -> void:
-	view = "top"; steps = ["Clean", "Flatten", "Mend", "Touch up"]
+	view = "top"; steps = ["Clean", "Flatten", "Mend"]
 	card_inst = opts.get("card", {}); tool_note = ""
 	wr.seed = hash([int(card_inst.get("uid", 1)), int(card_inst.get("art", 0)), "wear"])
-	_views(); _dust(); _bends(); _tears(); _spots()
+	_views(); _dust(); _bends(); _tears()
 	hint = _hint_for(0)
 	if card_inst.has("uid"): G.restoring = int(card_inst.uid)            # a worker at the same table leaves this one alone
 	var hf = card_inst.get("half")
@@ -98,17 +88,16 @@ func _exit_tree() -> void:
 
 # ------------------------------------------------------------------ 2.0.1: how far it has come
 func _hint_for(s: int) -> String:
-	return [("Wipe the dust off with the cloth. Don't scrub one spot." if not is_old() else "Wipe off the dirt to see which card it is."), "Press on a bend and drag down until it lies flat.", "Trace each tear from its gold dot with the glue brush.", "Point at each ink to preview it on the spot. Dip in the match."][clampi(s, 0, 3)]
+	return [("Wipe the dust off with the cloth. Don't scrub one spot." if not is_old() else "Wipe off the dirt to see which card it is."), "Press on a bend and drag down until it lies flat.", "Trace each tear from its gold dot with the glue brush."][clampi(s, 0, 2)]
 func progress() -> float:
-	## How far the card has come, 0 to 1: a quarter for each step.
+	## How far the card has come, 0 to 1: a third for each step.
 	var part := 0.0
 	match step:
 		0: part = clampf((1.0 - _dust_left()) / (1.0 - DUST_DONE), 0.0, 0.99)
 		1: part = float(ridges.filter(func(r): return bool(r.done)).size()) / maxf(1.0, ridges.size())
 		2: for t in tears: part += (1.0 if bool(t.done) else clampf(float(t.prog) / maxf(1.0, (t.pts as PackedVector2Array).size()), 0.0, 0.99)) / maxf(1.0, tears.size())
-		3: part = float(spots.filter(func(s): return bool(s.done)).size()) / maxf(1.0, spots.size())
 		_: return 1.0
-	return (step + part) * 0.25
+	return (step + part) / 3.0
 var kept_t := 0.0
 func _keep(here: bool) -> void:
 	## Puts what has been done with the card. here: it is still in your hands.
@@ -130,17 +119,14 @@ func pack() -> Dictionary:
 	for w in wear: if w > 0.05: h["w"] = _squeeze(wear); break
 	for r in ridges: h.r.append([snappedf(float(r.live), 0.01), bool(r.done), snappedf(float(r.sc), 0.001)])
 	for t in tears: h.t.append([int(t.prog), snappedf(float(t.dev), 0.01), snappedf(float(t.seen), 0.01), bool(t.done), snappedf(float(t.sc), 0.001)])
-	if step > 0:                                                         # which spots are faded was read off the picture as the dust came off: they stay the same ones
-		h["s"] = spots.map(func(s): return {"p": [s.p.x, s.p.y], "r": s.r, "rows": s.rows, "col": (s.col as Color).to_html(false), "inks": s.inks.map(func(c): return (c as Color).to_html(false)), "right": s.right, "near": s.near, "done": s.done, "got": (s.got as Color).to_html(false), "ink": int(s.get("ink", -1)), "sc": s.sc, "pos": s.pos, "own": s.own, "dab": [s.get("dab", s.p).x, s.get("dab", s.p).y]})
-		h["m"] = smudges.map(func(m): return [m[0].x, m[0].y, (m[1] as Color).to_html(false)]); h["real"] = sampled
 	return h
 func unpack(h) -> void:
 	## Sets the card out as it was left. Everything is checked: it may have come from a friend's game.
 	if not h is Dictionary or not h.has("st"): return
-	var st := clampi(int(h.st), 0, 3); step = st; faded_n = maxi(0, int(h.get("fn", 0)))
+	var st := clampi(int(h.st), 0, 2); step = st; faded_n = maxi(0, int(h.get("fn", 0)))      # (a card left at its fourth step, when there was one, has its first three behind it)
 	scores = []; step_sc = []
-	for s in h.get("sc", []): if s is Array and s.size() >= 2 and scores.size() < 4: scores.append([String(s[0]), clampf(float(s[1]), 0.0, 1.0)])
-	for v in h.get("ss", []): if step_sc.size() < 4: step_sc.append(clampf(float(v), 0.0, 1.0))
+	for s in h.get("sc", []): if s is Array and s.size() >= 2 and scores.size() < 3: scores.append([String(s[0]), clampf(float(s[1]), 0.0, 1.0)])
+	for v in h.get("ss", []): if step_sc.size() < 3: step_sc.append(clampf(float(v), 0.0, 1.0))
 	var g := _swell(h.get("g", ""), GW * GH); var w := _swell(h.get("w", ""), GW * GH)
 	for i in grime.size(): grime[i] = (g[i] if not g.is_empty() else grime[i]) if st == 0 else 0.0; wear[i] = w[i] if not w.is_empty() else 0.0
 	if st > 0: puff = 1.0
@@ -149,21 +135,13 @@ func unpack(h) -> void:
 	var ts: Array = h.get("t", []); for i in mini(ts.size(), tears.size()):
 		var t: Dictionary = tears[i]; var q: Array = ts[i]; if q.size() < 5: continue
 		t.prog = clampi(int(q[0]), 0, (t.pts as PackedVector2Array).size() - 1); t.dev = maxf(0.0, float(q[1])); t.seen = maxf(0.0, float(q[2])); t.done = bool(q[3]); t.sc = clampf(float(q[4]), 0.0, 1.0); t.t = 9.0
-	if st > 0 and h.get("s") is Array and not (h.s as Array).is_empty() and (h.s as Array).size() <= 6:
-		var out := []; var v2 := func(a) -> Vector2: return Vector2(clampf(float(a[0]), 0.0, CW), clampf(float(a[1]), 0.0, CH))
-		for s in h.s:
-			var inks: Array = (s.inks as Array).map(func(c): return Color.from_string(String(c), Color.GRAY))
-			if inks.size() != 4: return
-			out.append({"p": v2.call(s.p), "r": clampf(float(s.r), 3.0, 12.0), "rows": s.rows, "col": Color.from_string(String(s.col), Color.GRAY), "inks": inks, "right": clampi(int(s.right), 0, 3), "near": clampi(int(s.near), 0, 3), "done": bool(s.done), "got": Color.from_string(String(s.got), Color.WHITE), "sc": clampf(float(s.sc), 0.0, 1.0), "pos": clampf(float(s.pos), 0.0, 1.0), "own": bool(s.own), "dab": v2.call(s.dab)})
-			if int(s.ink) >= 0: out[-1]["ink"] = clampi(int(s.ink), 0, 3)
-		spots = out; sampled = bool(h.get("real", false))
-		for m in h.get("m", []): if smudges.size() < 12: smudges.append([v2.call(m), Color.from_string(String(m[2]), Color.GRAY)])
 func ahead(p: float) -> void:
 	## Whatever a worker has done to it since is done too: good work, whole steps of it, and as much of the next as they came to.
-	while step < 3 and p >= (step + 1) * 0.25 - 0.001: _staff_does(1.0)
-	var part := clampf(p * 4.0 - step, 0.0, 0.99)
-	if step < 4 and p > progress() + 0.004: _staff_does(part)
-	if step == 3 and not spots.is_empty() and spots.all(func(s): return bool(s.done)): _all_touched()
+	while step < 2 and p >= (step + 1) / 3.0 - 0.001: _staff_does(1.0)
+	if p > progress() + 0.004: _staff_does(clampf(p * 3.0 - step, 0.0, 0.99))
+	if step == 2 and tears.all(func(o): return bool(o.done)):
+		if scores.size() < 3: _judge("Mend", tears)
+		_restored()
 func _staff_does(part: float) -> void:
 	var all: bool = part >= 1.0
 	match step:
@@ -171,7 +149,7 @@ func _staff_does(part: float) -> void:
 			for y in GH:
 				if not all and (1.0 - _dust_left()) >= part * (1.0 - DUST_DONE): break
 				for x in GW: grime[y * GW + x] = 0.0
-			if all: puff = 1.0; mark("Clean", HalfDone.STAFF); step_sc.append(HalfDone.STAFF); _scrubbed_spots()
+			if all: puff = 1.0; mark("Clean", HalfDone.STAFF); step_sc.append(HalfDone.STAFF)
 			_all_px()
 		1:
 			for i in ridges.size(): if (all or i < int(part * ridges.size() + 0.01)) and not bool(ridges[i].done): ridges[i].done = true; ridges[i].live = 0.0; ridges[i].rest = 0.0; ridges[i].sc = HalfDone.STAFF
@@ -182,21 +160,15 @@ func _staff_does(part: float) -> void:
 				if bool(t.done): continue
 				if all or f >= 0.99: t.done = true; t.prog = n - 1; t.t = 9.0; t.sc = HalfDone.STAFF
 				elif int(f * n) > int(t.prog): t.seen = float(t.seen) + f * n - int(t.prog); t.prog = int(f * n)
-			if all: _judge("Mend", tears)
-		3:
-			for i in spots.size(): if i < int(part * spots.size() + 0.01) and not bool(spots[i].done): var s: Dictionary = spots[i]; s.done = true; s.ink = s.right; s.got = s.inks[s.right]; s.pos = 1.0; s.sc = HalfDone.STAFF; s.dab = s.p; s["staff"] = true
-	if all and step < 3: step += 1
+	if all and step < 2: step += 1
 func _judge(name_: String, of: Array) -> void:
 	var sum := 0.0; for o in of: sum += float(o.sc)
 	mark(name_, sum / maxf(1.0, of.size())); step_sc.append(sum / maxf(1.0, of.size()))
 func _all_px() -> void:
 	for y in GH: for x in GW: _cell_px(x, y)
 	g_dirty = true
-func _all_touched() -> void:
-	## The last spot is done.
-	var sum := 0.0
-	for o in spots: sum += float(o.sc)
-	var s4 := clampf(sum / float(spots.size()) - 0.1 * smudges.size(), 0.0, 1.0); mark("Touch up", s4); step_sc.append(s4)
+func _restored() -> void:
+	## The last tear is mended.
 	hint = "Restored."; reveal = age; Sfx.play("infuse", 0.5); wrap_up(2.0)
 
 # ------------------------------------------------------------------ the card and its wear, as one picture
@@ -205,9 +177,6 @@ func _views() -> void:
 	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; add_child(vp)
 	cv = CardView.new(); cv.hints = false; vp.add_child(cv); cv.show_card(card_inst)
 	layer = Control.new(); layer.size = Vector2(CW, CH); layer.mouse_filter = Control.MOUSE_FILTER_IGNORE; vp.add_child(layer); layer.draw.connect(_wear_paint)
-	plain_vp = SubViewport.new(); plain_vp.size = Vector2i(CW, CH); plain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	plain_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; add_child(plain_vp)
-	var pv := CardView.new(); pv.hints = false; plain_vp.add_child(pv); pv.show_card(card_inst); pv.set_process(false); pv.shine = 1.2      # held still, with no band of light across it
 
 func is_old() -> bool: return bool(card_inst.get("old", false))
 func _found() -> void:
@@ -303,136 +272,9 @@ static func _line_pts(keys: Array) -> PackedVector2Array:
 		for i in n: out.append(a.lerp(b, float(i + 1) / float(n)))
 	return out
 
-func _spots() -> void:
-	## Two or three faded places in the picture, chosen from a few likely places once the picture can be read: where it has a color of its own.
-	spot_n = wr.randi_range(2, 3); var tries := 0
-	while cands.size() < 14 and tries < 160:
-		tries += 1; var p := Vector2(wr.randf_range(22, CW - 22), wr.randf_range(38, 114)); var ok := true
-		for c in cands: ok = ok and p.distance_to(c[0]) > 22.0
-		if ok or cands.size() >= 9 and cands.all(func(c): return p.distance_to(c[0]) > 9.0): cands.append([p, wr.randf_range(5.5, 8.0)])
-	for i in mini(spot_n, cands.size()): _add_spot(cands[i][0], cands[i][1], false)
-
-func _pick_spots() -> void:
-	## With the printed card to read: the likely places whose color is strongest and most even make the faded spots.
-	var sc := []
-	for c in cands:
-		var m := _mode_at(c[0], c[1]); var col: Color = m[0]; var pt := _patch(c[0], c[1], col); var even: float = float(pt[2]) / (PI * float(c[1]) * float(c[1]))
-		sc.append([minf(even, 1.0) * (0.15 + col.s * 1.6) * (1.0 if col.v > 0.18 and col.v < 0.92 else 0.25), c])      # a spot of real color makes a better match to find than grey or black
-	sc.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
-	spots = spots.filter(func(o): return bool(o.own))
-	for e in sc:
-		if spots.filter(func(o): return not bool(o.own)).size() >= spot_n: break
-		var ok := true
-		for o in spots: ok = ok and (e[1][0] as Vector2).distance_to(o.p) > 24.0
-		if ok: _add_spot(e[1][0], e[1][1], false)
-
-func _mode_at(p: Vector2, r: float) -> Array:
-	## The color most of a spot is painted in, and how much of the spot it covers: pixel art is laid in a few flat colors, and the ink is matched to one.
-	var bins := {}; var tot := 0.0; var rr := r * 0.8
-	for dy in range(-int(rr), int(rr) + 1):
-		for dx in range(-int(rr), int(rr) + 1):
-			var x := int(p.x) + dx; var y := int(p.y) + dy
-			if dx * dx + dy * dy > rr * rr or x < 0 or y < 0 or x >= CW or y >= CH: continue
-			var c := plain_img.get_pixel(x, y)
-			if c.a < 0.5: continue
-			var k := Vector3i(int(c.r * 15.0), int(c.g * 15.0), int(c.b * 15.0)); var b: Array = bins.get(k, [0, Color(0, 0, 0, 0)])
-			b[0] = int(b[0]) + 1; b[1] = (b[1] as Color) + c; bins[k] = b; tot += 1.0
-	var best := [0, Color("5a5660")]
-	for k in bins:
-		if int(bins[k][0]) > int(best[0]): best = bins[k]
-	if int(best[0]) == 0: return [Color("5a5660"), 0.0]
-	var cc: Color = (best[1] as Color) / float(best[0]); cc.a = 1.0
-	return [cc, float(best[0]) / maxf(1.0, tot)]
-
-func _patch(p: Vector2, r: float, col: Color) -> Array:
-	## 1.7.0: the part of a round place that is all one color of the picture, in one piece: [rows of pixels from its middle, its middle, how
-	## many pixels]. A spot used to fade whatever lay in the circle, two or three colors of it, with one ink to put it right.
-	var open := {}; var ri := int(ceilf(r))
-	for dy in range(-ri, ri + 1):
-		for dx in range(-ri, ri + 1):
-			var q := Vector2i(int(p.x) + dx, int(p.y) + dy)
-			if dx * dx + dy * dy > r * r or q.x < 1 or q.y < 1 or q.x >= CW - 1 or q.y >= CH - 1: continue
-			var c := plain_img.get_pixel(q.x, q.y)
-			if c.a > 0.5 and absf(c.r - col.r) + absf(c.g - col.g) + absf(c.b - col.b) < 0.2: open[q] = true
-	var best := []
-	while not open.is_empty():
-		var todo := [open.keys()[0]]; open.erase(todo[0]); var part := []
-		while not todo.is_empty():
-			var q: Vector2i = todo.pop_back(); part.append(q)
-			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				if open.has(q + d): open.erase(q + d); todo.append(q + d)
-		if part.size() > best.size(): best = part
-	if best.is_empty(): return [[], p, 0]
-	var mid := Vector2.ZERO; var by_y := {}
-	for q in best: mid += Vector2(q); by_y[q.y] = by_y.get(q.y, []) + [q.x]
-	mid = (mid / best.size()).round(); var rows := []
-	for y in by_y:
-		var xs: Array = by_y[y]; xs.sort(); var x0: int = xs[0]; var last: int = xs[0]
-		for i in range(1, xs.size() + 1):
-			if i == xs.size() or int(xs[i]) != last + 1: rows.append([y - int(mid.y), x0 - int(mid.x), last - x0 + 1]); x0 = int(xs[i]) if i < xs.size() else 0
-			if i < xs.size(): last = int(xs[i])
-	return [rows, mid, best.size()]
-
-func _shape(s: Dictionary) -> void:
-	## Gives a faded spot the shape of the one color it is in.
-	if plain_img == null: return
-	var pt := _patch(s.p, float(s.r) + 1.0, s.col)
-	if int(pt[2]) >= 14: s.rows = pt[0]; s.p = pt[1]; s.r = clampf(sqrt(float(pt[2]) / PI) + 1.5, 5.0, 9.0)
-
-func _add_spot(p: Vector2, r: float, own: bool) -> void:
-	var rows := []; var ri := int(ceilf(r)); var sr := RandomNumberGenerator.new(); sr.seed = hash([wr.seed, int(p.x), int(p.y)])
-	for dy in range(-ri, ri + 1):
-		var hw := sqrt(maxf(0.0, r * r - dy * dy))
-		var l := hw * sr.randf_range(0.75, 1.1); var rr := hw * sr.randf_range(0.75, 1.1)
-		if l + rr >= 1.0: rows.append([dy, -l, l + rr])
-	var col: Color = Color.from_hsv(sr.randf(), sr.randf_range(0.35, 0.7), sr.randf_range(0.4, 0.75)) if plain_img == null else _mode_at(p, r)[0]
-	spots.append({"p": p, "r": r, "rows": rows, "col": col, "inks": [], "right": 0, "near": 1, "done": false, "got": Color.WHITE, "sc": 0.0, "pos": 0.0, "own": own})
-	_shape(spots[spots.size() - 1]); _inks(spots[spots.size() - 1])
-
-func _inks(s: Dictionary) -> void:
-	## The four inks set out for a spot: the one that matches, one a shade off, and two that are plainly wrong, in no set order.
-	var c: Color = s.col; var near_c := c.darkened(0.3) if c.v > 0.5 else c.lightened(0.3)
-	var off1: Color; var off2: Color
-	if c.s > 0.2: off1 = Color.from_hsv(fmod(c.h + 0.17, 1.0), c.s, c.v); off2 = Color.from_hsv(fmod(c.h + 0.52, 1.0), maxf(c.s, 0.4), clampf(c.v, 0.35, 0.8))
-	else: off1 = Color.from_hsv(fmod(c.h + 0.6, 1.0), 0.5, clampf(c.v + 0.1, 0.3, 0.85)); off2 = Color.from_hsv(fmod(c.h + 0.1, 1.0), 0.55, clampf(1.0 - c.v, 0.25, 0.8))
-	var all := [c, near_c, off1, off2]; var order := [0, 1, 2, 3]
-	var r := RandomNumberGenerator.new(); r.seed = hash([wr.seed, s.p])
-	for i in 4: var j := r.randi_range(0, 3); var t: int = order[i]; order[i] = order[j]; order[j] = t
-	s.inks = []
-	for k in order: s.inks.append(all[k])
-	s.right = order.find(0); s.near = order.find(1)
-
-func _sample() -> void:
-	## The card as it was printed, read once it has been drawn: the faded spots and their inks are taken from it. With no screen to draw on
-	## (the tests), there is no picture to read and the made-up colors stand.
-	if sampled or DisplayServer.get_name() == "headless" or age < 0.05: return
-	var img := plain_vp.get_texture().get_image()
-	if img == null or img.is_empty(): return
-	sampled = true; plain_img = img
-	if step == 0: _pick_spots()
-	else:
-		for s in spots: s.col = _mode_at(s.p, s.r)[0]; _shape(s); _inks(s); if s.has("staff"): s.ink = s.right; s.got = s.inks[s.right]
-
 func _wear_paint() -> void:
-	## Drawn over the card in its own picture, so it bends with the card: faded spots, ink dabbed on, tears and creases, and the dust over all.
+	## Drawn over the card in its own picture, so it bends with the card: tears and creases, and the dust over all.
 	var ci := layer
-	for s in spots:
-		var p: Vector2 = s.p; var a := 0.66
-		if bool(s.done): a = 0.66 * (1.0 - float(s.pos)) if int(s.get("ink", -1)) == int(s.right) else 0.0
-		for rw in s.rows:
-			if a > 0.01: ci.draw_rect(Rect2(roundf(p.x + float(rw[1])), roundf(p.y + float(rw[0])), roundf(float(rw[2])), 1), Color(P("ui_paper", 3), a))
-		if bool(s.done) and int(s.get("ink", -1)) != int(s.right):                       # the ink that went on: a patch of the wrong color, or nearly the right one
-			var dp: Vector2 = s.get("dab", p); var col: Color = s.got
-			for rw in s.rows: ci.draw_rect(Rect2(roundf(dp.x + float(rw[1]) * 0.85), roundf(dp.y + float(rw[0]) * 0.85), roundf(float(rw[2]) * 0.85), 1), Color(col, 0.85 if int(s.ink) != int(s.near) else 0.6))
-	var now_s := _spot_now()
-	if step == 3 and not now_s.is_empty():                                # 1.7.0: point at an ink, or hold it on the brush, and the spot shows how it would look
-		var w := ink
-		for i in WELLS.size():
-			if mouse.distance_to(WELLS[i]) <= WELL_R + 2.0: w = i
-		if w >= 0:
-			var pc: Color = now_s.inks[w]
-			for rw in now_s.rows: ci.draw_rect(Rect2(roundf((now_s.p as Vector2).x + float(rw[1])), roundf((now_s.p as Vector2).y + float(rw[0])), roundf(float(rw[2])), 1), Color(pc, 0.9))
-	for sm in smudges: _blob(ci, sm[0], 3.5, Color(sm[1], 0.85))
 	for t in tears:
 		var pts: PackedVector2Array = t.pts; var from := int(t.prog)
 		if bool(t.done):
@@ -450,7 +292,8 @@ func _wear_paint() -> void:
 				ci.draw_rect(Rect2(roundf(q.x - nrm.x * 1.2), roundf(q.y - nrm.y * 1.2), 1, 1), Color(P("ui_paper", 4), 0.85 if i % 3 != 1 else 0.4))
 			else:                                                         # a crease: a pale fold with its shadow beside it
 				ci.draw_rect(Rect2(x, y, 1, 1), Color(P("ui_paper", 4), 0.85)); ci.draw_rect(Rect2(roundf(q.x + nrm.x), roundf(q.y + nrm.y), 1, 1), Color(P("shadow", 0), 0.5))
-	ci.draw_texture_rect(w_tex, Rect2(0, 0, CW, CH), false)
+	var worn := 1.0 if reveal < 0.0 else clampf(1.0 - (age - reveal) / 0.7, 0.0, 1.0)      # (where the cloth rubbed the ink thin: gone with the rest once it is restored)
+	if worn > 0.0: ci.draw_texture_rect(w_tex, Rect2(0, 0, CW, CH), false, Color(1, 1, 1, worn))
 	if puff < 1.0: ci.draw_texture_rect(g_tex, Rect2(0, 0, CW, CH), false, Color(1, 1, 1, clampf(1.0 - puff, 0.0, 1.0)) if puff >= 0.0 else Color.WHITE)      # the last of the dust fades as it lifts
 
 func _blob(ci: CanvasItem, p: Vector2, r: float, c: Color) -> void:
@@ -488,11 +331,6 @@ func press(p: Vector2) -> void:
 				if not bool(t.done) and q2.distance_to((t.pts as PackedVector2Array)[int(t.prog)]) < 10.0: best2 = i; break
 			if best2 < 0: pop("Start on a gold dot", p, GOLD); return
 			tracing = best2; Sfx.play("grab", 0.3); say("Follow the tear to its end. Stay right on the line.")
-		3:
-			for i in WELLS.size():
-				if p.distance_to(WELLS[i]) <= WELL_R + 2.0:
-					ink = i; Sfx.play("water", 0.4); _splash(WELLS[i], _ink_col(i), 4); say("Now dab the middle of the faded spot."); return
-			if on_card(p): _dab(p - CP)
 
 func release(_p: Vector2) -> void:
 	wiping = false; _let_go(); _keep(true)
@@ -568,23 +406,8 @@ func _clean_done() -> void:
 	var sc := clampf(1.0 - float(faded_n) / (150.0 * ease), 0.0, 1.0); mark("Clean", sc); step_sc.append(sc)
 	word(sc, "Spotless", "Clean, slightly faded", "Clean, but faded", CP + Vector2(CW / 2.0, 40.0)); Sfx.play("paper", 0.5)
 	for i in 24: motes.append([CP + Vector2(rng.randf_range(0, CW), rng.randf_range(0, CH)), Vector2(rng.randf_range(-20, 20), rng.randf_range(-50, -20)), 0.0, DUST.lightened(0.3), 2.0])
-	_scrubbed_spots(); next_step("Press on a bend and drag down until it lies flat.")
+	next_step("Press on a bend and drag down until it lies flat.")
 	if is_old(): _found()
-
-func _scrubbed_spots() -> void:
-	## Wherever the ink was scrubbed away is one more faded spot to touch up, up to five in all.
-	var bins := {}
-	for y in GH:
-		for x in GW:
-			if wear[y * GW + x] >= 1.0:
-				var k := Vector2i(x / 8, y / 8); var b: Array = bins.get(k, [0, Vector2.ZERO]); b[0] = int(b[0]) + 1; b[1] = (b[1] as Vector2) + Vector2(x * 2 + 1, y * 2 + 1); bins[k] = b
-	var keys := bins.keys(); keys.sort_custom(func(a, b): return int(bins[a][0]) > int(bins[b][0]))
-	for k in keys:
-		var b: Array = bins[k]
-		if int(b[0]) < 6 or spots.size() >= 5: continue
-		var c: Vector2 = (b[1] as Vector2) / float(b[0]); var near_one := false
-		for s in spots: near_one = near_one or c.distance_to(s.p) < float(s.r) + 8.0
-		if not near_one: _add_spot(c, clampf(sqrt(float(b[0]) * 4.0 / PI) * 0.9, 5.0, 10.0), true)
 
 # ------------------------------------------------------------------ 2. flatten
 func _flatten(i: int) -> void:
@@ -631,39 +454,8 @@ func _mend(i: int) -> void:
 		var sum := 0.0
 		for o in tears: sum += float(o.sc)
 		var s3 := sum / float(tears.size()); mark("Mend", s3); step_sc.append(s3)
-		ink = -1; next_step("Point at each ink to preview it on the spot. Dip in the match.")
+		_restored()
 	else: say("Now the next one. Start on its gold dot.")
-
-# ------------------------------------------------------------------ 4. touch up
-func _ink_col(i: int) -> Color:
-	var s := _spot_now()
-	return (s.inks[i] as Color) if not s.is_empty() else Color("5a5660")
-func _spot_now() -> Dictionary:
-	## The spot in hand: they are done one at a time, in order, and the inks are set out for that one.
-	for s in spots:
-		if not bool(s.done): return s
-	return {}
-
-func _dab(q: Vector2) -> void:
-	if ink < 0: pop("Dip the brush first", q + CP + Vector2(0, -12), GOLD); say("Dip the brush in one of the inks first."); return
-	var best := _spot_now(); var bd := q.distance_to(best.p) if not best.is_empty() else 1e9
-	if bd > float(best.get("r", 0.0)) + 5.0:
-		for o in spots:
-			if not bool(o.done) and q.distance_to(o.p) < float(o.r) + 5.0: pop("Do the circled spot first", q + CP + Vector2(0, -12), GOLD); return
-		smudges.append([q, _ink_col(ink)]); pop("You missed the spot", q + CP + Vector2(0, -12), RED); Sfx.play("fumble", 0.4); ink = -1; return
-	var col: Color = best.inks[ink]; var pos := near(bd, 0.0, 1.5 * ease, float(best.r)); var csc := 1.0 if ink == int(best.right) else (0.6 if ink == int(best.near) else 0.12)
-	var sc := csc * lerpf(0.4, 1.0, pos)
-	best.done = true; best.got = col; best.ink = ink; best.pos = pos; best.sc = sc; best.dab = q
-	if csc >= 1.0 and pos >= 0.85: pop("A perfect match", q + CP + Vector2(0, -14), GREEN); Sfx.play("beat_perfect", 0.6)
-	elif csc >= 1.0: pop("Right ink, but off center", q + CP + Vector2(0, -14), GOLD); Sfx.play("beat_good", 0.6)
-	elif csc >= 0.6: pop("Slightly off", q + CP + Vector2(0, -14), GOLD); Sfx.play("beat_good", 0.6)
-	else: pop("Wrong ink", q + CP + Vector2(0, -14), RED); Sfx.play("fumble", 0.5)
-	Sfx.play("plop", 0.4); _splash(q + CP, col, 7); ink = -1
-	if spots.all(func(o): return bool(o.done)): _all_touched()
-	else: say("Now the next spot. Dip the brush again.")
-
-func _splash(p: Vector2, c: Color, n: int) -> void:
-	for k in n: motes.append([p, Vector2(rng.randf_range(-26, 26), rng.randf_range(-34, -8)), 0.0, c, 1.0 + float(rng.randi() % 2)])
 
 # ------------------------------------------------------------------ time
 func tick(dt: float) -> void:
@@ -689,7 +481,6 @@ func tick(dt: float) -> void:
 		if crust != null: thick_img.set_data(GW, GH, false, Image.FORMAT_R8, thick); thick_tex.update(thick_img)
 	for t in tears:
 		if bool(t.done): t.t = float(t.t) + dt
-	if not sampled and spots.all(func(o): return not bool(o.done) or o.has("staff")): _sample()
 	kept_t += dt; if kept_t > 15.0: _keep(true)                          # (still in your hands)
 	if is_instance_valid(layer): layer.queue_redraw()
 
@@ -731,7 +522,6 @@ func paint() -> void:
 		0: _paint_clean()
 		1: _paint_flatten()
 		2: _paint_mend()
-		3: _paint_touch()
 	for c in crumbs: if float(c[4]) < ROLL: _crumb(c)
 	if found >= 0.0 and age - found < 1.3: _paint_found(age - found)
 	_tray(); _loupe(); _hand()
@@ -749,23 +539,20 @@ func _hand() -> void:
 			_folder(press_at + Vector2(0, pressure * 4.0) if pressing >= 0 else mouse, pressing >= 0)
 		2:
 			_brush(mouse, P("cloth_yellow", 4), tracing >= 0)
-		3:
-			_brush(mouse, _ink_col(ink) if ink >= 0 else P("fur_cream", 1), held)
 
 func _tray() -> void:
-	## The tray of tools along the foot of the bench: a cloth, a bone folder, a glue pot with its brush, and a fine brush. The one in use is out of it.
+	## The tray of tools along the foot of the bench: a cloth, a bone folder, and a glue pot with its brush. The one in use is out of it.
 	var t := TRAY; shadow_r(t.position.x + 3, t.position.y + 3, t.size.x, t.size.y, 0.32)
 	blk(t.position.x, t.position.y, t.size.x, t.size.y, "wood_dark", 3); R(t.position.x + 3, t.position.y + 3, t.size.x - 6, t.size.y - 6, P("wood_dark", 1)); R(t.position.x + 3, t.position.y + 3, t.size.x - 6, 1, P("wood_dark", 0))
-	for k in 3: R(t.position.x + 3 + (k + 1) * (t.size.x - 6) / 4.0, t.position.y + 3, 1, t.size.y - 6, P("wood_dark", 3))
-	var cell := (t.size.x - 6) / 4.0; var cy := t.get_center().y
-	for k in 4:
+	for k in 2: R(t.position.x + 3 + (k + 1) * (t.size.x - 6) / 3.0, t.position.y + 3, 1, t.size.y - 6, P("wood_dark", 3))
+	var cell := (t.size.x - 6) / 3.0; var cy := t.get_center().y
+	for k in 3:
 		var cx := t.position.x + 3 + cell * (k + 0.5)
 		if k == step and reveal < 0.0: ring(cx, cy, 9, 1, Color(P("gold", 4), 0.35 + 0.2 * sin(age * 4.0))); continue
 		match k:
 			0: _cloth(Vector2(cx, cy), false, 0.0)
 			1: _folder(Vector2(cx - 2, cy), false, 0.6)
 			2: discm(cx - 8, cy + 4, 7, "sandstone", 3); disc(cx - 8, cy + 3, 4, P("cloth_yellow", 4)); _brush(Vector2(cx - 6, cy + 2), P("cloth_yellow", 4), false, 0.75)
-			3: _brush(Vector2(cx - 10, cy + 10), P("ink", 2), false)
 
 func _paint_clean() -> void:
 	## How much dust is left, on a bar with the cloth drawn by it; a red mark for every place the ink was rubbed thin.
@@ -834,23 +621,6 @@ func _brush(p: Vector2, tip: Color, down: bool, sc := 1.0) -> void:
 	var o := Vector2(0, 1) if down else Vector2.ZERO; var q := p + o
 	barm(q + Vector2(5, -5), q + Vector2(24, -24) * sc, 1, "wood_dark", 3)
 	line(q + Vector2(3, -3), q + Vector2(6, -6), 2, P("brass", 4)); line(q, q + Vector2(3, -3), 2, tip); R(q.x, q.y, 1, 1, tone(tip, -1))
-
-func _paint_touch() -> void:
-	var s := _spot_now()
-	for i in WELLS.size():                                                # four little pots of ink, set out for the spot in hand
-		var w: Vector2 = WELLS[i]; var c := _ink_col(i)
-		shadow_e(w.x + 1, w.y + WELL_R - 1, WELL_R - 1, 3); discm(w.x, w.y, WELL_R, "slate", 3); _ink_disc(w, WELL_R - 3, c); _ink_disc(w + Vector2(-3, -5), 1.5, c.lightened(0.4))
-		if i == ink: ring(w.x, w.y, WELL_R + 3, 2, P("gold", 4))
-		elif mouse.distance_to(w) <= WELL_R + 2.0: ring(w.x, w.y, WELL_R + 2, 1, Color(P("ui_paper", 4), 0.7))
-	if not s.is_empty():                                                  # the spot in hand: a gold ring around it
-		var c2 := CP + (s.p as Vector2); ring(c2.x, c2.y, float(s.r) + 4.0 + sin(age * 5.0), 2.0, P("gold", 0)); ring(c2.x, c2.y, float(s.r) + 3.0 + sin(age * 5.0), 1.0, P("gold", 4))
-
-func _ink_disc(c: Vector2, r: float, col: Color) -> void:
-	## The ink in a well, in its own colour and not the palette's nearest: the inks are matched to the card's picture, so they must show as
-	## they are (0.92.0).
-	var ri := int(roundf(r))
-	for dy in range(-ri, ri + 1):
-		var hw := _hwi(ri, dy); draw_rect(Rect2(roundf(c.x) - hw, roundf(c.y) + dy, hw * 2 + 1, 1), col)
 
 func _loupe() -> void:
 	## A glass on a stand that shows what is under the hand three times larger. 0.92.0: a brass rim on a walnut stand.
@@ -943,9 +713,3 @@ func auto(good: bool) -> void:
 					var nrm := (pts[mini(i + 1, pts.size() - 1)] - pts[i - 1]).orthogonal().normalized()
 					at(CP + pts[i] + (Vector2.ZERO if good else nrm * (3.0 if (i / 8) % 2 == 0 else -3.0)))
 				at(CP + pts[pts.size() - 1]); up()
-		3:
-			for s in spots.duplicate():
-				if bool(s.done): continue
-				var w: int = int(s.right) if good else (int(s.right) + 2) % 4
-				at(CP + (s.p as Vector2)); down(WELLS[w]); up()
-				var dp := CP + (s.p as Vector2) + (Vector2.ZERO if good else Vector2(float(s.r) * 0.8, 0)); at(dp); down(dp); up()

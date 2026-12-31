@@ -1,13 +1,15 @@
 class_name HalfDone
 ## 2.0.1: A card that is only half restored keeps what has been done to it, whoever stopped: you, or somebody on the staff. Whoever comes to the table next goes on from there
 ## ("Have your progress on restoring a card pick up where you left off if you or a worker leave midway through a card").
-## It is kept with the card itself: card.half = {p: how far it has come, 0 to 1 (a quarter for each of the four steps), by: "you" or "staff", whoever was at it last,
+## It is kept with the card itself: card.half = {p: how far it has come, 0 to 1 (a third for each of the three steps; n: 3 says so, since until 2.1.1 there were four), by: "you" or "staff", whoever was at it last,
 ##   hold: when it was last in somebody's hands (so nobody takes it from them), h: what your own work left, down to where the dirt still lies (WorkRestore.pack)}.
 ## A worn card is one of G.state.cards or a customer's order. A damaged one out of the ground is the player's own (player.old_next) or, once a worker has begun it, the table's (b.old).
 const FRESH := 40.0                # seconds of the clock: a card last touched this lately is still in somebody's hands
 const STAFF := 0.8                 # how well the staff do a step: good work, not great
 
-static func of(c) -> float: return clampf(float((c.get("half", {}) as Dictionary).get("p", 0.0)), 0.0, 0.995) if c is Dictionary and c.get("half") is Dictionary else 0.0
+static func of(c) -> float:
+	if not (c is Dictionary and c.get("half") is Dictionary): return 0.0
+	return clampf(float(c.half.get("p", 0.0)) * (1.0 if int(c.half.get("n", 4)) == 3 else 4.0 / 3.0), 0.0, 0.995)      # (from when there was a fourth: painting. What was done of the other three still counts)
 static func held(c: Dictionary) -> bool:
 	## Whether somebody is at work on it by hand just now, here or in a friend's game.
 	if c.has("uid") and int(c.uid) == G.restoring: return true
@@ -15,7 +17,7 @@ static func held(c: Dictionary) -> bool:
 static func yours(c: Dictionary) -> bool: return of(c) > 0.0 and String(c.half.get("by", "")) == "you"
 static func put(c: Dictionary, p: float, by: String, more := {}) -> void:
 	var h: Dictionary = (c.get("half", {}) as Dictionary).duplicate() if c.get("half") is Dictionary else {}
-	h["p"] = snappedf(clampf(p, 0.0, 0.995), 0.001); h["by"] = by; h.merge(more, true); c["half"] = h
+	h["p"] = snappedf(clampf(p, 0.0, 0.995), 0.001); h["n"] = 3; h["by"] = by; h.merge(more, true); c["half"] = h
 static func words(c) -> String:
 	var p := of(c); return "" if p < 0.01 else "%d%% done" % maxi(1, int(p * 100.0))
 

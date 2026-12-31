@@ -285,7 +285,7 @@ func _sync(st: Dictionary = {}, lag := 0.0) -> void:
 			if u == null: continue
 			live[int(u.id)] = true
 			var f := {"hp": int(u.hp), "stun": bool(u.stun), "poison": int(u.poison), "fresh": bool(u.fresh), "atk": Ring.atk_of(st, side, u), "max": int(u.max), "shield": bool(u.shield),
-				"chill": int(u.chill), "twice": bool(u.twice), "haste": bool(u.haste), "gear": String(u.get("gear", "")), "side": side, "lane": l, "rally": 0,
+				"chill": int(u.chill), "twice": bool(u.twice), "haste": bool(u.haste), "late": bool(u.late), "gear": String(u.get("gear", "")), "side": side, "lane": l, "rally": 0,
 				"kws": Ring.kws_of(st, u), "mute": bool(u.get("mute", false)), "regen": bool(u.get("regen", false)), "rest": bool(u.rest), "held": Ring.name_of(u.held.card) if u.held != null else "", "fx": Ring._tr(u)}      # 0.91.0: keywords and the states they bring
 			if not disp.has(int(u.id)):
 				var nd := {"id": int(u.id), "card": u.card, "st": u.st, "ox": 0.0, "oy": 0.0, "flash": 0.0, "tint": Color.WHITE, "alpha": 1.0, "born": 0.0, "frame": 0, "grow": 1.0}
@@ -524,6 +524,7 @@ func _diff(a: Dictionary, b: Dictionary) -> Dictionary:
 				if int(v.poison) > 0 and int(u.poison) == 0: x["poison"] = true
 				if String(v.gear) != String(u.gear) and String(v.gear) != "": x["gear"] = String(v.gear)
 				if v.haste and not u.haste: x["haste"] = true
+				if v.late and not u.late: x["late"] = true
 				if v.twice and not u.twice: x["twice"] = true
 				if (int(u.poison) > 0 and int(v.poison) == 0) or (u.stun and not v.stun): x["cured"] = true
 				if bool(v.get("mute", false)) and not bool(u.get("mute", false)): x["mute"] = true      # 0.91.0
@@ -554,6 +555,7 @@ static func change_words(x: Dictionary) -> Array:
 	if x.get("poison", false): out.append(["Poisoned", Color("d0a0ff")])
 	if x.has("gear"): out.append([String(Ring.SPELLS[x.gear].name), Color("c8d4f0")])
 	if x.get("haste", false): out.append(["Attacks first", Color("ffe08a")])
+	if x.get("late", false): out.append(["Attacks last", Color("8ac8ff")])
 	if x.get("twice", false): out.append(["Attacks twice", Color("ffb060")])
 	if x.get("cured", false): out.append(["Cured", Color("e8fff0")])
 	if x.get("mute", false): out.append(["Silenced", Color("c8c0d8")])
@@ -573,6 +575,7 @@ func _pulse(delay: float, id: int, shrink := false) -> void:
 		if disp.has(id): disp[id]["grow"] = 0.0; disp[id]["shrink"] = shrink; disp[id]["flash"] = 0.7)
 func _shake(delay: float, amount: float) -> void: _cue(delay, func(): shake = maxf(shake, amount))
 func _burst(pos: Vector2, col: Color) -> void: _fx("ring", 0.0, 0.45, pos + Vector2(0, -16), pos, col, {"r": 30.0})
+## Words that rise from where something happened. They rise 26 pixels a second, so a second line that comes 0.12 s later is put 15 higher, to end up 12 above the first.
 func _pop(delay: float, pos: Vector2, text: String, col: Color, big := false) -> void: pops.append({"pos": pos, "text": text, "col": col, "t": -delay - fx_lag, "big": big})
 
 func _units_of(st: Dictionary, side: int) -> Array:
@@ -617,7 +620,7 @@ func _summon_fx(side: int, lane: int, pre: Dictionary, post: Dictionary) -> void
 		var x: Dictionary = dd.u[id]
 		if x.has("new"): continue
 		var ww := change_words(x)                                         # 0.91.0: whatever it did to the others, in words
-		for k in mini(2, ww.size()): _pop(0.32 + 0.12 * k, _unit_mid(int(x.side), int(x.lane)) + Vector2(0, -20 - 12 * k), String(ww[k][0]), ww[k][1])
+		for k in mini(2, ww.size()): _pop(0.32 + 0.12 * k, _unit_mid(int(x.side), int(x.lane)) + Vector2(0, -20 - 15 * k), String(ww[k][0]), ww[k][1])
 		if String(x.get("gone", "")) == "bounce" and disp.has(id): disp[id]["gone_fly"] = true; _fx("fly", 0.3, 0.55, unit_pos(int(x.side), int(x.lane)), _hand_at(int(x.side)), Color.WHITE, {"card": disp[id].card, "side": int(x.side)})
 	if int(dd.hp[side]) > 0: _pop(0.2, _hero_at(side) + Vector2(0, -22), "+%d" % int(dd.hp[side]), Color("a8f0a8")); _fx("motes", 0.0, 0.7, _hero_at(side) + Vector2(0, 20), Vector2.ZERO, Color("7ae0a0"), {"r": 16.0, "n": 8, "plus": true})
 	if int(dd.hp[1 - side]) < 0: _pop(0.55, _hero_at(1 - side) + Vector2(0, -26), "%d" % int(dd.hp[1 - side]), Color("ff6a5a"), true); _cue(0.55, func(): hurt_t[1 - side] = 0.35; Sfx.play("hurt", 0.6))      # 1.27.0: a Cinder Imp
@@ -643,7 +646,7 @@ func _play_fx(side: int, card: Dictionary, at: Array, pre: Dictionary, post: Dic
 		var x: Dictionary = diff.u[uid]; var w := change_words(x)
 		if x.has("new") or w.is_empty() or (x.has("gone") and (String(x.gone) == "bounce" or String(d.op) in ["kill", "sacrifice"])): continue
 		var p := _unit_mid(int(x.side), int(x.lane)) + Vector2(0, -8)
-		for k in mini(2, w.size()): _pop(hit + 0.12 * k, p + Vector2(0, -12 * k), String(w[k][0]), w[k][1], k == 0 and int(x.get("dhp", 0)) <= -4)
+		for k in mini(2, w.size()): _pop(hit + 0.12 * k, p + Vector2(0, -15 * k), String(w[k][0]), w[k][1], k == 0 and int(x.get("dhp", 0)) <= -4)
 	for sd in 2:
 		var dh := int(diff.hp[sd])
 		if dh == 0: continue
@@ -943,7 +946,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 		"return_to_earth":
 			_fx("ripple", 0.0, 0.8, me + Vector2(0, 30), me, Color("a88a60")); _fx("cards", 0.0, 0.6, me, _deck_at(side), Color("d8c8a0"), {"n": mini(3, (pre.grave[side] as Array).size()), "ghost": true}); _fx("cards", 0.45, 0.5, _deck_at(side), _hand_at(side), Color.WHITE, {"n": 1}); _snd(0.0, "rustle", 0.6); return 0.5
 		"scavenge":
-			_fx("shards", 0.0, 0.6, me + Vector2(0, 26), me, Color("e8e0c8"), {"r": 16.0}); _fx("cards", 0.2, 0.7, _deck_at(side), _hand_at(side), Color.WHITE, {"n": mini(3, (pre.grave[side] as Array).size())}); _snd(0.0, "card", 0.6); return 0.45
+			_fx("shards", 0.0, 0.6, me + Vector2(0, 26), me, Color("e8e0c8"), {"r": 16.0}); _fx("cards", 0.2, 0.7, _deck_at(side), _hand_at(side), Color.WHITE, {"n": mini(int(Ring.SPELLS[id].n), (pre.grave[side] as Array).size())}); _snd(0.0, "card", 0.6); return 0.45
 		"arcane_echo", "momentum":
 			var k4 := int(pre.chain[side])
 			for i in k4 + 1: _fx("ring", 0.08 * i, 0.45, src, src, Color("d0a0ff") if id == "arcane_echo" else Color("8ab0ff"), {"r": 12.0 + 6.0 * i})
@@ -1133,7 +1136,7 @@ func _begin(e: Dictionary) -> void:
 		"join":                                                          # one that another has made, or has let out, takes its place
 			e.d = 0.8; var ju: Dictionary = e.u; var jp := slot_rect(int(e.side), int(e.lane)).get_center(); _fx("ring", 0.0, 0.5, jp, jp, Color("ffe8b0"), {"r": 34.0}); _fx("motes", 0.0, 0.5, jp, jp, Color("ffe8b0"), {"r": 24.0, "n": 8}); Sfx.play("summon", 0.5)
 			disp[int(e.id)] = {"id": int(e.id), "card": ju.card, "st": ju.st, "ox": 0.0, "oy": 0.0, "flash": 0.0, "tint": Color.WHITE, "alpha": 1.0, "born": 0.0, "frame": 0, "grow": 1.0, "hp": int(ju.hp), "max": int(ju.max), "stun": bool(ju.stun), "poison": int(ju.poison), "fresh": true, "atk": int(ju.st.atk) + int(ju.buff),
-				"shield": bool(ju.shield), "chill": int(ju.chill), "twice": false, "haste": false, "gear": String(ju.gear), "side": int(e.side), "lane": int(e.lane), "rally": 0, "kws": (ju.kw as Array).duplicate(), "mute": bool(ju.mute), "regen": bool(ju.regen), "rest": bool(ju.rest), "held": "", "fx": Ring._tr(ju)}
+				"shield": bool(ju.shield), "chill": int(ju.chill), "twice": false, "haste": false, "late": false, "gear": String(ju.gear), "side": int(e.side), "lane": int(e.lane), "rally": 0, "kws": (ju.kw as Array).duplicate(), "mute": bool(ju.mute), "regen": bool(ju.regen), "rest": bool(ju.rest), "held": "", "fx": Ring._tr(ju)}
 		"leave":                                                         # it goes back to its owner's hand
 			e.d = 0.8; Sfx.play("card", 0.5)
 			if disp.has(int(e.id)): _fx("fly", 0.0, 0.55, unit_pos(int(e.side), int(e.lane)), _hand_at(int(e.side)), Color.WHITE, {"card": disp[int(e.id)].card, "side": int(e.side)}); disp.erase(int(e.id))
@@ -1571,6 +1574,7 @@ func _draw_unit(d: Dictionary, ghost := false) -> void:
 	if int(d.get("poison", 0)) > 0: tags.append("poison")
 	if d.get("twice", false): tags.append("twice")
 	if d.get("haste", false): tags.append("haste")
+	if d.get("late", false): tags.append("late")
 	if d.get("rest", false): tags.append("rest")
 	if int(d.get("chill", 0)) > 0: tags.append("chill")
 	if d.get("mute", false): tags.append("mute")
@@ -1583,6 +1587,7 @@ func _draw_unit(d: Dictionary, ghost := false) -> void:
 			"poison": c.draw_rect(tr, Color("2c1252")); _pdisc(c, tr.position + Vector2(8, 10), 3.0, Color("b07cff")); c.draw_rect(Rect2(tr.position + Vector2(7, 4), Vector2(3, 3)), Color("b07cff")); c.draw_rect(Rect2(tr.position + Vector2(8, 3), Vector2(1, 1)), Color("b07cff")); c.draw_rect(Rect2(tr.position + Vector2(6, 9), Vector2(2, 2)), Color("dbb7fd"))
 			"twice": c.draw_rect(tr, Color("6a1c1c")); _str(tr.position + Vector2(1, 12), "x2", Color("f6a63a"), Rect2(tr.position.x, 0, 16, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
 			"haste": c.draw_rect(tr, Color("685620")); c.draw_texture(DB.icon("boot"), tr.position)
+			"late": c.draw_rect(tr, Color("1f3d66")); c.draw_texture(DB.icon("clock"), tr.position)
 			"rest": c.draw_rect(tr, Color("3a3a5c")); _str(tr.position + Vector2(1, 12), "Zz", Color("d0deff"), Rect2(tr.position.x, 0, 16, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
 			"chill": c.draw_rect(tr, Color("133662")); c.draw_texture(DB.icon("el_frost"), tr.position)
 			"mute":
@@ -2195,6 +2200,7 @@ func _effect_rows(card: Dictionary, live: Dictionary) -> Array:
 	if live.get("rest", false): tags.append(["stun", "Resting"])
 	if live.get("held") is String and String(live.held) != "": tags.append(["mute", "Holds %s" % String(live.held)])
 	if live.get("haste", false): tags.append(["haste", "Attacks first"])
+	if live.get("late", false): tags.append(["late", "Attacks last"])
 	if live.get("twice", false): tags.append(["twice", "Attacks twice"])
 	if not changed and items.is_empty() and tags.is_empty(): return rows
 	rows.append(["head", "In play now", PAPER, F15, 16])
@@ -2261,13 +2267,14 @@ func _card_rows(card: Dictionary, live) -> Array:
 		if live.get("stun", false): tags.append(["stun", "Stunned"])
 		if live.get("rest", false): tags.append(["stun", "Resting"])
 		if live.get("haste", false): tags.append(["haste", "Attacks first"])
+		if live.get("late", false): tags.append(["late", "Attacks last"])
 		if live.get("twice", false): tags.append(["twice", "Attacks twice"])
 		if not tags.is_empty(): rows.append(["tags", tags])
 	elif phase == "you" and in_hand and Ring.cost_of(s, 0, card) > int(s.spirit[0]): rows.append(["line", "You have %d spirit." % int(s.spirit[0]), Color("ff9a8a"), F10, 13])
 	return rows
 
 const TIP_W := 200.0
-const TAG_COL := {"mute": Color("4a4654"), "shield": Color("2c4a7a"), "poison": Color("4a2380"), "chill": Color("1d4a80"), "stun": Color("7a5420"), "haste": Color("685620"), "twice": Color("6a1c1c")}
+const TAG_COL := {"mute": Color("4a4654"), "shield": Color("2c4a7a"), "poison": Color("4a2380"), "chill": Color("1d4a80"), "stun": Color("7a5420"), "haste": Color("685620"), "late": Color("1f3d66"), "twice": Color("6a1c1c")}
 
 const ITEM_IND := 19.0
 func _row_lines(row: Array) -> Array:

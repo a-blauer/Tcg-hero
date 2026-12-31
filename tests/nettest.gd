@@ -432,7 +432,7 @@ func _join() -> void:
 		if hadc8: cb8.pressed.emit()
 		say(hadc8 and await until(func(): return Net.till.get("chatted", false) and String(Net.till.get("said", "")) != "", 8.0), "and so is a chat: \"%s\"" % String(Net.till.get("said", "")))
 		if hud8.window is SaleWindow and hud8.window.c.has("card"):
-			var open8: int = int(Net.till.open); var lim8: int = int(Net.till.limit); hud8.window._do("ask", lim8 * 2)
+			var open8: int = int(Net.till.open); var lim8: int = int(Net.till.limit); hud8.window._do("ask", lim8 + 10)
 			var up8: bool = await until(func(): return String(Net.till.get("last", "")) != "" and int(Net.till.pat) < int(Net.till.pat0), 8.0); var mid8: int = int(Net.till.lot)
 			if not Net.till.get("settled", false): hud8.window._do("ask", lim8)
 			var deal8: bool = await until(func(): return Net.till.get("settled", false), 8.0)

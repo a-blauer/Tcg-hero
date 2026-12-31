@@ -9,7 +9,7 @@ class_name People
 
 const AGES := {"collector": "yyomyymy", "patron": "oooymyom",      # how old each picture is: young, middle-aged, old. In the order of DB.COLLECTORS and DB.FINE_FOLK
 	"town": "yyooyyyoyymy" + "mommyoymymyy" + "myymmoyymmom" + "ymyyoyoyoyyo" + "ymymymymymoy"}      # and of DB.TOWNSFOLK
-const OCCASIONS := ["hi", "hi2", "look", "dear", "none", "wait", "bye", "browse", "take", "many", "goods", "exact", "name", "met", "wrong", "like", "chat", "deal", "close", "mid", "far", "final", "nosale", "drop", "fixed", "late"]      # what every voice has words for
+const OCCASIONS := ["hi", "hi2", "look", "dear", "none", "wait", "bye", "browse", "take", "many", "goods", "exact", "name", "met", "wrong", "like", "chat", "deal", "close", "mid", "far", "final", "gone", "nosale", "drop", "fixed", "late"]      # what every voice has words for
 const RARE := ["Commons", "Uncommons", "Rares", "Epics", "Mythics"]
 const PLANS := {"quad": "animal cards", "bird": "bird cards", "blob": "slime cards", "bug": "bug cards", "shroom": "mushroom and plant cards", "serpent": "snake cards", "golem": "golem cards", "seal": "seal cards", "frog": "toad cards", "crab": "crab cards"}      # the kinds of creature somebody can be fond of (Species.plan)
 const HEARTS := [0, 0, 1, 1, 2, 2, 3]      # how many hearts before they tell you each piece of their story

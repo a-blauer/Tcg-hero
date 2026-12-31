@@ -84,7 +84,7 @@ h1{font-size:clamp(40px,6vw,64px);color:#fff3d6;text-shadow:0 3px 0 #24164a,0 -1
 .opt .use{background:var(--deep);border:2px solid #6a4ea3;border-radius:2px 2px 6px 6px;min-height:42px;padding:0 6px;font-weight:600;font-size:15px}
 .opt .use:hover{border-color:var(--gold)}
 .opt .use[aria-pressed=true]{background:#2f8f5b;border-color:#2f8f5b;color:#fff}
-.picks h2.then{font-size:26px;margin-top:24px}
+.picks h2.then{font-size:26px;margin-top:28px}
 #done{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 #done button{background:var(--deep);border:2px solid #6a4ea3;border-radius:6px;min-height:42px;padding:4px 12px;text-align:left;font-size:15px;line-height:1.25}
 #done button b{color:var(--gold);font-weight:600}
@@ -95,10 +95,13 @@ h1{font-size:clamp(40px,6vw,64px);color:#fff3d6;text-shadow:0 3px 0 #24164a,0 -1
 @media(max-width:620px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}.picks h2{font-size:30px}}
 </style>
 <section class="picks" id="picks" hidden><div class="wrap">
-<h2>Two left to pick</h2>
-<p>You wanted these two done again, so each has three new versions. Click one to hear it, and again for its next take. D is in the game now. Press "Use this" under the one you like best and I will put it in.</p>
+<h2>One left to pick</h2>
+<p>Click a version to hear it. D is in the game now. Press the button under the one you like best and I will put it in. When it says "Your pick, saved", I can see it.</p>
 <div id="rows"></div>
-<h2 class="then">Your other eleven are in the game</h2>
+<h2 class="then">Made again on December 30</h2>
+<p>The first version of each is in the game since 2.0.1. The others are here in case you like one of them better.</p>
+<div id="rows2"></div>
+<h2 class="then">Your other thirteen are in the game</h2>
 <ul id="done"></ul>
 </div></section>
 
@@ -255,19 +258,20 @@ function settled(L){
 }
 function choose(P,v){
   const m=picked[P.k]={pick:'',note:'',...picked[P.k],...v,name:P.n,at:new Date().toISOString()};show(P);keep();
-  if(db)db.doc('marks/'+ROUND+P.k).set(m).catch(()=>{$('#count').textContent='Your pick could not be saved. Use "Copy my marks as text" instead.'});
+  if(!db){P.bad=true;show(P);return}
+  P.wait=true;show(P);db.doc('marks/'+ROUND+P.k).set(m).then(()=>{P.bad=false},()=>{P.bad=true}).then(()=>{P.wait=false;show(P)});
 }
-function show(P){const m=picked[P.k]?.pick||'';for(const o of P.o){const on=m===o.l;o.use.setAttribute('aria-pressed',on);o.use.textContent=on?'Your pick':(o.l===P.now&&!m?'In the game now':'Use this')}}
+function show(P){const m=picked[P.k]?.pick||'';for(const o of P.o){const on=m===o.l;o.use.setAttribute('aria-pressed',on);o.use.textContent=on?(P.wait?'Saving…':P.bad?'Not saved. Press again':'Your pick, saved'):(o.l===P.now&&!m?'In the game now. Keep it':'Use this')}}
 function rows(L){
   for(const P of L){
     const f=make('div',{className:'four'});let t=0;
-    for(const o of P.o){const b=make('button',{type:'button',className:'hear'},make('b',{textContent:o.l}),o.says);b.onclick=()=>hear(P,o,b);o.use=make('button',{type:'button',className:'use'});o.use.onclick=()=>choose(P,{pick:picked[P.k]?.pick===o.l?'':o.l});f.append(make('div',{className:'opt'},b,o.use))}
-    const w=make('button',{type:'button',className:'hear'},make('b',{textContent:'Before'}),'What was in the game until now');
+    for(const o of P.o){const b=make('button',{type:'button',className:'hear'},make('b',{textContent:o.l}),o.says);b.onclick=()=>hear(P,o,b);o.use=make('button',{type:'button',className:'use'});o.use.onclick=()=>choose(P,{pick:picked[P.k]?.pick===o.l&&!P.bad?'':o.l});f.append(make('div',{className:'opt'},b,o.use))}
+    const w=make('button',{type:'button',className:'hear'},make('b',{textContent:'Before'}),'What the game had before');
     w.onclick=async()=>{hush();const was=ver;ver='old';if(P.k.startsWith('amb')){pick(P.k);await loop('amb',P.k)}else await play(P.k,{take:0});ver=was;bar()};
     f.append(make('div',{className:'opt was'},w));
     const i=make('input',{type:'text',maxLength:400,placeholder:'None of them? Say what it should sound like',ariaLabel:'What '+P.n+' should sound like'});P.i=i;
     i.oninput=()=>{clearTimeout(t);t=setTimeout(()=>choose(P,{note:i.value}),500)};
-    $('#rows').append(make('div',{className:'row'},make('div',{},make('h3',{textContent:P.n}),...(P.said?[make('q',{textContent:P.said})]:[])),f,i));show(P);
+    $(P.more?'#rows2':'#rows').append(make('div',{className:'row'},make('div',{},make('h3',{textContent:P.n}),...(P.said?[make('q',{textContent:P.said})]:[])),f,i));show(P);
   }
   $('#picks').hidden=false;
 }
@@ -347,7 +351,7 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select')||e.metaKey||e
   for(const s of [...D.amb,...D.music])by[s.k]=s;
   let L=[];try{L=await (await fetch('picks.json')).json()}catch(e){}
   const todo=L.filter(P=>!P.done);
-  for(const P of L)again[P.k]=P.done?D.again:D.redone;
+  for(const P of L)again[P.k]=P.since||(P.done?D.again:D.redone);
   const P={'t:meadow':by.step_grass.p,crit:by.hit.p,'t:soil':by.dig_soil.p,gold:by.coin.p};
   $('#scenes').append(...SCENES.map(S=>{const p=make('span',{className:'pic'}),b=make('button',{type:'button'},p,S.n);b.setAttribute('aria-pressed','false');face(p,P[S.p]);b.onclick=()=>startScene(S,b);return b}));
   rows(todo);settled(L.filter(P=>P.done));

@@ -149,7 +149,8 @@ func _pop_draw(p: Dictionary, a: float, y: float) -> void:
 	if c.is_equal_approx(GREEN): _badge(Vector2(x, y), 2, a, t); return
 	if c.is_equal_approx(PAPER): ring(x, y - 8.0, 3.0 + t * 12.0, 1.0, Color(P("ui_paper", 4), a * 0.8)); return      # a knock: a ring that spreads and fades
 	if c.is_equal_approx(RED): _badge(Vector2(x, y - 14.0), 0, a, t)
-	text(String(p.s), x - 70.0, y, Color(c, a), 140, HORIZONTAL_ALIGNMENT_CENTER)
+	var wd := ceilf((DB.fonts["Jersey10-Regular"] as Font).get_string_size(String(p.s), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 2.0      # 2.1.2: as wide as its words are, and never past the edge of the bench ("Uncommon Honey Beetle" lost its last letter)
+	text(String(p.s), clampf(x - wd / 2.0, 0.0, maxf(0.0, W - wd)), y, Color(c, a), int(wd), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _hint_plate() -> void:
 	## What to do now, on a dark glass plate in a brass rim over the bench, and which step it is on a brass tag at its left. (0.92.0: drawn in the palette's own steps)

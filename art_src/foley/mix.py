@@ -25,7 +25,7 @@ KIND = {
 SHEET = [      # kind, how loud, which
     # good news and bad
     ('tune', -17.5, 'win'), ('tune', -18.5, 'lose tame_ok'), ('own', -19.0, 'work_great'), ('tune', -19.5, 'infuse'), ('own', -20.0, 'work_good'), ('tune', -21.0, 'work_rough heal'), ('low', -20.5, 'tame_fail'),
-    ('own', -21.5, 'beat_perfect'), ('tune', -22.5, 'beat_good checkout'), ('metal', -22.5, 'bell'), ('paper', -20.0, 'hatch'), ('voice', -20.0, 'horn'), ('weight', -19.0, 'blimp'),
+    ('own', -21.5, 'beat_perfect'), ('tune', -22.5, 'beat_good'), ('own', -24.0, 'checkout'), ('metal', -22.5, 'bell'), ('paper', -20.0, 'hatch'), ('voice', -20.0, 'horn'), ('weight', -19.0, 'blimp'),
     # what you do in a fight, and what is done to you
     ('blow', -16.0, 'crit'), ('metal', -16.5, 'parry'), ('blow', -17.0, 'hit hurt'), ('weight', -16.0, 'boom'), ('weight', -17.5, 'thud cannon'), ('wood', -18.0, 'block'), ('weight', -18.5, 'goo'),
     ('magic', -20.0, 'summon'), ('air', -20.5, 'shoot'), ('magic', -21.0, 'ward'), ('air', -22.0, 'swing_heavy'), ('magic', -22.0, 'cast'), ('metal', -22.0, 'glint'),

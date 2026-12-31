@@ -15,8 +15,10 @@ try: import set_dig                         # (only in the digging game; read fi
 except ImportError: set_dig = None
 kit.FAMILY.update({'chimes': 'sus_*_r01_main', 'glock': 'glock_medium_*', 'glock_soft': 'glock_soft_*', 'concert': 'KSHarp_*_mf1', 'marimba': 'Marimba_hit_Outrigger_*_med_*', 'vibes': 'Vibes_hard_*_v2_*', 'kalimba': kit.FAMILY['thumb'], 'bowed': kit.FAMILY['bowed_vibes']}); kit.TRUE |= {'chimes', 'glock', 'glock_soft', 'concert', 'marimba', 'vibes', 'kalimba', 'bowed'}
 PICK = {'cave_in': 'C', 'chest': 'B', 'pickup': 'C', 'burst': 'A', 'ray': 'A', 'blink': 'A', 'coin': 'C', 'pack_tear': 'A', 'confirm': 'C', 'reward': 'A',      # what he chose on the sound board, 2026-12-30 (and the caves: A)
-        'c_hurt': 'D', 'level_up': 'D',      # sent back: of the new ones, the one I would take, until he has chosen
-        'pour': 'A', 'beat_perfect': 'A', 'work_good': 'A', 'work_great': 'A'}      # 2.0.1: and these four
+        'c_hurt': 'D',      # sent back once, chosen on 2026-12-31
+        'level_up': 'D',      # sent back: of the new ones, the one I would take, until he has chosen
+        'pour': 'A', 'beat_perfect': 'A', 'work_good': 'A', 'work_great': 'A',      # 2.0.1: and these four
+        'checkout': 'B'}      # 2.1.2: his pick
 OPT = {}
 def opt(name, letter, says, takes=1):
     def f(fn): OPT.setdefault(name, {})[letter] = (says, fn, takes); return fn
@@ -302,6 +304,20 @@ def great_b(r, k):
 def great_c(r, k):
     e = 0.24; L = [(die(note('marimba', m, 0.4), 0.14), t, g) for m, t, g in [(72, 0.0, 0.6), (76, 0.08, 0.68), (79, 0.16, 0.76)]] + [(die(note('marimba', m, 0.7), 0.42), e, g) for m, g in [(84, 1.0), (76, 0.7), (72, 0.7)]]
     return cut(room(lay(*L, (harp_chord([48, 60, 67], 0.01, 1.1), e, 0.6), (die(note('glock_soft', 96, 1.0), 0.8), e + 0.004, 0.26 + 0.04 * k), (die(rec('Tamb1_Hit_v1_rr1_Mid', 0, 0.3), 0.16), e, 0.08)), 0.02, 0.12, 0.5, 5, 5000), 1.25, 0.55)
+
+# ------------------------------------------------------------------ 2.1.2: "i dont like the sound when a customer is ready to checkout" (two knocks on wood and a low thumb piano: dull, and it never said "counter")
+def tap(r, semis, t60=0.9):
+    """One tap on the little brass bell that stands on the counter: the button goes down, and it rings. A small bell from Nepal, whose two notes lie as far apart as those of a desk bell."""
+    b = under(pitch(rec('HB_1'), semis), 5200, 2); low, high = under(b, 2300, 4), hp(b, 2300, 4)      # (what lies on top dies first, as it does when a bell stands on a felt foot)
+    return lay((die(low, t60, 0.03), 0.0, 1.0), (die(high, t60 * 0.7, 0.01), 0.0, 0.62), (die(under(hp(rec('wood_click_mp'), 700), 4200), 0.018), 0.0, 0.16))
+@opt('checkout', 'A', 'One tap on the little bell on the counter', 2)
+def check_a(r, k): return cut(room(tap(r, 3 + 0.3 * k), 0.010, 0.09, 0.22, 5, 4200), 0.75, 0.42)
+@opt('checkout', 'B', 'Two quick taps on the bell', 2)
+def check_b(r, k): return cut(room(lay((tap(r, 3 + 0.3 * k, 0.40), 0.0, 0.72), (tap(r, 3 + 0.3 * k, 0.85), 0.13, 1.0)), 0.010, 0.09, 0.22, 5, 4200), 0.85, 0.42)
+@opt('checkout', 'C', 'A coin tapped twice on the wood', 2)
+def check_c(r, k):
+    c = lambda s: lay((die(under(hp(pitch(rec('Silverware Ting 2'), s - 2), 1500), 7000), 0.09), 0.0, 0.7), (under(ring(r, s - 6, 0.13), 7000), 0.0, 0.6), (die(lp(pitch(rec('wood_click_mp'), -5), 1600), 0.05), 0.0, 0.9))
+    return cut(room(lay((c(0 + 0.4 * k), 0.0, 0.8), (c(1.5 + 0.4 * k), 0.13, 1.0)), 0.010, 0.09, 0.2, 5, 5200), 0.42, 0.2)
 
 # ------------------------------------------------------------------ what the game has
 def _take(name):

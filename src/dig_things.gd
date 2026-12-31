@@ -27,8 +27,21 @@ func add(p: Dictionary, t: Dictionary) -> void:
 		for x in range(-1, 2): w.solid[Dig.world_i(tl.x + x, tl.y)] |= 2
 	if kind == "deeplode":
 		for y in 2: for x in range(-2, 3): w.solid[Dig.world_i(tl.x + x, tl.y - y)] |= 2
+	if kind in ["player", "trader", "miner"]: _way_down(d.gen.caves[int(p.cave) - 1], Vector2(tl), kind == "trader")
+func _way_down(c: Dictionary, who: Vector2, goods: bool) -> void:
+	## 2.1.2: whoever is down here came down somehow ("There needs to be a ladder or some sort of visual with these to make it make sense how she got here").
+	var id := "ladder:%d" % int(c.id)
+	if list.any(func(q): return q.id == id): return
+	var kept: Dictionary = Dig.st().get_or_add("ladder", {}); var key := str(int(c.id)); var at := []      # (it stays where it first stood, whatever is built or cleared away around it)
+	if kept.get(key) is Array and (kept[key] as Array).size() == 2: var i := clampi(int(kept[key][0]), 0, Dig.W * Dig.H - 1); if int(d.gen.cav[i]) == int(c.id): at = [Vector2i(i % Dig.W, i / Dig.W), clampi(int(kept[key][1]), -1, 1)]
+	if at.is_empty(): at = DigLadder.spot(d, c, who, goods)
+	if at.is_empty(): return
+	kept[key] = [int(at[0].y) * Dig.W + int(at[0].x), int(at[1])]
+	var tl: Vector2i = at[0]; list.append({"id": id, "kind": "ladder", "pos": Dig.p_of(tl) + Vector2(0, 4), "tile": tl, "t": {"goods": int(at[1])}, "cave": int(c.id), "nodes": []}); w.solid[Dig.world_i(tl.x, tl.y)] |= 2
 func scene(c: Dictionary) -> void:
-	for s in Scenes.of(d.gen.z): if String(s.id) == String(c.scene) and not scenes.any(func(q): return q[0] == s): scenes.append([s, Dig.p_of(Vector2i(c.at)) + Vector2(0, 4), d.gen.z])
+	for s in Scenes.of(d.gen.z): if String(s.id) == String(c.scene) and not scenes.any(func(q): return q[0] == s):
+		scenes.append([s, Dig.p_of(Vector2i(c.at)) + Vector2(0, 4), d.gen.z])
+		if not (s.get("folk", []) as Array).is_empty(): var a: Array = s.folk[0].at; _way_down(c, Vector2(Vector2i(c.at)) + Vector2(float(a[0]), float(a[1])), true)
 func scene_name(id: String) -> String:
 	for s in Scenes.of(d.gen.z): if String(s.id) == id: return String(s.name).substr(0, 1).to_upper() + String(s.name).substr(1)
 	return "Strange place"
@@ -83,6 +96,8 @@ func _show(q: Dictionary) -> void:
 		"trader":
 			var who: Array = TRADERS[absi(hash(q.id)) % 3]; _man(q, String(who[0]), q.pos); _light(q, "lantern", q.pos + Vector2(16, -22), 0.9); _use(q, "Trade with %s" % String(who[1]), func(): w.hud.open(DigTrade.new(w.hud, String(who[0]), String(who[1]), String(q.id))), 36.0)
 		"miner": _miner(q)
+		"ladder":
+			var o := DigLadder.new(); o.goods = int(q.t.goods); o.position = q.pos; w.ents.add_child(o); q.nodes.append(o); _light(q, "lantern", q.pos + Vector2(-9, -54), 0.65); _light(q, "lantern", q.pos + Vector2(0, -4), 0.4)
 
 # ------------------------------------------------------------------ the hatch
 func _send_up(_q: Dictionary) -> void:
