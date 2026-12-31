@@ -250,7 +250,7 @@ func _physics_process(dt: float) -> void:
 	if puppet or not Net.on: _live(dt)
 	else: var from := position; Net.air_on(Net.WORLD); _live(dt); Net.air_off(); went = (position - from) / maxf(dt, 0.001)      # 1.9.0: whatever it does is seen and heard in every game here
 	Sfx.src = was_src
-const STAYS := ["pool", "surge", "beam", "drag", "gale", "post", "arena", "orbs", "brim"]
+const STAYS := ["pool", "surge", "beam", "drag", "gale", "post", "arena", "orbs", "brim", "shade", "draw"]
 var fight: BossFight = null      # 1.7.0: a boss whose fight is written by hand (BossFight): it decides everything it does
 var on_break := Callable()       # for a thing of a boss's: what happens when it is broken
 func _status(e: Dictionary) -> Dictionary:
@@ -548,6 +548,7 @@ func _live(dt: float) -> void:
 		S_CHASE:
 			if pl.dead or d > 300.0: calm()
 			elif not is_boss and show_bar <= 0.0 and world.safe_ground(position) and world.safe_ground(pl.position): turn_back()
+			elif lost_way(pl): move = world.dig.life.way(self) * spd * 1.05; stand_t = 0.0      # a wall between you: it goes round
 			else:
 				var want := _range(); var need := _room()                  # need: the room its next move wants (a thrown net, a charge)
 				_take_place(dt, d)
@@ -649,12 +650,14 @@ func _live(dt: float) -> void:
 		position = world.slide(position, (move * sp_mult + kv) * dt, radius * 0.6, fly)
 	_look(dt, move.length() > 0.1)
 
+func lost_way(pl) -> bool: return world.dig != null and not is_boss and world.dig.on() and not world.dig.life.sees(position, pl.position)      # down in the dig: whether there is rock between the two of you
 func turn_back() -> void:
 	## 1.27.0: it has followed a hero onto the ground outside the city (World.safe_ground) and nothing has struck it there: it gives up and goes back out.
 	calm(); var g: Vector2 = Vector2(world.gate_tile()) * 16.0; var off := (position - g).normalized() if position.distance_to(g) > 1.0 else Vector2.UP
 	home = g + off * (World.SAFE_R * 16.0 + 180.0); goal = home; state = S_WANDER; t = 6.0
 
 func _notice(d: float, pl) -> void:
+	if pl.dead or (not aggro and lost_way(pl)): return
 	if pl.dead or (not aggro and not is_boss and world.safe_ground(pl.position)): return      # 1.27.0: a hero just outside the city is let be
 	var r := 96.0 + (30.0 if G.is_night() else 0.0) + (70.0 if lookout else 0.0)
 	if lookout and can_horn() and not horned and not aggro and horn_t <= 0.0 and temper == "hostile" and d < r:      # 1.1.0: a lookout does not run at you: it raises the horn
@@ -1323,6 +1326,7 @@ func _die_now() -> void:
 	elif is_boss: n = 1; strength = G.boss_essence(where, world.zone)
 	elif not spar and randf() < float(DB.PACE.essence_creature): n = 1
 	if not is_foe and not is_boss and not spar: strength = G.form_essence(strength, int(inst.v))
+	if world.dig != null and world.dig.on() and not is_boss: var de: Array = world.dig.life.essence_of(self); n = int(de[0]); strength = int(de[1]); world.dig.life.fell(self)
 	for i in n: world.drop_item("essence", position + Vector2(randf_range(-8, 8), randf_range(-4, 4)), {"b": where, "g": strength})
 	if world.zone.is_empty() and DB.BIOMES.has(where) and is_foe and not is_boss and not spar:      # 0.97.0: only a foe's; a wild creature's soul is not taken      # 0.61.0: out in a harder zone, a kill may also give essence of the gentler zones behind you
 		for e in G.extra_essence(where, 0.0, int(sp.tier)): world.drop_item("essence", position + Vector2(randf_range(-10, 10), randf_range(-5, 5)), e)

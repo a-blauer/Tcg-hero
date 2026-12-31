@@ -38,4 +38,5 @@ static func of(id: String) -> BossFight:
 		"tundra_1": return FightsNorth.Grimfrost.new()
 		"tundra_2": return FightsNorth.Whitemane.new()
 		"tundra_3": return FightsNorth.GlacierHeart.new()
+		"deep_3": return FightsDeep.HollowKing.new()
 	return BossFight.new()

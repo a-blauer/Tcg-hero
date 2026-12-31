@@ -170,22 +170,40 @@ static func _seal_all() -> void:
 	while not Packs.seal().is_empty(): pass
 	Sfx.play("seal", 1.0)
 
+const OLD := -77                    # the tray's mark for the damaged cards
+static func _old_thumb(g: Container, n: int, on: bool, cb: Callable) -> void:
+	## A card's back under dirt, with how many there are.
+	var b := Button.new(); b.custom_minimum_size = Vector2(40, 52); b.flat = true; b.tooltip_text = "Damaged cards from under the shop. Nobody can tell what they are until they are restored."; b.pressed.connect(cb); g.add_child(b)
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	b.draw.connect(func():
+		Logo.draw_back(b, Rect2(0, 0, 40, 52), Logo.of(G.state)); b.draw_rect(Rect2(1, 1, 38, 50), Color(0.28, 0.20, 0.13, 0.42))
+		for i in 26: var h := absi(hash([i, 5])); b.draw_rect(Rect2(2 + h % 34, 2 + (h / 37) % 46, 2 + h % 4, 1 + h % 3), Color(0.36, 0.26, 0.17, 0.75))
+		b.draw_colored_polygon(PackedVector2Array([Vector2(26, 52), Vector2(40, 36), Vector2(40, 52)]), Color("3a2016")); b.draw_rect(Rect2(0, 0, 40, 52), Color("ffd76a") if on else UIKit.NIGHT, false, 1.0)
+		if on: b.draw_rect(Rect2(1, 1, 38, 50), Color("b07a1e"), false, 1.0)
+		var f: Font = DB.fonts["Jersey10-Regular"]; b.draw_string_outline(f, Vector2(0, 32), "x%d" % n, HORIZONTAL_ALIGNMENT_CENTER, 40, 16, 5, UIKit.NIGHT); b.draw_string(f, Vector2(0, 32), "x%d" % n, HORIZONTAL_ALIGNMENT_CENTER, 40, 16, Color("fff4da")))
+
 static func _restore(win, c: Control) -> void:
 	## The three trays of the Appraisal Desk, smaller, and a slip about the card picked with the one thing to do for it. Worn cards of your own wait in the first tray.
 	var os: Array = G.repairs().duplicate(); os.sort_custom(func(x, y): return int(x.due) < int(y.due)); var mine: Array = G.worn_cards(); var sel: Dictionary = {}; var own: Dictionary = {}
 	for o in os: if int(o.uid) == int(win.tray_sel): sel = o
 	for w in mine: if int(w.uid) == int(win.tray_sel): own = w
-	if sel.is_empty() and own.is_empty():
+	var n_old: int = G.count("old_card"); var pick_old: bool = n_old > 0 and int(win.tray_sel) == OLD      # the damaged cards you have dug up: one place for all of them, for nobody can tell one from another
+	if sel.is_empty() and own.is_empty() and not pick_old:
 		for s in ["in", "done", "sent"]: for o in os: if sel.is_empty() and String(o.stage) == s: sel = o
 		if sel.is_empty() and not mine.is_empty(): own = mine[0]
+		if own.is_empty() and n_old > 0 and (sel.is_empty() or String(sel.stage) == "sent"): pick_old = true; sel = {}
 	for k in 3:
 		var stage: String = ["in", "done", "sent"][k]; var x := k * 131.0; Desk.pic(c, Desk.tex("tray_%s" % ["wine", "navy", "green"][k]), Vector2(x, 0)); var here: Array = os.filter(func(o): return String(o.stage) == stage); Desk.words(c, ["To restore", "Ready to mail", "In the mail"][k], Vector2(x + 14, -1), 101, "", 13, HORIZONTAL_ALIGNMENT_CENTER); var g := Desk.thumbs(2, 8)
 		for o in here: Desk.thumb(g, o.card, "", func(): win.tray_sel = int(o.uid); Sfx.play("ui_click", 0.5); win.rebuild(), "For %s." % String(o.name), is_same(o, sel))
 		if k == 0: for w in mine: Desk.thumb(g, w, "W", func(): win.tray_sel = int(w.uid); Sfx.play("ui_click", 0.5); win.rebuild(), "Your own worn card.", is_same(w, own))
+		if k == 0 and n_old > 0: _old_thumb(g, n_old, pick_old, func(): win.tray_sel = OLD; Sfx.play("ui_click", 0.5); win.rebuild())
 		for q in range(g.get_child_count(), 2): Desk.hole(g)
 		Desk.scroll(c, g, Vector2(x + 14, 21), Vector2(101, 58))
 	var s := Desk.sheet(c, "note", Vector2(0, 94), Vector2(RW - 4, 72)); var why := DeskFront.fix_why(win)
-	if sel.is_empty() and own.is_empty(): Desk.words(s, "Nothing to restore", Vector2(14, 7), 360, "Title", 17); Desk.words(s, "Customers leave worn cards with you at the counter, and pay when they are done.", Vector2(14, 28), 364, "", 14); Desk.words(s, "Room for %d. The fee is %d%% of what the card is worth restored." % [G.repair_cap(), int(G.REPAIR_SHARE * 100.0)], Vector2(14, 46), 364, "Soft", 13); return
+	if pick_old:
+		Desk.words(s, "%d damaged card%s" % [n_old, "" if n_old == 1 else "s"], Vector2(14, 7), 260, "Title", 17); Desk.words(s, "Too dirty and torn to tell what they are. Restore one to find out.", Vector2(14, 29), 364, "", 14)
+		Desk.key(s, "Restore one", func(): Jobs.open(win.hud, win.b, Jobs.restore_old(win.b)), Vector2(-12, 44), Vector2(92, 21), "GoldButton", why, "Restore it at the bench. Uses 1 gel and 1 paper."); return
+	if sel.is_empty() and own.is_empty(): Desk.words(s, "Nothing to restore", Vector2(14, 7), 360, "Title", 17); Desk.words(s, "Dig up damaged cards in the basement, or wait for customers to bring theirs.", Vector2(14, 28), 364, "", 14); Desk.words(s, "Room for %d. The fee is %d%% of what the card is worth restored." % [G.repair_cap(), int(G.REPAIR_SHARE * 100.0)], Vector2(14, 46), 364, "Soft", 13); return
 	if not own.is_empty(): Desk.words(s, String(DB.species[own.sp].name), Vector2(14, 7), 230, "Title", 17); Desk.words(s, "One of your own. Worth %s gold now, %s restored." % [Coin.s(G.card_value(own)), Coin.s(G.full_value(own))], Vector2(14, 29), 364, "", 14); Desk.key(s, "Restore", func(): Jobs.open(win.hud, win.b, Jobs.restore(win.b, own)), Vector2(-12, 44), Vector2(92, 21), "GoldButton", why); return
 	var st := String(sel.stage); var late: bool = st != "sent" and int(sel.due) < int(G.state.day); Desk.person(s, int(sel.look), float(sel.hue), Vector2(12, 8), false, String(sel.get("kind", ""))); Desk.words(s, "%s for %s" % [String(DB.species[sel.card.sp].name), String(sel.name)], Vector2(52, 6), 210, "Title", 17); Desk.words(s, DeskFront.due_words(sel) if st != "sent" else "Mailed", Vector2(264, 9), 112, "Red" if late else "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT)
 	var q := []

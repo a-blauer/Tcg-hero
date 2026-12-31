@@ -72,11 +72,11 @@ func _physics_process(dt: float) -> void:
 		spr.offset.y = -5
 		if age > 0.35 and d.length() < 26.0 and not world.player.dead and not told.has(item): told[item] = true; _full()
 		vel = vel.lerp(Vector2.ZERO, 6.0 * dt); position += vel * dt
-		if age > 120.0: queue_free()
+		if age > 120.0 and not inst.has("dig"): queue_free()
 		return
 	told.erase(item)
 	if item == "plans" and age > 14.0 and not puppet and _collect(): return      # left lying, they come to you all the same
-	if age > 0.35 and d.length() < (128.0 if G.knacks.has("Magnet") else 64.0) and not world.player.dead:
+	if age > 0.35 and (comes or d.length() < (128.0 if G.knacks.has("Magnet") else 64.0)) and not world.player.dead:
 		vel = vel.lerp(d.normalized() * 240.0, 12.0 * dt)
 		if d.length() < 9.0:
 			if puppet:                                                    # ask the game that holds it: it comes to whoever asked first
@@ -85,7 +85,7 @@ func _physics_process(dt: float) -> void:
 			_collect(); return
 	else: vel = vel.lerp(Vector2.ZERO, 6.0 * dt)
 	position += vel * dt
-	if age > 120.0: queue_free()
+	if age > 120.0 and not inst.has("dig"): queue_free()
 
 func _room() -> bool:
 	## Whether the one walking over it can carry it: there is always room for gold and old cards.
@@ -93,6 +93,7 @@ func _room() -> bool:
 	if item == "gear": return G.gear_free() > 0 or G.has_gear(String(inst.id)) or G.zw_owned().has(String(inst.id))      # 1.1.1: it needs a slot, unless it is one you have (that is sold where it lies)
 	if item in ["gold", "card", "plans"]: return true
 	return G.bag_room(item) > 0
+var comes := false             # test 3: it comes to you from wherever it lies (what something you took down was made of)
 static var told := {}          # the kinds of thing the player has already been told there is no room for, until there is room again
 func _full() -> void:
 	if age > full_t:
@@ -112,10 +113,12 @@ func _collected() -> bool:
 	elif item == "gold": G.gain(int(inst.get("n", 1))); world.hud.got("gold", int(inst.get("n", 1)))
 	elif item == "essence":
 		if not G.add_essence(inst.get("b", G.state.start_biome), int(inst.get("g", 1))): _full(); return false
-		if int(inst.get("g", 1)) >= 2: world.hud.find_essence(String(inst.get("b", G.state.start_biome)), int(inst.get("g", 1)))
+		if world.dig != null and world.dig.on(): world.dig.life.picked_essence()
+		if int(inst.get("g", 1)) >= (3 if world.dig != null and world.dig.on() else 2): world.hud.find_essence(String(inst.get("b", G.state.start_biome)), int(inst.get("g", 1)))
 		else: world.hud.got("essence", 1, G.essence_name(String(inst.get("b", G.state.start_biome)), int(inst.get("g", 1))), DB.ESSENCE_COL[int(inst.get("g", 1))])
 		world.puff(position, 6, DB.ESSENCE_COL[int(inst.get("g", 1))], 12.0, 0.4)
 	else:
 		if G.bag_add(item, 1) < 1: _full(); return false
+		if inst.has("dig"): world.dig.life.took(String(inst.dig))
 		world.hud.got(item, 1)
 	Sfx.play("coin" if item == "gold" else "pickup", 0.5); queue_free(); return true

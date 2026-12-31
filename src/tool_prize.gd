@@ -9,8 +9,8 @@ func _init(zone: String) -> void:
 	z = zone; mouse_filter = Control.MOUSE_FILTER_STOP; set_anchors_preset(Control.PRESET_FULL_RECT); theme = DB.theme; size = Vector2(640, 360)
 func _ready() -> void:
 	title = _line("You won the %s!" % Travel.name_of(z), "Title", 24, Rect2(70, 14, 500, 28), 6); title.add_theme_color_override("font_color", Color("ffe08a"))
-	opens = _line("The way into %s is open." % String(DB.BIOME[z].name), "LightStrong", 20, Rect2(120, 206, 400, 24), 5)
-	_line(("Everyone here has %s now. " % ("them" if Travel.plural(z) else "it") if Net.on else "") + "Go to the north end of %s." % String(DB.BIOME[DB.ZONE_ORDER[(DB.ZONE_ORDER as Array).find(z) - 1]].name), "Light", 16, Rect2(120, 228, 400, 20), 4)
+	opens = _line(("The lift goes down to %s now." if DigLift.why_not(DB.ZONE_ORDER.find(z)).is_empty() else "You will need " + ("these" if Travel.plural(z) else "it") + " in %s.") % String(DB.BIOME[z].name), "LightStrong", 20, Rect2(120, 206, 400, 24), 5)
+	_line(("Everyone here has %s now. " % ("them" if Travel.plural(z) else "it") if Net.on else "") + ("Take the lift in your basement." if DigLift.why_not(DB.ZONE_ORDER.find(z)).is_empty() else "Beat %s, and the lift will take you there." % String(BossBook.ALL[DigLift.lord_of(DB.ZONE_ORDER.find(z) - 1)].name).replace("The ", "the ")), "Light", 16, Rect2(120, 228, 400, 20), 4)
 	face = Bust.new().setup(ToolDuel.actor(z), -1.0, Vector2(168, 150)); face.position = Vector2(10, 210); add_child(face)                    # 1.25.0: they stand there themselves
 	says = Bust.Says.new().setup(String(ToolDuel.foe(z).won), 270.0, 3, "left"); says.position = Vector2(180, 262); add_child(says)
 	b = UIKit.button("Take it" if not Travel.plural(z) else "Take them", _shut, "GoldButton"); b.custom_minimum_size = Vector2(120, 24); add_child(b); b.reset_size(); b.position = Vector2(320 - b.size.x / 2.0, 314); Sfx.play("level_up", 0.8)
@@ -25,7 +25,7 @@ func _draw() -> void:
 	for i in 14:                                                         # slow gold rays behind it, as behind a won card
 		var a := i * TAU / 14.0 + t * 0.12; draw_colored_polygon(PackedVector2Array([m, m + Vector2.from_angle(a) * 300.0, m + Vector2.from_angle(a + 0.13) * 300.0]), Color(1.0, 0.85, 0.5, 0.10 * g))
 	var fr := VIEW.grow(5); draw_rect(fr.grow(1), UIKit.NIGHT); draw_rect(fr, UIKit.BRASS_LO); draw_rect(fr.grow(-1), UIKit.BRASS_HI); draw_rect(fr.grow(-3), UIKit.BRASS_LO); draw_rect(fr.grow(-4), UIKit.NIGHT)
-	draw_texture_rect_region(DB.t("ui/travel_scenes"), VIEW, Rect2(0, Travel.TOOLS.keys().find(z) * 92, 372, 92), Color(0.72, 0.72, 0.78))
+	draw_texture_rect_region(DB.t("ui/cut"), VIEW, CutView.strip(z, 92), Color(0.86, 0.86, 0.92))
 	var k := clampf((t - 0.1) / 0.35, 0.0, 1.0); var pop := 1.0 + 0.25 * sin(k * PI) if k < 1.0 else 1.0; var sz := roundf(96.0 * minf(k * 1.6, 1.0) * pop / 2.0) * 2.0; var up := roundf(2.0 * sin(t * 2.0)) if k >= 1.0 else 0.0
 	var c := Vector2(320, 148 + up); draw_texture_rect(Travel.icon(z, 48), Rect2(c - Vector2(sz, sz) / 2.0 + Vector2(3, 4), Vector2(sz, sz)), false, Color(0, 0, 0, 0.45 * k)); draw_texture_rect(Travel.icon(z, 48), Rect2(c - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false)
 	for i in 12:                                                         # a few glints, each in its own time

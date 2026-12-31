@@ -31,7 +31,7 @@ static func can(v: int) -> int:
 	## How many cards of a rarity the essence in stock would teach.
 	return mini(have(v) / need(v), left(v))
 static func why(v: int) -> String:
-	if left(v) == 0: return "You know every %s card from the zones you have visited. Visit a new zone to find more." % String(DB.RARITY[v])
+	if left(v) == 0: return "You know every %s card from the layers you have been to. Go farther down to find more." % String(DB.RARITY[v])
 	if have(v) < need(v): return "You need %d %s essence. You have %d." % [need(v), String(DB.RARITY[v]), have(v)]
 	return ""
 static func ready() -> int:

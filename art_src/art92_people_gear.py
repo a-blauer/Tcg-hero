@@ -23,11 +23,13 @@ class Canvas2:
     """A cell to draw a held thing into, at an angle: points along the thing (u, from the grip) and across it (v) map to pixels.
     1.29.1: LONG is how much of its length is seen: 1 across the screen, less when it points toward us or away (art401_turned.py). VIEW, when set, gives both directions
     outright, for what is not held level (a bow, whose stave stands up whichever way it is aimed): fn(ang) -> (along, across). d and n go from the thing to the
-    screen, di and ni back."""
-    LONG = 1.0; VIEW = None
+    screen, di and ni back.
+    2.0.0: WIDE is the same across it: 1 when its flat is turned to us, less when we look along the flat and see the edge (a sword held upright, from the front)."""
+    LONG = 1.0; VIEW = None; WIDE = 1.0; CAUGHT = None      # (CAUGHT: a list the figure is put in before it is outlined: art401_turned.level)
     def __init__(s, size, ang):
         s.S = size; s.f = Fig(RAMPS, size, size); s.c = size // 2; s.a = ang; s.L = s.LONG; un = np.array([math.cos(ang), math.sin(ang)])
-        s.d = un * s.L; s.n = np.array([-math.sin(ang), math.cos(ang)]); s.di = un / s.L; s.ni = s.n
+        if s.WIDE < 1.0: s.c += 0.5 if un[0] > 1e-6 else -0.5            # (a line one pixel thick goes through the middle of a pixel, not between two)
+        s.W = s.WIDE; s.d = un * s.L; s.n = np.array([-math.sin(ang), math.cos(ang)]); s.di = un / s.L; s.ni = s.n / s.W; s.n = s.n * s.W
         if s.VIEW is not None: s.d, s.n = s.VIEW(ang); q = np.linalg.pinv(np.array([[s.d[0], s.n[0]], [s.d[1], s.n[1]]])); s.di = q[0]; s.ni = q[1]
         s.lit_side = 1 if float(s.n @ LIGHT2) > 0 else -1          # which side of the blade faces the light
         s.diag = min(abs(math.cos(ang)), abs(math.sin(ang))) > 0.3      # within about 17 degrees of a diagonal
@@ -41,6 +43,7 @@ class Canvas2:
         yy, xx = np.mgrid[0:s.S, 0:s.S]; px = xx + 0.5 - s.c; py = yy + 0.5 - s.c
         u = px * s.di[0] + py * s.di[1]; v = px * s.ni[0] + py * s.ni[1]
         if s.L < 1.0 and (u1 - u0) * s.L < 1.25: g = (1.25 / s.L - (u1 - u0)) / 2; u0 -= g; u1 += g      # (a guard or a band seen end on is still a pixel thick)
+        if s.W < 1.0: half = max(half, (1.6 if half >= 1.7 and u1 - u0 <= 2.2 else 0.56) / s.W)      # (edge on, a blade is still a pixel thick, and a guard still a guard)
         hw = np.full(u.shape, half)
         if taper is not None:
             tu, th = taper; k = np.clip((u - tu) / max(0.01, u1 - tu), 0, 1); hw = np.where(u > tu, half + (th - half) * k, half)
@@ -57,11 +60,12 @@ class Canvas2:
         """The open end of a barrel, when it points our way: a rim, and the dark inside it."""
         if s.L > 0.95 or math.sin(s.a) < 0.2: return
         yy, xx = np.mgrid[0:s.S, 0:s.S]; p = s.d * u; px = xx + 0.5 - s.c - p[0]; py = yy + 0.5 - s.c - p[1]; un = s.d / s.L
-        a = px * un[0] + py * un[1]; b = px * s.n[0] + py * s.n[1]; q = max(0.35, math.sqrt(max(0.0, 1.0 - s.L * s.L))); e = np.hypot(a / (r * q), b / r)
+        a = px * un[0] + py * un[1]; b = (px * s.n[0] + py * s.n[1]) / s.W; q = max(0.35, math.sqrt(max(0.0, 1.0 - s.L * s.L))); e = np.hypot(a / (r * q), b / r)
         s.f.fill(e <= 1.0, rim, tones[0]); s.f.fill(np.hypot(a / max(0.6, (r - 1.6) * q), b / max(0.6, r - 1.6)) <= 1.0, bore, tones[1])
     def dot(s, u, v, mat, tone):
         x, y = s.at(u, v); s.f.put(x, y, mat, tone)
     def img(s):
+        if s.CAUGHT is not None: s.CAUGHT.append(s.f)
         return s.f.render()
 
 

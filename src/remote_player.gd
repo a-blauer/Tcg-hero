@@ -47,7 +47,7 @@ func _ready() -> void:
 	arms_f = Node2D.new(); arms_f.draw.connect(func(): Player.draw_arms(arms_f, arm_data, true, sleeve_col, glove_col)); rig.add_child(arms_f)
 	gloves_f = Node2D.new(); gloves_f.draw.connect(func(): Player.draw_arms(gloves_f, arm_data, true, sleeve_col, glove_col, 2)); rig.add_child(gloves_f)
 	shield = Sprite2D.new(); shield.texture = DB.t("actors/w_shield_g"); shield.hframes = 6; rig.add_child(shield)
-	var lamp = world._light(Vector2.ZERO, 2.4, Color(1.0, 0.86, 0.62)); lamp.get_parent().remove_child(lamp); add_child(lamp); lamp.position = Vector2(0, -14); lamp.remove_from_group("night_light"); lamp.add_to_group("lantern_light"); lantern = lamp      # their lantern, as Player's: underground you see a friend coming
+	var lamp = world._light(Vector2.ZERO, 2.4, Color(1.0, 0.86, 0.62)); lamp.get_parent().remove_child(lamp); add_child(lamp); lamp.position = Vector2(0, -14); lamp.remove_from_group("night_light"); lamp.add_to_group("lantern_light"); lamp.set_meta("grade", 0); lantern = lamp      # their lantern, as Player's: in the dark below you see a friend coming
 	tag = Label.new(); tag.theme = DB.theme; tag.text = label; tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 16)
 	tag.add_theme_color_override("font_color", Color("d8f0ff")); tag.add_theme_color_override("font_outline_color", Color("1a1220")); tag.add_theme_constant_override("outline_size", 3)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.size = Vector2(80, 12); tag.position = Vector2(-40, -44); tag.z_index = 60; add_child(tag)
@@ -57,6 +57,7 @@ func _ready() -> void:
 
 func take(av: Dictionary) -> void:
 	## What the other game last said about its player.
+	if lantern != null: lantern.set_meta("grade", clampi(int(av.get("ln", 0)), 0, DB.LANTERNS.size() - 1))
 	if av.p != last_av or bool(av.d) != dead: heard = 0.0
 	if heard == 0.0: goal = av.p; last_av = av.p
 	moving = av.get("v", Vector2.ZERO); state = int(av.get("st", 0)); tool = String(av.get("tl", "")); dead = bool(av.d); hp = float(av.hp); max_hp = maxf(1.0, float(av.get("mh", 1.0)))

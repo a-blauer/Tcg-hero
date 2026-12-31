@@ -6,7 +6,7 @@ const OPENS := {
 	2: ["goods_rack", "sleeve_cutter", "singles_binder", "model:paper_mill:2"],
 	3: ["tavern", "library", "snack_bar", "model:ink_vat:2", "model:card_press:2", "kit:2"],
 	4: ["pack_sealer", "window_display", "townhouse"],
-	5: ["binder_bench", "restoration_table", "preorder_desk", "deck_table", "model:paper_mill:3"],
+	5: ["binder_bench", "preorder_desk", "deck_table", "model:paper_mill:3"],
 	6: ["trade_counter", "appraisal_desk", "cellar_hatch", "model:ink_vat:3"],
 	7: ["mail_desk", "mat_loom", "model:card_press:3", "model:card_cutter:3"],
 	8: ["grading_desk", "vending_machine", "model:paper_mill:4"],
@@ -14,7 +14,7 @@ const OPENS := {
 	10: ["museum", "model:card_press:4", "model:card_cutter:4", "kit:3"],
 	11: ["type_desk", "model:paper_mill:5", "model:ink_vat:5"],
 	12: ["master_press", "hero_statue", "model:card_press:5", "model:card_cutter:5"]}
-const EARLY := ["imbue_altar", "paper_mill", "ink_vat", "card_press", "card_cutter", "market_stall", "bargain_bin", "craft_table", "smelter", "tannery", "loom", "kitchen", "alchemist", "cottage", "storehouse"]      # never behind anything (checked)
+const EARLY := ["imbue_altar", "paper_mill", "ink_vat", "card_press", "card_cutter", "market_stall", "bargain_bin", "craft_table", "smelter", "tannery", "loom", "kitchen", "alchemist", "cottage", "storehouse", "restoration_table"]      # never behind anything (checked)
 const WAS_SIZE := {"storehouse": 2, "goods_rack": 2, "sleeve_cutter": 2, "singles_binder": 2, "snack_bar": 2, "deck_table": 2, "library": 2, "pack_sealer": 2, "window_display": 2, "alchemist": 2, "binder_bench": 3, "restoration_table": 3, "appraisal_desk": 3,
 	"trade_counter": 3, "preorder_desk": 3, "vending_machine": 3, "townhouse": 3, "cellar_hatch": 3, "tavern": 3, "mat_loom": 4, "mail_desk": 4, "auction_block": 4, "grading_desk": 4, "type_desk": 4, "museum": 4, "master_press": 5, "hero_statue": 5}      # the shop size each waited on before, for older saves
 const WAS_TAUGHT := {"meadow_1": ["smelter"], "meadow_2": ["gear:2"], "meadow_3": ["alchemist", "model:paper_mill:2"], "forest_1": ["tavern"], "forest_2": ["sleeve_cutter", "goods_rack"], "forest_3": ["model:ink_vat:2"], "autumn_1": ["pack_sealer"],

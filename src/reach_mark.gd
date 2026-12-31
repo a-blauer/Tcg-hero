@@ -24,9 +24,8 @@ func _process(dt: float) -> void:
 
 func _look() -> void:
 	var p: Player = w.player; var j := -1
-	if p != null and not p.dead and not (w.hud != null and w.hud.blocking()) and (p.tooled() or not _fight(p)):
+	if p != null and not p.dead and not (w.hud != null and w.hud.blocking()) and not _fight(p):
 		j = under(w, p, w.get_global_mouse_position()) if p.pad_aim == Vector2.ZERO and p.auto_aim == Vector2.ZERO else w.prop_index(p.position + Vector2(0, -6), p.aim, 18.0, 0.3)
-	if j >= 0 and p.by_hand() and not p.tooled() and Player.TOOL_FOR.has(String(DB.props[w.prop_at[j].id].harvest)) and w.too_hard(w.prop_at[j]): j = -1      # 1.29.3: with your weapon out, only what it can cut
 	if j != on_i: _take(j)
 
 static func under(w, p: Player, at: Vector2) -> int:

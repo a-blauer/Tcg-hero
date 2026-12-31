@@ -116,16 +116,32 @@ static func _armor(win, st: Control) -> void:
 # ------------------------------------------------------------------ the axe and pick
 static func _tools(win, st: Control) -> void:
 	## The axe and pick: what you carry, and the next grade, made here from metal and wood.
-	var tg := G.tool_grade(); var n: int = DB.TOOLS.size(); _kind(win, st, 0, Desk.tex("tool%d" % tg), "Axe and pick", "", true, false, func(): pass, "You carry %s." % String(DB.TOOLS[tg].name).to_lower())
-	var doll := GearUI.Doll.new(); Desk.put(st, doll, Vector2(28, 172), Vector2(72, 92)); doll.dress(); var y := 66.0
-	Desk.words(st, "You get", Vector2(12, y), 104, "Dim", 13); Desk.words(st, "%d per hit" % (tg + 1), Vector2(12, y + 14), 104, "LightStrong", 16); Desk.words(st, "Extra piece", Vector2(12, y + 40), 104, "Dim", 13); Desk.words(st, "%d%% more often" % int(DB.TOOL_YIELD * 100.0 * tg) if tg > 0 else "no bonus yet", Vector2(12, y + 54), 104, "LightStrong", 15)
+	var tg := G.tool_grade(); var n: int = DB.TOOLS.size(); var lamp: bool = int(picked.get("lamp", 0)) == 1
+	_kind(win, st, 0, Desk.tex("tool%d" % tg), "Axe and pick", "", not lamp, false, func(): picked["lamp"] = 0; win.rebuild(), "You carry %s." % String(DB.TOOLS[tg].name).to_lower())
+	_kind(win, st, 1, Desk.tex("lantern%d" % G.lantern()), "Lantern", "", lamp, false, func(): picked["lamp"] = 1; win.rebuild(), "You carry %s." % DB.an(String(DB.LANTERNS[G.lantern()].name).to_lower()))
+	if lamp: _lantern(win, st); return
+	var doll := GearUI.Doll.new(); Desk.put(st, doll, Vector2(28, 176), Vector2(72, 92)); doll.dress(); var y := 92.0
+	Desk.words(st, "Digging speed", Vector2(12, y), 104, "Dim", 13); Desk.words(st, "%d%%" % int(DB.DIG_SPEED[tg]), Vector2(12, y + 14), 104, "LightStrong", 16); Desk.words(st, "Stone breaks in", Vector2(12, y + 36), 104, "Dim", 13); Desk.words(st, DB.n([5, 3, 2, 2, 1][tg], "blow"), Vector2(12, y + 50), 104, "LightStrong", 15)
 	var g: int = clampi(int(picked.get("tools", mini(tg + 2, n))) - 1, 0, n - 1)
 	_rail(win, st, "tools", n, g + 1, func(q): return {"pic": Desk.tex("tool%d" % (q - 1)), "word": String(DB.TOOLS[q - 1].name).get_slice(" ", 0), "have": q - 1 <= tg, "on": q - 1 == tg, "shut": q - 1 > tg and Plans.lock("tools:%d" % (q - 1)) != "", "tip": String(DB.TOOLS[q - 1].name)})
-	var s := _card(st, String(DB.TOOLS[g].name), g + 2); Desk.words(s, "%d per hit" % (g + 1), Vector2(14, 32), 90, "Strong", 16)
-	if g > tg: Desk.words(s, "%d more than now" % (g - tg), Vector2(104, 34), 126, "Green", 14)
-	Desk.text(s, "%d%% more chance of an extra piece." % int(DB.TOOL_YIELD * 100.0 * g) if g > 0 else "The ones you started with.", Vector2(14, 54), 216, "", 14, 1); _steps(s, 72.0, "Pieces per hit", range(1, n + 1), g + 1, tg + 1); _more(s, [["What they are for", "Strong"], ["For cutting trees and breaking rocks and ore. Better tools bring more home.", ""], ["Hammer & Tongs sells them too, once you have the plans.", "Soft"]])
+	var s := _card(st, String(DB.TOOLS[g].name), g + 2); Desk.words(s, "%d%% speed" % int(DB.DIG_SPEED[g]), Vector2(14, 32), 90, "Strong", 16)
+	if g > tg: Desk.words(s, "%.1f times as fast as now" % (float(DB.DIG_SPEED[g]) / float(DB.DIG_SPEED[tg])), Vector2(96, 34), 134, "Green", 14)
+	Desk.text(s, ["The ones your grandmother left you.", "They break the slate of the first three layers.", "They break reef rock, coal shale and night rock.", "They break the hard rock of layers 7 to 9.", "They break everything but bedrock and old walls."][g], Vector2(14, 54), 216, "", 14, 1); _steps(s, 72.0, "Digging speed", DB.DIG_SPEED, g + 1, tg + 1); _more(s, [["What they are for", "Strong"], ["For digging, cutting roots and breaking ore. Better tools dig faster.", ""], ["The farther down, the harder the rock.", ""], ["Hammer & Tongs sells them too.", "Soft"]])
 	if g <= tg: _foot(s, {}, true, "You carry these." if g == tg else "You have better ones."); return
 	var cost := DB.tool_craft(g); _foot(s, cost, true)
 	if Plans.lock("tools:%d" % g) != "": _plans(s, "tools:%d" % g); return
 	if g > tg + 1: Desk.words(s, "Make the grade before it first", Vector2(250, 137), 208, "Soft", 14, HORIZONTAL_ALIGNMENT_RIGHT); return
-	Desk.key(s, "Make", func(): win._craft_job(String(DB.TOOLS[g].name), cost, "tool", func() -> bool: return G.tool_grade() == tg and G.can_pay(cost, true), func() -> bool: return G.craft_tools(), {"grade": g}), Vector2(-13, 135), Vector2(84, 21), "GoldButton", "" if G.can_pay(cost, true) else (G.rare_hint(cost) if G.rare_hint(cost) != "" else "You do not have everything it needs."), "Trees and rocks take fewer hits.")
+	Desk.key(s, "Make", func(): win._craft_job(String(DB.TOOLS[g].name), cost, "tool", func() -> bool: return G.tool_grade() == tg and G.can_pay(cost, true), func() -> bool: return G.craft_tools(), {"grade": g}), Vector2(-13, 135), Vector2(84, 21), "GoldButton", "" if G.can_pay(cost, true) else (G.rare_hint(cost) if G.rare_hint(cost) != "" else "You do not have everything it needs."), "You dig faster, and everything takes fewer hits.")
+static func _lantern(win, st: Control) -> void:
+	## The lantern: how far it lights the dark under the shop, and the next one, made here with something that glows in the rock.
+	var have := G.lantern(); var n: int = DB.LANTERNS.size(); var g: int = clampi(int(picked.get("lantern", mini(have + 2, n))) - 1, 0, n - 1); var far := DB.LANTERNS.map(func(q): return int(round(float(q.reach) * 100.0)))
+	var doll := GearUI.Doll.new(); Desk.put(st, doll, Vector2(28, 176), Vector2(72, 92)); doll.dress(); Desk.words(st, "Light", Vector2(12, 92), 104, "Dim", 13); Desk.words(st, "%d%%" % far[have], Vector2(12, 106), 104, "LightStrong", 16)
+	_rail(win, st, "lantern", n, g + 1, func(q): return {"pic": Desk.tex("lantern%d" % (q - 1)), "word": String(DB.LANTERNS[q - 1].name).get_slice(" ", 0), "have": q - 1 <= have, "on": q - 1 == have, "shut": false, "tip": String(DB.LANTERNS[q - 1].name)})
+	var s := _card(st, String(DB.LANTERNS[g].name), g + 2); Desk.words(s, "%d%% light" % far[g], Vector2(14, 32), 90, "Strong", 16)
+	if g > have: Desk.words(s, "%d%% farther than now" % int(round(100.0 * far[g] / far[have] - 100.0)), Vector2(96, 34), 134, "Green", 14)
+	Desk.text(s, ["The one your grandmother left you.", "Gilt leaf inside throws the light back out.", "Prism glass spreads the light to all sides.", "Moonsilver glows by itself.", "Starglass. There is a small star in it."][g], Vector2(14, 54), 216, "", 14, 1); _steps(s, 72.0, "Light", far, g + 1, have + 1)
+	_more(s, [["What it is for", "Strong"], ["You see more of a cavern before you walk into it, and what lives there.", ""], ["Nothing to refill. It is always lit.", "Soft"]])
+	if g <= have: _foot(s, {}, true, "You carry this one." if g == have else "You have a better one."); return
+	var cost: Dictionary = DB.LANTERNS[g].cost; _foot(s, cost, true)
+	if g > have + 1: Desk.words(s, "Make the one before it first", Vector2(250, 137), 208, "Soft", 14, HORIZONTAL_ALIGNMENT_RIGHT); return
+	Desk.key(s, "Make", func(): if G.craft_lantern(): picked.erase("lantern"); Sfx.play("reward", 0.8); G.toast.emit("You made a %s." % String(DB.LANTERNS[G.lantern()].name).to_lower(), "lantern_%d" % G.lantern()); win.rebuild(), Vector2(-13, 135), Vector2(84, 21), "GoldButton", "" if G.can_pay(cost, true) else (G.rare_hint(cost) if G.rare_hint(cost) != "" else "You do not have everything it needs."), "You see farther underground.")

@@ -23,6 +23,10 @@ func near(p: Vector2) -> int:
 func keep(from: Vector2, to: Vector2) -> Vector2:
 	## Where a step from one place to another ends for this game's hero: at the south edge of a border they have no tool for.
 	if not world.zone.is_empty() or from == Vector2.INF or from.distance_to(to) > 240.0: return to      # underground, or carried off somewhere (a blimp, a bed)
+	var gy: float = (world.gate_tile().y + 1.6) * 16.0                          # the dig test: the North Gate is shut, there is nothing to do past it
+	if from.y >= gy - 2.0 and to.y < gy:
+		if said <= 0.0: said = 7.0; G.toast.emit("The North Gate is closed. Everything you need is under your shop.", "lock"); Sfx.play("thud", 0.7)
+		var held := Vector2(to.x, gy); return held if world.free_at(held, Player.RADIUS) else from
 	var b := near(to)
 	if b < 0 or Travel.mine(Travel.tool_at(b)) or from.y < edge(world, b, from.x) - 2.0: return to
 	var e := edge(world, b, to.x)

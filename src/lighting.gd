@@ -107,6 +107,7 @@ const DEEP_LIFT := Color(0.006, 0.012, 0.024)
 const DEEP := 0.38                  # a dungeon is this much as bright as its DB.DUNGEON "dark" colour, plus DEEP_COOL: torches matter down there (round 2: was 0.24)
 const DEEP_COOL := Color(0.04, 0.055, 0.115)     # and the dark leans blue, so a torch's warm pool stands out against it
 const LANTERN_DEEP := 1.25          # round 2: underground the hero's lantern reaches this much further
+static var lantern_dig := 1.6       # and in the dig under the shop, where there is no other light until you put one up
 const RIM_K := 0.55                 # round 2: how bright the cool rim on creatures is in full dark (RIM_SHADER)
 const CAVE := Color(0.13, 0.14, 0.20)
 const RUIN := Color(0.16, 0.14, 0.15)
@@ -243,7 +244,7 @@ func daylight() -> void:
 		k_lantern = 0.0; k_town = 0.35 + 0.65 * night_out; k_night = 0.3 + 0.7 * night_out; k_glow = 0.3 + 0.5 * night_out
 	elif not world.zone.is_empty():
 		var kind: String = String(world.zone.get("kind", ""))
-		if kind in ["delve", "grotto"] and DB.DUNGEON.has(String(world.zone.get("biome", ""))): target = (DB.DUNGEON[world.zone.biome].dark as Color) * DEEP + DEEP_COOL
+		if kind in ["delve", "grotto", "dig"] and DB.DUNGEON.has(String(world.zone.get("biome", ""))): target = (DB.DUNGEON[world.zone.biome].dark as Color) * DEEP + DEEP_COOL
 		else: target = CAVE if kind == "cave" else RUIN
 		target.a = 1.0; dark = 1.0; k_lantern = 1.0; k_town = 1.0; k_night = 1.0; k_glow = 1.0; lift_target = DEEP_LIFT
 	else:
@@ -325,7 +326,7 @@ func _collect() -> void:
 func reach_of(l: PointLight2D) -> float:
 	## How far a light falls right now: its own reach; underground the hero's lantern reaches further (round 2).
 	var r: float = (l as LightSpot).reach() if l is LightSpot else 128.0 * l.texture_scale
-	if dark > 0.99 and world != null and not world.zone.is_empty() and l.is_in_group("lantern_light"): r *= LANTERN_DEEP
+	if dark > 0.99 and world != null and not world.zone.is_empty() and l.is_in_group("lantern_light"): r *= LANTERN_DEEP if String(world.zone.get("kind", "")) != "dig" else lantern_dig * float(DB.LANTERNS[int(l.get_meta("grade"))].reach if l.has_meta("grade") else DB.LANTERNS[G.lantern()].reach)      # (a friend's: as good as the one they carry)
 	return r
 
 func _view_rect(pad: float) -> Rect2:

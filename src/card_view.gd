@@ -164,11 +164,11 @@ func _draw() -> void:
 	draw_string(f, Vector2(28, 132), kind_text, HORIZONTAL_ALIGNMENT_CENTER, W - 56, fit(f, kind_text, 78.0, [16, 14, 13]), rl)
 	num(self, Vector2(4, 133), 22, str(st.atk)); num(self, Vector2(109, 133), 22, str(st.hp))
 	# ---- the text box
-	var body := LIGHT if full else INK2; var lore_c := LIGHT_D if full else LORE
+	var body := LIGHT if full else INK2; var pale := LIGHT_D if full else LORE
 	var tb := text_box(card)                                         # 1.10.1: its attack and keywords as tags, its own ability under them (see text_box)
 	for t in tb.tags: CardTag.paint(self, t.r, t.word, t.family, t.mark, t.sz)
 	var y: float = tb.top
-	for line in tb.lines: y += float(tb.step); draw_string(f, Vector2(10, y), line, HORIZONTAL_ALIGNMENT_LEFT, 118, int(tb.size), lore_c if tb.lore else body)
+	for line in tb.lines: y += float(tb.step); draw_string(f, Vector2(10, y), line, HORIZONTAL_ALIGNMENT_LEFT, 118, int(tb.size), pale if tb.plain else body)
 	# ---- foot: its speed, how well it was made (or what makes it special), what it is worth
 	var footc := LIGHT if full else Color("146169")
 	draw_texture(DB.icon("boot"), Vector2(6, 204)); draw_string(f, Vector2(23, 217), str(st.spd), HORIZONTAL_ALIGNMENT_LEFT, 20, 16, Color("94c5bc") if full else Color("146169"))
@@ -211,13 +211,14 @@ static func made_word(c: Dictionary) -> String:
 	if c.get("mint", false): return "Mint"
 	return "Holo" if String(c.get("finish", "")) == "holo" else ""
 
+const NO_ABILITY := "No ability"
 static func text_box(c: Dictionary) -> Dictionary:
-	## 1.27.0: what the text box of a creature card says: its keywords as tags (what each means shows when it is pointed at), then what it does, in full. A card that
-	## has nothing written on it is there for its numbers: it says a line about the creature instead, in paler ink (lore). The words are set a little closer, then the
-	## tags lose their marks and everything gets smaller, only when it would not fit otherwise.
-	## {tags: [{word, r, says, family, mark, sz}], top: the line the words start from, lines, size, step, lore, fits: it is all there}.
-	var f: Font = DB.fonts["Jersey10-Regular"]; var st := Ring.stats(c); var words := String(st.text); var lore: bool = words == "" and not c.has("tok"); var best := {}
-	if lore: words = String(DB.species[c.sp].get("blurb", ""))
+	## 1.27.0: what the text box of a creature card says: its keywords as tags (what each means shows when it is pointed at), then what it does, in full. No
+	## line about the creature (2.0.0: they had come back; the player does not want them): a card with nothing but its numbers says "No ability", in paler ink (plain). The words are set a little closer,
+	## then the tags lose their marks and everything gets smaller, only when it would not fit otherwise.
+	## {tags: [{word, r, says, family, mark, sz}], top: the line the words start from, lines, size, step, plain, fits: it is all there}.
+	var f: Font = DB.fonts["Jersey10-Regular"]; var st := Ring.stats(c); var words := String(st.text); var plain: bool = words == "" and (st.kw as Array).is_empty() and not c.has("tok"); var best := {}
+	if plain: words = NO_ABILITY
 	for look in [[16, true, 16, 12.0], [16, true, 16, 11.0], [16, false, 16, 11.0], [13, false, 16, 11.0], [13, false, 13, 9.0], [13, false, 13, 7.0]]:      # [the tags' letters, marks, the words' letters, how far apart the lines are]
 		var tags := []
 		for k in Ring.KW_ORDER:
@@ -228,7 +229,7 @@ static func text_box(c: Dictionary) -> Dictionary:
 			if x + w > W - 8.0 and x > 9.0: x = 9.0; y += CardTag.H + 2.0
 			t["r"] = Rect2(x, y, w, CardTag.H); t["sz"] = look[0]; x += w + 2.0
 		var step: float = look[3]; var top := y + CardTag.H + 1.0 if not tags.is_empty() else 142.0; var lines := wrap_at(f, words, 116.0, look[2]) if words != "" else []
-		best = {"tags": tags, "top": top, "lines": lines, "size": look[2], "step": step, "lore": lore, "fits": top + step * lines.size() <= 201.0}
+		best = {"tags": tags, "top": top, "lines": lines, "size": look[2], "step": step, "plain": plain, "fits": top + step * lines.size() <= 201.0}
 		if best.fits: break
 	return best
 

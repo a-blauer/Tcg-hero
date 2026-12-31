@@ -41,6 +41,12 @@ const LIFE := {
 	"city": {"butterfly": 2, "petals": 6, "smoke": true},
 }
 const UNDER := {"volcanic": {"embers": 10}, "fungal": {"spores": 14}, "crystal": {"glints": 6, "sparkle": 8}, "cave": {"sparkle": 6}}      # below ground: only what glows
+## Under the shop: what hangs in the air of each layer, what falls in it, and what glows. Only in the open, never over rock (_open_spot).
+##   drip: drops from the roof, with a ring where they land      crumb: a little earth or sand coming down
+const DIG := {
+	"meadow": {"sparkle": 4, "crumb": 1}, "forest": {"leaves": ["green", "gold", "green"], "leaf_n": 5, "fireflies": 6, "spores": 3}, "autumn": {"leaves": ["autumn", "red", "gold", "autumn"], "leaf_n": 9, "sparkle": 3},
+	"coast": {"drip": 4, "sparkle": 3}, "swamp": {"fireflies": 9, "drip": 2}, "fungal": {"spores": 18, "sparkle": 4, "drip": 1}, "steppe": {"dust": 9, "crumb": 2}, "desert": {"sand": 7, "crumb": 3, "dust": 3}, "barrens": {"dust": 7, "sparkle": 2},
+	"volcanic": {"embers": 16, "ash": 8, "steam": true}, "crystal": {"glints": 9, "sparkle": 14}, "tundra": {"snow": 16, "sparkle": 5}, "deep": {"sparkle": 12}}
 const FLOCK := {      # birds in a flock, how near you can come before they go, how big their shadow is (0 small, 1 big), what they land on
 	"sparrow": {"n": [3, 5], "flee": 44.0, "big": 0, "speed": 64.0, "on": ""},
 	"crow": {"n": [2, 4], "flee": 58.0, "big": 1, "speed": 58.0, "on": ""},
@@ -265,6 +271,11 @@ func _scan() -> void:
 					else: scan.shore.append(Vector2i(tx, ty))
 				elif g == gl: scan.lava.append(Vector2i(tx, ty))
 				elif g == gs and (tx + ty) % 2 == 0: scan.sand.append(Vector2i(tx, ty))
+	if below():
+		var a0 := Dig.t_of(v.position); var a1 := Dig.t_of(v.end)
+		for ty in range(maxi(1, a0.y), mini(Dig.H - 1, a1.y + 1)):
+			for tx in range(maxi(1, a0.x), mini(Dig.W - 1, a1.x + 1)):
+				var gi_: int = ty * Dig.W + tx; if int(world.dig.danger.over.get(gi_, world.dig.gen.floor_[gi_])) == DigGen.F_LAVA and not world.dig.standing(tx, ty): scan.lava.append(Vector2i(tx + Dig.X0, ty + Dig.Y0))
 	for n in get_tree().get_nodes_in_group("light_spot"):
 		var l := n as LightSpot
 		if l != null and l.kind in ["campfire", "brazier"] and l.is_visible_in_tree() and v.has_point(l.global_position): scan.fires.append(l.global_position)
@@ -290,12 +301,19 @@ static func _id_map() -> Dictionary:
 			for lk in maxi(1, (m.get("looks", []) as Array).size()): _ids[DB.prop_tex(sid, lk)] = sid
 	return _ids
 
+func below() -> bool: return world.dig != null and world.dig.on()
+func _open_spot(v: Rect2) -> Vector2:
+	## Somewhere on screen that is open and that somebody has found, in the dig under the shop. INF if there is hardly any of that.
+	for i in 8:
+		var p := v.position + Vector2(randf() * v.size.x, randf() * v.size.y); var tt := Dig.t_of(p)
+		if not world.dig.standing(tt.x, tt.y): return p
+	return Vector2.INF
 func _think() -> void:
 	## What should be about here, now, and bringing in what is missing (a few at a time, so nothing pops in all at once).
 	if not outdoors and world.zone.is_empty():
 		if place == "shop": _indoors(view())
 		return
-	var L: Dictionary = (LIFE.get(place, {}) if outdoors else UNDER.get(place, {}))
+	var dug := below(); var L: Dictionary = (LIFE.get(place, {}) if outdoors else (DIG.get(DigThemes.zone(Dig.lv), {}) if dug else UNDER.get(place, {})))
 	var k := k_mode(); var h: float = G.hour(); var w: String = world.weather
 	var day := outdoors and dark < 0.35 and h > 5.8 and h < 20.2; var night := dark > 0.55 or not outdoors
 	var wet := w in ["rain", "snow", "ash"]; var calm := 0.35 if w == "fog" else (0.0 if wet else 1.0)
@@ -327,21 +345,21 @@ func _think() -> void:
 		for i in 2:
 			if _count_m("glint_w") < gw: _new_mote("glint_w", v)
 	# what drifts
-	for kind in ["leaves", "petals", "sand", "dust", "snow", "ash"]:
+	for kind in ["leaves", "petals", "sand", "dust", "snow", "ash", "drip", "crumb"]:
 		if not L.has(kind): continue
 		var n: float = float(L.get("leaf_n", 0)) if kind == "leaves" else float(L[kind])
 		if kind == "petals": n = minf(n, 4.0 * scan.blossoms.size())
-		if kind in ["sand", "dust"] and (night or wet or w == "fog"): n = 0.0
-		if kind == "leaves" and scan.trees.is_empty(): n *= 0.3
-		if kind == "snow" and w == "snow": n *= 0.4
-		if kind == "ash" and w == "ash": n *= 0.4
+		if kind in ["sand", "dust"] and not dug and (night or wet or w == "fog"): n = 0.0
+		if kind == "leaves" and scan.trees.is_empty() and not dug: n *= 0.3
+		if kind == "snow" and w == "snow" and not dug: n *= 0.4
+		if kind == "ash" and w == "ash" and not dug: n *= 0.4
 		var want := int(round(n * k))
 		for i in 2:
 			if _count_m(kind) < want: _new_mote(kind, v)
 	# smoke and steam
 	if L.get("smoke", false) or not scan.fires.is_empty() or not scan.fumes.is_empty() or (L.get("steam", false) and not scan.vents.is_empty()): _smoke(v)
 	# what glows
-	var ff := int(round(float(L.get("fireflies", 0)) * k * (1.0 if w == "clear" else 0.4))) if night and outdoors else 0
+	var ff := int(round(float(L.get("fireflies", 0)) * k * (1.0 if w == "clear" or dug else 0.4))) if night and (outdoors or dug) else 0
 	for i in 2:
 		if _count_g("firefly") < ff: _new_glow("firefly", v)
 	for kind in ["embers", "spores", "glints", "sparkle"]:
@@ -607,10 +625,15 @@ func _step_ripples(dt: float) -> void:
 # ------------------------------------------------------------------ motes: what drifts
 func _new_mote(kind: String, v: Rect2) -> void:
 	var m := {"k": kind, "t": 0.0, "h": 0.0, "v": Vector2.ZERO, "vh": 0.0, "ph": randf() * TAU}
-	var top := v.position.y; var w := v.size.x
+	var top := v.position.y; var w := v.size.x; var at_ := Vector2.INF
+	if below():
+		at_ = _open_spot(v)
+		if at_ == Vector2.INF: return
 	match kind:
+		"drip", "crumb":
+			m.h = randf_range(46.0, 66.0); m.vh = 0.0; m.life = 6.0; m["drip"] = kind == "drip"; m["n"] = 1 if kind == "drip" else randi_range(3, 6); m.p = Vector2.ZERO
 		"leaves":
-			var cols: Array = (LIFE.get(place, {}) as Dictionary).get("leaves", ["green"])
+			var cols: Array = ((LIFE.get(place, {}) if at_ == Vector2.INF else DIG.get(DigThemes.zone(Dig.lv), {})) as Dictionary).get("leaves", ["green"])
 			m.fr = frames("life_leaf_" + String(cols[randi() % cols.size()]))
 			if not scan.trees.is_empty():
 				var tr: Array = scan.trees[randi() % scan.trees.size()]; var tp: Vector2 = tr[0]
@@ -633,6 +656,10 @@ func _new_mote(kind: String, v: Rect2) -> void:
 			if scan.open.is_empty(): return
 			var at: Vector2i = scan.open[randi() % scan.open.size()]
 			m.p = Vector2(at) * 16.0 + Vector2(randi_range(1, 13), randi_range(1, 14)); m.life = randf_range(1.4, 3.0); m.len = randi_range(2, 3); m.v = Vector2(randf_range(2.0, 4.0), 0.0)
+	if at_ != Vector2.INF:
+		m.p = at_
+		if kind == "leaves": m.h = randf_range(30.0, 60.0)
+		if kind == "sand": m.v = Vector2(-randf_range(16.0, 30.0), randf_range(-2.0, 5.0)); m.life = randf_range(0.8, 1.6)
 	motes.append(m)
 
 func _smoke(v: Rect2) -> void:
@@ -676,7 +703,7 @@ func _indoors(v: Rect2) -> void:
 				"t": 0.0, "life": randf_range(4.0, 8.0), "ph": randf() * TAU})
 
 func _step_motes(dt: float) -> void:
-	var vm := view().grow(MARGIN)
+	var vm := view().grow(MARGIN); var dug := below()
 	for i in range(motes.size() - 1, -1, -1):
 		var m: Dictionary = motes[i]; m.t += dt; m.ph += dt
 		match String(m.k):
@@ -690,16 +717,25 @@ func _step_motes(dt: float) -> void:
 				if float(m.h) < 0.0: m.life = 0.0
 			"sand", "dust", "glint_w":
 				m.p += m.v * dt
+			"drip", "crumb":
+				if float(m.h) > 0.0:
+					m.vh = float(m.vh) + 260.0 * dt * (1.0 if m.drip else 0.55); m.h = maxf(0.0, float(m.h) - float(m.vh) * dt)
+					if m.h <= 0.0: m.life = float(m.t) + (0.42 if m.drip else 0.30); m["land"] = float(m.t)
 			"dust_in":                                                     # 0.92.1: dust in the shop's lamplight, turning slowly as it hangs in the air
 				m.p += Vector2(cos(float(m.ph) * 0.7) * 2.0, sin(float(m.ph) * 0.9) * 1.2 - 0.6) * dt
 			"smoke", "steam":
 				m.p += (m.v + Vector2(wind.x * 0.9, 0.0) * clampf(float(m.t) / 1.2, 0.0, 1.0)) * dt; m.v = (m.v as Vector2) * (1.0 - 0.1 * dt)
 		if float(m.t) >= float(m.life) or not vm.has_point(m.p): motes.remove_at(i)
+		elif dug and String(m.k) in ["leaves", "sand", "dust", "snow", "ash"]:      # nothing blows through rock
+			var tt := Dig.t_of(m.p); if world.dig.standing(tt.x, tt.y): motes.remove_at(i)
 
 # ------------------------------------------------------------------ glows: fireflies, embers, spores, glints
 func _new_glow(kind: String, v: Rect2) -> void:
 	var m := {"k": kind, "t": 0.0, "v": Vector2.ZERO, "ph": randf() * TAU}
 	var p := Vector2(v.position.x + randf() * v.size.x, v.position.y + randf() * v.size.y)
+	if below():
+		p = _open_spot(v)
+		if p == Vector2.INF: return
 	match kind:
 		"firefly":
 			m.p = p; m.h = randf_range(4.0, 18.0); m.life = randf_range(8.0, 16.0); m.on = randf_range(0.0, 2.0); m.turn = 0.0
@@ -770,6 +806,11 @@ func paint_light(canvas: CanvasItem) -> void:
 		if k < 0.05: continue
 		var p: Vector2 = m.p; var r := 9.0
 		canvas.draw_texture_rect(tex, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.40 * k, 0.46 * k, 0.16 * k))
+	if outdoors or scan.lava.is_empty(): return
+	for q in scan.lava:                                                  # lava lights the rock on both sides of it, breathing slowly
+		var c: Vector2i = q
+		if (c.x + c.y * 2) % 3 != 0: continue
+		var pp := Vector2(c) * 16.0 + Vector2(8, 8); var b := 0.30 + 0.06 * sin(t * 1.3 + c.x * 0.9 + c.y * 0.6); var rr := 40.0; canvas.draw_texture_rect(tex, Rect2(pp - Vector2(rr, rr), Vector2(rr, rr) * 2.0), false, Color(1.0 * b, 0.42 * b, 0.12 * b))
 
 # ------------------------------------------------------------------ grass that parts
 func _part(dt: float) -> void:
@@ -824,7 +865,14 @@ func _draw_clouds() -> void:
 				cloud_node.draw_texture_rect(cloud_tex, Rect2(mid + o - s / 2.0, s), false, Color(0.80, 0.84, 0.93, 0.5 * k))
 
 # ------------------------------------------------------------------ drawing
+func _draw_rings() -> void:
+	## Where a drop from the roof has landed: a small ring going out.
+	for m in motes:
+		if String(m.k) != "drip" or not m.has("land"): continue
+		var u := clampf((float(m.t) - float(m.land)) / 0.42, 0.0, 1.0); var r := 1.0 + 4.0 * u; var p: Vector2 = (m.p as Vector2).round(); var c := Color("bfe4f4", 0.75 * (1.0 - u))
+		for q in 8: floor_node.draw_rect(Rect2((p + Vector2.from_angle(q * TAU / 8.0) * Vector2(r, r * 0.55)).round(), Vector2(1, 1)), c)
 func _draw_floor() -> void:
+	_draw_rings()
 	## On the ground: the shadows of what flies or stands, glints and rings on the water, leaves and petals that have come down.
 	var n := floor_node
 	for c in critters:
@@ -879,6 +927,13 @@ func _draw_air() -> void:
 				if m.k == "petals": fi = 0 if absf(sw) > 0.4 else 1
 				var a := clampf(float(m.t) / 0.6, 0.0, 1.0)
 				n.draw_texture(fr[fi % fr.size()], p - Vector2(2, 2 + hgt), Color(1, 1, 1, a))      # (a 5 x 4 cell)
+			"drip": if float(m.h) > 0.0: n.draw_rect(Rect2(p - Vector2(0, hgt + 2.0), Vector2(1, 3)), Color("bfe4f4", 0.85))
+			"crumb":
+				var cc: Array = Dig.paint(1); var land := float(m.get("land", -1.0))
+				for q in int(m.n):
+					var off := Vector2(((q * 5 + int(m.ph * 10.0)) % 5) - 2, 0)
+					if land < 0.0: n.draw_rect(Rect2(p + off - Vector2(0, hgt + q * 3.0), Vector2(1, 1 + q % 2)), Color(cc[q % cc.size()]))
+					else: var uu := (float(m.t) - land) / 0.30; n.draw_rect(Rect2((p + off * (1.0 + uu * 1.6) - Vector2(0, sin(uu * PI) * 3.0)).round(), Vector2(1, 1)), Color(cc[q % cc.size()], 1.0 - uu))
 			"snow":
 				var a2 := clampf(float(m.t) / 0.8, 0.0, 1.0) * clampf((float(m.life) - float(m.t)) / 0.8, 0.0, 1.0)
 				var col := Color("e8f2fb"); col.a = a2 * 0.95

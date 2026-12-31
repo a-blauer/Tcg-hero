@@ -60,7 +60,7 @@ func begin(m: Node) -> void:
 		c.modulate.a = 0.0; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.scale = Vector2.ZERO
 	for k in hud.slots: (hud.slots[k][0] as Control).get_parent().visible = false      # (the belt: a weapon, potions and essence are nothing here)
 	hud.set_process_unhandled_input(false); hud.set_process_unhandled_key_input(false)
-	for a in ["interact", "work", "swap", "tools", "potion", "bag"]: InputMap.action_erase_events(a)
+	for a in ["interact", "work", "swap", "potion", "bag"]: InputMap.action_erase_events(a)
 	panel = YardPanel.new(); panel.yard = self; hud.root.add_child(panel); touch = YardTouch.new(); touch.yard = self; hud.root.add_child(touch)
 	for i in 6: learn(["firebolt", "nova", "spark", "slam", "whirl", "step"][i], 3); G.skill_bar()[i] = ["firebolt", "nova", "spark", "slam", "whirl", "step"][i]
 	take("sword_3"); stand_up(); process_physics_priority = -5

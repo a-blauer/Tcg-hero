@@ -154,7 +154,7 @@ static func detail(win, parent: Control, id: String) -> void:
 	var nl2 := UIKit.label(String(it.name), "Title"); nl2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl2.custom_minimum_size.x = 90; nl2.add_theme_constant_override("line_spacing", -5)
 	if zone != "": nl2.add_theme_color_override("font_color", (DB.ZONE_COL[zone] as Color).darkened(0.5))
 	tv.add_child(nl2)
-	tv.add_child(UIKit.label("%s%s" % [String(it.sub), ("\n%s" % String(DB.BIOME[zone].name)) if zone != "" else ""], "Soft", true))
+	tv.add_child(UIKit.label("%s%s" % [String(it.sub), ("\n%s" % DB.place(zone)) if zone != "" else ""], "Soft", true))
 	var why := G.equip_why(id)
 	if it.worn: tv.add_child(UIKit.label("Equipped", "Green"))
 	elif not cur.is_empty(): bv.add_child(UIKit.label("Compared to your %s" % String(cur.name), "Soft", true))

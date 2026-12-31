@@ -3,16 +3,16 @@ class_name BookCodex
 ## sticker for each of its five rarities; on the right, the enemies you have met there. What you have not found is an empty place.
 static func build(win) -> void:
 	var st: Control = win.stage("album"); var b: String = win.codex_biome; var y := 31.0
-	for z in DB.BIOMES + ["cave", "ruin", "boss"]:
+	for z in DB.ZONE_ORDER + ["cave", "ruin", "boss"]:                    # layer by layer, on the way down
 		var zz := String(z); var c := _count(zz); var on: bool = zz == b; var bt := Button.new(); bt.focus_mode = Control.FOCUS_NONE
 		for s in ["normal", "hover", "pressed", "focus"]:
 			var sb := UIKit.piece("index_" + ("on" if on or s == "hover" else "off"), 6, 5, 4, 5, 0, 0, 0, 0); bt.add_theme_stylebox_override(s, sb)
 		bt.pressed.connect(func(): win.codex_biome = zz; Sfx.play("card", 0.4); win.rebuild()); win.put(bt, Vector2(6 if not on else 2, y), Vector2(104 if not on else 110, 20)); y += 21.0
 		var dot := ColorRect.new(); dot.color = DB.ZONE_COL.get(zz, Color("6b6777")); bt.add_child(dot); dot.position = Vector2(4, 4); dot.size = Vector2(3, 12); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var nm := String(DB.biome_info(zz).name).replace("The ", ""); var nl := UIKit.label(nm, "Strong" if on else ""); nl.add_theme_font_size_override("font_size", 12 if nm.length() < 14 else 11); bt.add_child(nl); nl.position = Vector2(10, 2); nl.size = Vector2(70, 15); nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var nm := String(DB.biome_info(zz).name).replace("The ", "").replace("the ", ""); var nl := UIKit.label(nm, "Strong" if on else ""); nl.add_theme_font_size_override("font_size", 12 if nm.length() < 14 else 11); bt.add_child(nl); nl.position = Vector2(10, 2); nl.size = Vector2(70, 15); nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var cl := UIKit.label(str(c[0]), "Green" if c[0] == c[1] else "Soft"); cl.add_theme_font_size_override("font_size", 11); cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; bt.add_child(cl); cl.position = Vector2(76, 3); cl.size = Vector2(22 if not on else 28, 14); cl.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.tooltip_text = "%s: %d of %d found" % [nm, c[0], c[1]]
 	# ---- the left page
-	var n := _count(b); win.put(UIKit.label(String(DB.biome_info(b).name), "Title"), Vector2(120, 35), Vector2(170, 20)); var pl := UIKit.label("%d of %d found" % [n[0], n[1]], "Soft"); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; win.put(pl, Vector2(250, 39), Vector2(108, 15))
+	var n := _count(b); win.put(UIKit.label(DB.place(b) if DB.BIOMES.has(b) else String(DB.biome_info(b).name), "Title"), Vector2(120, 35), Vector2(170, 20)); var pl := UIKit.label("%d of %d found" % [n[0], n[1]], "Soft"); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; win.put(pl, Vector2(250, 39), Vector2(108, 15))
 	var list: VBoxContainer = win.column(Vector2(118, 57), Vector2(246, 292), 0); var ids: Array = DB.by_biome[b]
 	for i in ids.size():
 		var sp := String(ids[i]); var c := Control.new(); c.custom_minimum_size = Vector2(238, 53); list.add_child(c); var any := false
@@ -35,7 +35,7 @@ static func build(win) -> void:
 			else: tv.add_child(_lines())
 	else:
 		win.put(UIKit.label("Your album", "Title"), Vector2(386, 35), Vector2(230, 20)); var r: VBoxContainer = win.column(Vector2(386, 62), Vector2(234, 280), 5); var f: Array = G.found_count()
-		r.add_child(UIKit.kv("Creature cards found", "%d of %d" % [int(f[0]), int(f[1])], "Strong")); r.add_child(UIKit.kv("Spells and others found", "%d of %d" % [int(f[2]), int(f[3])], "Strong")); r.add_child(UIKit.kv("Zone sets completed", "%d of 12" % G.state.get("sets", []).size(), "Strong")); r.add_child(UIKit.note(String({"cave": "Creatures found in caves. Their essence comes from enemies underground.", "ruin": "Creatures found in old ruins. Their essence comes from enemies underground.", "boss": "Each boss gives its own card when you beat it."}.get(b, ""))))
+		r.add_child(UIKit.kv("Creature cards found", "%d of %d" % [int(f[0]), int(f[1])], "Strong")); r.add_child(UIKit.kv("Spells and others found", "%d of %d" % [int(f[2]), int(f[3])], "Strong")); r.add_child(UIKit.kv("Layer sets completed", "%d of 12" % G.state.get("sets", []).size(), "Strong")); r.add_child(UIKit.note(String({"cave": "Creatures found in caves. Their essence comes from enemies underground.", "ruin": "Creatures of the old halls. You can learn them once you have been underground.", "boss": "Each boss gives its own card when you beat it."}.get(b, ""))))
 
 static var _busts := {}
 static func _bust(id: String) -> AtlasTexture:

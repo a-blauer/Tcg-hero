@@ -18,20 +18,22 @@ const PICS := {
 	"Why don't my expensive cards sell?": [["orb:1", "Cheap cards for most"], ["orb:3", "Rares for a few"], ["orb:5", "Mythics now and then"]],
 	"How do I fight well?": [["icon:shield", "Block at the red flash"], ["icon:sk_step", "Dash off marked ground"], ["icon:sword", "Hold to charge"], ["icon:mana", "Hits give mana back"]],
 	"How do I gain levels?": [["icon:sword", "Fight"], ["icon:map", "Explore"], ["icon:hammer", "Work the stations"], ["icon:deck", "Play cards"]],
-	"How do I reach new zones?": [["icon:deck", "20 of your cards"], ["icon:gold", "Pay the buy-in"], ["tool:forest", "Win one of three"], ["icon:map", "A new zone"]],
+	"How do I dig?": [["icon:pick_0", "Hold left on the wall"], ["icon:essence", "What glows is worth it"], ["icon:pick_2", "Better tools, harder rock"]],
+	"What can I build underground?": [["prop:torch", "Lights"], ["icon:seed_woad", "A garden"], ["prop:dg_beam", "Beams"], ["thing:dg_digger", "Machines"]],
+	"How do I go farther down?": [["foe:meadow", "Beat the lord"], ["icon:gold", "Pay the buy-in"], ["tool:forest", "Win the tool"], ["thing:dg_lift", "Take the lift"]],
 	"What is the Grand Card Hall?": [["hall", "The finished Hall"], ["icon:gold", "Gold"], ["icon:stone", "Materials"], ["trophy:meadow", "Boss trophies"]],
 	"What is the Ring?": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play your deck"], ["icon:star", "Win a card each day"]],
-	"What are the relics for?": [["foe:meadow", "Beat a zone's boss"], ["icon:heart", "Its relic helps you"], ["icon:lock", "Four open the Vault"]]}
+	"What are the relics for?": [["foe:meadow", "Beat a lord"], ["icon:heart", "Its relic helps you"], ["thing:dg_lift", "All twelve: the bottom"]]}
 ## For "What should I do next?", by goal.
 const GOAL := {"foe": [["foe:meadow", "Beat an enemy"], ["icon:essence", "Pick up its essence"], ["icon:wood", "Cut trees on the way"], ["icon:stone", "Break rocks"]], "print": MAKE, "card": MAKE, "store": MAKE, "case": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Open from 2 to 8"]], "five": MAKE, "learn": LEARN,
 	"sell": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Open from 2 to 8"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Your first gold"]], "duel": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play a game"]],
 	"press": [["icon:fiber", "Gather fiber"], ["fix:paper_mill", "Build a Paper Vat"], ["icon:paper", "Make paper"]], "blank": [["icon:woad", "Gather pigment"], ["fix:ink_vat", "Build an Ink Mill"], ["icon:ink_c", "Grind the inks"]],
-	"cave": [["icon:potion", "Bring potions"], ["foe:cave", "Go below"], ["icon:essence", "More essence there"]], "tool": [["icon:gold", "Pay the buy-in"], ["fix:tavern", "Three tries"], ["tool:forest", "Win your first tool"], ["icon:map", "A new zone"]],
+	"cave": [["icon:potion", "Bring potions"], ["foe:cave", "Go below"], ["icon:essence", "More essence there"]], "tool": [["icon:gold", "Pay the buy-in"], ["fix:tavern", "Three tries"], ["tool:forest", "Win your first tool"], ["thing:dg_lift", "Take the lift"]], "down": [["thing:dg_lift", "Take the lift"], ["icon:essence", "New essence"], ["icon:deck", "New cards"]], "chief": [["foe:meadow", "Beat the chief"], ["thing:dg_digger", "His plans"]], "machine": [["icon:ingot", "Iron bars"], ["thing:dg_digger", "Set it down"], ["icon:coal", "Coal, and it digs"]],
 	"worker": [["icon:pop", "Hire someone"], ["up:wages", "10 gold every morning"], ["fix:town_hall", "They serve for you"]], "hall2": [["icon:wood", "Bring wood"], ["icon:stone", "And stone"], ["icon:house", "Expand the shop"]],
 	"hall1": [["trophy:meadow", "The Slime King's crown"], ["icon:gold", "Gold and materials"], ["hall", "The Hall, one day"]], "deck": [["icon:deck", "20 of your cards"], ["icon:essence", "Spells count too"], ["fix:tavern", "Play them"]], "dungeon": [["icon:potion", "Bring potions"], ["foe:cave", "Fight your way down"], ["icon:star", "Beat the boss"]],
-	"travel": [["tool:autumn", "Win more tools"], ["icon:map", "Three more zones"]], "study": [["fix:library", "Study Shelves"], ["icon:book", "Pay for a study"]], "bounty": [["icon:star", "Take a job"], ["icon:gold", "Claim your pay"]],
-	"cup": [["icon:deck", "Twenty cards"], ["fix:tavern", "Host a tournament"], ["icon:star", "Win it"]], "mythic": [["orb:5", "Mythic essence"], ["icon:deck", "The rarest card"]], "relics": [["foe:meadow", "Zone bosses"], ["icon:heart", "Six relics"]],
-	"city": [["icon:house", "Expand the shop"], ["icon:star", "Up to a Factory"]], "vault": [["icon:heart", "Four region relics"], ["icon:lock", "Open the Vault"]], "grand": [["hall", "All twelve stages"]]}
+	"fourth": [["foe:forest", "Beat two more lords"], ["tool:autumn", "Win two more tools"], ["thing:dg_lift", "The lift goes on"]], "eighth": [["icon:pick_3", "Mithril tools"], ["thing:dg_lift", "The lift goes on"]], "bottom": [["foe:tundra", "All twelve lords"], ["thing:dg_lift", "All the way down"]], "keeper": [["icon:potion", "Bring potions"], ["icon:sword", "Your best weapon"]], "study": [["fix:library", "Study Shelves"], ["icon:book", "Pay for a study"]], "bounty": [["icon:star", "Take a job"], ["icon:gold", "Claim your pay"]],
+	"cup": [["icon:deck", "Twenty cards"], ["fix:tavern", "Host a tournament"], ["icon:star", "Win it"]], "mythic": [["orb:5", "Mythic essence"], ["icon:deck", "The rarest card"]], "relics": [["foe:meadow", "Lords"], ["icon:heart", "Six relics"]],
+	"city": [["icon:house", "Expand the shop"], ["icon:star", "Up to a Factory"]], "vault": [["thing:dg_lift", "The bottom"]], "grand": [["hall", "All twelve stages"]]}
 
 static func page(win) -> void:
 	var st := Desk.page(win, "wren"); var q := String(win.topic); var text := String(DB.MENTOR[q]); var goal := int(G.state.journal); var pics: Array = PICS.get(q, [])
@@ -62,7 +64,15 @@ static func _picture(into: Control, key: String, at: Vector2, sz: Vector2) -> vo
 		"trophy": t = Trophy.icon(id, 48)
 		"hall": t = DB.t("world/grand_hall_12")
 		"beast": t = DB.creature_frame(String(DB.by_biome["meadow"][int(id)]), 0, 0)
-		"foe": var fs: Array = DB.foes_by_biome.get(id, DB.foes_by_biome["meadow"]); t = DB.creature_frame(String(fs[0]), 0, 0)
+		"prop": t = _tight(DB.prop_tex(id)); k = 2.0
+		"thing": t = _tight(DigThings.thing_tex(id)); k = 2.0 if t.get_width() < 34 else 1.0
+		"foe": var fs: Array = DB.foes_by_biome.get(id, DB.foes_by_biome["meadow"]); t = _tight(DB.creature_frame(String(fs[0]), 0, 0)); k = 2.0
 	if t == null: t = UIKit.smooth(DB.icon("star"), 2)
 	var ts := t.get_size() * k; var f := minf(1.0, minf((sz.x - 6.0) / ts.x, (sz.y - 6.0) / ts.y)); ts = (ts * f).round(); var r := TextureRect.new(); r.texture = t; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if f >= 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; Desk.put(into, r, at + ((sz - ts) / 2.0).round(), ts)
+static func _tight(t: Texture2D) -> Texture2D:
+	## A picture without the empty space round it, so that a torch or a goblin fills its frame.
+	if t == null: return null
+	var im := t.get_image(); if im == null: return t
+	if im.is_compressed(): im.decompress()
+	var r := im.get_used_rect(); return ImageTexture.create_from_image(im.get_region(r)) if r.size.x > 0 else t

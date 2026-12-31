@@ -222,9 +222,9 @@ static func stack(root: Node2D, body_n: Node, parts: Array, lz: Array) -> void:
 	order.append(parts[3])
 	if int(lz[2]) == -1: order.append(parts[2])
 	order.append(body_n); order.append(parts[4])
-	if int(lz[0]) >= 0: order.append(parts[0])
-	if int(lz[1]) >= 0: order.append(parts[1])
+	for i in 2: if int(lz[i]) in [0, 1]: order.append(parts[i])
 	order.append(parts[5])
+	for i in 2: if int(lz[i]) >= 2: order.append(parts[i])              # 2.0.0: the head of an axe that points at us is nearer than the hand
 	if int(lz[2]) >= 0: order.append(parts[2])
 	var at := 1                                                           # the shadow stays first
 	for n in order:
@@ -240,7 +240,7 @@ static func draw_arms(node: Node2D, arm_data: Array, front: bool, sleeve_col: Ar
 	for a in arm_data:
 		if bool(a[2]) != front: continue
 		var s := Vector2i((a[0] as Vector2).round()); var h := Vector2i((a[1] as Vector2).round())
-		var e := Vector2i(elbow_at(Vector2(s), Vector2(h), float(a[6]) if a.size() > 6 else 0.0, float(a[4]) if a.size() > 4 else 0.0, a.size() > 5 and bool(a[5])).round())
+		var e := Vector2i(elbow_at(Vector2(s), Vector2(h), float(a[6]) if a.size() > 6 else 0.0, float(a[4]) if a.size() > 4 else 0.0, a.size() > 5 and bool(a[5]), a.size() > 7 and bool(a[7])).round())
 		var px := {}
 		if part != 2: _limb_px(px, s, e); _limb_px(px, e, h)
 		var fist := []                                                     # 0.92.0 (round 2): a chunky fist of nine pixels round the grip, as the townsfolk's hands
@@ -259,11 +259,12 @@ static func draw_arms(node: Node2D, arm_data: Array, front: bool, sleeve_col: Ar
 			var dd: int = (i % 3) + (i / 3)                                     # lit on its upper left, in shade on its lower right
 			node.draw_rect(Rect2(Vector2(fist[i]), Vector2.ONE), glove_col[maxi(1, (3 if dd <= 1 else (1 if dd >= 4 else 2)) - dk)])
 
-static func elbow_at(s: Vector2, h: Vector2, hinge: float, outw := 0.0, straight := false) -> Vector2:
+static func elbow_at(s: Vector2, h: Vector2, hinge: float, outw := 0.0, straight := false, easy := false) -> Vector2:
 	## Where the elbow is, for a shoulder at s and a hand at h. 1.5.1: the elbow is a hinge, and a hinge folds one way only. Side on
 	## (hinge = 1 facing left, -1 facing right) the arm folds in the one plane we see it in: a hand held out ahead has its elbow below and
 	## behind, a hand raised over the head has its elbow ahead and up, a hand hanging down has it behind, and it never flips from one side of
 	## the arm to the other as the hand goes round. Facing us or away (hinge 0) the elbow goes out to the side and down, never across the chest.
+	## 2.0.0: easy: an arm with nothing to do. With the hand below the shoulder its elbow hangs, whatever is in the hand ("the arms look bent wrong in certain angles with the staff": the upper arm stood out sideways).
 	var d := h - s; var dist: float = minf(d.length(), ARM * 2.0 - 0.05); var bend := sqrt(maxf(0.0, ARM * ARM - dist * dist / 4.0))
 	var n := d.normalized().orthogonal()
 	if hinge != 0.0:
@@ -274,7 +275,7 @@ static func elbow_at(s: Vector2, h: Vector2, hinge: float, outw := 0.0, straight
 		if d.y > 0.0 and absf(d.x) < d.y * 0.6:                           # an arm hanging down: its elbow goes outward, away from the body, and it hardly bends
 			if outw != 0.0: n = Vector2(outw, 0.0); bend = minf(bend, 1.5)
 			if straight: bend = 0.0                                          # seen from the front or the back a hanging arm is a straight line: its swing is toward us and away, so it only shortens
-		elif outw != 0.0 and signf(n.x) != signf(outw) and absf(n.x) > 0.3 and (absf(outw) > 0.9 or n.y < 0.25): n = -n      # (raised, it still bends outward; 1.29.1: at a slant, where outw is a half, only if that does not lift the elbow to your chin)
+		elif not (easy and d.y > 0.0) and outw != 0.0 and signf(n.x) != signf(outw) and absf(n.x) > 0.3 and (absf(outw) > 0.9 or n.y < 0.25): n = -n      # (raised, it still bends outward; 1.29.1: at a slant, where outw is a half, only if that does not lift the elbow to your chin)
 	return s + d * 0.5 + n * bend
 
 static func _limb_px(px: Dictionary, a: Vector2i, b: Vector2i) -> void:
@@ -309,7 +310,8 @@ func on_road() -> bool:
 	if not world.zone.is_empty(): return false
 	var g: int = world.ground_at(world.tile_of(position)); return g == world.gi.path or g == world.gi.bridge
 const ROAD_PACE := 1.12
-func speed() -> float: return SPEED * kn.pace() * (1.15 if zw_haste > 0.0 else 1.0) * (ROAD_PACE if on_road() else 1.0) * (1.0 + G.bonus.speed / 100.0) * (1.0 + G.skill_v("swift") / 100.0) * (0.7 if chill_t > 0.0 else 1.0) * (0.2 if snare_t > 0.0 else 1.0) * lerpf(1.0, G.run_pace(), run_k)
+var dig_pace := 1.0              # under the shop: mud, brambles, a flood (DigDanger)
+func speed() -> float: return SPEED * dig_pace * kn.pace() * (1.15 if zw_haste > 0.0 else 1.0) * (ROAD_PACE if on_road() else 1.0) * (1.0 + G.bonus.speed / 100.0) * (1.0 + G.skill_v("swift") / 100.0) * (0.7 if chill_t > 0.0 else 1.0) * (0.2 if snare_t > 0.0 else 1.0) * lerpf(1.0, G.run_pace(), run_k)
 
 # ---- running (1.10.0) ----
 func _run_tick(dt: float, inp: Vector2, locked: bool) -> void:
@@ -398,6 +400,10 @@ func _tick(dt: float) -> void:
 		if respawn_t <= 0.0 and not DoorFade.busy(): DoorFade.go(world, _respawn, 0.25, 0.4)
 		return
 	if ease: _lay_by()
+	if world.dig != null and world.dig.on() and world.dig.rails != null and world.dig.rails.ride != null:      # in a mine cart: it carries you (DigRails)
+		state = MOVE; buffered = 0.0; world.dig.rails.drive(dt, locked)
+		if not locked and Input.is_action_just_pressed("dash"): world.dig.rails.step_out()
+		_animate(dt, Vector2.ZERO); return
 	var inp := Vector2.ZERO
 	if not locked:
 		inp = Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -414,11 +420,11 @@ func _tick(dt: float) -> void:
 		if pressed.call("dash") and state != CHANNEL: _try_dash(inp)
 		if Input.is_action_just_pressed("potion"): _potion()
 		for i in G.BAR:
-			if Input.is_action_just_pressed("skill%d" % (i + 1)): try_skill(i)
+			if Input.is_action_just_pressed("skill%d" % (i + 1)) and not (hands_off and world.dig != null and world.dig.build.on): try_skill(i)      # (the number keys choose what to build while you build down there)
 		if Input.is_action_just_pressed("swap") and state == MOVE and not tooled(): _swap()
 		if Input.is_action_just_pressed("interact") and state == MOVE: world.town.interact()
 		if Input.is_action_just_pressed("work") and state == MOVE: world.town.work_here()
-	kn.tick(dt, inp); _run_tick(dt, inp, locked); _tools_tick(dt, locked or ease)
+	kn.tick(dt, inp); _run_tick(dt, inp, locked); _tools_tick(dt, locked)
 	var special: bool = not locked and Input.is_action_pressed("special") and not (ease or hands_off and state == MOVE)
 	var sp_kind: String = wdef().special
 	var move_mult := 1.0
@@ -428,6 +434,7 @@ func _tick(dt: float) -> void:
 	var hold: bool = not locked and Input.is_action_pressed("attack") and not (ease or hands_off and state == MOVE)
 	press_age += dt; last_foe_t += dt
 	if not hold:
+		dig_hold = false
 		if held_on and state == ATTACK and atk_t >= 0.0: buffered = 0.18      # tapped during a swing: the next one follows it
 		held_on = false
 	if tool != "" and tooled() and state == MOVE and not locked and (special or pressed.call("special")): _put_tool_away(); tool_wait = 0.4      # the right button is for fighting: the tool makes room for it
@@ -505,7 +512,7 @@ func _tick(dt: float) -> void:
 		vel = vel.lerp(target, min(1.0, (2.6 if world.on_ice(position) else 18.0) * dt))      # 1.8.0: ice underground: you slide
 		knock = knock.lerp(Vector2.ZERO, min(1.0, 9.0 * dt))
 		var was_at := position; position = world.slide(position, (vel + knock) * dt, RADIUS)
-		if inp != Vector2.ZERO: position = world.led(was_at, position, inp * speed() * move_mult * dt, RADIUS)      # past the edge of a doorway, and not stuck on it
+		if inp != Vector2.ZERO: position = world.led(was_at, position, inp * speed() * move_mult * dt, RADIUS)
 		_held_up(was_at, inp, dt)
 	_animate(dt, inp)
 
@@ -632,42 +639,45 @@ func _skill_strike(c, dmg: float, dir: Vector2, heavy: bool) -> void:
 	world.spray(at, dir, 10, Color.WHITE, 150.0); world.hitstop(0.07 + (0.03 if crit else 0.0), 2.0); world.kick(dir, 3.0); Sfx.play("crit" if crit else "hit", 0.8)
 
 # ------------------------------------------------------------------ attacks
-## ---- 1.29.3: tools or weapon, and only R goes from one to the other. With your tools out you chop, mine and gather, whoever is near, and a blow at somebody hurts only a
-## little; with your weapon out you fight, and a tree or a rock takes no harm from it. A shield, a spell or an ability takes the tool out of your hand for a moment, and then it
-## is back. (G.settings.auto_tools: the way it was, the tool coming out by itself when there is something to gather and nobody near. The older tests play that way.)
+## ---- Test 2: under the shop there are two ways to go about, and only R goes from one to the other. With your tools out you dig, chop and gather, whoever is near, and a
+## blow at somebody hurts only a little; with your weapon out you fight. (The pick turned into the weapon by itself when an enemy came close, and the player stood behind a bit of
+## earth that he could not clear.) A shield, a spell or an ability takes the tool out of your hand for a moment, and then it is back.
 const TOOL_HIT := 0.35           # what a blow with a tool does to somebody who is after you, in parts of the weapon's own
-var tools_out := false
+var tools_out := true
 var tool_wait := 0.0
 var tools_key := 0.0             # the key was pressed in the middle of something: it counts as soon as that is over
-func by_hand() -> bool: return not G.settings.get("auto_tools", false) and not G.has_meta("yard")
-func tooled() -> bool: return tools_out and by_hand() and not at_ease()
+func tooled() -> bool: return tools_out and world.dig != null and world.dig.on()
 func take_up(tools: bool) -> void:
-	tools_out = tools; G.state.player["hands"] = "tools" if tools else "weapon"; held_on = false; buffered = 0.0; smear_t = 9.0; tool_wait = 0.0; tools_key = 0.0
+	tools_out = tools; dig_hold = false; held_on = false; buffered = 0.0; smear_t = 9.0; tool_wait = 0.0; tools_key = 0.0
 	if state == ATTACK or (state == CHARGE and charge_by == "hold"): state = MOVE; charge_by = ""; charge_t = 0.0; charged = false; atk_full = false
-	if tools: _take_tool("axe")
+	if tools: _take_tool("pick")
 	elif tool != "": _put_tool_away()
 	Sfx.play("equip", 0.45)
 func _tools_tick(dt: float, locked: bool) -> void:
 	tools_key = maxf(0.0, tools_key - dt)
-	if not by_hand(): return
-	if not locked and Input.is_action_just_pressed("tools"): tools_key = 0.5
-	if tools_key > 0.0 and state in [MOVE, ATTACK, CHARGE] and not dead and not atk_full and not at_ease(): take_up(not tools_out)
-	if not at_ease() and not locked: G.tip("hands", "Press %s to switch between your tools and your weapon. Press %s for your other weapon." % [G.key_name("tools"), G.key_name("swap")])
+	if not locked and Input.is_action_just_pressed("tools"):
+		if world.dig == null or not world.dig.on(): world.number(position, "Only in the basement", Color("ffd0a0")); Sfx.play("error", 0.25)
+		else: tools_key = 0.5
+	if tools_key > 0.0 and state in [MOVE, ATTACK, CHARGE] and not dead and not atk_full: take_up(not tools_out)
 	if tool != "" and tool_pic != _tool_pic(tool): _take_tool(tool)      # (a better one, just made)
 	if not tooled(): return
 	if state == MOVE:
 		tool_wait -= dt
-		if tool == "" and tool_wait <= 0.0 and not dead: _take_tool("axe")
+		if tool == "" and tool_wait <= 0.0 and not dead: _take_tool("pick")
 	elif state != ATTACK and state != DASH: tool_wait = 0.3; if tool != "": _put_tool_away()
-func to_gather() -> String:
-	## What the pointer is on (or, with a controller, what you squarely face), if it is in reach and takes a tool: "axe", "pick", "sickle" or "".
-	var j: int = ReachMark.under(world, self, get_global_mouse_position()) if pad_aim == Vector2.ZERO and auto_aim == Vector2.ZERO else world.prop_index(position + Vector2(0, -6), aim, 18.0, 0.3)
-	return "" if j < 0 else String(TOOL_FOR.get(String(DB.props[world.prop_at[j].id].harvest), "sickle"))
+var digging := false            # the tool in hand is striking the rock itself (Dig)
+var dig_hold := false           # the button has been held down since a blow at the rock: it goes on digging, and never turns into a charged attack
+func dig_ready() -> bool:
+	## Whether a click now would dig: you are down there with your tools out.
+	return tooled()
 func _tool_wanted() -> String:
 	## The tool for what is in front of you, if this swing is for gathering: there is something to chop or mine there, and nothing alive within reach.
-	if by_hand():
-		if not tools_out: return "sickle" if arms.shoots() and _plant_at_hand() else ""      # (somebody with a bow or a staff cuts plants by hand)
-		return "" if world.prop_index(position + Vector2(0, -6), aim, 22.0, 0.6) < 0 else String(TOOL_FOR.get(world.prop_ahead(position + Vector2(0, -6), aim, 22.0, 0.9), "sickle"))
+	digging = false
+	if world.dig != null and world.dig.on():
+		if not tools_out: return "sickle" if arms.shoots() and _plant_at_hand() else ""      # (somebody with a bow or a staff cuts plants by hand, as anywhere)
+		var j0: int = world.prop_index(position + Vector2(0, -6), aim, 22.0, 0.6)
+		if j0 >= 0: return String(TOOL_FOR.get(world.prop_ahead(position + Vector2(0, -6), aim, 22.0, 0.9), "sickle"))
+		var dt: String = world.dig.tool_for(world.dig.look(self)); digging = dt != ""; return dt
 	for c in world.creatures:
 		if is_instance_valid(c) and c.state != Creature.S_DEAD and position.distance_to(c.position) < 44.0 + c.radius: return ""
 	var got := String(TOOL_FOR.get(world.prop_ahead(position + Vector2(0, -6), aim, 22.0, 0.9), "")); return got if got != "" or not arms.shoots() or not _plant_at_hand() else "sickle"
@@ -681,7 +691,9 @@ func _plant_at_hand() -> bool:
 func _begin_tool_swing(tw: String) -> void:
 	## An overhead blow with the axe or the pick, down and forward onto what is in front of you.
 	if tool != tw: _take_tool(tw)
-	charged = false; thrust = false; slam = false; if not tooled(): held_on = false      # (nothing is charged with a tool in hand; held down, it goes on)
+	charged = false; thrust = false; slam = false      # (nothing is charged with a tool in hand)
+	if digging or tooled(): dig_hold = true
+	else: held_on = false
 	tool_hold = 0.7; atk = [0.0, 0.16 * float(G.settings.swing), 0.22 * float(G.settings.swing), 26.0, 0.0, 70.0]; atk_coef = TOOL_HIT if tooled() else 0.0; atk_wind = 0.12; atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false
 	state = ATTACK; combo = 0; combo_reset = 0.6; swing_from = -1.5 * (1.0 if aim.x >= 0.0 else -1.0); swing_to = 0.5 * (1.0 if aim.x >= 0.0 else -1.0); smear_reach = 22.0; smear_heavy = true; smear_t = 9.0
 	if Net.on: _show_swing.call_deferred()
@@ -691,9 +703,10 @@ func _begin_tool_swing(tw: String) -> void:
 	if tw == "sickle":                                                 # a sweep across, low and quick. 1.24.0: as wide as a sword's, so an archer clears a patch as fast as anyone
 		var way := 1.0 if aim.x >= 0.0 else -1.0; swing_from = -1.35 * way; swing_to = 0.62 * way; smear_heavy = false
 		atk[1] = 0.13 * float(G.settings.swing); atk[2] = 0.18 * float(G.settings.swing); atk[3] = 34.0; atk[5] = 120.0; atk_wind = 0.09; atk_t = -atk_wind
+	if digging: var qk: float = [1.0, 1.0, 0.82, 0.70, 0.60][mini(G.tool_grade(), 4)]; atk[1] = 0.10 * qk * float(G.settings.swing); atk[2] = 0.09 * qk * float(G.settings.swing); atk_wind = 0.075 * qk; atk_t = -atk_wind; tool_hold = 1.1; Sfx.play("tool_swing", 0.32, 0.1, 1.15); return      # short and quick: it goes on as long as you hold the button
 	Sfx.play("tool_swing", 0.42, 0.1, 1.0 if tw != "sickle" else 1.25)      # 1.29.0: barely heard: what is struck does the talking (a greatsword's swing went with every blow)
 
-func _tool_pic(t: String) -> String: return "actors/wr_" + t + ("_%d" % (G.tool_grade() + 1) if t in ["pick", "axe"] else "")      # 1.29.3: in the metal it is made of
+func _tool_pic(t: String) -> String: return "actors/wr_" + t + ("_%d" % G.tool_grade() if t in ["pick", "axe"] else "")
 var tool_pic := ""               # the picture of the tool in hand
 func _take_tool(t: String) -> void:
 	tool = t; tool_hold = 0.7; tool_pic = _tool_pic(t); Looks.held(weapon, tool_pic)
@@ -704,7 +717,7 @@ func _put_tool_away() -> void:
 func _begin_attack() -> void:
 	buffered = 0.0
 	var tw := _tool_wanted()
-	if tw == "" and tooled(): tw = tool if tool != "" else "axe"      # at nothing, or at somebody: the tool all the same
+	if tw == "" and tooled(): tw = tool if tool != "" else "pick"      # at nothing, or at somebody: the tool all the same
 	if tw != "": _begin_tool_swing(tw); return                # a tree or a rock and nothing to fight: out comes the axe or the pick, for an overhead blow
 	if tool != "": _put_tool_away()
 	if arms.lent(): return                                             # (it is out there, on its way back)
@@ -757,7 +770,7 @@ var row_as := 0                    # how this row of the combo is struck: 0 a cu
 var press_age := 9.0               # seconds since the button went down
 var combo_was := 0                 # which blow of the combo the one being drawn is, to give it back if it turns into a charge
 var told := false                  # the others here have been shown this swing
-func can_charge() -> bool: return not tooled() and reload <= 0.0 and arms.away() < 2 and arms.chain.is_empty() and _tool_wanted() == ""
+func can_charge() -> bool: return not tooled() and not dig_hold and reload <= 0.0 and arms.away() < 2 and arms.chain.is_empty() and _tool_wanted() == ""
 func _next_attack() -> void:
 	if tooled():                                                      # held down, it goes on for as long as there is something in reach, and starts again at the next thing you come to
 		if buffered > 0.0 or (Input.is_action_pressed("attack") and _tool_wanted() != ""): _begin_attack()
@@ -765,13 +778,14 @@ func _next_attack() -> void:
 	if held_on and press_age >= TAP and Input.is_action_pressed("attack"):
 		if can_charge(): _to_charge(); return
 		if reload > 0.0 or arms.away() >= 2: buffered = 0.0; return      # (waiting for the weapon: the charge starts when it is back)
-	if buffered > 0.0: _begin_attack()
+	if buffered > 0.0 or (dig_hold and _tool_wanted() != ""): _begin_attack()
 func _to_charge() -> void:
 	if tool != "": _put_tool_away()
 	state = CHARGE; charge_by = "hold"; charge_t = minf(0.6, minf(press_age, TAP + 0.05) / float(wdef().charge.time)); buffered = 0.0; charged = false; arms.fought = 0.0
 func _still_down() -> bool:
 	## Drawn back, and the button not let go yet: the blow waits, and after TAP it becomes a charge.
 	if not held_on or atk_full or charged or tool != "" or not Input.is_action_pressed("attack"): return false
+	if press_age >= TAP and dig_ready(): combo = combo_was; dig_hold = true; state = MOVE; smear_t = 9.0; return true      # down in the dig, with nobody to fight: the button held down is for digging, from the first wall you come to
 	if press_age >= TAP and can_charge(): combo = combo_was; _to_charge()
 	return true
 
@@ -875,7 +889,7 @@ func _attack_tick(dt: float) -> void:
 	if atk_t <= swing and atk_t >= swing * (0.0 if atk_full else 0.3) and float(atk[3]) > 0.0:      # the blow lands as the blade comes across, not the instant it starts
 		var half := PI if atk_full else deg_to_rad(float(atk[5])) * 0.5
 		var origin := position + Vector2(0, -6)
-		var most := (3 if G.state.player.weapon == "dagger" and not charged and not atk_full else 99) if tool == "" else 1; var all: Array = world.creatures if tool == "" else (world.creatures.filter(func(c): return is_instance_valid(c) and c.aggro) if tooled() else [])      # an axe or a pick is not swung at anything alive, but for whoever is after you
+		var most := (3 if G.state.player.weapon == "dagger" and not charged and not atk_full else 99) if tool == "" else 1; var all: Array = world.creatures if tool == "" else (world.creatures.filter(func(c): return is_instance_valid(c) and c.aggro) if tooled() else [])      # an axe or a pick is not swung at anything alive, but for whoever is after you down there
 		if most < 99 and all.size() > 1: all = all.filter(func(c): return is_instance_valid(c)); all.sort_custom(func(a, b): return a.position.distance_squared_to(position) < b.position.distance_squared_to(position))      # 1.23.0: a knife cuts the three nearest to you, not a whole crowd
 		for c in all:
 			if atk_hit.size() >= most: break
@@ -886,7 +900,8 @@ func _attack_tick(dt: float) -> void:
 			if twin and is_instance_valid(c) and c.state != Creature.S_DEAD: _strike(c, atk_coef * 0.8, to.normalized().rotated(0.5) if to.length() > 1.0 else atk_dir, false)      # Twin Fangs
 		if not atk_props_done:
 			atk_props_done = true
-			world.hit_props(origin, atk_dir, float(atk[3]) * 0.8, half)
+			if tool != "" and digging: world.dig.strike(self, atk_dir)
+			else: world.hit_props(origin, atk_dir, float(atk[3]) * 0.8, half)
 	elif atk_t > swing + rec and not arms.chain.is_empty(): _chain()
 	elif atk_t > swing + rec * 0.45 and (buffered > 0.0 or (held_on and press_age >= TAP)) and not arms.shoots() and arms.chain.is_empty() and tool == "":
 		_next_attack()
@@ -896,6 +911,7 @@ func _attack_tick(dt: float) -> void:
 func arms_move() -> float:
 	## How fast you can walk while attacking: hardly at all with a blade in the air, a good deal better with something that shoots.
 	if arms.stride_t > 0.0: return arms.stride
+	if tool != "" and digging: return 0.62
 	if not arms.shoots() or tool != "": return float(wdef().get("stride", 0.25)) if tool == "" else 0.25
 	if wdef().has("stride"): return float(wdef().stride)
 	return float({"crossbow": 0.45, "bow": 1.0 if G.has_perk("fleetfoot") else 0.6, "axes": 0.65, "cannon": 0.45, "staff": 0.55, "wand": 0.75}[String(G.state.player.weapon)])
@@ -932,13 +948,22 @@ func weapon_tip() -> Vector2:
 	return position + hand.position + Vector2.from_angle(aim.angle() if thrust_pose() else -PI / 2.0) * 16.0
 func edge_over(ang: float, turning: float, row: int, side: float, out: float) -> bool:
 	## 1.13.0: whether the weapon in hand must be turned over for its edge to be on the right side. turning: which way it is being swung (1 clockwise,
-	## -1 the other way, 0 not at all): the edge leads. Held still, it faces ahead of you side on, and outward from the body facing us or away.
+	## -1 the other way, 0 not at all): the edge leads. Held still, it faces down (edge_down).
 	var e := Arsenal.edge(G.zw_hand(), G.state.player.weapon)
 	if tool != "": e = -1
 	if e == 0: return false
-	var want := turning
-	if want == 0.0: want = side if row == 0 else (-signf(out * sin(ang)) if absf(sin(ang)) > 0.05 else 1.0)
-	return want != 0.0 and signf(want) != float(e)
+	if turning != 0.0: edge_was = signf(turning); edge_at = anim_t
+	elif anim_t - edge_at < 0.22 and state == MOVE: turning = edge_was      # (between two blows it stays as it was: it does not turn over in the hand and back)
+	return (signf(turning) if turning != 0.0 else edge_down(ang, out)) != float(e)
+var edge_was := 1.0; var edge_at := -9.0
+func edge_down(ang: float, out: float) -> float:
+	## 2.0.0: which side of a thing held still at this angle its edge is on: 1 its clockwise side, -1 the other. The lower one, always, whichever way you face and however it is held ("this axe is facing the
+	## wrong direction when held and looking forward", and "axe blade should be facing downwards here"). So a curved blade has its point up, and what lies back over a shoulder has its edge away from your
+	## neck. A staff stands upright: its crook, or the lantern on it, is on the side you face; from the front and from behind it hangs clear of your head.
+	if tool == "" and G.state.player.weapon == "staff" and absf(cos(ang)) < 0.5:
+		if side_v in [1, 2]: return -1.0 if out * sin(ang) >= 0.0 else 1.0
+		return (-1.0 if sin(ang) > 0.0 else 1.0) * (-1.0 if lefty else 1.0)
+	return 1.0 if cos(ang) >= 0.0 else -1.0
 func thrust_pose() -> bool: return G.state.player.weapon != "greatsword"
 func darting() -> bool: return state == CAST and cast_kind in ArmsMore.DARTS
 func _heavy() -> void:
@@ -1201,13 +1226,13 @@ func _wind_to(sgn: float) -> float:
 func _stand(ps: Dictionary, row: int, side: float, base: Vector2, s_main: Vector2, s_off: Vector2, sheathed: bool) -> void:
 	## Puts a pose on the hero (HoldPose.of): the hands, what is in them, and the arms to match.
 	var hm: Vector2 = ps.main; var ho: Vector2 = ps.off; var wd := Vector2.from_angle(float(ps.w)); var fl: bool = ps.flip
-	var at: Vector2 = ((ps.loose_at if ps.has("loose_at") else (hm if String(ps.by) == "main" else ho)) - wd * float(ps.slide) * float(ps.long)).round(); var at2: Vector2 = (ps.loose2_at if ps.has("loose2_at") else ho).round(); long = float(ps.long); pose_row = int(ps.row) if String(ps.by) == "off" else Looks.level(long); pose_row2 = Looks.level(float(ps.long2))
+	var at: Vector2 = ((ps.loose_at if ps.has("loose_at") else (hm if String(ps.by) == "main" else ho)) - wd * float(ps.slide) * float(ps.long)).round(); var at2: Vector2 = (ps.loose2_at if ps.has("loose2_at") else ho).round(); long = float(ps.long); pose_row = int(ps.row) if String(ps.by) == "off" else Looks.row_of(long, int(ps.how)); pose_row2 = Looks.row_of(float(ps.long2), int(ps.how2))
 	hm = hm.round(); ho = ho.round()
 	if fl:                                                             # turned over whole, to the pixel: a fist is three pixels round its middle, a weapon's picture is drawn from its grip's corner
 		at.x = -at.x; at2.x = -at2.x; hm.x = -1.0 - hm.x; ho.x = -1.0 - ho.x; ps.w = PI - float(ps.w); ps.w2 = PI - float(ps.w2); ps.tome_at = Vector2(-1.0 - (ps.tome_at as Vector2).x, (ps.tome_at as Vector2).y)
 	var om := signf(s_main.x - base.x) if row != 0 else side; var oo := signf(s_off.x - base.x) if row != 0 else side; var tf := -1.0 if fl else 1.0
-	hand.position = at; hand2.position = at2; Looks.aim_held(hand, weapon, float(ps.w), edge_over(float(ps.w), float(ps.get("turn", 0.0)) * tf, row, side, om), pose_row); Looks.aim_held(hand2, weapon2, float(ps.w2), edge_over(float(ps.w2), float(ps.get("turn2", 0.0)) * tf, row, side, oo), pose_row2)
-	lz[0] = 1 if ps.front else -1; lz[1] = 1 if ps.front2 else -1; hand.visible = bool(ps.shown) and not dead; hand2.visible = bool(ps.shown2) and String(ps.by2) != "" and not dead
+	hand.position = at; hand2.position = at2; Looks.aim_held(hand, weapon, float(ps.w), int(ps.how) != 2 and edge_over(float(ps.w), float(ps.get("turn", 0.0)) * tf, row, side, om), pose_row); Looks.aim_held(hand2, weapon2, float(ps.w2), int(ps.how2) != 2 and edge_over(float(ps.w2), float(ps.get("turn2", 0.0)) * tf, row, side, oo), pose_row2)
+	lz[0] = (2 if int(ps.how) == 2 and side_v == 1 else 1) if ps.front else -1; lz[1] = (2 if int(ps.how2) == 2 and side_v == 1 else 1) if ps.front2 else -1; hand.visible = bool(ps.shown) and not dead; hand2.visible = bool(ps.shown2) and String(ps.by2) != "" and not dead
 	shield.visible = int(ps.tome) >= 0 and not dead
 	if int(ps.tome) >= 0:
 		var zn := String(G.weapon_now().get("zone", "")) if G.zw_hand() != "" else ""; shield_fr = 100 + int(HoldPose.TOME_ROW.get(zn, clampi(int(G.weapon_now().grade), 1, 6) - 1)) * 6 + int(ps.tome); shield.position = (ps.tome_at as Vector2).round(); lz[2] = 1 if ps.tome_front else -2; _shield_side(shield, false, shield_fr); shield.flip_h = fl
@@ -1216,7 +1241,7 @@ func _stand(ps: Dictionary, row: int, side: float, base: Vector2, s_main: Vector
 	elif shield.flip_h: shield.flip_h = false
 	var hinge := -side if row == 0 else 0.0; var out_m := signf(s_main.x - base.x) if row != 0 else -side; var out_o := signf(s_off.x - base.x) if row != 0 else -side; var hang: bool = bool(ps.hung) and state == MOVE
 	if side_v > 2: out_m *= 0.5; out_o *= 0.5
-	arm_data = [[s_main, hm, bool(ps.arm), lefty and row == 0, out_m, hang, hinge], [s_off, ho, bool(ps.arm2), row == 0 and not lefty and not bool(ps.arm2), out_o, hang, hinge]]
+	arm_data = [[s_main, hm, bool(ps.arm), lefty and row == 0, out_m, hang, hinge, state == MOVE], [s_off, ho, bool(ps.arm2), row == 0 and not lefty and not bool(ps.arm2), out_o, hang, hinge, state == MOVE]]
 	if bool(ps.get("free", false)): at_rest[0 if String(ps.by) == "off" else 1] = true      # 1.29.1: the hand with nothing in it hangs and swings with the figure
 	_finish_pose(row)
 func _finish_pose(row: int) -> void:
@@ -1355,7 +1380,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 				elif String(ps.by) == "main": ps.front = false
 		if over: _turn_over(); ps.flip = true; side = -1.0; base.x = -base.x; body.position = base; s_main.x = -s_main.x - 2.0; s_off.x = -s_off.x - 2.0
 		_stand(ps, row, side, base, s_main, s_off, sheathed); aim = aim_kept; return
-	pose_row = 0; pose_row2 = 0; long = 1.0; shield.flip_h = false; if G.state.player.weapon == "sword": shield_fr = clampi(int(G.weapon_now().grade), 1, 6) - 1
+	pose_row = 0; pose_row2 = 0; long = 1.0; var how := 0; shield.flip_h = false; if G.state.player.weapon == "sword": shield_fr = clampi(int(G.weapon_now().grade), 1, 6) - 1
 	var in_front := sin(ang) > -0.2
 	if row == 0: in_front = cos(ang) * side > -0.3                     # 1.5.0: side on, the weapon arm is the near arm: raised for a cut it stays in front of you; only a blade drawn back over the shoulder goes behind
 	if row == 2: in_front = sin(ang) > 0.6                             # 0.55.0: with your back to us the sword arm stays behind the body through a swing; it used to be drawn across your back
@@ -1435,8 +1460,8 @@ func _animate(dt: float, inp: Vector2) -> void:
 	else:
 		hand.position = h_main
 		if state == MOVE and hurt_t <= 0.0 and buffered <= 0.0 and wname != "dagger":            # at ease a weapon is CARRIED, not pointed: nobody walks about with a sword held out at arm's length
-			var gs := wtex == "w_greatsword"; var c := HoldPose.held(HoldPose.SHOULDERED if gs else HoldPose.CARRY, side_v, lefty)      # 1.29.1: from each of the eight sides as it is seen from there: a blade low at your side, point ahead; a greatsword back over your shoulder, the other arm free
-			h_main = s_main + ((c[1] as Vector2) + (Vector2(0, absf(stride) * 0.4) if gs else HoldPose.swing(side_v, -stride) * 0.8)) / KK; w_ang = c[0]; in_front = c[2]; long = c[3]; fa_on = false; hand.position = h_main
+			var gs := wtex == "w_greatsword"; var c := HoldPose.held(HoldPose.SHOULDERED if gs else (HoldPose.CARRY_LOW if tool != "" else HoldPose.CARRY), side_v, lefty)      # 1.29.1: from each of the eight sides as it is seen from there: a blade upright at your side; a tool level, its head ahead; a greatsword back over your shoulder, the other arm free
+			h_main = s_main + ((c[1] as Vector2) + (Vector2(0, absf(stride) * 0.4) if gs else HoldPose.swing(side_v, -stride) * 0.8)) / KK; w_ang = c[0]; in_front = c[2]; long = c[3]; how = c[4]; fa_on = false; hand.position = h_main
 			at_rest[1] = wname != "sword"
 		if wname == "dagger":                                                                 # twin daggers: the hands take turns
 			var a2 := aim.angle() + 0.45 * side; var ready := s_off + Vector2.from_angle(aim.angle()) * 3.5 + Vector2(0, 3)      # 1.5.0: the dagger not striking is held low and forward, point toward the foe (it stood up by the face)
@@ -1471,7 +1496,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	var hinge := -side if row == 0 else 0.0
 	var out_m := signf(s_main.x - base.x) if row != 0 else -side; var out_o := signf(s_off.x - base.x) if row != 0 else -side      # which way is "away from the body" for each shoulder
 	var arm_front := in_front or row == 1
-	if state == MOVE and row == 0: arm_front = not lefty
+	if state == MOVE and side_v in [0, 3]: arm_front = not lefty      # 2.0.0: at a slant too: facing left the weapon is in the far hand, and that arm is behind you ("the arm is placed in front of the body")
 	if side_v == 3 and (h_main if lefty else h_off).y < (s_main if lefty else s_off).y - 1.5:      # (the far arm, raised, goes up behind the head)
 		if lefty: arm_front = false; in_front = false
 		else: off_front = false
@@ -1501,14 +1526,15 @@ func _animate(dt: float, inp: Vector2) -> void:
 		if state == ATTACK and slam: long = lerpf(1.0, Looks.seen(w_ang), clampf(atk_t / maxf(0.01, float(atk[1])), 0.0, 1.0))
 		elif state == ATTACK and thrust or darting() or state == DASH or (state == CHARGE and charge_by == "hold" and wname != "greatsword"): long = Looks.seen(w_ang)
 		elif state == ATTACK and not atk_full: long = Looks.seen(w_ang, (0.62 if tool == "" else 0.4) * clampf(Vector2.from_angle(w_ang).dot(aim.normalized()), 0.0, 1.0))      # (raised over your head it stands up, and is seen whole)
-		pose_row = Looks.level(long)
-	Looks.aim_held(hand, weapon, w_ang, edge_over(w_ang, going, row, side, out_m), pose_row); Looks.aim_held(hand2, weapon2, hand2.rotation, edge_over(hand2.rotation, going, row, side, out_o))      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
+		pose_row = Looks.row_of(long, how)
+	elif how != 0: pose_row = Looks.row_of(long, how)
+	Looks.aim_held(hand, weapon, w_ang, how != 2 and edge_over(w_ang, going, row, side, out_m), pose_row); Looks.aim_held(hand2, weapon2, hand2.rotation, edge_over(hand2.rotation, going, row, side, out_o))      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
 	# 0.92.11: the axe's edge is drawn on one side of its handle, which leads a chop that turns one way and trails one that turns the other;
 	# a chop to your right turns the other way, so there the axe is turned over, and its edge meets the tree
-	lz[0] = 1 if in_front else -1; hand.visible = not dead and not arms.lent(); hand2.visible = wname == "dagger" and not dead
+	lz[0] = (2 if how == 2 and side_v == 1 else 1) if in_front else -1; hand.visible = not dead and not arms.lent(); hand2.visible = wname == "dagger" and not dead
 	shield.visible = wname == "sword" and not dead
 	if tool != "": shield.visible = false; hand2.visible = false      # both hands are on the tool
 	var hang: bool = row != 0 and state == MOVE
 	if side_v > 2: out_m *= 0.5; out_o *= 0.5
-	arm_data = [[s_main, h_main, arm_front, lefty and row == 0, out_m, hang, hinge], [s_off, h_off, off_front, row == 0 and not lefty and not off_front, out_o, hang, hinge]]
+	arm_data = [[s_main, h_main, arm_front, lefty and row == 0, out_m, hang, hinge, state == MOVE], [s_off, h_off, off_front, row == 0 and not lefty and not off_front, out_o, hang, hinge, state == MOVE]]
 	_finish_pose(row); aim = aim_kept

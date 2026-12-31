@@ -367,6 +367,8 @@ func hello(uid_: String, name_: String, ver: String) -> void:
 	var rec = (G.state.get("guests", {}) as Dictionary).get(uid_)
 	var seats: Array = G.state.get("seats", [])
 	if not seats.has(uid_): seats.append(uid_); G.state["seats"] = seats
+	var wd = world()
+	if wd != null and wd.dig != null: wd.dig.keep()                    # (all that has been dug so far)
 	welcome.rpc_id(id, _shared(G.state), rec if rec != null else {}, owners, _roster(), seats.find(uid_) + 1)
 	for k in marks.keys(): if beat - float(marks[k]) > 60.0: marks.erase(k)
 	marks_.rpc_id(id, marks, beat)
@@ -426,6 +428,18 @@ func record_(uid_: String, rec: Dictionary) -> void:
 	if is_host and peers.has(from) and String(peers[from].uid) == uid_ and uid_ != "": G.state["guests"][uid_] = rec
 
 # ------------------------------------------------------------------ the shared state
+const DIG_OWN := ["bits", "fill", "at"]
+static func _melt(have, more) -> void:
+	## Two games each began to write down the same layer at the same moment: both stay.
+	if have is Dictionary and more is Dictionary:
+		for k in more:
+			if k in DIG_OWN: continue
+			if not (have as Dictionary).has(k): have[k] = more[k].duplicate(true) if more[k] is Dictionary or more[k] is Array else more[k]
+			elif have[k] is Dictionary or have[k] is Array: _melt(have[k], more[k])
+			else: have[k] = more[k]
+	elif have is Array and more is Array:
+		var known_ := (have as Array).map(func(e): return JSON.stringify(e))
+		for e in more: if not known_.has(JSON.stringify(e)): have.append(e.duplicate(true) if e is Dictionary or e is Array else e)
 func _copy(v):
 	return v.duplicate(true) if (v is Dictionary or v is Array) else v
 
@@ -440,11 +454,13 @@ func _keyed(a) -> bool: return a is Array and not a.is_empty() and a[0] is Dicti
 func _diff(a, b, path: Array, out: Array, counting: bool) -> void:
 	## What turns a into b, as a list of [path, kind, value].
 	if a is Dictionary and b is Dictionary:
+		var rock: bool = path.size() in [1, 3] and String(path[0]) == "dig"      # what has been dug out goes a way of its own (Dig.say)
 		for k in b:
+			if rock and k in DIG_OWN: continue
 			if not a.has(k): out.append([path + [k], "set", _copy(b[k])])
-			else: _diff(a[k], b[k], path + [k], out, counting or (path.is_empty() and COUNT.has(k)) or String(k) == "loaded")      # 1.15.0: what is loaded in a machine is added up, like the stock
+			else: _diff(a[k], b[k], path + [k], out, counting or (path.is_empty() and COUNT.has(k)) or String(k) == "loaded" or (path.size() > 1 and String(path[0]) == "dig" and String(k) in ["hold", "coal", "lodes"]))      # 1.15.0: what is loaded in a machine is added up, like the stock
 		for k in a:
-			if not b.has(k): out.append([path + [k], "del", null])
+			if not b.has(k) and not (rock and k in DIG_OWN): out.append([path + [k], "del", null])
 	elif a is Array and b is Array:
 		if (_keyed(a) or _keyed(b)) and (a.is_empty() or _keyed(a)) and (b.is_empty() or _keyed(b)):      # things with a number of their own: added, taken away or changed one by one
 			var ia := {}; var ib := {}
@@ -542,11 +558,36 @@ func ops_(ops: Array) -> void:
 	var from := multiplayer.get_remote_sender_id()
 	if not _known() or (not is_host and from != 1): return
 	ops = ops.filter(func(op): return op is Array and op.size() == 3 and op[0] is Array and not op[0].is_empty() and op[0].size() < 24 and not SKIP.has(String(op[0][0])))      # 1.9.0: nobody can touch another player's hero, the code, or who is let in
-	for op in ops: _apply(G.state, op); _apply(shadow, op)
 	if is_host:
 		for id in peers:
 			if id != from: ops_.rpc_id(id, ops)
+	var w0 = world()
+	if w0 != null and w0.dig != null and w0.dig.away:                  # in the lift: what is said about the dig waits until it has arrived
+		var held: Array = ops.filter(func(op): return String(op[0][0]) == "dig")
+		if not held.is_empty(): w0.dig.late.append(["ops", held]); ops = ops.filter(func(op): return String(op[0][0]) != "dig")
+	take_late(ops)
+func take_late(ops: Array) -> void:
+	if ops.is_empty(): return
+	for op in ops:
+		if String(op[0][0]) == "dig" and String(op[1]) == "set" and op[2] is Dictionary and op[0].size() <= 3:
+			var have = G.state
+			for k in op[0]: have = _step(have, k) if have != null else null
+			if have is Dictionary and not (have as Dictionary).is_empty() and (op[0].size() != 2 or String(op[0][1]) == "layers"): _melt(have, op[2]); _apply(shadow, op); continue
+		_apply(G.state, op); _apply(shadow, op)
 	_after(ops)
+
+# ------------------------------------------------------------------ digging together (Dig, "digging together")
+func dug(l: int, list: Array) -> void:
+	var at := PackedInt32Array(); var what := PackedFloat32Array()
+	for q in list: at.append(int(q[0])); what.append(float(q[1]))
+	dug_n[0] += list.size(); dug_.rpc(l, at, what)
+var dug_n := [0, 0]             # tiles told to the others, and heard of from them (for the tests)
+@rpc("any_peer", "reliable")
+func dug_(l: int, at: PackedInt32Array, what: PackedFloat32Array) -> void:
+	if not _known() or at.size() != what.size() or at.size() > 4000 or l < 0 or l > DigThemes.LAST or not G.state.has("dig"): return
+	var w = world(); dug_n[1] += at.size()
+	if w == null or w.dig == null: Dig.put_away(l, at, what)
+	else: w.dig.dug_by(l, at, what)
 
 func _after(ops: Array) -> void:
 	## The shop here is made to match what another player changed.
@@ -560,6 +601,7 @@ func _after(ops: Array) -> void:
 		if tops.has("finish") or tops.has("facade"): w.town.net_look()      # 0.93.0: room finishes and the shop's paint
 		if tops.has("cut"): w.net_cut()
 		if tops.has("poi"): w.poi_refresh()
+		if w.dig != null and (tops.has("dig") or tops.has("poi")): w.dig.synced(ops.filter(func(op): return String(op[0][0]) == "dig")); w.dig.unlocked(ops.filter(func(op): return String(op[0][0]) == "poi" and op[0].size() > 1).map(func(op): return String(op[0][1])))
 	if tops.has("journal"): G.journal_changed.emit()
 	tops.erase("time"); tops.erase("play_time")                       # the host's clock ticks many times a second: that alone is no reason to lay every open window out again
 	if not tops.is_empty(): G.changed.emit()
@@ -575,7 +617,10 @@ var stood := ""                 # the zone this player was last in, above ground
 func area() -> String:
 	var w = world()
 	if w == null: return ""
-	if not w.zone.is_empty(): stood = ""; return "z%d" % int(w.zone.get("slot", -1))
+	if not w.zone.is_empty():
+		stood = ""
+		if String(w.zone.get("kind", "")) == "dig": return "" if w.dig.away else "d%d" % Dig.lv      # each layer of the dig is a place of its own; in the lift you are nowhere
+		return "z%d" % int(w.zone.get("slot", -1))
 	var at: Vector2 = w.player.position; var a := String(w.isle_at(at))
 	if a != stood and stood != "" and (String(w.isle_at(at + Vector2(0, 40))) == stood or String(w.isle_at(at - Vector2(0, 40))) == stood): return stood      # 1.21.0: along the line between two zones, who runs what does not change at every step: it takes a few steps past it
 	stood = a; return a
@@ -667,7 +712,7 @@ func _avatar() -> Dictionary:
 		"wt": String(p.weapon.texture.resource_path) if p.weapon.texture != null else "", "wm": p.weapon.self_modulate, "wo": p.weapon.offset, "h": [p.hand.position, p.hand.rotation, p.weapon.flip_v, p.lz[0], p.hand.visible, p.pose_row],
 		"h2": [p.hand2.position, p.hand2.rotation, p.weapon2.flip_v, p.lz[1], p.hand2.visible, p.pose_row2], "sh": [p.shield.position, p.shield.visible, p.lz[2], p.shield_fr, 1 if p.shield.texture == DB.t("actors/w_shield_back_g") else (2 if p.shield.texture == DB.t("actors/w_shield_turn_g") else 0), p.shield.flip_h], "arm": p.arm_data, "sl": p.sleeve_col, "gl": p.glove_col, "bp": p.body.position, "bs": p.body.scale,
 		"mt": [p.rig.position, snappedf(p.rig.rotation, 0.01)], "cg": [snappedf(p.charge_shown(), 0.02), p.blade_mid().round(), p.charge_ramp()] if p.charge_shown() > 0.0 else [],
-		"fxs": [p.rage_t, p.ward_hp, p.thorn_t, p.aim, p.snare_t, p.ward_flash, p.thorn_flash, p.chill_t, p.burn_t], "do": w.hud.doing(), "kn": p.kn.look(), "ws": w.town.hand_uid() if w.town != null else -1}      # 0.88.0: ws: the station they are working by hand, which runs in everyone's game
+		"fxs": [p.rage_t, p.ward_hp, p.thorn_t, p.aim, p.snare_t, p.ward_flash, p.thorn_flash, p.chill_t, p.burn_t], "do": w.hud.doing(), "kn": p.kn.look(), "ws": w.town.hand_uid() if w.town != null else -1, "ln": G.lantern(), "rd": int(w.dig.rails.ride.m.uid) if w.dig != null and w.dig.on() and w.dig.rails != null and w.dig.rails.ride != null else 0, "gh": w.dig.danger.seen_ghosts() if w.dig != null and w.dig.on() and w.dig.danger != null else PackedVector2Array()}      # 0.88.0: ws: the station they are working by hand, which runs in everyone's game
 
 const AV_LOOK := ["lk", "w", "sl", "gl", "wt", "wm"]      # 0.92.0: how a player looks changes seldom and is big: it goes reliably, apart from the 15-a-second update
 var t_avl := 0.0; var avl_sent := 0; var t_far := 0.0
@@ -1089,6 +1134,7 @@ func spawn_(inst: Dictionary, pos: Vector2) -> void:
 		for c in w.creatures:
 			if is_instance_valid(c) and String(c.inst.get("tag", "")) == tag and c.state != Creature.S_DEAD: return
 	var c2 = w.spawn_creature(inst, pos)
+	if inst.get("rush", false): c2.aggro = true; c2.state = Creature.S_CHASE; c2.cd = 0.6      # (out of a nest, or a trap: straight at you)
 	if inst.get("boss", false): w.boss = c2
 
 func take(p) -> void:

@@ -55,6 +55,6 @@
   "ground": [],
   "props": [[0, -1, "wb_icecream"], [5, 0, "wb_conesign"], [-6, 1, "wb_queue"], [7, -3, "tree_snowpine1"], [-9, -3, "tree_snowpine0"], [8, 2, "barrel!"], [-10, 3, "rock_snow"], [4, 4, "clump_tundra_grass"]],
   "air": [],
-  "folk": [{"at": [3.0, 0.5], "who": "villager_m20", "frame": 17, "name": "Gunnar", "say": ["Business is slow. I can't think why.", "The spot was very cheap.", "I had a customer in the spring. He wanted soup.", "It never melts. That's the good thing about up here."]}],
+  "folk": [{"at": [3.0, 0.5], "who": "villager_m20", "frame": 17, "name": "Gunnar", "say": ["Business is slow. I can't think why.", "The spot was very cheap.", "I had a customer in the spring. He wanted soup.", "It never melts. That's the good thing about down here."]}],
   "find": {"at": [0, -0.3], "text": "Have a cone", "say": "Frostberry. You can no longer feel your teeth.", "again": "The next batch is still setting. It is always still setting.", "every": 2, "give": [["food", 1]]}}
 ]

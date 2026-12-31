@@ -102,6 +102,9 @@ def make(n):
     return o / pk * 0.80
 if __name__ == '__main__':
     os.makedirs('/tmp/foley', exist_ok=True)
+    sys.modules['amb'] = sys.modules['__main__']
+    try: import amb_dig; ALL.update(amb_dig.ALL)                          # (only in the digging game: the layers under the shop)
+    except ImportError: pass
     for n in sys.argv[1:] or list(ALL):
         o = make(n); p = '/tmp/foley/%s.f32' % n; o.T.astype('<f4').tofile(p); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', p, '-c:a', 'libvorbis', '-q:a', '4', os.path.join(AUDIO, n + '.ogg')], check=True); os.remove(p)
         print(n, '%d kB' % (os.path.getsize(os.path.join(AUDIO, n + '.ogg')) // 1000))

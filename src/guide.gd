@@ -6,7 +6,7 @@ extends Node2D
 ##
 ## Town keeps one and asks it to look round a few times a second (Town._physics_process). What it stands over is read out of the line itself (NAMED), so that the
 ## two can never say different things.
-const NAMED := [["Finished Cards bin", "bin"], ["Card Press", "card_press"], ["Card Cutter", "card_cutter"], ["in a Display Case", "market_stall"], ["Stock hatch", "hatch"], ["Essence Altar", "imbue_altar"], ["Serve the customer", "till"], ["sign by the front door", "sign"], ["Go upstairs", "up"], ["Paper Vat", "paper_mill"], ["Ink Mill", "ink_vat"]]
+const NAMED := [["Finished Cards bin", "bin"], ["Card Press", "card_press"], ["Card Cutter", "card_cutter"], ["in a Display Case", "market_stall"], ["Stock hatch", "hatch"], ["Essence Altar", "imbue_altar"], ["Serve the customer", "till"], ["sign by the front door", "sign"], ["Go upstairs", "up"], ["Basement", "cellar"], ["Paper Vat", "paper_mill"], ["Ink Mill", "ink_vat"]]
 const LAST := "blank"                # the last goal it helps with (1.29.0: ink too: it was the first sale)
 const PICTURE := ["....#######....", "....#hhYYs#....", "....#hhYYs#....", "....#hhYYs#....", "....#hhYYs#....", "#####hhYYs#####", "#hhhhhYYYYssss#", ".#hhhhYYYYsss#.", "..#hhhYYYYss#..", "...#hhYYYYs#...", "....#hYYYs#....", ".....#hYs#.....", "......#Y#......", ".......#......."]
 var world: World
@@ -18,6 +18,13 @@ func _init(w: World) -> void:
 	world = w; z_index = 60; name = "Guide"; visible = false
 	var m := CanvasItemMaterial.new(); m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED; material = m      # as bright at night as at noon
 
+## Test 2: goals that send you to somebody in town, by what the line calls the place: the arrow stands over it out on the square, and the gold mark on the round map is there.
+const IN_TOWN := [["Hesper's stall", "market"], ["at the Gilded Hand", "tavern"]]
+static func shop_named(w: World, line: String) -> Dictionary:
+	for n in IN_TOWN:
+		if line.contains(String(n[0])): for s in w.town.signs: if String(s.id) == String(n[1]) and is_instance_valid(s.n): return s
+	return {}
+
 static func named(line: String) -> String:
 	for n in NAMED: if line.contains(String(n[0])): return String(n[1])
 	return ""
@@ -28,6 +35,9 @@ func look() -> void:
 	if world.in_shop() and world.player != null and world.hud != null and world.hud.decor == null and not G.state.is_empty() and not G.goal_past(LAST):
 		var line := G.goal_now(world.town.queue.size() if not Net.client() else int(not Net.till.is_empty())); var what := named(line)
 		if what != "": _stand(what)
+	elif world.zone.is_empty() and world.player != null and world.hud != null and not G.state.is_empty() and not G.goal_past(LAST) and world.isle_at(world.player.position) == "city":
+		var s := shop_named(world, G.goal_now(0))
+		if not s.is_empty(): over = String(s.id); foot = Vector2(s.n.position.x + s.n.size.x / 2.0, s.n.position.y + (-3.0 if s.n.visible else s.n.size.y - 5.0)).round()      # (over its name, while that is up)
 	visible = over != ""
 	if over != was: t = 0.0
 	queue_redraw()
@@ -43,6 +53,7 @@ func _stand(what: String) -> void:
 		"hatch": var sh := world.stock_hatch(); at = Vector2((sh.x + 1) * T, float(world.shop_rect().position.y * T) - 46.0); spot = world.stock_spot()
 		"till": spot = world.town.till(); at = spot + Vector2(0, -44)
 		"sign": if world.town.sign_node != null and is_instance_valid(world.town.sign_node): at = world.town.sign_node.position + Vector2(0, -16); spot = world.town.sign_node.position
+		"cellar": spot = world.cellar_spot(); at = spot + Vector2(0, -58)
 		"up": spot = world.up_bed_spot(0); at = spot + Vector2(-12, -34)
 		_:
 			var near := 1e12

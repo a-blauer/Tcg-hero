@@ -19,7 +19,7 @@
   "clear": [10, 7],
   "ground": [["soil", 0, 0, 5.2, 1.8]],
   "props": [[0, -1, "wa_pumpkinshed"], [-6, 0, "pumpkin"], [6, 0, "barrel"], [7, 1, "pumpkin"], [-8, -2, "bush_ember"], [8, -3, "tree_autumn0"], [2, 4, "clump_autumn_grass"]],
-  "folk": [{"at": [3.4, 1.5], "who": "villager_h", "frame": 17, "name": "Herb", "say": ["The shed was for my tools.", "They told me to keep it out of the wind.", "I can't get my rake out."]}]},
+  "folk": [{"at": [3.4, 1.5], "who": "villager_h", "frame": 17, "name": "Herb", "say": ["The shed was for my tools.", "They told me to keep it out of the damp.", "I can't get my rake out."]}]},
  {"id": "autumn_moon", "name": "the Spare Moon", "x": 781, "y": 133,
   "clear": [10, 8],
   "ground": [["path", 0, 0, 4.4, 1.7]],
@@ -64,6 +64,6 @@
   "props": [[-4, -3, "wa_departures"], [-6, -1, "wa_goosebags"], [11, 3, "bush_ember"], [4, 5, "clump_autumn_grass"]],
   "flat": [["wa_runway", 0, 0.6]],
   "moves": [["wa_windsock", -7.6, -2.0, 0], ["wa_goose_lead", 5.6, 0.9, 0], ["wa_goose_scarf", 3.8, 0.0, 0], ["wa_goose", 3.6, 1.9, 0], ["wa_goose", 2.0, -0.9, 0], ["wa_goose_pack", 1.7, 2.8, 0], ["wa_goose", 0.1, -1.6, 0], ["wa_goose_scarf", -0.2, 3.6, 0], ["wa_goose_pack", -6.2, 1.3, 0]],
-  "read": [{"at": [-4, -2.2], "up": 46, "text": "Read the board", "name": "Departures", "say": ["South: on time. North: canceled until spring.", "Please stay behind the bird in front of you."]}, {"at": [5.8, 1.2], "up": 22, "text": "Talk to the captain", "name": "The captain", "say": ["Honk.", "Honk honk. (First frost. Not a minute later.)"]}],
+  "read": [{"at": [-4, -2.2], "up": 46, "text": "Read the board", "name": "Departures", "say": ["Up: on time. Down: canceled until further notice.", "Please stay behind the bird in front of you."]}, {"at": [5.8, 1.2], "up": 22, "text": "Talk to the captain", "name": "The captain", "say": ["Honk.", "Honk honk. (First frost. Not a minute later.)"]}],
   "find": {"at": [-6, -0.2], "text": "Open the lost luggage", "say": "One very small scarf, and some change for the trip.", "again": "Nobody has come back for the rest of it.", "every": 0, "give": [["cloth", 1], ["gold", 5]]}}
 ]

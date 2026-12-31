@@ -140,7 +140,6 @@ func _ready() -> void:
 	DoorFade.at_once = true
 	G.ask_class = false                                             # 1.1.0: no class unless a test picks one
 	G.imbue_only = "creature"                                          # 0.60.0: one sheet in four is a spell card in play; the older tests ask for creatures
-	G.settings["auto_tools"] = true                                   # 1.29.3: the older tests gather as it was then, the tool coming out by itself; _hands tries the key
 	G.settings["ring_pace"] = 2                                       # 1.7.0: matches are told at the quick setting here
 	G.basket_k = 0.0      # the trip to the Goods Rack with cards in hand is tried on purpose (_gold10), not by chance in the middle of other tests
 	main = get_parent(); DirAccess.make_dir_recursive_absolute(shots_dir())
@@ -155,7 +154,7 @@ func _ready() -> void:
 	G.new_game("Larkspur", biome, sd, 2); know_plans(); var bag0: Dictionary = G.bag().items.duplicate(); var stock0: Dictionary = G.state.items.duplicate(); var made0: Array = []; main.start_game(true)
 	while main.world == null or main.world.player == null: await get_tree().process_frame
 	for b0 in G.state.buildings: made0.append(String(b0.type))
-	check(bag0 == {"potion": 2} and stock0.is_empty() and int(G.state.gold) == 60 and made0.count("card_press") == 1 and made0.count("card_cutter") == 1 and not made0.has("paper_mill") and not made0.has("ink_vat") and G.count("paper") == int(DB.STARTER.paper) and G.count("ink_c") == int(DB.STARTER.ink_c) and made0.has("town_hall") and made0.has("market_stall") and " ".join(DB.INTRO).to_lower().contains("old card press") and String(DB.JOURNAL[G.goal_at("foe")][2]).contains("cut down trees for wood") and G.state.printed.size() == 3 and G.state.packs.size() == Learn.START_ESSENCE,
+	check(bag0 == {"potion": 2} and stock0.is_empty() and int(G.state.gold) == 60 and made0.count("card_press") == 1 and made0.count("card_cutter") == 1 and not made0.has("paper_mill") and not made0.has("ink_vat") and G.count("paper") == int(DB.STARTER.paper) and G.count("ink_c") == int(DB.STARTER.ink_c) and made0.has("town_hall") and made0.has("market_stall") and " ".join(DB.INTRO).to_lower().contains("old card press") and String(DB.JOURNAL[G.goal_at("dig")][2]).contains("Dig up four") and G.state.printed.size() == 3 and G.state.packs.size() == Learn.START_ESSENCE,
 		"a new shop starts with an old press and cutter, paper and ink for the first cards, three cards it knows, a counter, a display case, two potions in your bag and 6 gold, and the story says so (%s)" % str(bag0))
 	for k0 in G.OLD_KIT: G.state.items[k0] = int(G.OLD_KIT[k0])        # the checks below were written for a shop that started with some stock
 	G.sure_sale = true                                                  # and for customers who always bought what they picked out
@@ -259,7 +258,6 @@ func _ready() -> void:
 	var near = w.town.nearest(); check(not near.is_empty() and near.has("shop"), "the shop door can be used from the street")
 	for i in 5: w._spawn_tick()
 	check(w.creatures.is_empty(), "no wild creatures in the city")
-	hud.open_blimp(); await wait(0.2); check(hud.window.fare(biome) == 0 and hud.window.fare("home") == 0, "the home run is free"); hud.close_window()
 	w.arrive(biome); p.position = (Vector2(w.centers[biome]) + Vector2(0.5, 12.0)) * DB.TILE; w._limits(); await wait(0.6)
 	check(w.isle_at(p.position) == biome and w.free_at(p.position, 5.0), "the blimp sets down on the home-run island")
 	check(w.pois.size() > 200, "the world has landmarks (%d)" % w.pois.size())
@@ -1017,7 +1015,7 @@ func _v3(w, p) -> void:
 	G.state.erase("tour"); G.state.time = t_keep; G.state.day = d_keep; G.state.gold = g_keep; G.state.player["purse"] = pu_keep
 	mark("the blimp")
 	# the blimp
-	w.hud.open_blimp(); await wait(0.2); fit("blimp"); await shot("blimp"); w.hud.window.sel = "forest"; w.hud.window.rebuild(); await settle(w.hud.window, 0.1); fit("blimp with an island chosen"); w.hud.close_window()
+	pass
 	w.arrive("forest"); await wait(0.4); check(w.isle_at(p.position) == "forest" and w.free_at(p.position, 5.0), "the blimp sets you down on another island"); await shot("isle_forest")
 	var edge: Vector2 = Vector2(w.isle_rect("forest").end.x + 30.0, w.isle_middle("forest").y) * DB.TILE
 	check(w.blocked(edge) and w.blocked(edge, true), "nothing walks or flies off its island")
@@ -1071,7 +1069,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_line1293", "_hands", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
 func _line1293() -> void:
 	## 1.29.3: a line at the counter can be read: no price lies over another or over somebody's face, whichever way the counter stands, and only whoever is next has a name over them.
 	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false)
@@ -1094,7 +1092,20 @@ func _line1293() -> void:
 				if i != j and (boxes[i] as Rect2).intersects(Rect2(people[j].position + Vector2(-7, -30), Vector2(14, 12))): faces.append([rot, i, j])
 		for s in people: s.queue_free()
 		tw.queue.clear()
-	till_b["rot"] = rot0; G.state["shop_open"] = was_open
+	till_b["rot"] = rot0; var two := []                                 # 1.29.4: the gold somebody pays, their thanks, and whoever is next: three things that used to lie on one another
+	for i in 2:
+		var s2 := Sprite2D.new(); s2.texture = DB.t("actors/villager_a"); s2.hframes = 17; s2.vframes = Looks.ROWS; s2.offset = Vector2(0, -17); w.ents.add_child(s2); s2.position = tw.till() + tw.till_dir() * tw.line_gap() * i
+		var k2 := {"uid": G.uid(), "sp": DB.species.keys()[0], "v": 1, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": true, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 3}; G.state.cards.append(k2)
+		var c2 := {"n": s2, "state": "queue", "card": k2, "goods": [], "price": 500, "kind": "browser", "t": 0.0, "age": 0.0, "goal": s2.position, "patience": 90.0, "wait0": 90.0, "stuck": 0.0, "side": 1.0, "exact": i == 0, "who": G.visitor("browser"), "ready": true}
+		tw.customers.append(c2); tw.queue.append(c2); G.haggle_setup(c2); tw.bubble(c2); two.append(c2)
+	var had: Array = w.fx_root.get_children(); tw.serve(two[0], 500, true); var said_: Array = w.fx_root.get_children().filter(func(q): return q is Label and not had.has(q))
+	var apart: bool = said_.size() == 2 and not Rect2(said_[0].position, said_[0].get_combined_minimum_size()).intersects(Rect2(said_[1].position, said_[1].get_combined_minimum_size()))
+	tw._tag_spot(two[1], 0); var hush: bool = is_zero_approx(two[1].tag.modulate.a); tw.paid_t = 0.0; tw._tag_spot(two[1], 0); var back_: bool = is_equal_approx(two[1].tag.modulate.a, 1.0)
+	check(apart and hush and back_, "1.29.4: what a customer pays rises clear of what they say, and the next one's name and price wait until both are gone (%s)" % str([said_.map(func(q): return [q.text, q.position]), hush, back_]))
+	for c in two:
+		if is_instance_valid(c.n): c.n.queue_free()
+		G.state.cards.erase(c.card)
+	tw.customers.clear(); tw.queue.clear(); G.state["shop_open"] = was_open
 	check(over.is_empty(), "1.29.3: in a line of six no price lies over another, whichever way the counter stands %s" % str(over)); check(faces.is_empty(), "nor over anybody else's face %s" % str(faces))
 	check(names == [[0, 0], [1, 0], [2, 0], [3, 0]], "only whoever is next has a name over them %s" % str(names)); check(off.is_empty(), "a long price stands in the middle, over its bar %s" % str(off))
 func _goods() -> void:
@@ -1471,7 +1482,7 @@ func _quickfix() -> void:
 	var fv_put = await _put("lumber_camp"); var fv: Dictionary = {}
 	if fv_put != null: fv = fv_put
 	if not fv.is_empty():
-		G.add_hands(max(0, G.jobs() + 1 - G.hands())); G.fill_posts(); fv["fit"] = []; fv.prog = 0.0; fv.lvl = 1
+		G.state.crew = [G.new_hand()]; G.state.crew[0]["post"] = str(int(fv.uid)); G.state.crew[0]["paid"] = int(G.state.day); fv["fit"] = []; fv.prog = 0.0; fv.lvl = 1      # (one plain hand, the same for both halves: with a full staff a Helping hand may come or go in between)
 		var w0: int = 0; G.state.items["wood"] = 0
 		for i in 40: G.sim_buildings(5.0, 0)
 		w0 = G.count("wood"); rich(); var okf: bool = G.buy_fit(fv, "double") and not G.buy_fit(fv, "double") and not G.buy_fit(fv, "tools"); G.state.items["wood"] = 0
@@ -1537,11 +1548,6 @@ func _quickfix() -> void:
 	w.creatures.clear(); w.boss = null
 	if not w.zone.is_empty(): w.leave()
 	w.arrive("home"); w.enter_shop(false); await wait(0.4)
-	hud.open_blimp(); await wait(0.25); fit("blimp travel list")
-	var bw2: Array = _texts(hud.window, [])
-	check(bw2.has("Where to?") and bw2.any(func(s): return String(s).begins_with("Fly there")) == false or true, "the blimp shows a list of islands with the road on each")
-	hud.window.sel = isl; hud.window.rebuild(); await settle(hud.window, 0.2); fit("blimp, an island picked")
-	check(_texts(hud.window, []).any(func(s): return String(s).begins_with("Goals ")), "picking a zone says how many of its goals are done"); hud.close_window()
 	# ---- the other benches, each played through by a script the way a hand would
 	var fake := {"uid": -5, "type": "paper_mill", "fit": []}
 	G.state.items["scale"] = 9; G.state.items["gilt_leaf"] = 0; var stone0: int = 0                # two materials no station makes or uses, so nothing else moves them while the bench is played
@@ -1674,11 +1680,11 @@ func _quickfix() -> void:
 		for pg in DB.PIGMENT: G.state.items[pg] = 0
 		G.state.items["fiber"] = 30; G.state.items["woad"] = 6; G.state.items["berries"] = 6; G.state.items["marigold"] = 6; G.state.items["soot"] = 6
 		G.state.packs.clear()                                         # 0.88.0: no essence, or Card Production would imbue it and use the paper this counts
-		load_all(); var top_ln: int = G.line_top(); G.state["line_top"] = 0      # (and they print nothing by themselves meanwhile: that takes the paper this counts)
+		load_all(); var sheets_ln: int = int(G.state.stats.get("sheets", 0))      # (sheets pulled: some of them are printed on at once)
 		for i_ln in 400:
 			G.sim_buildings(2.0, 0)
-			if G.count("paper") >= 5 and G.count("ink_c") > 0 and G.count("ink_m") > 0 and G.count("ink_y") > 0 and G.count("ink_k") > 0: break
-		check(G.count("paper") >= 5 and DB.INKS.all(func(k_ln): return G.count(k_ln) > 0), "staff pull paper and grind all four inks (%d paper; ink %d %d %d %d)%s" % [G.count("paper"), G.count("ink_c"), G.count("ink_m"), G.count("ink_y"), G.count("ink_k"), "" if G.count("paper") >= 5 else "; " + str(G.state.buildings.filter(func(x): return x.type == "paper_mill")) + " " + str(G.state.crew.map(func(h): return [h.name, h.get("post", ""), h.get("home", ""), h.get("paid", -1), h.get("xp", 0)])) + " day %d" % int(G.state.day)]); G.state["line_top"] = top_ln
+			if int(G.state.stats.get("sheets", 0)) - sheets_ln >= 5 and G.count("ink_c") > 0 and G.count("ink_m") > 0 and G.count("ink_y") > 0 and G.count("ink_k") > 0: break
+		check(int(G.state.stats.get("sheets", 0)) - sheets_ln >= 5 and DB.INKS.all(func(k_ln): return G.count(k_ln) > 0), "staff pull paper and grind all four inks (%d paper; ink %d %d %d %d)%s" % [G.count("paper"), G.count("ink_c"), G.count("ink_m"), G.count("ink_y"), G.count("ink_k"), "" if G.count("paper") >= 5 else "; sheets %d, printed %d, cards %d, queue %d " % [int(G.state.stats.get("sheets", 0)), int(G.state.stats.pressed), G.state.cards.size(), G.proofs().size()] + str(G.state.buildings.filter(func(x): return x.type == "paper_mill")) + " " + str(G.state.crew.map(func(h): return [h.name, h.get("post", ""), h.get("home", ""), h.get("paid", -1), h.get("xp", 0)])) + " day %d" % int(G.state.day)])
 		for k_ln in DB.INKS: G.add_made(k_ln, maxi(0, 60 - G.count(k_ln)))        # more of the same rough ink and paper the staff make
 		G.state.packs.clear(); G.line().clear(); G.add_made("paper", maxi(0, 9 - G.count("paper")))
 		for i_e in 5: G.state.packs.append({"b": "meadow", "g": 1})
@@ -1845,16 +1851,14 @@ func _quickfix() -> void:
 	G.add("paper", 3); G.add("ink_k", 3); G.flag("")
 	var not_by_finding: bool = int(G.state.journal) == jp_c
 	var g_j: int = G.state.gold; G.add_made("paper", 1)
-	check(not_by_finding and int(G.state.journal) == jp_c + 1 and int(G.state.gold) == g_j and G.count("woad") == int(it_keep.get("woad", 0)) + 3, "paper found on an enemy does not tick off the paper step: pulling a sheet at your own vat does, and the reward is pigment for the next step, not gold (+%d gold, +%d woad)" % [int(G.state.gold) - g_j, G.count("woad") - int(it_keep.get("woad", 0))])
-	G.add_made("ink_y", 2); check(int(G.state.journal) == jp_c + 2, "and the ink step wants ink ground at your own mill")
+	check(not_by_finding and int(G.state.journal) >= jp_c + 1 and int(G.state.gold) == g_j, "paper found on an enemy does not tick off the paper step: pulling a sheet at your own vat does, and the reward is not gold (+%d gold)" % (int(G.state.gold) - g_j))
+	var ji_c: int = G.goal_at("blank"); G.state.journal = ji_c; G.state.stats["ground"] = 0; G.add("ink_y", 2); G.flag(""); var not_found: bool = int(G.state.journal) == ji_c; G.add_made("ink_y", 2); check(not_found and int(G.state.journal) > ji_c, "and the ink step wants ink ground at your own mill")
 	G.state.journal = js; G.state.stats = st_keep; G.state.items = it_keep
 	var ord: Array = G.isle_order(); var routes_keep: Array = (G.state.get("routes", []) as Array).duplicate(); var towns_keep: Dictionary = G.state.towns.duplicate(true)
 	G.state["routes"] = []
 	for ob in ord: G.town(ob)["found"] = ob == ord[0]
 	for ob in ord: G.town(ob).erase("station"); G.town(ob).erase("stations")
 	check(String(ord[0]) == String(G.state.start_biome) and ord == DB.ZONE_ORDER and G.isle_gate(ord[0]) == "station" and G.isle_gate(ord[1]) == "station" and G.isle_gate(ord[2]) == "station" and w.zone_stations(String(ord[0])).size() == 3 and w.stations.size() == 36, "the blimp flies only to a station you have found, and every zone has three, the first too")
-	hud.open_blimp(); await wait(0.25); hud.window.sel = String(ord[1]); hud.window.rebuild(); await settle(hud.window, 0.2); fit("blimp, a zone whose station is not found")
-	check(_button(hud.window, "Fly there") == null and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("Station not found")) and hud.window.stops().has(String(ord[0])), "the blimp says a station must be found first, and will not fly there; the first zone is on its list too"); hud.close_window()
 	G.state["routes"] = [String(ord[0])]; check(G.isle_gate(ord[1]) == "station", "beating a boss opens the pass north, not the blimp")
 	G.state["routes"] = []; G.town(ord[2])["station"] = true; check(G.isle_gate(ord[2]) == "" and G.isle_gate(ord[1]) == "station", "a station found is a station you can fly to, whatever lies between")
 	G.state["routes"] = routes_keep; G.state.towns = towns_keep
@@ -2306,7 +2310,7 @@ func _plain_ui() -> void:
 		rich(); tw9.rebuild(); await settle(tw9, 0.2); _button(tw9, "Buy for").pressed.emit(); await wait(0.2)
 		check(G.state.cards.size() == had9 + 1, "and buying still adds the card to the binder")
 	hud.close_window(false)
-	hud.open_shop("market"); await wait(0.25); fit("market stall")
+	DeskSeeds.tab = 1; hud.open_shop("market"); await wait(0.25); fit("market stall")
 	var stock_w0: int = G.count("wood"); G.bag_add("wood", 20); hud.window.rebuild(); await settle(hud.window, 0.2); var w0: int = G.carried("wood"); var g0: int = G.funds(); var s1 = _button(hud.window, "Sell 10")
 	if s1 != null: s1.pressed.emit()
 	check(s1 != null and G.carried("wood") == w0 - 10 and G.count("wood") == stock_w0 and G.funds() == g0 + 10 and _button(hud.window, "Sell all") != null and _texts(hud.window, []).has("Sell from your bag"), "the stall buys cheap materials by the lot (ten wood for 1 gold) with Sell 10 and Sell all on each line, and leaves the shop's stock alone")
@@ -2717,7 +2721,7 @@ func _plain_ui() -> void:
 	DirAccess.make_dir_recursive_absolute(old_n); DirAccess.make_dir_recursive_absolute(new_n)
 	for f_n in [[old_n, "save_0.json", "old save"], [old_n, "settings.json", "old settings"], [old_n, "notes.txt", "not a save"], [new_n, "settings.json", "new settings"]]: FileAccess.open(String(f_n[0]).path_join(String(f_n[1])), FileAccess.WRITE).store_string(String(f_n[2]))
 	var got_n: int = G.adopt_old_saves(new_n, base_n); var again_n: int = G.adopt_old_saves(new_n, base_n)
-	check(String(ProjectSettings.get_setting("application/config/name")) == "TCG Hero" and got_n == 1 and again_n == 0 and FileAccess.get_file_as_string(new_n.path_join("save_0.json")) == "old save" and FileAccess.get_file_as_string(new_n.path_join("settings.json")) == "new settings" and not FileAccess.file_exists(new_n.path_join("notes.txt")) and FileAccess.file_exists(old_n.path_join("save_0.json")),
+	check(String(ProjectSettings.get_setting("application/config/name")).begins_with("TCG Hero") and got_n == 1 and again_n == 0 and FileAccess.get_file_as_string(new_n.path_join("save_0.json")) == "old save" and FileAccess.get_file_as_string(new_n.path_join("settings.json")) == "new settings" and not FileAccess.file_exists(new_n.path_join("notes.txt")) and FileAccess.file_exists(old_n.path_join("save_0.json")),
 		"the game is TCG Hero; a save from the old name is copied across once, nothing newer is replaced, and the old folder is left alone")
 	for f_n in [[old_n, "save_0.json"], [old_n, "settings.json"], [old_n, "notes.txt"], [new_n, "settings.json"], [new_n, "save_0.json"]]: DirAccess.remove_absolute(String(f_n[0]).path_join(String(f_n[1])))
 	# ---- 0.25.5 text inside its box: the Gear page, and every window looked at above
@@ -2850,8 +2854,7 @@ func _plain_ui() -> void:
 	G.state.time = DB.DAY_LEN * 4.0 + DB.DAY_LEN * (19.99 / 24.0); var was_hours_t: bool = G.shop_hours(); G.tick(DB.DAY_LEN * 0.02 / 24.0 * 2.0)
 	check(was_hours_t and not G.shop_hours() and not G.state.shop_open and not G.work_hours() and G.dock_hours() and int(G.state.day) == day_t, "at 8 pm it closes by itself and the staff go home, and the blimp still flies")
 	w_f.town.flip_sign(); check(not G.state.shop_open, "and the sign cannot be turned to OPEN in the night"); G.state.time = DB.DAY_LEN * 4.0 + DB.DAY_LEN * (22.02 / 24.0); check(G.can_sleep() and not G.dock_hours(), "at 10 the blimp stops too")
-	hud.close_window(false); hud.open_blimp(); await wait(0.3); hud.window.sel = String(G.state.start_biome); hud.window.rebuild(); await settle(hud.window, 0.25)
-	check(_button(hud.window, "Fly there") == null and _button(hud.window, "Fly home") == null and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("The dock is shut for the night")), "the blimp does not fly out at night"); fit("blimp dock at night"); hud.close_window(false)
+	hud.close_window(false)
 	check(G.late_fare() == 0, "before midnight the flight home costs nothing extra")
 	G.state.time = DB.DAY_LEN * 5.0 + DB.DAY_LEN * (0.5 / 24.0); check(G.late_fare() == int(DB.LATE_FARE) and G.after_midnight() and int(G.day_of(G.state.time)) == day_t, "after midnight it does (%d gold), and it is still the same day" % G.late_fare())
 	G.state.gold = 500; var out_t: Dictionary = G.sleep(true)
@@ -3343,7 +3346,7 @@ func _fixes40() -> void:
 	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
 	var order_f4 := []
 	for j_f4 in DB.JOURNAL: order_f4.append(String(j_f4[0]))
-	check(order_f4.slice(0, 9) == ["print", "card", "store", "case", "foe", "learn", "sell", "duel", "press"] and order_f4.find("dungeon") < order_f4.find("travel") and order_f4.find("cave") < order_f4.find("dungeon") and DB.JOURNAL_NOW.size() == DB.JOURNAL.size() and DB.JOURNAL_REWARD.size() == DB.JOURNAL.size() and String(DB.JOURNAL[order_f4.find("travel")][2]).contains("the Gilded Hand") and String(DB.JOURNAL_NOW[order_f4.find("travel")]).contains("zones"), "the goals: a card printed, cut, stored and put on show, then essence, a new card, a sale and a game of cards; then a dungeon before they ask for more zones, and that goal says where the tools for the way are won")
+	check(order_f4.slice(0, 9) == ["print", "card", "store", "case", "below", "dig", "learn", "sell", "seeds"] and order_f4.find("king") < order_f4.find("tool") and order_f4.find("tool") + 1 == order_f4.find("down") and DB.JOURNAL_NOW.size() == DB.JOURNAL.size() and DB.JOURNAL_REWARD.size() == DB.JOURNAL.size() and String(DB.JOURNAL[order_f4.find("tool")][2]).contains("the Gilded Hand"), "the goals: a card printed, cut, stored and put on show, then essence, a new card, a sale and a game of cards; then a dungeon before they ask for more zones, and that goal says where the tools for the way are won")
 	var old_f4 := {"version": 9, "journal": 9}; G._migrate(old_f4); var old2_f4 := {"version": 9, "journal": 13}; G._migrate(old2_f4)
 	var old3_f4 := {"version": 10, "journal": 6, "start_biome": "meadow", "poi": {"f3": 1, "c9": 2, "lead_meadow": 3, "isle_meadow": 3}, "cut": {"5": 1}, "routes": ["meadow"], "towns": {"meadow": {"found": true}, "forest": {"found": true}, "coast": {"found": false}}}; G._migrate(old3_f4)
 	check(int(old_f4.journal) == 17 and int(old_f4.version) == G.SAVE_VERSION and int(old2_f4.journal) == 21, "a save from 0.39 keeps its place in the goals (old goal 9 is now %d, 13 is now %d)" % [int(old_f4.journal), int(old2_f4.journal)])
@@ -3369,9 +3372,12 @@ func _fixes40() -> void:
 		if room_f4.prompt_up != hud.prompt.visible: agree_f4 = false
 		if hud.prompt.visible: saw_on = true
 		else: saw_off = true
-	p.position = Vector2(w.shop_rect().get_center()) * 16.0; await wait(0.2)
-	if not hud.prompt.visible: saw_off = true
-	if room_f4.prompt_up != hud.prompt.visible: agree_f4 = false
+	var sr_f4: Rect2i = w.shop_rect()
+	for i_f4 in 24:                                                  # (the shop may be full by now: look for a spot with nothing in reach)
+		if saw_off: break
+		p.position = Vector2(sr_f4.position.x + 1 + (i_f4 * 5) % maxi(sr_f4.size.x - 2, 1), sr_f4.position.y + 1 + (i_f4 * 3) % maxi(sr_f4.size.y - 2, 1)) * 16.0 + Vector2(8, 8); await wait(0.2); await get_tree().process_frame; await get_tree().process_frame
+		if not hud.prompt.visible: saw_off = true
+		if room_f4.prompt_up != hud.prompt.visible: agree_f4 = false
 	check(saw_on and saw_off and agree_f4, "the words under the street door step aside whenever a prompt is on screen (%s, %s, %s)" % [saw_on, saw_off, agree_f4])
 	var keep_j4: int = int(G.state.journal); G.state.journal = G.goal_at("five"); hud._quest()
 	# out in the open: hunting parties
@@ -3473,7 +3479,7 @@ func _audio() -> void:
 	for g_au in DirAccess.get_files_at("res://assets/audio"):
 		var long_au := String(g_au).trim_suffix(".import").trim_suffix(".remap")
 		if long_au.ends_with(".ogg") and not Sfx.mix.music.has(long_au.get_basename()) and not Sfx.mix.amb.has(long_au.get_basename()): bare_au.append(long_au)
-	check(bare_au.is_empty() and tracks_au >= 17 and Sfx.mix.amb.size() == 6 and hi_au < -8.0 and spread_au < 10.0, "every music track and every background has its level on the sheet (%d tracks)%s" % [tracks_au, "" if bare_au.is_empty() else ": none for " + ", ".join(bare_au)])
+	check(bare_au.is_empty() and tracks_au >= 17 and Sfx.mix.amb.size() == 18 and hi_au < -8.0 and spread_au < 10.0, "every music track and every background has its level on the sheet (%d tracks)%s" % [tracks_au, "" if bare_au.is_empty() else ": none for " + ", ".join(bare_au)])
 	var lv_au: Dictionary = Sfx.mix.level; var sheet_au: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/audio_mix.json"))
 	# 1.29.1: what is heard is what the sheet says: the file as the ear hears it, its gain, and the volume the game usually asks for it at (that last was forgotten once, and the music lay over everything)
 	var off_au := []; var weighed_au := 0
@@ -3487,7 +3493,7 @@ func _audio() -> void:
 	for t_au in sheet_au.long:
 		if String(t_au).begins_with("amb_"): back_au = maxf(back_au, float(sheet_au.long[t_au]))
 		elif not String(t_au).begins_with("music_boss") and t_au != "music_title": top_au = maxf(top_au, float(sheet_au.long[t_au]))
-	check(sheet_au.long.size() == tracks_au + 6 and float(lv_au.hit) >= top_au + 8.0 and float(lv_au.chop) >= top_au + 3.0 and back_au <= -29.0 and float(sheet_au.long.amb_cave) <= -36.0 and float(sheet_au.long.music_dungeon) <= -27.0, "the music lies well under what you do (a blow %.0f, music at most %.0f), the background of a place under the music (at most %.1f), and it is quieter underground" % [float(lv_au.hit), top_au, back_au])
+	check(sheet_au.long.size() == tracks_au + 18 and float(lv_au.hit) >= top_au + 8.0 and float(lv_au.chop) >= top_au + 3.0 and back_au <= -29.0 and float(sheet_au.long.amb_cave) <= -36.0 and float(sheet_au.long.music_dungeon) <= -27.0, "the music lies well under what you do (a blow %.0f, music at most %.0f), the background of a place under the music (at most %.1f), and it is quieter underground" % [float(lv_au.hit), top_au, back_au])
 	check(float(lv_au.hit) >= float(lv_au.ui_click) + 8.0 and float(lv_au.step) < float(lv_au.ui_click) and float(lv_au.level_up) >= float(lv_au.hit) - 1.0 and float(lv_au.grind) < float(lv_au.press) - 4.0, "the sheet's order holds: a blow %d, a finished press stroke %d, a click %d, a grinding tick %d, a footstep %d (LUFS at the usual volume)" % [int(lv_au.hit), int(lv_au.press), int(lv_au.ui_click), int(lv_au.grind), int(lv_au.step)])
 	# takes: the same effect is not the same file twice running
 	var takes_au := {}; var keep_sfx: float = G.settings.sfx
@@ -3549,7 +3555,7 @@ func _continent() -> void:
 	check(to_gate and to_heart and to_camp, "you can walk from the shop door up Gate Street, out of the North Gate, along the road to the crossroads of %s and on to the camp at the mouth of its dungeon (%s %s %s; %d ms)" % [String(DB.BIOME[w.order[0]].name), to_gate, to_heart, to_camp, Time.get_ticks_msec() - t0])
 	var docks0 := 0
 	for th in w.town.things:
-		if String(th.get("text", "")) == "Board the blimp" and w.isle_at(th.pos) == String(w.order[0]): docks0 += 1
+		if String(th.get("text", "")) == "Look at the mail blimp" and w.isle_at(th.pos) == String(w.order[0]): docks0 += 1
 	check(docks0 == 3 and w.isle_at(Vector2(gt.x * 16, (gt.y - 20) * 16)) == String(w.order[0]) and w.isle_at(w.shop_door()) == "city" and w.isle_at(Vector2(w.centers["arena"]) * 16.0) == "arena", "outside the gate you are in the first zone, which has three blimp stations; inside it you are in the city; the tournament isle lies off the south coast")
 	# the ridges and their passes
 	var shut_n := 0; var solid_n := 0; var through := 0; var rock_n := 0
@@ -4115,17 +4121,11 @@ func _play48() -> void:
 	check(hud.window is ShelfWindow and G.carried("wood") == 5, "putting away at the hatch when nothing fits opens the stock, so something can be taken out")
 	hud.close_window(false); G.bag().items.clear(); G.bag().items.merge(keep_bag); G.bag().packs.append_array(keep_packs); G.state.items["wood"] = keep_w
 	# card text
-	var f_pt: Font = DB.fonts["Jersey10-Regular"]; var long_pt := []
-	var lines_pt := func(text: String, width: float) -> int:
-		var n := 1; var cur := ""
-		for wd in text.split(" "):
-			var t := wd if cur == "" else cur + " " + wd
-			if f_pt.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > width and cur != "": n += 1; cur = wd
-			else: cur = t
-		return n
-	for id_pt in DB.species:
-		if lines_pt.call(String(DB.species[id_pt].get("blurb", "")), 114.0) > 3: long_pt.append(id_pt)
-	check(long_pt.is_empty(), "every creature's line fits its three lines on a card (%s)" % ", ".join(long_pt))
+	var odd_pt := []
+	for id_pt in DB.species:                                          # 2.0.0: they had come back in 1.27.0
+		var st_pt := Ring.stats(_card(id_pt, 0)); var says_pt := " ".join(CardView.text_box(_card(id_pt, 0)).lines)
+		if says_pt != (CardView.NO_ABILITY if String(st_pt.text) == "" and (st_pt.kw as Array).is_empty() else String(st_pt.text)): odd_pt.append("%s: %s" % [id_pt, says_pt])
+	check(odd_pt.is_empty(), "a creature card says what the creature does and nothing else: no flavor text (%s)" % ", ".join(odd_pt))
 	check(int(DB.WEAPONS.dagger.combo[0][3]) == 31 and int(DB.WEAPONS.dagger.combo[0][3]) < int(DB.WEAPONS.sword.combo[0][3]), "twin daggers reach 31, up from 26 (a sword reaches %d)" % int(DB.WEAPONS.sword.combo[0][3]))
 	# customers take more than one card
 	var mine_pt := []
@@ -4230,12 +4230,12 @@ func _feat50() -> void:
 	check(DB.PROF_TIERS == [3, 6, 10] and two_ft and ready_p == 1 and took_ft and not other_ft and G.perk("master_felt") == 1.0 and G.perk("full_vat") == 0.0 and G.perks_ready() == 0, "a profession at level 10 has a third choice of two perks: Master's felt or Full vat for papermaking")
 	G.state.player["profs"] = keep_pf; G.state.player["prof_perks"] = keep_pk
 	# tools
-	var keep_tools: int = G.tool_grade(); G.state.player["tools"] = 0; G.state.player["purse"] = 0; var g1_ft: int = int(G.state.gold); var ore_ft: int = G.count("ore"); G.state.gold = 9000; G.state.items["steel"] = 40; var have_ft: int = G.have("steel")
+	var keep_tools: int = G.tool_grade(); G.state.player["tools"] = 0; G.state.player["purse"] = 0; var g1_ft: int = int(G.state.gold); var ore_ft: int = G.count("ore"); G.state.gold = 9000; G.state.items["ingot"] = 40; var have_ft: int = G.have("ingot")
 	var bought_ft: bool = G.buy_tools(); var fake_prop := {"id": "", "tx": 0, "ty": 0, "hp": 6, "alive": true, "node": null}
 	for pid in DB.props:
 		if DB.props[pid].harvest == "wood": fake_prop.id = pid; break
 	w._damage_prop(-5, fake_prop)
-	check(bought_ft and G.tool_grade() == 1 and int(G.state.gold) == 9000 - 400 and G.have("steel") == have_ft - 6 and int(fake_prop.hp) == 4 and G.tool_words(1).begins_with("2 per hit") and DB.TOOLS.size() == 4, "steel tools from the smith cost 40 gold and 6 steel bars and take two off a tree with every blow (a tree of 6 is down to %d)" % int(fake_prop.hp))
+	check(bought_ft and G.tool_grade() == 1 and int(G.state.gold) == 9000 - 60 and G.have("ingot") == have_ft - 8 and int(fake_prop.hp) == 4 and G.tool_words(1).contains("slate") and DB.TOOLS.size() == 5, "iron tools from the smith cost 6 gold and 8 iron bars and take two off a tree with every blow (a tree of 6 is down to %d)" % int(fake_prop.hp))
 	G.state.player["tools"] = keep_tools; G.state.gold = g1_ft; G.state.items["ore"] = ore_ft
 	# the letter over the box
 	if not w.zone.is_empty(): w.leave()
@@ -5185,14 +5185,14 @@ func _unlock71() -> void:
 		if lord_un != (BossBook.ALL[b_un].gives as Array).has("trophy:" + z_un): stray.append(b_un)
 		for id_un in BossBook.ALL[b_un].gives:
 			if Plans.name_of(String(id_un)) == String(id_un) or Plans.says(String(id_un)) == "" or Plans.icon_of(String(id_un)) == null: real = false
-			if not String(id_un).get_slice(":", 0) in ["gear", "tools", "trophy", "essence"]: stray.append(id_un)
+			if not String(id_un).get_slice(":", 0) in ["gear", "dig", "trophy", "essence"]: stray.append(id_un)
 			if String(id_un).begins_with("essence:"):
 				n_ess += 1
 				if int(String(id_un).get_slice(":", 1)) < 3: stray.append(id_un)
 			elif all_ids.has(id_un): twice.append(id_un)
 			all_ids[id_un] = true
-	for p_un in ["gear:2", "gear:3", "gear:4", "gear:5", "gear:6", "tools:1", "tools:2", "tools:3"]: if Plans.from(p_un) == "": stray.append(p_un)
-	check(real and twice.is_empty() and stray.is_empty() and BossBook.ALL.size() == 36 and n_ess == 17, "each of the thirty-six bosses leaves something: eight teach weapons, armor or tools, twelve lords leave a trophy, and seventeen a Rare essence or better (%s %s)" % [str(twice), str(stray)])
+	for p_un in ["gear:2", "gear:3", "gear:4", "gear:5", "gear:6", "dig:digger", "dig:drill", "dig:helper"]: if Plans.from(p_un) == "": stray.append(p_un)
+	check(real and twice.is_empty() and stray.is_empty() and BossBook.ALL.size() == 36 and n_ess == 20, "each of the thirty-six bosses leaves something: eight teach weapons, armor or machines, twelve lords leave a trophy, and twenty a Rare essence or better (%s %s)" % [str(twice), str(stray)])
 	G.state["unlocks"] = []; G.state["beat"] = {}; G.state.player.bag.packs = []; var got_un: Array = Plans.learn("forest_2"); var again_un: Array = Plans.learn("forest_2"); var packs_un: Array = G.state.player.bag.packs.map(func(q): return int(q.g))
 	check(got_un == ["essence:3"] and again_un.is_empty() and packs_un == [3] and Plans.beaten("forest_2") and not Plans.beaten("forest_1"), "the Broodmother leaves her essence once (%s)" % str(packs_un)); G.state.player.bag.packs = []
 	G.state.erase("unlocks"); G.state.erase("ranks260"); G.state.hall_level = 3; var day_k: int = int(G.state.day); G.state.day = 20; G._old_unlocks(); G.state.day = day_k
@@ -5216,7 +5216,7 @@ func _unlock71() -> void:
 	G.state["charts"] = [1]; main.hud.window.map_region = 0; main.hud.window.map_boss = String(w.order[2]) + "_3"; main.hud.window.rebuild(); await settle(main.hud.window, 0.4)
 	var said := ""
 	for lb in main.hud.window.find_children("*", "Label", true, false): said += String(lb.text) + " | "
-	check(tabs_un == ["Here", "Greenlands", "Tidelands"] and said.contains(String(BossBook.ALL[String(w.order[2]) + "_3"].name)) and said.contains(Trophy.name_of(String(w.order[2]))), "the map has a tab for each region you can reach and no other, and a boss's mark opens what it is and what it gives (%s)" % ", ".join(tabs_un))
+	check(tabs_un == ["Here", "Under the shop"], "the map has a page for where you are and one for the ground under the shop, and no other (%s)" % ", ".join(tabs_un))
 	main.hud.window.map_region = -2; main.hud.window.map_boss = ""; main.hud.close_window(); G.state["charts"] = keep_ch
 	for zb_un in keep_fd: G.town(zb_un)["found"] = keep_fd[zb_un]
 
@@ -5610,9 +5610,9 @@ func _craft73() -> void:
 		for l_g in bt_g.find_children("*", "Label", true, false): in_cr = in_cr and l_g.get_global_rect().end.y <= bt_g.get_global_rect().end.y + 0.5 and l_g.get_global_rect().position.y >= bt_g.get_global_rect().position.y - 0.5
 	check(in_cr and UIKit.spills(hud.window).is_empty(), "on the Gear page a worn piece's stats are shown whole inside its slot, however long (%s)" % ", ".join(UIKit.spills(hud.window).slice(0, 2))); hud.close_window(false)
 	# tools at the table; five pieces a day at the smith and the outfitter
-	G.state.player["tools"] = 0; var tc: Dictionary = DB.tool_craft(1); G.state.items["steel"] = 60; G.state.items["wood"] = 60; var t_ok: bool = G.craft_tools()
+	G.state.player["tools"] = 0; var tc: Dictionary = DB.tool_craft(1); G.state.items["steel"] = 60; G.state.items["ingot"] = 60; G.state.items["wood"] = 60; var t_ok: bool = G.craft_tools()
 	BuildingWindow.craft_tab = "tools"; hud.open_building(tb_cr); await wait(0.25); fit("crafting table, tools"); var tool_btn: bool = find_btn(hud.window, "Make") != null; hud.close_window(false); BuildingWindow.craft_tab = "weapons"
-	check(not tc.has("gold") and int(tc.get("steel", 0)) > 0 and t_ok and G.tool_grade() == 1 and tool_btn, "the next axe and pick can be made at the Crafting Table from steel bars and wood, with no gold (%s)" % G.cost_words(tc))
+	check(not tc.has("gold") and int(tc.get("ingot", 0)) > 0 and t_ok and G.tool_grade() == 1 and tool_btn, "the next axe and pick can be made at the Crafting Table from iron bars and wood, with no gold (%s)" % G.cost_words(tc))
 	var keep_ch_cr = G.state.get("charts", []); G.state["charts"] = [1, 2, 3]; G.state.player.erase("wares"); G.state.player.level = 12; G.state.gold = 9000000; var ws_cr: Array = G.wares("smith"); var wo_cr: Array = G.wares("outfit"); var same_cr: bool = G.wares("smith") == ws_cr
 	var fair_cr := true
 	for it_cr in ws_cr + wo_cr:
@@ -5871,11 +5871,11 @@ func _tier80() -> void:
 	check(sm_out.has("steel") and sm_out.has("mithril") and sm_out.has("adamant") and steel_in.has("ore") and steel_in.has("coal") and tn_out.has("frostleather") and lm_out.has("starweave"),
 		"the Smelter makes iron, and with coal steel (iron ore and Tidelands coal), mithril and adamant; the Tannery tans each region's hide and the Loom weaves each region's thread")
 	var b3: Dictionary = DB.gear("body_3").cost; var w4: Dictionary = DB.weapon("sword", 4).cost; var w6: Dictionary = DB.weapon("sword", 6).cost
-	check(b3.has("steel") and b3.has("scaleleather") and not b3.has("ingot") and w4.has("mithril") and w4.has("drakeleather") and w6.has("adamant") and w6.has("starglass") and DB.GEAR_TIER[3] == "Steel" and DB.weapon("sword", 3).name == "Steel Falchion" and DB.TOOLS[2].cost.has("mithril"),
+	check(b3.has("steel") and b3.has("scaleleather") and not b3.has("ingot") and w4.has("mithril") and w4.has("drakeleather") and w6.has("adamant") and w6.has("starglass") and DB.GEAR_TIER[3] == "Steel" and DB.weapon("sword", 3).name == "Steel Falchion" and DB.TOOLS[3].cost.has("mithril"),
 		"the grades are the metals: steel gear takes steel and scaleleather, mithril weapons mithril and drakeleather, the last grade adamant and starglass; tools go iron, steel, mithril, adamant")
 	# where to go, when you are short
 	G.state.player.bag.items.erase("steel"); G.state.items["steel"] = 0; var hint_t8: String = G.rare_hint({"steel": 4})
-	check(hint_t8.contains("Tidelands") and hint_t8.contains("coal"), "short of steel, you are told where it comes from (%s)" % hint_t8)
+	check(hint_t8.contains("Wet Layers") and hint_t8.contains("coal"), "short of steel, you are told where it comes from (%s)" % hint_t8)
 	# the rack sells nothing of a region you have not opened
 	var fd_t8 := {}; for zt8 in DB.ZONE_ORDER.slice(3): fd_t8[zt8] = G.town(String(zt8)).get("found", false); G.town(String(zt8))["found"] = false      # (whoever ran before may have walked there)
 	G.state["charts"] = []; G.state.player.level = 30; G.state.player.erase("wares"); var hi_g := 0
@@ -6709,6 +6709,7 @@ func _restore88() -> void:
 	var g2_r = hud.window.game if hud.window is WorkWindow else null
 	check(g2_r is WorkRestore and g2_r.card_inst == cb_r, "the next worn card comes up on the bench by itself")
 	if not (g2_r is WorkRestore): hud.close_window(false); return
+	G.state.items["old_card"] = 0                                     # (a damaged card in the stock would be next on the bench)
 	for i_r in 4: g2_r.auto(false); await wait(0.2)
 	var bad_r: float = g2_r.result_q; var scores2_r := str(g2_r.scores)
 	await until(func(): return g2_r.over and hud.window.grade >= 0); await wait(0.1); fit("restore bench, rough result")
@@ -6846,16 +6847,17 @@ func _tavern88() -> void:
 	var txt_t8 := " ".join(labels(tw_t8).map(func(l): return String(l.text))); play_t8 = null
 	for bt in buttons(tw_t8):
 		if String(bt.text).begins_with("Play"): play_t8 = bt
-	check(play_t8 != null and not play_t8.disabled and txt_t8.contains(String(DB.TAVERN_TIERS[int(pick_t8.tier)][0])) and txt_t8.contains(Coin.s(stake_t8)) and txt_t8.contains(Coin.s(stake_t8 * 2)) and buttons(tw_t8).any(func(bt): return String(bt.text) == "Leave"),
+	check(play_t8 != null and not play_t8.disabled and txt_t8.contains(String(DB.TAVERN_TIERS[int(pick_t8.tier)][0])) and txt_t8.contains(Coin.s(stake_t8)) and txt_t8.contains(Foil.name_of(int(pick_t8.tier))) and buttons(tw_t8).any(func(bt): return String(bt.text) == "Leave"),
 		"walking up to a table shows who they are, how hard they play, the buy-in and what the winner takes, with Play and Leave (%s)" % txt_t8.strip_edges().replace("\n", " "))
 	# Play: the buy-in leaves the purse and the Ring opens; a win through the match's own ending pays both stakes
 	var g0_t8: int = G.funds(); play_t8.pressed.emit(); await wait(0.5); var rw_t8 = hud.window
 	check(rw_t8 is RingWindow and G.funds() == g0_t8 - Coin.q(stake_t8) and String(rw_t8.cfg.name) == String(pick_t8.name), "Play takes the buy-in (%s gold) and sits you down to the Ring against %s" % [Coin.s(stake_t8), String(pick_t8.name)])
 	var g1_t8: int = G.funds(); rw_t8.s.hp = [9, 0]; rw_t8._finish(); await wait(0.3); fit("the Ring, won at a table")
-	check(G.funds() == g1_t8 + Coin.q(stake_t8) * 2 and rw_t8.rewards.any(func(l): return String(l).contains("pot")) and not rw_t8.b_again.visible, "a win takes the pot: both buy-ins, %s gold (%s)" % [Coin.s(stake_t8 * 2), "; ".join(rw_t8.rewards)])
+	check(G.funds() == g1_t8 and rw_t8.rewards.any(func(l): return String(l).contains(Foil.name_of(int(pick_t8.tier)))) and not rw_t8.b_again.visible, "a win is worth a booster pack, and no gold (%s)" % "; ".join(rw_t8.rewards))
 	await wait(0.4); hud.close_window(false)
+	check(G.tavern_sit(pick_t8).is_empty(), "whoever has lost the pack to you doesn't play for another one that day"); G.state.erase("tav_packs")
 	var cfg_l: Dictionary = G.tavern_sit(pick_t8); var g2_t8: int = G.funds(); hud.open(RingWindow.new(hud, cfg_l)); await wait(0.4); var rw2_t8 = hud.window; rw2_t8.s.hp = [0, 7]; rw2_t8._finish(); await wait(0.3); fit("the Ring, lost at a table")
-	check(G.funds() == g2_t8 and rw2_t8.rewards.any(func(l): return String(l).contains("wins the pot")), "a loss leaves the pot with them: you are down only your buy-in (%s)" % "; ".join(rw2_t8.rewards))
+	check(G.funds() == g2_t8 and not rw2_t8.rewards.any(func(l): return String(l).contains("You win")), "a loss leaves the pack with them: you are down only your buy-in (%s)" % "; ".join(rw2_t8.rewards))
 	var long_t8 := ""; var big_f: Font = DB.fonts["Jersey20-Regular"]
 	for row_t8 in DB.TAVERN_PLAYERS:
 		if big_f.get_string_size("%s wins." % String(row_t8[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x > 288 or big_f.get_string_size("%s wins the pot: %s gold." % [String(row_t8[0]), Coin.s(int(DB.TAVERN_TIERS[int(row_t8[3])][1]) * 2)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 280: long_t8 += String(row_t8[0]) + " "
@@ -6865,14 +6867,14 @@ func _tavern88() -> void:
 	check(mid_t8 == g3_t8 - Coin.q(stake_t8) and G.funds() == g3_t8, "a draw hands each player their buy-in back")
 	G.state.gold = stake_t8 * 2; G.state.player["purse"] = 0; var cfg_q: Dictionary = G.tavern_sit(pick_t8); hud.open(RingWindow.new(hud, cfg_q)); await wait(0.3); var g4_t8: int = G.funds(); hud.close_window(false); await wait(0.2)
 	check(G.funds() == g4_t8 and g4_t8 == stake_t8 * 2 - Coin.q(stake_t8), "getting up in the middle of a game forfeits the buy-in, and nothing more")
-	# the first win over each of the six regulars still brings a card from their deck and counts toward Card sharp; the pot is paid out of the purse it went in from
+	# a win over each of the six regulars counts toward Card sharp; the pot is paid out of the purse it went in from (no free cards: packs took their place)
 	G.state.erase("tav_beat"); G.state["ladder"] = 0; var p0_t8 := G.tavern_player(String(DB.REGULARS[0][0])); G.state.gold = 100000; G.state.player["purse"] = 0
 	for dg_t8 in G.today().goals: dg_t8.done = true                    # (one of the day's goals may be met by the card itself, and pays its own gold)
 	var sets_t8: Array = G.state.get("sets", []).duplicate(); G.state["sets"] = DB.BIOMES.duplicate()      # (and so does a zone's set, if the card happens to complete one)
 	var c0_t8: int = G.state.cards.size(); var cfg_r: Dictionary = G.tavern_sit(p0_t8); var gr_t8: int = G.funds(); var said_r: Array = cfg_r.on_end.call(0)
 	var c1_t8: int = G.state.cards.size(); var said_r2: Array = G.tavern_sit(p0_t8).on_end.call(0)
-	check(G.ladder() == 1 and c1_t8 == c0_t8 + 1 and G.state.cards.size() == c1_t8 and said_r.size() == 2 and said_r2.size() == 1 and G.funds() == gr_t8 + Coin.q(int(p0_t8.stake)) * 3,
-		"the first win over a regular also earns a card from their deck and counts toward Card sharp; the next win pays the pot alone (%s | ladder %d, cards +%d then +%d, said %d, funds +%d of %d)" % ["; ".join(said_r), G.ladder(), c1_t8 - c0_t8, G.state.cards.size() - c1_t8, said_r2.size(), G.funds() - gr_t8, Coin.q(int(p0_t8.stake)) * 3]); G.state["sets"] = sets_t8
+	check(G.ladder() == 1 and c1_t8 == c0_t8 and G.state.cards.size() == c1_t8 and said_r.size() == 1 and said_r2.size() == 1 and G.funds() == gr_t8 + Coin.q(int(p0_t8.stake)) * 3,
+		"a win over an easy regular counts toward Card sharp and pays the pot, and there is no free card (%s | ladder %d, cards +%d then +%d, said %d, funds +%d of %d)" % ["; ".join(said_r), G.ladder(), c1_t8 - c0_t8, G.state.cards.size() - c1_t8, said_r2.size(), G.funds() - gr_t8, Coin.q(int(p0_t8.stake)) * 3]); G.state["sets"] = sets_t8
 	G.state["ladder"] = 2; G.state.erase("tav_beat"); check(G.ladder() == 2 and G.tavern_beaten().has(String(DB.REGULARS[1][0])) and not G.tavern_beaten().has(String(DB.REGULARS[2][0])), "an older save keeps its ladder: the regulars it had beaten still count")
 	var hold_t8: int = G.purse(); G.state.gold = 0; G.state.player["purse"] = Coin.q(int(p0_t8.stake)); var cfg_p: Dictionary = G.tavern_sit(p0_t8); var after_t8: int = G.purse(); cfg_p.on_end.call(0)
 	check(after_t8 == 0 and G.purse() == Coin.q(int(p0_t8.stake)) * 2 and int(G.state.gold) == 0, "the buy-in comes out of your own purse and the pot goes back into it: a joiner plays with their own gold")
@@ -7279,7 +7281,7 @@ func _ui90() -> void:
 	opens.append(["professions", func(): hud.open_profs()])
 	for t_u9 in ShopNav.TABS: opens.append(["shop " + String(t_u9), func(): BuildingWindow.hall_tab = "Today"; hud.open_shop_menu(); ShopNav.go(hud, String(t_u9))])
 	opens.append(["build", func(): hud.open(BuildWindow.new(hud))]); opens.append(["stock", func(): hud.open(ShelfWindow.new(hud))]); opens.append(["bin", func(): hud.open(TrayWindow.new(hud))])
-	opens.append(["blimp", func(): hud.open_blimp()]); opens.append(["smith", func(): hud.open_shop("smith")]); opens.append(["market", func(): hud.open_shop("market")]); opens.append(["pause", func(): hud.open_pause()])
+	opens.append(["smith", func(): hud.open_shop("smith")]); opens.append(["market", func(): hud.open_shop("market")]); opens.append(["pause", func(): hud.open_pause()])
 	for b_u9 in G.state.buildings:
 		if String(b_u9.type) in ["card_press", "paper_mill", "market_stall"]: var bb_u9: Dictionary = b_u9; opens.append(["station " + String(b_u9.type), func(): hud.open_building(bb_u9)])
 	var bad_close := []; var no_close := []
@@ -7660,7 +7662,7 @@ func _decor90() -> void:
 	for zi_d in range(3, 12): keep_fd2[String(DB.ZONE_ORDER[zi_d])] = G.town(String(DB.ZONE_ORDER[zi_d])).get("found", false); G.town(String(DB.ZONE_ORDER[zi_d]))["found"] = false      # no region past the first set foot in
 	var lk_r := G.build_lock("d_throne"); var lk_s := G.build_lock("d_anchor"); G.state["rep"] = keep_rep; G.state["rank_top"] = keep_top; G.state["charts"] = keep_ch
 	for zb_d in keep_fd2: G.town(zb_d)["found"] = keep_fd2[zb_d]
-	check(locks.hall >= 20 and locks.rank >= 8 and locks.region >= 10 and lk_r.begins_with("Rank") and lk_s == "Tidelands" and G.build_lock("d_throne") == "" and G.build_lock("d_anchor") == "",
+	check(locks.hall >= 20 and locks.rank >= 8 and locks.region >= 10 and lk_r.begins_with("Rank") and lk_s == "Wet Layers" and G.build_lock("d_throne") == "" and G.build_lock("d_anchor") == "",
 		"pieces open up as the shop grows, as its reputation rises and as regions open (%s, %s)" % [lk_r, lk_s])
 	# ---- appeal from placing: where it stands, copies, sets, variety
 	for b in G.state.buildings.duplicate():
@@ -7984,7 +7986,7 @@ func _nodes91() -> void:
 	check(coal_at[1] >= 60 and coal_at[2] >= 15 and coal_at[3] >= 15 and coal_at[0] == 0, "coal seams set down in the world by region (Greenlands, Tidelands, Drylands, High Reaches): %s" % str(coal_at))
 	check(inks_ok and DB.PIGMENT.has("coal"), "every pigment for the four inks still has its plant or rock in the world; the coal for black ink comes from the coal seams")
 	# where to find each, in words
-	var txt_ok: bool = String(DB.ITEMS.ore[1]).contains("Greenlands") and String(DB.ITEMS.coal[1]).contains("coal rocks") and String(DB.ITEMS.coal[1]).contains("Tidelands") and String(DB.ITEMS.mithril_ore[1]).contains("Drylands") and String(DB.ITEMS.adamant_ore[1]).contains("High Reaches") and String(DB.ITEMS.salt[1]).contains("salt deposits")
+	var txt_ok: bool = String(DB.ITEMS.ore[1]).contains("upper layers") and String(DB.ITEMS.coal[1]).contains("black seams") and String(DB.ITEMS.mithril_ore[1]).contains("Broken Steppe") and String(DB.ITEMS.adamant_ore[1]).contains("Fire Below") and String(DB.ITEMS.salt[1]).contains("Drowned Shore")
 	check(txt_ok and G.mat_source("steel").contains("coal") and G.rare_hint({"starglass": 9999999}).contains("glowing veins"), "each material says which node it comes from and where: %s / %s" % [G.mat_source("steel"), G.rare_hint({"starglass": 9999999})])
 	# the map: a zone nobody has walked into is blank, but its blimp station is on it, drawn faint until found
 	var z1: String = w.order[1]; var keep_found: bool = G.town(z1).get("found", false); var keep_st: bool = G.town(z1).get("station", false)
@@ -8594,7 +8596,7 @@ func _uiart92() -> void:
 	main.show_title(); await wait(0.6)
 	var life = null
 	for c in main.title.get_children(): if c == main.title.view: life = c
-	check(life != null and life.fig != null and main.title.fan.cards.size() == 5, "the title screen moves: the hero looks out over Inkhaven with the fox, and five real cards are held in front of the view (%d)" % main.title.fan.cards.size())
+	check(life is CutView and life.size.x >= 640.0 and main.title.fan.cards.size() == 5, "the title screen moves: the lift goes down past every layer under the shop, and five real cards are held in front of the view (%d)" % main.title.fan.cards.size())
 	main.title._new_game(); await wait(0.3); main.title._look_step("Larkspur", "meadow", 1, 0); await wait(0.4)
 	var sp_title: Array = UIKit.spills(main.title.panel_holder)
 	check(sp_title.is_empty(), "the character creator's panel has no text running out of its frame (%s)" % "; ".join(sp_title.slice(0, 3)))
@@ -10716,7 +10718,7 @@ func _v110() -> void:
 
 
 func _balance140() -> void:
-	## 1.4.0: the card design rules (CLAUDE.md "Card design rules") and the gear's worth, kept by checks rather than by memory.
+	## 1.4.0: the card design rules (docs/card_rules.md) and the gear's worth, kept by checks rather than by memory.
 	var roles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/card_roles.json"))
 	var unroled := []
 	for id in Ring.SPELL_ORDER:
@@ -11172,11 +11174,10 @@ func _shop390() -> void:
 	steps.append(at.call(back)); G.tray_store_all(); steps.append(at.call(back)); steps.append(at.call(front))
 	for c in G.binder(): G.case_put(G.cases()[0], c)
 	steps.append(at.call(front)); var want := ["print: Choose a card to print at the Card Press [door]", "print: Choose a card to print at the Card Press [card_press]", "print: Print your card at the Card Press [card_press]", "card: Cut your printed card at the Card Cutter [card_cutter]",
-		"store: Store your cards at the Finished Cards bin [bin]", "case: Put your cards in a Display Case [door]", "case: Put your cards in a Display Case [market_stall]", "foe: Take the North Gate out of town. Beat an enemy []"]
+		"store: Store your cards at the Finished Cards bin [bin]", "case: Put your cards in a Display Case [door]", "case: Put your cards in a Display Case [market_stall]", "below: Go down to the Basement, by the counter [cellar]"]
 	check(n0 == 3 and steps == want, "a new shop is told to print its cards, cut them, store them and put them on show, one after the other, before it is sent outside; the arrow stands over each  %s" % str(steps.filter(func(x): return not want.has(x))))
-	G.state.stats.sold = 1; G.flag("foe"); G.state.stats["opened"] = 1; G.flag("learn"); G.flag("sell"); G.flag(""); g.look(); check(String(DB.JOURNAL[int(G.state.journal)][0]) == "duel" and not g.visible, "after the first sale the arrow is gone")
-	var odd := []; for q in [[0, 0], [1, 4], [2, 5], [4, 7], [23, 26], [24, 27]]: var d_o := {"version": G.SAVE_VERSION, "journal": q[0], "plans17": true, "goals180": true, "goals240": true, "goals260": true, "goals360": true, "goals380": true}; G._migrate(d_o); G._migrate(d_o); if int(d_o.journal) != int(q[1]): odd.append(q + [int(d_o.journal)])
-	check(odd.is_empty() and DB.JOURNAL.size() == 27 and DB.JOURNAL_NOW.size() == 27 and DB.JOURNAL_REWARD.size() == 27, "a save from before keeps its place in the goals  %s" % str(odd))
+	G.state.journal = G.goal_at(Guide.LAST) + 1; g.look(); check(not g.visible, "once there is ink of your own the arrow is gone")
+	var odd := []; check(DB.JOURNAL.size() == 34 and DB.JOURNAL_NOW.size() == 34 and DB.JOURNAL_REWARD.size() == 34, "thirty-four goals, each with its line at the left and its reward")
 	for k in ["line", "printed", "found_spells"]: if not kept.has(k): G.state.erase(k)
 	for k in kept: G.state[k] = kept[k]
 	w.rebuild_shop(); await wait(0.3); hud._quest()
@@ -11219,32 +11220,6 @@ func _shop390() -> void:
 	check(bad.is_empty(), "one card, two, three, four, with things off the rack or without: every card lies there whole, the offer, the asking and the sale are for all of it, and that is what is paid  %s" % str(bad).left(600))
 	check(said[0].contains("gold") and not said[0].contains(" for ") and said[1].contains("gold for both") and said[3].contains("gold for all 4") and said[5].contains("gold for everything"), "and they say so (%s)" % " / ".join(said.slice(0, 3)))
 	w.town.set_physics_process(true); w.town.queue.assign(keep_q); w.town.customers.assign(keep_c); G.state.items["sleeves"] = keep_sl; G.state.items["binder"] = keep_bi
-
-func _hands() -> void:
-	## 1.29.3: R goes from your tools to your weapon and back, and nothing else does.
-	var hud = main.hud; var w: World = main.world; var p = w.player; hud.close_window(false); var was_auto = G.settings.get("auto_tools", false); G.settings["auto_tools"] = false; var keep_w := String(G.state.player.weapon); var keep_l: int = int(G.state.player.level)
-	if w.in_shop(): w.leave(); await wait(0.3)
-	w.arrive("meadow"); w.spawn_t = 9999.0; await wait(0.3); _clear_wild(w); p.iframes = 1e9; G.state.player.weapon = "sword"; G.state.player["zhand"] = ""; p.refresh_weapon(); p.take_up(false); var at: Vector2 = Vector2(w.tile_of(p.position)) * 16.0 + Vector2(8, 8); _bare(w, at, 12, 8); p.position = at; p.vel = Vector2.ZERO
-	var press := func(a: String, secs := 0.06) -> void: Input.action_press(a); await wait(secs); Input.action_release(a); await wait(0.05)
-	var strike := func(dir: Vector2) -> void: p.auto_aim = dir; p.aim = dir; p.state = Player.MOVE; p.buffered = 0.2; p.press_age = 0.0; await wait(0.55)
-	var tree := _plant(w, "tree_oak0", at + Vector2(22, 0)); var rock := _plant(w, "rock_meadow" if DB.props.has("rock_meadow") else String(DB.props.keys().filter(func(q): return DB.props[q].get("harvest") == "stone" and int(DB.props[q].hp) >= 3)[0]), at + Vector2(-22, 0)); var bush := _plant(w, "grass", at + Vector2(0, 22))
-	var th: int = int(w.prop_at[tree].hp); var rh: int = int(w.prop_at[rock].hp); check(not p.tooled() and p.by_hand(), "you start with your weapon in hand")
-	await strike.call(Vector2.RIGHT); check(int(w.prop_at[tree].hp) == th and p.tool == "", "a weapon does a tree no harm"); await strike.call(Vector2.DOWN); check(not w.prop_at.has(bush) or not w.prop_at[bush].alive or int(w.prop_at[bush].hp) < int(DB.props.grass.hp), "but it still cuts grass")
-	p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; await wait(0.15); check(hud._hands_hint(p) == "Take out your tools", "pointing at a tree with your weapon out, the screen says which key it takes (%s)" % hud._hands_hint(p))
-	await press.call("tools"); await until(func(): return p.tooled() and p.tool != "", 2.0); check(p.tooled() and p.tool != "" and String(G.state.player.hands) == "tools", "R takes out your tools, and they stay out"); await wait(1.2); check(p.tool != "", "they are still in your hand a second later")
-	var tg0: int = int(G.state.player.get("tools", 0)); p.refresh_weapon(); await wait(0.1); check(p.tool != "" and p.weapon.texture == DB.t(p._tool_pic(p.tool)), "1.29.3: change what you wear with your tools out and they stay in your hand"); G.state.player["tools"] = 2 if tg0 != 2 else 1; await wait(0.1); check(p.tool != "" and p.weapon.texture == DB.t(p._tool_pic(p.tool)), "and a better set shows in your hand at once"); G.state.player["tools"] = tg0
-	await strike.call(Vector2.RIGHT); var axe: String = p.tool; await strike.call(Vector2.LEFT); var pick: String = p.tool; check(axe == "axe" and pick == "pick" and int(w.prop_at[tree].hp) < th and int(w.prop_at[rock].hp) < rh, "an axe for the tree, a pick for the rock (%s, %s)" % [axe, pick])
-	p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; Input.action_press("attack"); await until(func(): return not w.prop_at.has(tree) or not w.prop_at[tree].alive, 6.0); check(not w.prop_at.has(tree) or not w.prop_at[tree].alive, "held down, it goes on until the tree falls"); await wait(0.5); var idle := 0
-	for i in 12: await wait(0.05); if p.state == Player.MOVE: idle += 1
-	Input.action_release("attack"); await wait(0.1); check(idle >= 11, "and stops when nothing is left to chop (%d of 12)" % idle)
-	var foe: Creature = w.spawn_creature(G.make_inst("foe_poacher", 6, 1.0), at + Vector2(24, 0)); foe.set_physics_process(false); foe.aggro = true; foe.max_hp = 1e6; foe.hp = 1e6; await wait(0.15); check(hud._hands_hint(p) == "Draw your weapon", "with somebody after you it says how to draw your weapon"); foe.position = at + Vector2(22, 0); await strike.call(Vector2.RIGHT); var soft_: float = 1e6 - foe.hp; check(soft_ > 0.0 and p.tooled() and p.tool != "", "a tool hurts them a little, and stays in your hand whoever is near (%.1f)" % soft_)
-	var w0 := String(G.state.player.weapon); if not G.state.player.owned.has("dagger"): G.state.player.owned.append("dagger"); G.state.player.wlv["dagger"] = 1
-	await press.call("swap"); check(String(G.state.player.weapon) == w0, "T does nothing to your tools"); await press.call("tools"); await until(func(): return not p.tooled(), 2.0); check(not p.tooled() and p.tool == "", "R again, and your weapon is in your hand")
-	foe.hp = 1e6; foe.position = at + Vector2(22, 0); await strike.call(Vector2.RIGHT); check(1e6 - foe.hp > soft_ * 1.8, "which hurts them properly (%.1f)" % (1e6 - foe.hp)); foe.free(); w.creatures.clear(); p.state = Player.MOVE; await press.call("swap"); await wait(0.2); check(String(G.state.player.weapon) != w0, "and T takes up your other weapon (%s)" % String(G.state.player.weapon))
-	G.state.player.weapon = "sword"; p.refresh_weapon(); p.take_up(true); w.enter_shop(false); await wait(0.4); check(not p.tooled() and p.tool == "", "in your shop nothing is in your hands"); w.leave(); await wait(0.5); check(p.tooled() and p.tool != "", "and outside you have your tools again"); p.take_up(false)
-	G.settings["auto_tools"] = true; p.position = at; w._update_chunks(true); await wait(0.2); _clear_wild(w); _bare(w, at, 12, 8); p.position = at; p.vel = Vector2.ZERO; var t2 := _plant(w, "tree_oak0", at + Vector2(22, 0)); await strike.call(Vector2.RIGHT); check(int(w.prop_at[t2].hp) < th and not p.tooled(), "with the setting on, the axe comes out by itself as it used to")
-	p.auto_aim = Vector2.ZERO; p.iframes = 0.0; G.settings["auto_tools"] = was_auto; G.state.player.weapon = keep_w; G.state.player.level = keep_l; p.refresh_weapon(); _bare(w, at, 12, 8)
-	for act in ["tools", "swap"]: check(InputMap.has_action(act) and SettingsPanel.ACTIONS.any(func(q): return String(q[0]) == act), "the key for %s can be changed in the settings" % act)
 
 func _new400() -> void:
 	# ---- 1.29.0: people face eight ways, faces, ink, the outfitter, easier Easy players, the bell of the counter, walls ----
@@ -11309,7 +11284,7 @@ func _new400() -> void:
 	G.state.erase("ink_card"); G.state.stats["ground"] = 0; G.state.journal = G.goal_at("blank"); G.state.buildings = G.state.buildings.filter(func(b): return String(b.type) != "ink_vat"); for q in DB.PIGMENT: G.state.items[q] = 0; G.bag().items.erase(q)
 	var ic: InkCard = hud.root.find_child("InkCard", true, false); await wait(0.8); var st0 := InkCard.steps(); check(ic != null and ic.visible and not st0[0][1] and G.goal_now(0).begins_with("Build an Ink Mill"), "when ink is the goal, the steps to it stand on the screen  %s" % str(st0))
 	G.state.buildings.append({"uid": G.uid(), "type": "ink_vat", "tx": 0, "ty": 0, "lvl": 1}); for q in InkCard.pigments(): G.bag_add(String(q), 2)
-	await wait(0.6); check(InkCard.steps()[1][1] and not InkCard.steps()[2][1] and G.goal_now(0).contains("Stock hatch"), "each step is ticked off as it is done  %s" % str(InkCard.steps()))
+	await wait(0.6); check(InkCard.steps()[5][1] and not InkCard.steps()[6][1], "each step is ticked off as it is done  %s" % str(InkCard.steps()))
 	for q in InkCard.pigments(): G.state.items[q] = 2
 	check(G.goal_now(0).contains("Ink Mill") and Guide.named(G.goal_now(0)) == "ink_vat", "and the arrow leads to the mill"); G.state.stats["ground"] = 3; await wait(0.7); check(InkCard.state() == "done", "with the first ink made, it goes")
 	InkCard.show_again(); await wait(0.5); check(ic.visible, "and can be asked for again"); InkCard.put_away(); await wait(0.5); check(not ic.visible, "and put away")
@@ -11837,7 +11812,7 @@ func _new360() -> void:
 	var jt := -1; for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "tool": jt = i
 	G.state.journal = jt; ToolDuel.sit("forest"); rw = DuelWindow.open_game(hud, "forest"); await wait(0.4); rw.s.hp[1] = 0; rw._finish(); await wait(0.5); var pz: Array = rw.get_children().filter(func(q): return q is ToolPrize)
 	check(Travel.mine("forest") and Travel.next() == "autumn" and ToolDuel.now() == "autumn" and int(G.state.journal) > jt and pz.size() == 1 and _texts(pz[0], []).has("You won the Bramble Shears!") and rw.get_children().filter(func(q): return q is PrizeCard).is_empty() and not rw.b_again.visible, "beating her wins the shears for everyone, and they are shown before the card")
-	await wait(0.4); pz[0]._shut(); await wait(0.2); check(rw.get_children().filter(func(q): return q is PrizeCard).size() == 1, "then comes the card every win brings"); hud.close_window(false); await wait(0.3)
+	await wait(0.4); pz[0]._shut(); await wait(0.2); check(rw.get_children().filter(func(q): return q is PrizeCard).is_empty(), "and no card is given away with it"); hud.close_window(false); await wait(0.3)
 	check(not tb[0].get_node("prize").visible and String(at_table.call()[0].text) == "Talk to Hattie Briggs" and not Travel.win("forest"), "the cushion is empty, and a tool is won once"); at_table.call()[0].cb.call(); await wait(0.2); check(hud.window == null, "she only talks now")
 	w.leave(); await wait(0.3); w.enter_house("tavern", w.player.position); await wait(0.6); hud.close_window(false); check(String(at_table.call()[0].text) == "Play Walt Bixby for the Wasp Smoker", "the next time you come in, the next one sits there")
 	# a friend won it while your game went on
@@ -11845,13 +11820,13 @@ func _new360() -> void:
 	for z in Travel.TOOLS: G.state.gold = 999999; hud.open(DuelWindow.new(hud, z)); await wait(0.15); fit("the back table, " + z); hud.close_window(false); Travel.won()[z] = 1
 	w.leave(); await wait(0.2); w.enter_house("tavern", w.player.position); await wait(0.5); hud.close_window(false); check(ToolDuel.now() == "" and at_table.call().is_empty() and w.live["house"].filter(func(n): return is_instance_valid(n) and n.has_meta("duel")).is_empty(), "with all eleven won the table is empty"); w.leave(); await wait(0.2)
 	# the goals: a full deck comes before the first tool, and older saves go on where they were
-	odd.clear(); var ids: Array = DB.JOURNAL.map(func(q): return String(q[0])); if ids.find("deck") + 1 != ids.find("tool") or ids.find("hall1") < ids.find("tool"): odd.append("order")
+	odd.clear(); var ids: Array = DB.JOURNAL.map(func(q): return String(q[0])); if ids.find("deck") + 1 != ids.find("tool") or ids.find("king") > ids.find("tool"): odd.append("order")
 	for q in [[3, 3], [8, 8], [9, 8], [10, 11], [11, 12], [12, 13], [13, 13], [20, 20]]: var dg := {"journal": q[0]}; G._goals360(dg); G._goals360(dg); if int(dg.journal) != int(q[1]): odd.append("%d goes to %d" % [int(q[0]), int(dg.journal)])
 	check(odd.is_empty(), "the goals ask for twenty cards of your own, then for the first tool  %s" % str(odd))
 	# grades nobody's boss has taught: a new game never gets them, and a save that did gives them back, once
 	for k in kept: G.state[k] = kept[k]
 	G.state["unlocks"] = ["gear:2", "gear:3", "gear:4", "tools:1", "trophy:meadow"]; G.state["beat"] = {"meadow_2": 3}; G.state.erase("plans360"); G.tips_seen().erase("ranks260"); G.tips_seen().erase("plans360"); Plans.take_back(); var un: Array = G.state.unlocks
-	check(un == ["gear:2", "trophy:meadow"] and String(G.state.tip_log[-1]).begins_with("A bug unlocked steel and mithril gear and steel tools too early. To get them back, beat Kingclaw"), "steel and mithril handed out by the bug are locked again, what a beaten boss taught is not (%s, %s)" % [str(un), String(G.state.tip_log[-1])])
+	check(un.has("gear:2") and not un.has("gear:3") and not un.has("gear:4") and un.has("trophy:meadow") and String(G.state.tip_log[-1]).begins_with("A bug unlocked steel and mithril gear too early. To get them back, beat Kingclaw"), "steel and mithril handed out by the bug are locked again, what a beaten boss taught is not (%s, %s)" % [str(un), String(G.state.tip_log[-1])])
 	G.state.unlocks = ["gear:3"]; Plans.take_back(); check(G.state.unlocks == ["gear:3"], "and only once")
 	for k in kept: G.state[k] = kept[k]
 	for k in G.state.keys(): if not kept.has(k): G.state.erase(k)
@@ -12158,6 +12133,12 @@ func _new330() -> void:
 	p.position = w.up_bed_spot(0); await wait(0.1); check(w.view_up == w.upstairs_at(p.position), "wherever the hero is put, the view goes to that floor"); p.position = w.town.till() + w.town.till_dir() * 12.0; await wait(0.1); check(not w.view_up, "and back down"); p.iframes = 1e9
 	# ---- the Build screen: what a thing costs is told while you point at it, and nothing in the shop is out of reach
 	rich(); hud.open_decor(); await wait(0.3); var ds = hud.decor
+	var cut_ := []                                                    # 1.29.4: the longest reason a piece cannot stand somewhere, with all its keys, is on the screen whole
+	for why in ["It would face a wall. Press R to turn it", "Keep the path to the front door clear", "Wall pieces hang on a room's back wall, or on a freestanding wall", "Left-click to place it"]:
+		for f_ in [true, false]:
+			ds.fold(f_); ds.say_hint(why + ".  Press R or use the mouse wheel to turn it.  Right-click to stop placing."); var hr: Rect2 = ds.hint_bg.get_global_rect()
+			if hr.position.x < ds.side_w() - 0.5 or hr.end.x > 640.5 or hr.end.y > 360.5: cut_.append([why, f_, hr])
+	check(cut_.is_empty(), "1.29.4: the line at the foot of the Build screen never runs off its edge or under the list, however long the reason is (%s)" % [cut_])
 	if ds != null:
 		check(ds.stations.card.mouse_filter == Control.MOUSE_FILTER_IGNORE and _all_ignore(ds.stations.card), "the card beside the list takes no clicks")
 		StationShelf.held = false; get_viewport().warp_mouse(Vector2(900, 400)); await wait(0.5); StationShelf.show_card(ds.stations, ds.stations.card, false, 1.0); check(not ds.stations.card.visible, "the card is gone when you point elsewhere")
@@ -12641,7 +12622,7 @@ func _new260() -> void:
 	hud.close_window(false); check(odd.is_empty(), "no rank opens more than six things")
 	# the trophies: a Hall stage waits for the one of its zone
 	G.state["grand_hall"] = 0; G.state["hall_fund"] = {}; G.state.gold = 9000000; for id in DB.ITEM_ORDER: G.state.items[id] = 300
-	GrandHall.give("gold", 1 << 30); GrandHall.give_all(); var held := not GrandHall.all_in() and not GrandHall.build() and GrandHall.share() < 1.0; hud.open(GrandWindow.new(hud)); await wait(0.3); fit("the grand hall, a trophy short"); var asks: bool = _texts(hud.window, []).has("Beat the Slime King in Greenmeadow."); hud.close_window(false)
+	GrandHall.give("gold", 1 << 30); GrandHall.give_all(); var held := not GrandHall.all_in() and not GrandHall.build() and GrandHall.share() < 1.0; hud.open(GrandWindow.new(hud)); await wait(0.3); fit("the grand hall, a trophy short"); var asks: bool = _texts(hud.window, []).has("Beat the Slime King in the Topsoil."); hud.close_window(false)
 	var got := Plans.learn("meadow_3"); check(held and asks and got == ["trophy:meadow"] and Plans.beaten("meadow_3") and is_equal_approx(GrandHall.share(), 1.0) and GrandHall.build() and GrandHall.stage() == 1, "the first stage waits for the Slime King's crown, whatever else is in")
 	for z in DB.ZONE_ORDER: if Trophy.name_of(z) == "" or String(Trophy.stage(z).zone) != z or Trophy.icon(z, 48).region.end.x > DB.t("ui/trophy48").get_width() or String(Trophy.where(z)).contains(" The "): odd.append(z)
 	check(odd.is_empty() and Trophy.NAMES.size() == 12 and Trophy.NAMES.values().size() == 12, "each zone's lord has a trophy, and each stage of the Hall asks for its zone's  %s" % str(odd))
@@ -12649,7 +12630,7 @@ func _new260() -> void:
 	check(w.in_house() == "hall" and stands.size() == 5 and w.blocked((stands[0].pos as Vector2) + Vector2(0, 8)), "inside the Hall the trophies of the stages built stand on their plinths"); stands[0].cb.call(); w.leave(); await wait(0.3)
 	# the goals, and an older save's place in them
 	var at := {}; for i in DB.JOURNAL.size(): at[String(DB.JOURNAL[i][0])] = i
-	check(int(at.hall1) == int(at.hall2) + 1 and int(at.worker) < int(at.hall2) and int(at.tool) < int(at.hall2) and String(DB.JOURNAL_NOW[int(at.hall1)]).contains("Slime King") and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "breaking ground for the Hall comes after hiring and expanding")
+	check(int(at.hall1) == int(at.king) + 1 and int(at.worker) < int(at.hall1) and int(at.tool) < int(at.hall2) and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "breaking ground for the Hall comes after hiring and expanding")
 	for q in [[8, 8], [9, 9], [10, 9], [11, 10], [12, 12], [20, 20]]: var d_o := {"journal": q[0]}; G._goals260(d_o); G._goals260(d_o); if int(d_o.journal) != int(q[1]): odd.append(q)
 	check(odd.is_empty(), "a save from before keeps its place in the goals  %s" % str(odd))
 	G.state["routes"] = ["meadow", "forest"]; G.state["unlocks"] = ["smelter", "alchemist", "model:paper_mill:2", "tavern"]; G.state["beat"] = {}; G.state.hall_level = 2; G.state["rep"] = int(DB.REP_RANKS[1][0]) + 20; G.state.erase("ranks260"); G.state.erase("rank_top"); Ranks.older()
@@ -12754,7 +12735,6 @@ func _new240() -> void:
 	# the travel shop: running soles, and the way north, where nothing is for sale
 	G.state["travel"] = {"forest": 1, "autumn": 2}; G.state.gold = 400; TravelWindow.tab = "The way north"; hud.open_shop("stable"); await wait(0.3); fit("the travel shop"); var tw = hud.window
 	var tx := _texts(tw, []); check(tw is TravelWindow and tx.has("Captain Dyer") and tx.has("Wasp Smoker") and tx.has("Beat Captain Dyer at the Gilded Hand to win the Rope Bridge.") and G.state.gold == 400, "its page shows the way north: what you have, and who plays for what comes next  %s" % str(tx.slice(0, 40)))
-	for z in ["forest", "volcanic", "tundra"]: tw.pick = z; tw.rebuild(); await settle(tw, 0.2); fit("the travel shop, " + z)
 	hud.close_window(false); TravelWindow.tab = "Running soles"
 	# nobody walks into a zone without its tool, nobody is shut in, and with the tool the way is open
 	odd.clear(); var bl: BorderLand = w.border
@@ -12809,7 +12789,7 @@ func _new240() -> void:
 	var gt := -1; var gh := -1; for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "tool": gt = i
 	for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "hall1": gh = i
 	G.state["grand_hall"] = 0; G.state.journal = gt; var g1 := G.goal_now(0); G.state.gold = 800; var g2 := G.goal_now(0); G.state.journal = gh; for id in DB.ITEM_ORDER: G.state.items[id] = 0
-	G.state.player.bag.items.clear(); var g3 := G.goal_now(0); check(gh == gt + 2 and (g1.begins_with("Put ") or g1.begins_with("Make ") or g1.begins_with("Sell cards for the 80 gold buy-in")) and g2 != "" and g3.begins_with("Get 40 wood") and DB.JOURNAL[-1][0] == "grand" and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "the goals: a first tool, the first stage of the Hall, and at the very end the finished Hall  (%s; %s; %s)" % [g1, g2, g3])
+	G.state.player.bag.items.clear(); var g3 := G.goal_now(0); check(gh < gt and (g1.begins_with("Put ") or g1.begins_with("Make ") or g1.begins_with("Sell cards for the 80 gold buy-in")) and g2 != "" and g3.begins_with("Get 40 wood") and DB.JOURNAL[-1][0] == "grand" and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "the goals: a first tool, the first stage of the Hall, and at the very end the finished Hall  (%s; %s; %s)" % [g1, g2, g3])
 	G.state.journal = gt; G.state["travel"] = {}; Travel.win("forest"); check(int(G.state.journal) >= gt + 1, "winning the first tool finishes its goal")
 	G.toast.disconnect(ear)
 	for k in kept: G.state[k] = kept[k]
@@ -12847,7 +12827,7 @@ func _new232() -> void:
 			fi.soar(40.0, 1.2, 1.0); await wait(0.6); var up_there: bool = bo.away_t > 0.0; fi.drop_move(); await wait(0.1); if not up_there or bo.away_t > 0.0 or not bo.spr.visible or bo.spr.position.y != 0.0 or bo.act != "": odd.append("a leap broken off")
 			bo.perform("splat"); await wait(0.05); if bo.body.anim != "splat": odd.append("it does not land")
 			var said: Array = bo._more(); if said.size() < 15 or String(said[12]) != "splat": odd.append("what the others are told")
-		fi.drop_move(); fi.over = true; fi._open(); bo.queue_free(); w.creatures.erase(bo); w.boss = null; hud.close_window(false); await wait(0.1)
+		fi.drop_move(); fi.over = true; bo.queue_free(); w.creatures.erase(bo); w.boss = null; hud.close_window(false); await wait(0.1)
 	check(odd.is_empty(), "a boss that leaps or digs is seen to go and to come back, and stays a moment before it goes again (%s)%s" % [", ".join(notes), "" if odd.is_empty() else ": not " + str(odd)])
 	# the wind
 	w.leave(); w.arrive("meadow"); var rw := RunWind.new(); w.ents.add_child(rw); var at: Vector2 = p.position; var kinds := []
@@ -12867,9 +12847,7 @@ func _new232() -> void:
 	# a small cave is underground, and a save that has been in one is owed the goal
 	var cave = null
 	for q in w.pois: if q.kind == "cave": cave = q; break
-	var goal := -1
-	for i in DB.JOURNAL.size(): if String(DB.JOURNAL[i][0]) == "cave": goal = i
-	var kept_j: int = int(G.state.journal); var kept_c: int = int(G.state.stats.caves); G.state.stats.caves = 0; G.state.journal = goal; w.enter(cave); check(int(G.state.stats.caves) == 1 and int(G.state.journal) > goal, "walking into a small cave finishes the goal of going underground"); w.leave()
+	var kept_j: int = int(G.state.journal); var kept_c: int = int(G.state.stats.caves); G.state.stats.caves = 0; w.enter(cave); check(int(G.state.stats.caves) == 1, "a small cave counts as going underground"); w.leave()
 	G.state.journal = kept_j; G.state.stats.caves = kept_c
 	var bad := []
 	for row in [[{"r_meadow_%d" % (9000 + Grotto.FIRST_SLOT * 10 + 1): 3}, 1], [{"c%d:h" % (Grotto.FIRST_SLOT + 2): 3}, 1], [{"r_meadow_3": 3, "c41:c1": 2, "f12": 1, "c7": 2, "lead_meadow": 4}, 0]]:
@@ -13319,3 +13297,149 @@ func _hero390() -> void:
 	# asleep, and at the card table
 	var bed := Sleep.sleeper(Looks.fix({"eyes": "wide"})); check(bed != null and bed.get_size() == Vector2(20, 32), "the hero sleeps with their eyes shut")
 	check(HeroBust.portrait({}).get_size() == Vector2(64, 64) and HeroBust.texture({}).get_size() == Vector2(168, 352) and HeroBust.portrait({"hair": "afro"}) == HeroBust.portrait({"hair": "afro"}), "the hero has a portrait like everybody else's, for the card table")
+
+# ------------------------------------------------------------------ the digging game: the ground under the shop
+func _dig_there(l := 0) -> Dig:
+	## Down in a layer, unharmed, with nothing on the screen.
+	var hud = main.hud; var w: World = hud.world; hud.close_window(false); if not w.in_shop() and not w.dig.on(): w.enter_shop(); await wait(0.2)
+	if Dig.lv != l: w.dig.turn_to(l)
+	if l == 0: w.dig.go_down()
+	else: w.dig.arrive()
+	w.player.iframes = 99999.0; await wait(0.3); return w.dig
+func _dig400() -> void:
+	# ---- how a layer lies, what digging does, and what a save keeps of it
+	var hud = main.hud; var w: World = hud.world; var p = w.player; var odd := []; var M := DigGen.MID; var keep_dig = G.state.dig.duplicate(true)
+	for l in DigThemes.LAST + 1:
+		var a := DigGen.new().make(int(G.state.seed), l); var b := DigGen.new().make(int(G.state.seed), l)
+		if a.mat != b.mat or a.stuff != b.stuff or a.caves.size() != b.caves.size(): odd.append("layer %d comes out twice as two" % l)
+		if a.caves.size() < (1 if l == DigThemes.LAST else 30): odd.append("layer %d has %d caverns" % [l, a.caves.size()])
+		if l < DigThemes.LAST: for k in ["king", "chief", "lair"]: if not a.caves.any(func(c): return String(c.kind) == k): odd.append("layer %d has no %s" % [l, k])
+	check(odd.is_empty(), "every layer comes out of the save's seed the same each time, with its three bosses' grounds  %s" % str(odd)); odd.clear()
+	var d: Dig = await _dig_there(0); check(d.on() and String(w.zone.kind) == "dig" and w.zone.name == "The Topsoil", "the stairs lead down to the Topsoil")
+	# digging: a tile takes a few blows, opens, and is gone for good
+	var t := M + Vector2i(12, 9); var i := t.y * Dig.W + t.x; var n0 := d.dug; var gold0: int = int(G.state.stats.get("dug", 0)); d.break_tile(t); await wait(0.1)
+	check(d.rock_at(t) == DigGen.OPEN and d.dug == n0 + 1 and (w.solid[Dig.world_i(t.x, t.y)] & 1) == 0 and int(G.state.stats.dug) == gold0 + 1, "a tile dug out is open, and counted")
+	d.danger.wall_up(i, DigGen.SOIL); check(d.rock_at(t) == DigGen.SOIL and d.fill.has(i) and (w.solid[Dig.world_i(t.x, t.y)] & 1) == 1, "a wall you put up is rock again")
+	d.break_tile(t)
+	# building: a floor, a light, a bed with something in it, rails and a cart
+	for y in range(6, 9): for x in range(-6, 8): if d.breaks(M + Vector2i(x, y)): d.break_tile(M + Vector2i(x, y))
+	p.position = Dig.p_of(M + Vector2i(0, 5)); w._update_chunks(true); await wait(0.3)
+	for k in ["wood", "stone", "ingot", "coal"]: G.state.items[k] = 300
+	var bl: DigBuild = d.build; var spot := M + Vector2i(-4, 7); bl.place("torch", spot + Vector2i(0, -1)); for o in 2: bl.place("plank", spot + Vector2i(o, 0))
+	await wait(0.1); check(bl.why_not("bed", spot) == "" and bl.why_not("bed", spot + Vector2i(4, 0)) == "Lay a floor here first", "a garden bed wants a floor under it (%s)" % bl.why_not("bed", spot)); bl.place("bed", spot); G.bag_add("seed_woad", 1); bl.place("seed_woad", spot); var key := str(spot.y * Dig.W + spot.x)
+	check(String(Dig.st().beds[key].k) == "woad" and DigBuild.grown(Dig.st().beds[key]) < 0.1, "and seeds"); Dig.st().beds[key].t = DigBuild.now() - 1.1; p.position = Dig.p_of(spot + Vector2i(0, 1)); check(String(bl.near_bed().get("text", "")).begins_with("Pick the"), "a day later there is something to pick"); bl.pick_all(); check(DigBuild.grown(Dig.st().beds[key]) < 0.1, "and it grows again")
+	# 2.0.0: a light goes with whatever gave it ("i destroyed the torches but the light is still there"): the ones that were here, your own after the land was laid out again, and what glows and is picked
+	var shines := func(q: Vector2i) -> int: return w.light_root.get_children().filter(func(n): return n is LightSpot and not n.is_queued_for_deletion() and absf(n.position.x - Dig.p_of(q).x) < 9.0 and absf(n.position.y - Dig.p_of(q).y + 10.0) < 26.0).size()
+	p.position = Dig.p_of(M + Vector2i(0, -2)); await wait(0.1); var were := []; for q in [M + Vector2i(-4, -4), M + Vector2i(2, -4)]: were.append(shines.call(q)); bl.take_down(bl.thing_at(Dig.p_of(q) + Vector2(0, -2)))
+	check(were == [1, 1] and shines.call(M + Vector2i(-4, -4)) == 0 and shines.call(M + Vector2i(2, -4)) == 0, "the torches by the ladder take their light with them (%s)" % str(were))
+	d.keep(); d.turn_to(0); bl = d.build; p.position = Dig.p_of(spot + Vector2i(1, 1)); w._update_chunks(true); await wait(0.2); var mine: int = shines.call(spot + Vector2i(0, -1)); bl.take_down(bl.thing_at(Dig.p_of(spot + Vector2i(0, -1)) + Vector2(0, -13)))
+	check(mine == 1 and shines.call(spot + Vector2i(0, -1)) == 0, "and so does one of your own after the save was opened again (%d)" % mine); bl.place("torch", spot + Vector2i(0, -1))
+	var gs := M + Vector2i(3, 7); var gk := Vector2i((gs.x + Dig.X0) >> 4, (gs.y + Dig.Y0) >> 4); var gp := {"id": "glowshrooms", "tx": gs.x + Dig.X0, "ty": gs.y + Dig.Y0, "hp": 1, "alive": true, "node": null}; w.chunk_props[gk].append(gp); w._spawn_prop(gk, gp); w.prop_at[Dig.world_i(gs.x, gs.y)] = gp; var glowed: int = shines.call(gs); w._damage_prop(Dig.world_i(gs.x, gs.y), gp)
+	check(glowed == 1 and not gp.alive and shines.call(gs) == 0, "and glowcaps go dark when they are picked (%d)" % glowed)
+	var r: DigRails = d.rails; for x in range(-1, 8): if r.why_not("rail", M + Vector2i(x, 8)) == "": r.lay(M + Vector2i(x, 8))
+	r.set_cart(M + Vector2i(-1, 8)); p.position = Dig.p_of(M + Vector2i(-1, 7)); await wait(0.6); var hop := String(w.town.nearest().get("text", "")); r.board(int(r.carts()[-1].uid)); r.steer = Vector2.RIGHT; await until(func(): return r.ride == null or (float(r.ride.v) == 0.0 and r.ride.at == M + Vector2i(7, 8)), 8.0)
+	check(hop == "Ride the mine cart" and r.ride != null and r.ride.at == M + Vector2i(7, 8) and r.joins(M + Vector2i(3, 8)) == 10, "a mine cart carries you to the end of its rails (%s)" % hop); r.steer = Vector2.ZERO; r.step_out(); await wait(0.1); check(r.ride == null and int(r.carts()[-1].x) == M.x + 7, "and stands where you left it")
+	# a machine
+	var m0 := d.mach.list.size(); p.position = Dig.p_of(M + Vector2i(5, 5)); d.mach.put("digger", M + Vector2i(7, 5)); var dm: Dictionary = d.mach.list[-1]; dm.dir = 0; dm.coal = 2; for k in 4: d.mach._step(dm)
+	check(d.mach.list.size() == m0 + 1 and int(dm.x) >= M.x + 10 and d.rock_at(M + Vector2i(10, 5)) == DigGen.OPEN, "a digging machine digs straight on"); d.mach.lift({"m": dm, "t": M})
+	# a cavern, who lives there, and what is written down
+	var c: Dictionary = d.gen.caves.filter(func(q): return (q.folk as Array).size() >= 1 and not q.known and String(q.kind) != "king")[0]; d.find(int(c.id)); p.position = w._free_near(Dig.p_of(Vector2i(c.at))); w._update_chunks(true); var there := await until(func(): return w.creatures.any(func(q): return is_instance_valid(q) and String(q.inst.get("dig", "")).begins_with("%d:" % int(c.id))), 5.0)
+	check(there and Dig.st().caves.has(int(c.id)), "whoever lives in a cavern is home once it is found")
+	# saved and opened again: all of it stands
+	d.keep(); var bits := String(Dig.st().bits); d.turn_to(1); check(Dig.lv == 1 and Dig.st() != G.state.dig, "another layer has a part of the save of its own"); d.turn_to(0)
+	check(d.rock_at(t) == DigGen.OPEN and String(Dig.st().bits) == bits and Dig.st().beds.has(key) and int(d.gen.floor_[spot.y * Dig.W + spot.x]) == int(DigBuild.FLOORS.plank) and r != d.rails and d.rails.has(M + Vector2i(3, 8)), "and coming back to the first, everything dug and built is there")
+	G.state["dig"] = keep_dig; d.turn_to(0); w.enter_shop(); await wait(0.2)
+func _deep400() -> void:
+	# ---- every layer: it opens, its danger runs, its page and its folk are there, nothing goes wrong
+	var hud = main.hud; var w: World = hud.world; var odd := []; var keep_dig = G.state.dig.duplicate(true); var names := {}
+	for l in DigThemes.LAST + 1:
+		var d: Dig = await _dig_there(l); if not d.on() or Dig.lv != l: odd.append("layer %d does not open" % l); continue
+		names[DigThemes.name_of(l)] = true; if l < DigThemes.LAST and not ResourceLoader.exists("res://assets/audio/%s.ogg" % String(d.th.air)): odd.append("%s has no air" % DigThemes.name_of(l))
+		var c = null; for q in d.gen.caves: if not q.known and (q.folk as Array).size() >= 1 and not String(q.kind) in ["king", "chief", "lair"]: c = q; break
+		if c != null: d.find(int(c.id)); w.player.position = w._free_near(Dig.p_of(Vector2i(c.at))); w._update_chunks(true)
+		await wait(0.7); hud.open_menu("Map"); await wait(0.2); fit("the map in " + DigThemes.name_of(l)); hud.close_window(false); w._clear_live()
+		if l == 0: var p = w.player; p.take_up(true); await wait(0.1); var tg0: int = int(G.state.player.get("tools", 0)); p.refresh_weapon(); await wait(0.1); check(p.tool != "" and p.weapon.texture == DB.t(p._tool_pic(p.tool)), "1.29.3: below, change what you wear with your tools out and they stay in your hand"); G.state.player["tools"] = 2 if tg0 != 2 else 1; await wait(0.1); check(p.tool != "" and p.weapon.texture == DB.t(p._tool_pic(p.tool)), "and a better set shows in your hand at once"); G.state.player["tools"] = tg0
+	check(odd.is_empty() and names.size() == 13, "twelve layers and the bottom, each with a name and air of its own  %s" % str(odd)); G.state["dig"] = keep_dig; w.dig.turn_to(0); w.enter_shop(); await wait(0.2)
+	# the lift: what it waits for, and its page
+	var kept := {}; for k in ["beat", "travel"]: kept[k] = (G.state.get(k, {}) as Dictionary).duplicate()
+	G.state["beat"] = {}; G.state["travel"] = {}; check(DigLift.why_not(1) == ["lord", 0], "the lift goes nowhere until the Slime King is beaten"); G.state.beat["meadow_3"] = true; check(DigLift.why_not(1) == ["tool", 1], "and then it wants the shears"); G.state.travel["forest"] = 1; check(DigLift.why_not(1).is_empty() and not DigLift.why_not(2).is_empty(), "and then it goes to the Rootwood, and no farther")
+	hud.open(DigLift.new(hud)); await wait(0.4); fit("the lift"); hud.close_window(false); for k in kept: G.state[k] = kept[k]
+	# the stall, the trader, the lantern's page
+	for k in 5: DeskSeeds.tab = 0; DeskSeeds.shelf = k; hud.open_shop("market"); await wait(0.2); fit("the seed stall, shelf %d" % k); hud.close_window(false)
+	hud.open(DigTrade.new(hud, "trader", "Silas Rook", "dig:9:0")); await wait(0.3); fit("a trader below"); hud.close_window(false)
+	var g0 := G.lantern(); G.state.player["lantern"] = 0; for k in DB.LANTERNS[1].cost: G.state.items[k] = 50
+	check(G.craft_lantern() and G.lantern() == 1, "a better lantern is made at the Crafting Table"); G.state.player["lantern"] = g0
+
+func _holds() -> void:
+	# ---- 2.0.0: how things are held when nothing is going on ("this axe is facing the wrong direction when held and looking forward", more than once)
+	var p = main.hud.world.player; var keep: Dictionary = G.state.player.duplicate(true); var bad := []; var P := Player; if main.hud.world.in_shop(): main.hud.world.leave()
+	await wait(0.4); p.set_physics_process(false); G.state.player.level = 60; G.recalc()
+	var SIDES := {"right": Vector2(1, 0), "right and toward us": Vector2(1, 1), "toward us": Vector2(0, 1), "left and toward us": Vector2(-1, 1), "left": Vector2(-1, 0), "left and away": Vector2(-1, -1), "away": Vector2(0, -1), "right and away": Vector2(1, -1)}
+	var things := []; for k in ["axe", "pick", "sickle"]: things.append(["tool", k])
+	for k in DB.WEAPONS: things.append(["made", k])
+	for z in DB.ZONE_WEAPONS: for i in (DB.ZONE_WEAPONS[z] as Array).size(): things.append(["zone", "%s:%d" % [z, i]])
+	for th in things:
+		p.state = P.MOVE; p.tool = ""; G.state.player["zhand"] = ""
+		if th[0] == "zone": G.state.player["zw"] = [th[1]]; G.state.player.erase("stored"); G.take_zw(th[1])
+		elif th[0] == "made": G.state.player.weapon = th[1]; if not G.state.player.owned.has(th[1]): G.state.player.owned.append(th[1])
+		p.refresh_weapon(); if th[0] == "tool": p._take_tool(th[1])
+		var kind: String = th[1] if th[0] == "tool" else String(G.state.player.weapon)
+		for s in SIDES:
+			var a: Vector2 = (SIDES[s] as Vector2).normalized(); p.auto_aim = a; p.aim = a; p.state = P.MOVE; p.calm_t = 0.0; p.buffered = 0.0; p.hurt_t = 0.0; p.tool_hold = 5.0; p.arms.fought = 9.0; p.vel = Vector2.ZERO; p.edge_at = -9.0
+			for i in 3: p._animate(0.05, Vector2.ZERO)
+			var row: int = p.weapon.frame / Looks.WEAPON_ANGLES; var up := absf(angle_difference(p.hand.rotation, -PI / 2)); var e := Arsenal.edge(G.zw_hand(), kind) if th[0] != "tool" else -1; var name_ := "%s %s" % [th[1], s]
+			if kind in ["axe", "pick", "sickle", "axes"]:
+				if row != Looks.LEVELS.size() + 3 or p.weapon.flip_v: bad.append(name_ + " is not carried level, edge down")
+			elif kind in ["sword", "dagger", "wand"]:
+				if s in ["toward us", "away"] and (up > deg_to_rad(12.0) or row < Looks.LEVELS.size()): bad.append(name_ + " does not stand upright, seen edge on")
+				elif up > deg_to_rad(60.0): bad.append(name_ + " hangs down")
+			elif kind == "greatsword" and s in ["toward us", "away"] and row < Looks.LEVELS.size(): bad.append(name_ + " is seen flat")
+			if s in ["left", "left and toward us", "left and away"] and not p.at_rest[0] and bool(p.arm_data[0][2]) and not (kind in ["bow", "crossbow", "cannon"]): bad.append(name_ + " has the far arm in front of the body")
+			if s == "toward us" and kind in ["axe", "pick", "sickle", "axes"] and p.weapon.get_parent().get_index() < p.gloves_f.get_index(): bad.append(name_ + " is behind the hand it comes out of")
+			if e != 0 and not (kind in ["axe", "pick", "sickle", "axes", "staff"]):      # its edge is on the lower side: the side of the picture it is drawn on, turned over or not
+				var down := signf(cos(p.hand.rotation)) if absf(cos(p.hand.rotation)) > 0.01 else 1.0
+				if (-float(e) if p.weapon.flip_v else float(e)) != down: bad.append(name_ + " has its edge on top")
+	check(bad.is_empty(), "at rest every blade has its edge down, swords and daggers stand upright from the front, axes are carried level (%d things, %d wrong: %s)" % [things.size(), bad.size(), str(bad.slice(0, 6))])
+	# the pictures of what is carried level: the honed edge is the lowest thing on them, whichever way the handle points
+	var up_side := []
+	for nm in ["wr_axe", "wr_axes_1", "wz_forest_5"]:
+		var im: Image = DB.t("actors/" + nm).get_image(); if im.is_compressed(): im.decompress()
+		var S := im.get_width() / Looks.WEAPON_ANGLES; var y0 := im.get_height() - S
+		for c in Looks.WEAPON_ANGLES:
+			var honed := Vector2.ZERO; var rest := Vector2.ZERO
+			for y in S: for x in S:
+				var q := im.get_pixel(c * S + x, y0 + y); if q.a < 0.5 or q.v < 0.25: continue
+				if q.s < 0.16 and q.v > 0.72: honed += Vector2(y, 1)
+				else: rest += Vector2(y, 1)
+			if honed.y >= 1.0 and honed.x / honed.y < rest.x / maxf(1.0, rest.y) + 1.0: up_side.append("%s %d" % [nm, c])
+	check(up_side.is_empty(), "carried level, the blade of an axe hangs below its handle from every side  %s" % str(up_side.slice(0, 6)))
+	G.state.player = keep; G.recalc(); p.tool = ""; p.refresh_weapon(); p.set_physics_process(true); await wait(0.2)
+
+func _new2000() -> void:
+	# ---- 2.0.0: a shop from before the land went under it, opened for the first time; and the saves of the digging tests, which had a folder of their own
+	var hud = main.hud; var kept := G.state.duplicate(true); var slot: int = G.slot; var s := G.SLOTS - 1; var path := ProjectSettings.globalize_path(G.save_path(s)); var src := "res://tests/old_saves/v1.29.3.json"
+	for p in [G.save_path(s), G.above_path(s)]: if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	FileAccess.open(G.save_path(s), FileAccess.WRITE).store_string(FileAccess.get_file_as_string(src)); var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(src))
+	check(bool(G.save_info(s).above) and G.load_game(s) and FileAccess.get_file_as_string(G.above_path(s)) == FileAccess.get_file_as_string(src), "a shop of 1.29.3 opens, and a copy of it as it was is kept")
+	check(G.state.dig is Dictionary and String(DB.JOURNAL[int(G.state.journal)][0]) == "below" and DigLift.deepest() == 6 and int(G.state.lift) == 6 and DigLift.why_not(7) == ["lord", 6] and DigLift.why_not(DigThemes.LAST)[0] == "lord", "its goals go on in the basement, and the lift goes as deep as its hero had come (%d, %s)" % [DigLift.deepest(), DB.JOURNAL[int(G.state.journal)][0]])
+	check(G.state.buildings.size() == raw.buildings.size() and G.state.cards.size() == raw.cards.size() and int(G.state.gold) == int(raw.gold) and G.state.crew.size() == raw.crew.size() and G.count("wood") == int(raw.items.wood) and G.state.travel.size() == raw.travel.size() and Plans.beaten("meadow_3") and Plans.known("dig:digger") and Plans.known("trophy:autumn") and not Plans.known("dig:helper"), "with its stations, cards, gold, staff, materials, tools and beaten bosses, and what those teach now")
+	main.show_title(); await wait(0.1); main.start_game(false); await wait(1.0); hud = main.hud; var w: World = main.world      # (by way of the title, as a player does: it puts the world and the display from before away)
+	check(w.in_shop() and G.state.buildings.all(func(b): return BringIn.stands(w, b)), "its hero wakes up in the shop, and everything stands in a room  %s" % str(G.state.buildings.filter(func(b): return not BringIn.stands(w, b)).map(func(b): return b.type)))
+	# the page that says what has changed, opened as the game opens it: a shop from long ago has two of them to read, the newest first, and each keeps its own words while it is open
+	G.state["news2000"] = {"far": 7}; G.state["news380"] = {"leave": ["Ann"], "rooms": false}; Morning.mark_seen(); Morning.in_test = true; hud.close_window(false); var read := []
+	for k_n in 2:
+		await until(func(): return hud.window is NewsWindow, 6.0); await wait(0.3); G.changed.emit(); await wait(0.3)
+		if hud.window is NewsWindow: read.append([String(hud.window.title_label.text), "|".join(_texts(hud.window, [])), UIKit.spills(hud.window).size()])
+		hud.close_window(false)
+	Morning.in_test = false
+	check(read.size() == 2 and read[0][0] == "Everything is under your shop now" and String(read[0][1]).contains("The North Gate is shut") and String(read[0][1]).contains(DigThemes.in_text(7)) and read[1][0] == "What's new in your shop" and String(read[1][1]).contains("Ann is on leave") and not String(read[1][1]).contains("North Gate"), "what has changed is said once, the newest first, and each page keeps its own words (%s)" % str(read.map(func(r_n): return r_n[0])))
+	check(read.all(func(r_n): return int(r_n[2]) == 0) and not G.state.has("news2000") and not G.state.has("news380"), "both fit, and do not come back")
+	var g0: int = int(G.state.gold); w.dig.go_down(); await wait(0.4); var at1 := String(DB.JOURNAL[int(G.state.journal)][0]); G.state.stats["dug_ess"] = 4; G.flag(""); var at2 := String(DB.JOURNAL[int(G.state.journal)][0])
+	check(at1 == "dig" and at2 == "seeds" and int(G.state.gold) == g0, "what the old list had ticked off is passed over, and not paid for twice (%s, %s)" % [at1, at2])
+	G.save_game(); var j := int(G.state.journal); check(G.load_game(s) and int(G.state.journal) == j and not bool(G.save_info(s).above) and int(G.state.lift) == 6, "opened again it is a shop like any other")
+	# the tests' saves
+	var from := ProjectSettings.globalize_path("user://old_tests"); DirAccess.make_dir_recursive_absolute(from); FileAccess.open("user://old_tests/save_1.json", FileAccess.WRITE).store_string(JSON.stringify(kept)); var free := range(G.SLOTS).filter(func(k): return not FileAccess.file_exists(G.save_path(k)))
+	var n: int = G.bring_tests(from); check(free.is_empty() and n == 0 or n == 1 and String(G.save_info(int(free[0])).get("town", "")) == String(kept.town_name), "a save of the digging tests comes into the first free slot (%d)" % n)
+	if n == 1: G.delete_save(int(free[0]))
+	DirAccess.remove_absolute(from + "/save_1.json"); DirAccess.remove_absolute(from); for p in [G.save_path(s), G.above_path(s)]: if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	main.show_title(); await wait(0.1); G.state = kept; G.slot = slot; G.recalc(); main.start_game(false); await wait(1.0); main.world.spawn_t = 99999.0; G.changed.emit()

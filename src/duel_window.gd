@@ -50,7 +50,7 @@ func _words(st: Control) -> void:
 	Desk.paint(st, Vector2(x + 48, y + 5), Vector2(60, 10), func(ci):
 		for k in 4: ci.draw_rect(Rect2(k * 9, 0, 7, 7), UIKit.INK); ci.draw_rect(Rect2(k * 9 + 1, 1, 5, 5), col if k <= int(f.level) else UIKit.PAPER_LO), "How hard they play: %s" % String(lv[0])); y += 20
 	Desk.rule(st, Vector2(x, y), w); y += 3
-	Desk.pic(st, Travel.icon(z, 24), Vector2(x, y + 2)); Desk.words(st, "Plays for the %s" % Travel.name_of(z), Vector2(x + 30, y - 1), w - 30, "Strong", 15); Desk.words(st, "%s the way into %s." % ["They open" if Travel.plural(z) else "It opens", String(DB.BIOME[z].name)], Vector2(x + 30, y + 13), w - 30, "Soft", 13); y += 31
+	Desk.pic(st, Travel.icon(z, 24), Vector2(x, y + 2)); Desk.words(st, "Plays for the %s" % Travel.name_of(z), Vector2(x + 30, y - 1), w - 30, "Strong", 15); Desk.words(st, "%s the lift go to %s." % ["They let" if Travel.plural(z) else "It lets", String(DB.BIOME[z].name)], Vector2(x + 30, y + 13), w - 30, "Soft", 13); y += 31
 	Desk.rule(st, Vector2(x, y), w); y += 3
 	Desk.words(st, String(f.plays), Vector2(x, y), w, "", 14); y += 17
 	Desk.rule(st, Vector2(x, y + 1), w); y += 4; var seen: Array = ToolDuel._look(z).get("seen", [])

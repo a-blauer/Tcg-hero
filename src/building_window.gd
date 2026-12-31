@@ -177,11 +177,11 @@ func _flow() -> Array:
 			for k in rc: ins.append([k, Coin.s(rc[k]) if k == "gold" else "%d" % int(rc[k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k) + Loads.n(b, k) < int(rc[k]), "%d loaded. %d in stock." % [Loads.n(b, k), G.count(k)]])
 			ins.append(["blank_card", "1", "worn card", G.to_restore().is_empty(), "%d waiting." % G.to_restore().size()]); outs = [["deck", "1", "card, like new", false, "%d restored so far." % int(G.state.stats.get("restored", 0))]]
 		"mail":
-			ins = [["deck", "%d" % G.mail_orders().size(), "orders open", false, "Orders that arrived by blimp."]]; outs = [["gold", "%d" % int(G.state.stats.get("mail", 0)), "sent so far", false, "Orders pay 40% more than the cards are worth."]]
+			ins = [["deck", "%d" % G.mail_orders().size(), "orders open", false, "Orders that came with the mail blimp."]]; outs = [["gold", "%d" % int(G.state.stats.get("mail", 0)), "sent so far", false, "Orders pay 40% more than the cards are worth."]]
 		_:
 			for k in mk[0]: ins.append([k, "%d" % int(mk[0][k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k) + Loads.n(b, k) < int(mk[0][k]), "%d loaded. %d in stock." % [Loads.n(b, k), G.count(k)]])
 			for k in mk[1]: outs.append([k, "%d" % int(mk[1][k]), String(DB.ITEMS[k][0]).to_lower(), false, "How much staff make per batch. If you do it yourself, good and great work make more.\nYou have %d of %d." % [G.count(k), G.item_cap()]])
-			if String(d.kind) == "ink" and ins.is_empty(): ins = [["woad", "0", "pigment", true, "You have no pigment to grind. Get it from flowers, berries and burnt stumps in the zones."]]; outs = [["ink", "", "ink", false, "Each pigment makes one color of ink."]]
+			if String(d.kind) == "ink" and ins.is_empty(): ins = [["woad", "0", "pigment", true, "You have no pigment to grind. Get it from flowers and berries, and coal from the ground."]]; outs = [["ink", "", "ink", false, "Each pigment makes one color of ink."]]
 	return [ins, outs]
 
 func _action() -> Array:
@@ -390,7 +390,7 @@ var set_pick := []
 var case_filter := "All"
 var case_sort := "Most valuable"
 const CASE_FILTERS := ["All", "Spare copies", "Rare and up"]
-const CASE_SORTS := ["Most valuable", "Cheapest", "By zone"]
+const CASE_SORTS := ["Most valuable", "Cheapest", "By layer"]
 const CASE_REFILL := [["off", "Nothing", "A sold card leaves an empty slot until you fill it."], ["mix", "Refill: mix", "Refills with cards for every budget, cheap and expensive."], ["dupes", "Refill: spares", "Refills from your spare copies, cheapest first. You always keep one of each card."], ["best", "Refill: best", "Refills with the most valuable card in your binder."]]
 
 func _case() -> void: DeskCase.page(self)      # 1.18.0: the case or the binder, and the page it is filled from

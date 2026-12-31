@@ -156,6 +156,22 @@ static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
 			var ro := G.repair_of(o)                                    # 0.90.0: a customer's card is theirs
 			return ("%s's %s" % [String(ro.name), G.inst_name(o)] if not ro.is_empty() else G.inst_name(o)) + (", restored to mint condition" if grade >= 2 else ", restored") + ("" if back.is_empty() else ". Saved %s" % words(back))}
 
+static func restore_old(st: Dictionary) -> Dictionary:
+	## A damaged card out of the ground. What it is has been decided here, and nothing says so until it is done and turns over (WorkRestore).
+	var cost := G.restore_cost(); var real := Foil.old(); var card := {"uid": -20 - G.rng.randi() % 9999, "real": real, "sp": real.sp, "v": 0, "worn": true, "mods": [], "lvl": 1}
+	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": card}, "extra_of": cost,
+		"note": "You will see what it is once it is clean. Great work makes it grade 8 or better.", "gives": "How the card turns out", "tiers": [{"s": "Restored"}, {"s": "Saves materials", "more": "The card is restored, and you save some of the gel and paper."}, {"s": "Mint condition", "more": "The card comes out in mint condition, and you save even more gel and paper."}],
+		"can": func() -> bool: return G.count("old_card") > 0 and Loads.can(st, cost),
+		"why": func() -> String: return "You have no damaged cards in stock." if G.count("old_card") <= 0 else "Each card needs 1 gel and 1 paper.",
+		"make": func(grade: int) -> String:
+			var got := G.restore_old(st, grade, real)
+			if got.is_empty(): return ""
+			card.erase("worn"); var back := {}
+			for k in cost:
+				var share := float(cost[k]) * float(DB.CRAFT_BACK[grade]) * 2.0; var n := int(floor(share)) + (1 if randf() < share - floor(share) else 0)
+				if n > 0: back[k] = n; G.add(String(k), n)
+			return "%s, worth %s gold" % [G.inst_name(got), Coin.s(G.card_value(got))] + ("" if back.is_empty() else ". Saved %s" % words(back))}
+
 static func grade_up(st: Dictionary) -> Array:
 	## 0.95.0: what each grade of work gives at the press and the knife: the machine's own quality, or better.
 	var q := String(DB.QUALITY[clampi(G.tier(st), 1, 5)]).to_lower()
@@ -209,7 +225,8 @@ static func for_station(st: Dictionary) -> Dictionary:
 		"seal": return seal(st)
 		"restore":                                                      # 0.88.0: the most valuable worn card first, as a worker would; 0.90.0: customers' cards before your own
 			var wc := G.to_restore()
-			return restore(st, wc[0]) if not wc.is_empty() else {"none": "Nothing to restore. Customers leave worn cards at the counter."}
+			if wc.is_empty() and G.count("old_card") > 0: return restore_old(st)
+			return restore(st, wc[0]) if not wc.is_empty() else {"none": "Nothing to restore. Dig up damaged cards in the basement."}
 	return {}
 static func why_not(job: Dictionary, st := {}) -> String:
 	## Why the work cannot be started at this station, or "".

@@ -96,7 +96,7 @@ static func face(ci: CanvasItem, inst: Dictionary, kind := "card") -> void:
 	if mc != Vector2i.ZERO:                                                                   # the print sits off the middle: one border wider
 		if mc.x != 0: ci.draw_rect(Rect2(1 if mc.x > 0 else 37, 3, 2, 46), rc.darkened(0.1))
 		if mc.y != 0: ci.draw_rect(Rect2(3, 1 if mc.y > 0 else 49, 34, 2), rc.darkened(0.1))
-	words(ci, Ring.KW_ORDER.filter(func(k): return (st.kw as Array).has(k)), String(st.text) if String(st.text) != "" else String(s.get("blurb", "")), v >= 4, String(st.text) == "")
+	words(ci, Ring.KW_ORDER.filter(func(k): return (st.kw as Array).has(k)), String(st.text) if String(st.text) != "" or not (st.kw as Array).is_empty() else CardView.NO_ABILITY, v >= 4, String(st.text) == "")
 	CardView.num(ci, Vector2(0, 39), 15, str(st.atk), 13 if int(st.atk) < 10 else 11); CardView.num(ci, Vector2(25, 39), 15, str(st.hp), 13 if int(st.hp) < 10 else 11)
 	if kind == "creature": ci.draw_rect(Rect2(2, 2, 13, 13), ink); ci.draw_texture_rect(DB.icon("paw"), Rect2(3, 3, 11, 11), false)
 	else: CardView.num(ci, Vector2(3, 12), 10, str(st.cost), 13)

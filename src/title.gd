@@ -10,16 +10,14 @@ var pick := "meadow"
 var slot_pick := 0
 var new_look := {}              # the tamer being made for a new game
 
-var view: Vista
+var view: Control
 var fan: Fan
 var board: TextureRect
 func _ready() -> void:
 	## 1.7.0: a view over Inkhaven at dusk from the hill you stand on, a hand of real cards held up in front of it (a different five each
 	## time), and the menu on a shop sign hung from two chains.
 	set_anchors_preset(Control.PRESET_FULL_RECT); theme = DB.theme
-	view = Vista.new(); add_child(view)
-	var fl := CPUParticles2D.new(); fl.texture = DB.t("fx/px"); fl.amount = 26; fl.lifetime = 7.0; fl.position = Vector2(320, 318); fl.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; fl.emission_rect_extents = Vector2(320, 40)
-	fl.direction = Vector2(0.4, -1); fl.spread = 35.0; fl.gravity = Vector2.ZERO; fl.initial_velocity_min = 3.0; fl.initial_velocity_max = 8.0; fl.color = Color("fec665"); add_child(fl)
+	view = Under.new(); add_child(view)                                # the digging version: the street, and then slowly down through everything that is under it
 	fan = Fan.new(); add_child(fan)
 	var logo := TextureRect.new(); logo.texture = DB.t("ui/logo"); logo.position = Vector2(222, 10); add_child(logo)
 	var tw := logo.create_tween().set_loops(); tw.tween_property(logo, "position:y", 14.0, 1.6).set_trans(Tween.TRANS_SINE); tw.tween_property(logo, "position:y", 10.0, 1.6).set_trans(Tween.TRANS_SINE)
@@ -30,6 +28,7 @@ func _ready() -> void:
 	var ver := UIKit.label("Version %s" % String(ProjectSettings.get_setting("application/config/version", "")), "Light"); ver.size = Vector2(120, 14); ver.position = Vector2(8, 342); add_child(ver)
 	panel_holder = CenterContainer.new(); panel_holder.position = Vector2.ZERO; panel_holder.size = Vector2(640, 360); panel_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(panel_holder)      # the title is not inside a sized parent, so it is given the screen's size outright
 	G.settings_changed.connect(_lay); _lay()
+	if OS.get_cmdline_user_args().is_empty(): G.bring_tests()
 	_menu()
 
 func _lay() -> void:
@@ -54,10 +53,9 @@ func _slide(dt: float) -> void:
 
 func _latest() -> int:
 	var best := -1; var bt := -1.0
-	for s in 3:
-		if FileAccess.file_exists(G.save_path(s)):
-			var m := FileAccess.get_modified_time(G.save_path(s))
-			if float(m) > bt and not G.save_info(s).is_empty(): bt = float(m); best = s
+	for s in G.SLOTS:                                                   # 2.0.0: by the time written in the save itself, which a copied file keeps
+		var info := G.save_info(s)
+		if not info.is_empty() and float(info.at) > bt: bt = float(info.at); best = s
 	return best
 
 func _menu() -> void:
@@ -106,21 +104,21 @@ func _new_game() -> void:
 	var name_edit := LineEdit.new(); name_edit.text = TOWN_NAMES[randi() % TOWN_NAMES.size()]; name_edit.max_length = 16; name_edit.custom_minimum_size.x = 130; row.add_child(name_edit)
 	row.add_child(UIKit.label("World seed")); var seed_edit := LineEdit.new(); seed_edit.placeholder_text = "random"; seed_edit.max_length = 9; seed_edit.custom_minimum_size.x = 80; row.add_child(seed_edit)
 	pick = "meadow"                                                    # every game starts on Greenmeadow: the islands open in order from there
-	v.add_child(UIKit.label("Start with a small shop in the city. Greenmeadow is just past the North Gate.", "Soft", true))
+	v.add_child(UIKit.label("Start with a small shop in the city, and dig up what you need from under its floor.", "Soft", true))
 	v.add_child(UIKit.label("Save slot", "Soft"))
-	var srow := UIKit.hbox(4); v.add_child(srow); var sb := []
+	var srow := GridContainer.new(); srow.columns = 3; srow.add_theme_constant_override("h_separation", 4); srow.add_theme_constant_override("v_separation", 4); v.add_child(srow); var sb := []
 	var first_free := 0
-	for s in 3:
+	for s in G.SLOTS:
 		if G.save_info(s).is_empty(): first_free = s; break
 	slot_pick = first_free
-	for s in 3:
+	for s in G.SLOTS:
 		var info := G.save_info(s)
 		var bt := UIKit.button("Slot %d: %s" % [s + 1, "empty" if info.is_empty() else String(info.town)], func(): slot_pick = s, "Pill"); bt.toggle_mode = true; bt.clip_text = true; bt.custom_minimum_size.x = 150; sb.append(bt); srow.add_child(bt)
 		if not info.is_empty(): bt.tooltip_text = "%s, day %d. Starting here overwrites it." % [String(info.town), int(info.day)]
 		bt.pressed.connect(func():
-			for i in 3: sb[i].set_pressed_no_signal(i == slot_pick))
+			for i in G.SLOTS: sb[i].set_pressed_no_signal(i == slot_pick))
 	sb[slot_pick].set_pressed_no_signal(true)
-	if range(3).any(func(si): return not G.save_info(si).is_empty()): v.add_child(UIKit.note("Starting in a used slot overwrites that save."))
+	if range(G.SLOTS).any(func(si): return not G.save_info(si).is_empty()): v.add_child(UIKit.note("Starting in a used slot overwrites that save."))
 	v.add_child(UIKit.spacer(0, 2))
 	var foot := UIKit.hbox(6); v.add_child(foot); foot.add_child(UIKit.label("Step 1 of 3", "Caption")); foot.add_child(UIKit.spacer())
 	foot.add_child(UIKit.button("Next: your character", func():
@@ -158,8 +156,8 @@ func _together() -> void:
 	var nrow := UIKit.hbox(6); v.add_child(nrow); nrow.add_child(UIKit.label("Your name"))
 	var name_edit := LineEdit.new(); name_edit.text = Net.my_name; name_edit.max_length = 14; name_edit.custom_minimum_size.x = 120; nrow.add_child(name_edit)
 	v.add_child(UIKit.section("Host"))
-	var any := false; var hrow := UIKit.hbox(4); v.add_child(hrow)
-	for s in 3:
+	var any := false; var hrow := GridContainer.new(); hrow.columns = 3; hrow.add_theme_constant_override("h_separation", 4); hrow.add_theme_constant_override("v_separation", 4); v.add_child(hrow)
+	for s in G.SLOTS:
 		var info := G.save_info(s)
 		if info.is_empty(): continue
 		any = true
@@ -236,8 +234,8 @@ func _join_look() -> void:
 	foot.add_child(UIKit.button("Join game", func(): G.state.player["look"] = Looks.fix(ed.look); main.start_game(false), "Primary"))
 
 func _load_panel() -> void:
-	var v := _panel("Load Game", 400)
-	for s in 3:
+	var v := _panel("Load Game", 430)
+	for s in G.SLOTS:
 		var info := G.save_info(s); var cd := UIKit.card(0); var row := UIKit.hbox(8); cd[1].add_child(row); v.add_child(cd[0])      # one card for each slot
 		var num := UIKit.label(str(s + 1), "Big"); num.custom_minimum_size.x = 16; num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; row.add_child(num)
 		if info.is_empty(): row.add_child(UIKit.label("Empty", "Soft")); continue
@@ -257,7 +255,7 @@ func _settings() -> void:
 func _credits() -> void:
 	var v := _panel("Credits", 380)
 	v.add_child(UIKit.label("TCG Hero", "Title"))
-	v.add_child(UIKit.label("A game about running a card shop and hunting monsters across the wilds.", "", true))
+	v.add_child(UIKit.label("A game about running a card shop and digging deep under it.", "", true))
 	v.add_child(HSeparator.new())
 	v.add_child(UIKit.label("Built with the Godot Engine.", "", true))
 	v.add_child(UIKit.label("Typeface: Jersey, by Sarah Cadigan-Fried, used under the SIL Open Font License.", "", true))
@@ -304,6 +302,21 @@ class Fan extends Control:
 			ctr = ctr.lerp(middle(i), l); var k := lerpf(SMALL, BIG, l); c.scale = Vector2(k, k)
 			c.position = ctr - c.pivot_offset; c.rotation = a * (1.0 - l); c.z_index = 1 if l > 0.05 else 0
 
+
+class Under extends CutView:
+	## The title of the digging version: the shop in the evening. Leave it alone, and the lift takes you down past every layer to the bottom, and up again.
+	const REST := 7.0; const PACE := 34.0
+	var at := 0.0; var wait := REST; var way := 1.0; var pace := 0.0; var shade: Control
+	func _ready() -> void:
+		var hh := Looks.figure(Looks.fix({}), [0, 0, 0], true); Looks.pose(hh, 17); ride(hh); cage = CutView.stop_at(0); king = true
+		shade = Control.new(); shade.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(shade); shade.draw.connect(func(): for y in 20: shade.draw_rect(Rect2(0, y * 6, 640, 6), Color(0.04, 0.02, 0.10, 0.62 * (1.0 - y / 20.0) * clampf(cam / 200.0, 0.0, 1.0))))
+	func _process(dt: float) -> void:
+		var low: float = float(CutView.info().h) - 360.0
+		if wait > 0.0: wait -= dt; pace = move_toward(pace, 0.0, dt * 40.0)
+		else:
+			var left: float = (low - at) if way > 0.0 else at; pace = move_toward(pace, minf(PACE if way > 0.0 else 330.0, maxf(5.0, left * 0.9)), dt * (16.0 if way > 0.0 else 120.0)); at = clampf(at + way * pace * dt, 0.0, low)
+			if left < 1.0: wait = REST * (1.0 if way < 0.0 else 0.8); way = -way; pace = 0.0
+		cam = at; cage = clampf(at + 236.0, CutView.stop_at(0), CutView.stop_at(DigThemes.LAST)); super(dt); shade.queue_redraw()
 
 class Vista extends Control:
 	## The view, in layers that slide a little against one another with the pointer: sky, mountains, the city, the fields, the brow of the hill.

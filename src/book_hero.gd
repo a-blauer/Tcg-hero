@@ -71,7 +71,7 @@ static func _worn(win, st: Control, sl: String) -> void:
 		win.put(UIKit.label("%s: empty" % String(GearUI.SLOT_NAME[sl]), "Title"), Vector2(26, 214), Vector2(210, 20))
 		win.put(UIKit.label("Craft armor at your Crafting Table, or find it on enemies. Then equip it from your Bag.", "Soft", true), Vector2(26, 238), Vector2(258, 40))
 	else:
-		var n := UIKit.label(String(it.name), "Title"); n.clip_text = true; win.put(n, Vector2(26, 213), Vector2(212, 20)); win.put(UIKit.label("%s%s" % [String(it.sub), ("  ·  %s" % String(DB.BIOME[String(it.zone)].name)) if String(it.zone) != "" else ""], "Soft"), Vector2(26, 231), Vector2(258, 15))
+		var n := UIKit.label(String(it.name), "Title"); n.clip_text = true; win.put(n, Vector2(26, 213), Vector2(212, 20)); win.put(UIKit.label("%s%s" % [String(it.sub), ("  ·  %s" % DB.place(String(it.zone))) if String(it.zone) != "" else ""], "Soft"), Vector2(26, 231), Vector2(258, 15))
 		var y := 248.0; var i := 0; var rows: Array = []
 		if float(it.dmg) > 0.0: rows.append(["Damage", str(int(round(float(it.dmg))))])
 		for k in it.stats: rows.append([String(GearUI.STAT_LABEL.get(k, k)), str(int(round(float(it.stats[k]))))])

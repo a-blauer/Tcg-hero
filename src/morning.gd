@@ -7,11 +7,11 @@ class_name Morning
 static var in_test := false      # in the tests and the pictures the window comes up by itself only if this is set
 const MOST := 5                  # ideas in the window
 const LEAST := 6                 # even a new shop plans for this many sales a day
-const PIG_AT := {"woad": "Blue-flowered plants", "berries": "Berry bushes", "marigold": "Orange flowers", "soot": "Burnt stumps", "azurite": "Blue-banded rocks", "madder": "Shrubs with red roots", "sulphur": "Rocks with yellow crust",
-	"coal": "Black coal rocks", "lapis": "Deep blue stone", "carmine": "Shells on wet rocks", "saffron": "Purple flowers", "jet": "Glossy black stone"}
-const SAME := {"print": ["print", "one"], "card": ["print", "one"], "store": ["case"], "case": ["case"], "foe": ["ess"], "learn": ["learn", "ess"], "sell": ["case"], "press": ["item:fiber", "paper", "build:paper_mill"], "blank": ["ink", "item", "build:ink_vat"], "five": ["print"], "worker": ["hire"], "deck": ["deck"],
-	"tool": ["tool"], "hall2": ["size"], "hall1": ["hall", "boss:meadow_3"], "grand": ["hall"], "travel": ["zone"], "study": ["build:library"], "cup": ["cup"]}      # what would only say the main goal over again
-const FAMILY := {"paper": "make", "ink": "make", "item": "make", "hire": "staff", "promote": "staff", "job": "staff", "load": "staff", "meals": "staff", "wages": "staff", "build": "grow", "model": "grow", "size": "grow", "hall": "grow", "tool": "north", "zone": "north", "boss": "north",
+const PIG_AT := {"woad": "Blue flowers, in a garden below", "berries": "Berry bushes, in a garden below", "marigold": "Orange flowers, in a garden below", "soot": "Burnt stumps in the Rootwood", "azurite": "Blue-banded rocks in the Drowned Shore", "madder": "Shrubs with red roots, from the Amber Barrows down", "sulphur": "Yellow crust on rocks in the Drowned Shore",
+	"coal": "Dig it up under the shop", "lapis": "Deep blue stone in the Broken Steppe", "carmine": "Shells on wet rocks in the Buried City", "saffron": "Purple flowers in the Broken Steppe", "jet": "Glossy black stone in the Bone Fields"}
+const SAME := {"dig": ["ess"], "restore": ["old", "build:restoration_table"], "bed": ["garden", "item"], "tools": ["mytools", "build:smelter"], "king": ["boss:meadow_3"], "below": ["ess"], "print": ["print", "one"], "card": ["print", "one"], "store": ["case"], "case": ["case"], "foe": ["ess"], "learn": ["learn", "ess"], "sell": ["case"], "press": ["item:fiber", "paper", "build:paper_mill"], "blank": ["ink", "item", "build:ink_vat"], "five": ["print"], "worker": ["hire"], "deck": ["deck"], "tool": ["tool", "deck"], "down": ["layer"], "chief": ["boss:meadow_1"],
+	"fourth": ["tool", "layer"], "eighth": ["tool", "layer"], "bottom": ["tool", "layer"], "machine": ["item"], "hall2": ["size"], "hall1": ["hall", "boss:meadow_3"], "grand": ["hall"], "study": ["build:library"], "cup": ["cup"]}      # what would only say the main goal over again
+const FAMILY := {"lantern": "north", "old": "cards", "garden": "make", "mytools": "north", "paper": "make", "ink": "make", "item": "make", "hire": "staff", "promote": "staff", "job": "staff", "load": "staff", "meals": "staff", "wages": "staff", "build": "grow", "model": "grow", "size": "grow", "hall": "grow", "tool": "north", "zone": "north", "layer": "north", "boss": "north",
 	"deck": "north", "learn": "learn", "ess": "learn", "print": "cards", "case": "cards", "cheap": "cards", "one": "cards", "pack": "cards", "goods": "cards", "order": "order"}
 const ROOM := {"make": 2, "staff": 2, "grow": 1, "north": 1, "learn": 1, "cards": 2, "order": 1}      # so that the five are not all of one kind
 
@@ -41,7 +41,7 @@ static func _region() -> int:
 	return far / 3
 static func pigment(k: String) -> String:
 	## The plant or stone to look for to make an ink: the best the hero can reach.
-	return String(DB.PIGMENT_TIER[mini(_region(), DB.PIGMENT_TIER.size() - 1)][DB.INKS.find(k)])
+	return "coal" if k == "ink_k" else String(DB.PIGMENT_TIER[0][DB.INKS.find(k)])      # (the dig: black ink comes from coal)
 static func _s(n: int) -> String: return "" if n == 1 else "s"
 static func _name(k: String) -> String: return String(DB.ITEMS[k][0])
 static func _a(name: String) -> String:
@@ -99,7 +99,7 @@ static func _make(out: Array) -> void:
 	if paper < n:
 		var each := _fiber(); var k := mini(n - paper, G.have("fiber") / each); var s := 80.0 if paper == 0 else 62.0
 		if _station("paper_mill") != null and k > 0: _add(out, "paper", "paper", "Make %d sheet%s of paper" % [k, _s(k)], "You have %d left, and each card takes one." % paper, "At the Paper Vat", paper + k, s)
-		if G.have("fiber") < (n - paper) * each and k < n - paper: _add(out, "item:fiber", "fiber", "Gather fiber", "Paper is made from it. You have %d sheet%s of paper left." % [paper, _s(paper)], "Cut grass and reeds", (n - paper) * each, s - (0.0 if k <= 0 else 9.0))
+		if G.have("fiber") < (n - paper) * each and k < n - paper: _add(out, "item:fiber", "fiber", "Gather fiber", "Paper is made from it. You have %d sheet%s of paper left." % [paper, _s(paper)], "Grass, in a garden below", (n - paper) * each, s - (0.0 if k <= 0 else 9.0))
 	var worst := DB.INKS.filter(func(k): return float(use.get(k, 0.0)) > 0.0 and ink_for(k, n, use) < n); worst.sort_custom(func(a, b): return ink_for(a, n, use) < ink_for(b, n, use))
 	for k in worst.slice(0, 2):
 		var m := ink_for(k, n, use); var aim := int(ceil(float(use[k]))); var s := 76.0 if m == 0 else 58.0 - m; var left := "You have enough left for about %d card%s." % [m, _s(m)] if m > 0 else "You are nearly out."
@@ -150,7 +150,7 @@ static func _learn(out: Array) -> void:
 		var need := Learn.need(pick); var h: int = held.call(pick); var w := String(DB.RARITY[pick]); var says := "%d %s essence teach%s you a new %s card." % [need, w, "es" if need == 1 else "", w]
 		if pick == 2 and int(known[1]) < Packs.KNOW_R and _station("pack_sealer") != null: says += " Packs need %d Rares." % Packs.KNOW_R
 		elif h > 0: says += " You have %d." % h
-		_add(out, "ess:%d" % pick, "essence", "Get %d more %s essence" % [need - h, w], says, "Beat enemies" if pick < 2 else "Beat leaders and bosses", need, top)
+		_add(out, "ess:%d" % pick, "essence", "Get %d more %s essence" % [need - h, w], says, "Dig for it under the shop" if pick < 2 else "Dig far out, or beat leaders", need, top)
 
 static func _staff(out: Array) -> void:
 	var out_n := Crew.unpaid().size(); var hired := G.hands(); var wage := int(Crew.WAGES[0])
@@ -184,28 +184,29 @@ static func _grow(out: Array) -> void:
 	if G.skill_points() > 0 and DB.SKILLS.keys().any(func(id): return G.can_learn(String(id)) == ""): _add(out, "skills", "star", "Spend %d skill point%s" % [G.skill_points(), _s(G.skill_points())], "New abilities and talents make your hero stronger.", "Skills page (%s)" % G.key_name("skills"), 0, 43.0)
 
 static func _north(out: Array) -> void:
-	var z := Travel.next(); var first := true
-	for i in DB.ZONE_ORDER.size():
-		var b := String(DB.ZONE_ORDER[i])
-		if bool(G.town(b).found) or b == String(G.state.start_biome): continue
-		if first and Travel.mine(b): _add(out, "zone:" + b, "map", "Explore %s" % String(DB.BIOME[b].name), "You can get there now. It has new creatures, so there are new cards to learn.", "North of %s" % String(DB.BIOME[DB.ZONE_ORDER[maxi(0, i - 1)]].name), 0, 54.0)
-		first = false
-	if z != "" and int(G.state.stats.sold) > 0:
+	## The dig: what there is to do under the shop.
+	var n_old := G.count("old_card"); var g := G.tool_grade(); var ripe: int = (G.state.get("dig", {}).get("beds", {}) as Dictionary).values().filter(func(b): return DigBuild.grown(b) >= 1.0).size()
+	if n_old > 0 and _station("restoration_table") != null: _add(out, "old", "old_card", "Restore %d damaged card%s" % [n_old, _s(n_old)], "Any of them could be worth a lot. You won't know until they are clean.", "At the Restoration Table", 0, 57.0)
+	if ripe > 0: _add(out, "garden", "seed_fiber", "Pick your garden", "%d garden bed%s ready. A bed grows nothing new until it is picked." % [ripe, " is" if ripe == 1 else "s are"], "In the basement", 0, 63.0)
+	var ln := G.lantern()
+	if ln < DB.LANTERNS.size() - 1 and G.can_pay(DB.LANTERNS[ln + 1].cost, true): _add(out, "lantern:%d" % (ln + 1), "lantern_%d" % (ln + 1), "Make a %s" % String(DB.LANTERNS[ln + 1].name).to_lower(), "You have everything it takes. You will see farther in the dark.", "At a Crafting Table, under Tools", 0, 58.0)
+	if g < DB.TOOLS.size() - 1 and G.can_pay(DB.tool_craft(g + 1), true): _add(out, "mytools:%d" % (g + 1), "hammer", "Make %s" % String(DB.TOOLS[g + 1].name).to_lower(), "You have everything it takes. You will dig much faster, and through harder rock.", "At a Crafting Table", 0, 65.0)
+	var deep := DigLift.deepest(); var z := Travel.next()
+	if deep > 0 and not DigLift.been(deep): _add(out, "layer:%d" % deep, "map", "Go down to %s" % DigThemes.in_text(deep), "The lift goes there now. It has new creatures, so there are new cards to learn.", "Take the lift in the basement", 0, 54.0)
+	if z != "" and Plans.beaten(DigLift.lord_of(DB.ZONE_ORDER.find(z) - 1)):      # the shaft is open as far as somebody's tool
 		var own := ToolDuel.own_cards(); var nm := Travel.name_of(z); var who := ToolDuel.who(z)
 		if own < Ring.DECK: _add(out, "deck", "deck", "Build your own deck", "You need %d cards of your own in it to play for the %s." % [Ring.DECK, nm], "Cards page (%s)" % G.key_name("cards"), Ring.DECK, 46.0)
-		elif ToolDuel.left(z) > 0 or G.funds() >= Travel.price(z): _add(out, "tool:" + z, "deck", "Play %s for the %s" % [who, nm], "It gets you into %s. You have %s." % [String(DB.BIOME[z].name), ToolDuel.tries(ToolDuel.left(z)) if ToolDuel.left(z) > 0 else "the %s gold for the buy-in" % Coin.s(Travel.price(z))], "At %s" % ToolDuel.place(), 0, 51.0)
-		else: _add(out, "tool:" + z, "gold", "Save up for the %s" % nm, "%s plays for it at %s. The buy-in is %s gold." % [who, ToolDuel.place(), Coin.s(Travel.price(z))], "%s gold" % Coin.s(Travel.price(z)), 0, 38.0)
+		elif ToolDuel.left(z) > 0 or G.funds() >= Travel.price(z): _add(out, "tool:" + z, "deck", "Play %s for the %s" % [who, nm], "The lift can't go to %s without %s. You have %s." % [String(DB.BIOME[z].name), "them" if Travel.plural(z) else "it", ToolDuel.tries(ToolDuel.left(z)) if ToolDuel.left(z) > 0 else "the %s gold for the buy-in" % Coin.s(Travel.price(z))], "At %s" % ToolDuel.place(), 0, 51.0)
+		else: _add(out, "tool:" + z, "gold", "Save up for the %s" % nm, "%s plays for %s at %s. The buy-in is %s gold." % [who, "them" if Travel.plural(z) else "it", ToolDuel.place(), Coin.s(Travel.price(z))], "%s gold" % Coin.s(Travel.price(z)), 0, 38.0)
 	var lv := int(G.state.player.level)
-	for i in DB.ZONE_ORDER.size():
-		var b := String(DB.ZONE_ORDER[i])
-		if not (bool(G.town(b).found) or b == String(G.state.start_biome)): continue
-		for id in BossBook.of_zone(b):
-			if Plans.beaten(String(id)) or BossBook.level(String(id)) > lv + 1: continue
-			var g := (BossBook.ALL[id].gives as Array).map(func(p): return Plans.name_of(String(p))); _add(out, "boss:" + String(id), "sword", "Beat %s" % String(BossBook.ALL[id].name), "In %s. You are strong enough, and it gives: %s." % [String(DB.BIOME[b].name), ", ".join(g)], "In %s" % String(DB.BIOME[b].name), 0, 36.0 + i * 0.2); break
+	for l in deep + 1:
+		if not DigLift.been(l): continue
+		for id in BossBook.of_zone(DigThemes.zone(l)):
+			if Plans.beaten(String(id)) or BossBook.level(String(id)) > lv + 1 or (l == 0 and String(id) == "meadow_3" and not G.state.poi.has("kgate")): continue
+			var gv := (BossBook.ALL[id].gives as Array).map(func(p): return Plans.name_of(String(p))); _add(out, "boss:" + String(id), "sword", "Beat %s" % String(BossBook.ALL[id].name), "You are strong enough for this one now, and it gives: %s." % ", ".join(gv), "In %s" % DigThemes.in_text(l), 0, 36.0 + l * 0.2); break
 	if G.tour_day() and ToolDuel.own_cards() >= Ring.DECK: _add(out, "cup:%d" % int(G.state.day), "star", "Play in the Championship", "It is tonight at the Champions' Hall. The best three win gold and a card.", "Doors open at 5 pm", 0, 52.0)
-	var p := G.have("potion")
-	if p < 2: _add(out, "potion", "potion", "Get some potions", "You have %d. Each one restores 45%% of your health." % p, "At %s" % String(DB.SHOPS.apoth.name), 3, 49.0 if p == 0 else 34.0)
-
+	var po := G.have("potion")
+	if po < 2: _add(out, "potion", "potion", "Get some potions", "You have %d. Each one restores 45%% of your health." % po, "At %s" % String(DB.SHOPS.apoth.name), 3, 49.0 if po == 0 else 34.0)
 # ------------------------------------------------------------------ the pin
 static func pin() -> Dictionary: return G.state.get("player", {}).get("pin", {})
 static func pin_up(d: Dictionary) -> void:
@@ -240,6 +241,10 @@ static func at(p: Dictionary) -> Array:
 		"deck": return [ToolDuel.own_cards(), want]
 		"hire": return [G.hands(), want]
 		"build": return [G.count_of(b), want]
+		"old": return done.call(G.count("old_card") == 0)
+		"garden": return done.call(not (G.state.get("dig", {}).get("beds", {}) as Dictionary).values().any(func(q): return DigBuild.grown(q) >= 1.0))
+		"mytools": return done.call(G.tool_grade() >= int(b))
+		"lantern": return done.call(G.lantern() >= int(b))
 		"wages": return done.call(Crew.unpaid().is_empty())
 		"job": return done.call(not G.state.crew.any(func(h): return String(h.get("post", "")) == ""))
 		"crates": return done.call(G.crates().is_empty())
@@ -248,6 +253,7 @@ static func at(p: Dictionary) -> Array:
 		"skills": return done.call(G.skill_points() == 0)
 		"size": return done.call(int(G.state.hall_level) >= int(b))
 		"zone": return done.call(bool(G.town(b).found))
+		"layer": return done.call(DigLift.been(int(b)))
 		"boss": return done.call(Plans.beaten(b))
 		"tool": return done.call(Travel.mine(b))
 		"hall": return done.call(GrandHall.stage() > int(b))

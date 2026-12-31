@@ -37,12 +37,12 @@ func _morning() -> void:
 	## 1.26.0: once a day, for everybody who plays: what the shop is short of and what to do next, as soon as there is a quiet moment for it. The first day has none.
 	if (G.has_meta("bot") and not Morning.in_test) or G.state.is_empty() or G.has_meta("yard") or world == null or world.player == null: return
 	if not G.state.player.has("morning") or int(G.state.day) < 2: Morning.mark_seen()
-	var news: bool = G.state.has("news380") and not Net.client()
+	var news: bool = (G.state.has("news380") or G.state.has("news2000")) and not Net.client()
 	if Morning.seen() and not news: return
 	var p = world.player; quiet_n = 0 if blocking() or world.sleeping or p.dead or not toasts.visible or world.foe_near(p.position, 260.0) or boss_box.visible else quiet_n + 1
 	if quiet_n < 2: return
 	quiet_n = 0
-	if news: open(NewsWindow.new(self)); G.state.erase("news380")      # an older save, opened for the first time since: what is different now
+	if news: open(NewsWindow.new(self)); G.state.erase("news2000" if G.state.has("news2000") else "news380")      # an older save, opened for the first time since: what is different now (the newest first)
 	else: Morning.mark_seen(); open(MorningWindow.new(self))
 func _task_text() -> String:
 	var here: String = world.task_here() if world != null else ""
@@ -68,6 +68,7 @@ func find_essence(_b: String, g: int) -> void:
 	if g >= 2: treasure.show_find({"tex": UIKit.kit("jar_%d" % g), "name": "%s essence" % String(DB.ESSENCE[g]), "sub": "%d teach%s you a new %s card" % [Learn.need(g - 1), "es" if Learn.need(g - 1) == 1 else "", String(DB.ESSENCE[g])], "col": DB.RARITY_COL[g - 1], "tier": g})
 func find_card(c: Dictionary) -> void:
 	treasure.show_find({"card": c, "name": G.inst_name(c), "sub": "A card for your binder", "col": DB.RARITY_COL[clampi(int(c.get("v", 0)), 0, 4)], "tier": clampi(int(c.get("v", 0)) + 1, 1, 5)})
+func find_thing(icon: String, name_: String, words: String, tier := 4) -> void: treasure.show_find({"tex": DB.icon24(icon), "name": name_, "sub": words, "col": Color("ffd04a"), "tier": tier})
 func find_relic(b: String) -> void:
 	treasure.show_find({"tex": UIKit.sprite("map_marks", "boss_done_big") if DB.icon24("relic") == null else DB.icon24("relic"), "name": String(DB.RELICS[b][0]), "sub": String(DB.RELICS[b][1]), "col": Color("ffd04a"), "tier": 5})
 var decor = null         # 0.93.0: the Decorate screen, while it is open
@@ -137,6 +138,7 @@ func _ready() -> void:
 	prompt_key3 = GameWindow.keycap(G.key_name("tools")); ph.add_child(prompt_key3); prompt3 = UIKit.label("", "Light"); prompt3.add_theme_font_size_override("font_size", 13); ph.add_child(prompt3); prompt_key3.visible = false; prompt3.visible = false
 	# 0.78.0: the name of a place, said once when you first come to it: large, in the upper middle of the screen, and gone in a few seconds
 	place_lbl = UIKit.label("", "LightTitle"); place_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; place_lbl.position = Vector2(120, 70); place_lbl.size = Vector2(400, 24); place_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; place_lbl.modulate.a = 0.0
+	root.add_child(ShopBell.new(self))
 	place_lbl.add_theme_constant_override("outline_size", 5); place_lbl.add_theme_color_override("font_outline_color", UIKit.NIGHT); root.add_child(place_lbl)
 	place_sub = UIKit.label("", "CaptionLight"); place_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; place_sub.position = Vector2(120, 94); place_sub.size = Vector2(400, 14); place_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE; place_sub.modulate.a = 0.0
 	place_sub.add_theme_constant_override("outline_size", 4); place_sub.add_theme_color_override("font_outline_color", UIKit.NIGHT); root.add_child(place_sub)
@@ -260,7 +262,9 @@ func open_building(b: Dictionary) -> void:
 	if DB.BUILDINGS[b.type].kind == "blimp": open_blimp(); return
 	if String(b.type) == "mailbox": G.orders_look()                   # the letters have been seen: the mark over the box comes down
 	open(BuildingWindow.new(self, b))
-func open_blimp() -> void: open(BlimpWindow.new(self))
+func open_blimp() -> void:
+	## The dig test: there is nowhere to fly to.
+	G.toast.emit("This is the mail blimp. It doesn't take passengers.", "lock"); Sfx.play("thud", 0.6)
 func open_tournament() -> void: open(TournamentWindow.new(self))
 # ------------------------------------------------------------------ what you just picked up
 var feed_box: Control
@@ -320,10 +324,10 @@ func fly_to(nm: String, si := -1) -> void:
 	var f := Flight.new(); f.hud = self; f.dest = nm; f.si = maxi(si, 0); root.add_child(f)
 func open_trade(biome: String, fee: float) -> void: open(TradeWindow.new(self, biome, fee))
 func _hands_hint(p) -> String:
-	if not p.by_hand() or p.at_ease(): return ""
-	var foe: bool = world.creatures.any(func(c): return is_instance_valid(c) and c.state != Creature.S_DEAD and c.is_foe and c.aggro and c.position.distance_to(p.position) < 130.0)
+	if world.dig == null or not world.dig.on() or world.dig.build.on: return ""
+	var foe: bool = world.creatures.any(func(c): return is_instance_valid(c) and c.state != Creature.S_DEAD and c.aggro and c.position.distance_to(p.position) < 130.0)
 	if p.tooled(): return "Draw your weapon" if foe else ""
-	return "Take out your tools" if not foe and p.to_gather() in ["axe", "pick"] else ""
+	return "" if foe or (world.dig.look(p) as Array).is_empty() else "Take out your tools"
 func open_shop(id: String) -> void:
 	## One of the shops on the city square.
 	if id == "hall": open(GrandWindow.new(self)); return
@@ -425,6 +429,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if decor != null:
 		if not paused: decor.handle(e)
 		return
+	if world.dig != null and world.dig.build != null and world.dig.build.on and not paused and window == null and world.dig.build.input(e): get_viewport().set_input_as_handled(); return      # building under the shop (DigBuild)
 	if e.is_action_pressed("pause"):
 		if placing: world.town.stop_placing(); hint.text = ""
 		elif window is ClassWindow: pass                                # 1.1.0: a class has to be chosen
@@ -442,6 +447,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("skills"): open_menu("Skills")
 	elif e.is_action_pressed("build"):
 		if window is BuildWindow: close_window()
+		elif world.dig != null and world.dig.on() and window == null: world.dig.build.open()
 		elif not world.in_shop(): G.toast.emit("Fixtures are placed inside your shop.", "house"); Sfx.play("error")
 		else: open_decor()
 	elif placing and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R: world.town.turn_placing()
@@ -470,6 +476,9 @@ func _tip_tick() -> void:
 	if h == null or h.tooltip_text.length() <= TIP_CHARS or (h is CardThumb and (h as CardThumb).base_tip != "") or ((h is TipButton or h is MoneyView) and TipText.wants(h.tooltip_text)): return      # (those are laid out: CardTip, TipText)
 	var w := wrap_tip(h.tooltip_text)
 	if w != h.tooltip_text: h.tooltip_text = w
+func tip_now() -> void:
+	## The newest hint is about what is in front of you: it does not wait behind the others.
+	if not tip_queue.is_empty(): tip_queue = [tip_queue[-1]]; tip_t = -99.0
 func _process(dt: float) -> void:
 	_feed_tick(dt); _tip_tick()
 	if ui_k > 1.0 and window != null: _slide(dt)
@@ -487,7 +496,7 @@ func _process(dt: float) -> void:
 	var bs = world.boss; boss_box.visible = bs != null and is_instance_valid(bs) and bs.state != Creature.S_DEAD and bs.position.distance_to(p.position) < 420.0
 	if boss_box.visible:
 		_notch(bs.fight.cuts if bs.fight != null else (bs.ghost.cuts if bs.ghost != null else [0.66, 0.33])); boss_bar.value = bs.hp / bs.max_hp; boss_lbl.text = String(DB.ISLE_BOSS_NAME[String(bs.inst.tag).substr(5)]) if String(bs.inst.get("tag", "")).begins_with("isle_") else (String(bs.inst.title) if bs.inst.has("title") else G.inst_name(bs.inst))
-	slots.weapon[0].texture = DB.icon(String(G.weapon_now().icon)) if not p.tooled() else DB.icon("pick_%d" % (G.tool_grade() + 1))
+	slots.weapon[0].texture = DB.icon(String(G.weapon_now().icon)) if not p.tooled() else DB.icon("pick_%d" % G.tool_grade())
 	slots.potion[1].text = str(G.carried("potion")); slots.essence[1].text = str(G.bag().packs.size()); slots.essence[1].add_theme_color_override("font_color", Color("f0c187") if G.bag().packs.size() >= G.essence_cap() else UIKit.CREAM)
 	slots.weapon[1].text = ""
 	for bit in bits: bit.visible = window == null and decor == null and not (bit == quest_panel and boss_box.visible and ui_k > 1.0)      # a window has the screen to itself, and so does the Decorate screen
@@ -526,7 +535,7 @@ func _process(dt: float) -> void:
 		var th: Dictionary = world.town.nearest()
 		if not th.is_empty(): txt = String(th.text)
 		if not th.is_empty() and th.has("uid") and world.in_shop() and not world.town.station_here().is_empty(): work = true
-	var hint3 := _hands_hint(p) if not blocking() and not p.dead else ""      # 1.29.3: with a tool in hand and somebody after you, or the other way about: which key changes it
+	var hint3 := _hands_hint(p) if not blocking() and not p.dead else ""      # test 2: with a tool in hand and somebody after you, or the other way about: which key changes it
 	prompt3.text = hint3; prompt3.visible = hint3 != ""; prompt_key3.visible = prompt3.visible; prompt_key.visible = txt != ""
 	prompt.text = txt; prompt.visible = txt != ""; prompt_row.visible = prompt.visible or prompt3.visible; prompt_key2.visible = work; prompt2.visible = work      # 0.90.0: the key as a key, then the words
 	# 0.90.0: in the shop or a house, at full health and out of a fight, the vitals and the action bar step back; anything happening brings them up
@@ -555,11 +564,12 @@ func _process(dt: float) -> void:
 	var music := "music_night" if G.is_night() else "music_" + String(DB.ZONE_MUSIC.get(isle, "day"))      # 1.8.0: a tune for each part of the land
 	if window is RingWindow or world.in_house() == "arena": music = "music_ring"
 	elif boss_box.visible: music = "music_" + BossBook.tune(String(world.boss.inst.get("tag", "")) if world.boss != null and is_instance_valid(world.boss) else "")
+	elif under and world.dig != null and world.dig.on(): music = world.dig.tune(p.position)      # quiet to dig by; darker far out, and near whoever lives there
 	elif under: music = "music_delve" if String(world.zone.get("kind", "")) == "delve" else "music_dungeon"
 	elif in_town: music = "music_town"
 	Sfx.music(music)
 	var wet: bool = world.weather == "rain" and not under
-	Sfx.ambience("" if shop else "amb_cave" if under else ("amb_rain" if wet else ("amb_night" if G.is_night() else ("amb_coast" if b == "coast" else ("amb_forest" if b in ["forest", "swamp", "fungal", "autumn"] else "amb_field")))))
+	Sfx.ambience("" if shop else (String(world.dig.th.get("air", "amb_cave")) if world.dig != null and world.dig.on() else "amb_cave") if under else ("amb_rain" if wet else ("amb_night" if G.is_night() else ("amb_coast" if b == "coast" else ("amb_forest" if b in ["forest", "swamp", "fungal", "autumn"] else "amb_field")))))
 	# 0.90.0: what is on you is shown as small framed icons beside your vitals (the words are in their tooltips), not as words on the screen
 	var st := []
 	if p.burn_t > 0.0: st.append(["el_fire", "Burning"])
@@ -664,20 +674,24 @@ func slides(lines: Array, done: Callable, heading := "") -> void:
 	## Full-screen story cards, one paragraph at a time.
 	var w = StoryCard.new(self, lines, done, heading); root.add_child(w); get_tree().paused = true
 
+func story(steps: Array, done: Callable, heading := "") -> void:
+	## The opening and the endings, on the ground cut open.
+	root.add_child(StoryCut.new(self, steps, done, heading)); get_tree().paused = true
+
 func show_ending() -> void:
 	Sfx.play("level_up")
-	slides(DB.ENDING, func():
-		var w := GameWindow.new(); w.hud = self; w.frame("The Vault is quiet", 330, 0); w.fixed = true
+	story(StoryCut.ending(), func():
+		var w := GameWindow.new(); w.hud = self; w.frame("It's quiet down here now", 330, 0); w.fixed = true
 		w.body.add_child(UIKit.label("Day %d.  %s printed.  %s found." % [G.state.day, DB.n(int(G.state.stats.pressed), "card"), DB.n(G.state.codex.size(), "different card")], "Brass"))
-		w.body.add_child(UIKit.label("You can keep playing in this world for as long as you like. Or start New Game+ and keep your level, weapons, perks, cards and studies. Every zone will be four levels harder, and every card will be worth more.", "", true))
+		w.body.add_child(UIKit.label("You can keep playing in this world for as long as you like. Or start New Game+ and keep your level, weapons, perks, cards and studies. Every layer will be four levels harder, and every card will be worth more.", "", true))
 		w.body.add_child(UIKit.button("Start New Game+", func(): close_window(false); get_tree().root.get_node("Main").new_game_plus(), "GoldButton"))
 		w.body.add_child(UIKit.button("Stay in this world", func(): close_window()))
-		open(w), "The Hollow King has fallen")
+		open(w), String(G.state.town_name))
 
 func show_grand_ending() -> void:
 	## 1.14.0: the last stage is up: the Hall is finished, and with it the story of the shop.
 	Sfx.play("level_up")
-	slides(DB.HALL_ENDING, func():
+	story(StoryCut.hall(), func():
 		var w := GameWindow.new(); w.hud = self; w.frame("The Grand Card Hall is finished", 330, 0); w.fixed = true
 		w.body.add_child(UIKit.label("Day %d.  %s printed.  %d sold.  %s gold earned." % [G.state.day, DB.n(int(G.state.stats.pressed), "card"), G.state.stats.sold, Coin.s(int(G.state.stats.earned))], "Brass", true))
 		w.body.add_child(UIKit.label("You did what you set out to do. There are still cards to find, tournaments to win and a shop to run, so stay as long as you like.", "", true))
@@ -708,6 +722,9 @@ func _disc() -> ImageTexture:
 
 func _draw_mini() -> void:
 	if world == null or world.map_tex == null: return
+	if world.dig != null and world.dig.on():
+		if not world.dig.away: world.dig.chart().mini(self)
+		return
 	if world.charted():                                                # a dungeon or a cave: the lie of the whole place (dim), what you have walked (bright), the way out, and a gold mark on where to go
 		# 0.90.0: round like the map above ground, so the corner of the screen looks the same wherever you are
 		var zr: Rect2i = world.zone.rect; var pt: Vector2 = world.player.position / DB.TILE - Vector2(zr.position)
@@ -789,7 +806,8 @@ func _draw_mini() -> void:
 			var sq: Vector2 = at.call(Vector2(world.dock_tile(here, si)) + Vector2(2, 1), false); var found: bool = G.station_found(here, si)
 			if on.call(sq): _mspr("m_station" if found else "m_station_far", sq)
 	var rg: Dictionary = world.route_goal(here)
-	if here == "city": rg = {"t": Vector2(world.gate_tile())}          # in town the gold mark is the way out: the North Gate
+	if here == "city":                                                # test 2: the gate is shut: the gold mark is the shop your goal sends you to
+		var gs := Guide.shop_named(world, G.goal_now(0)) if not G.goal_past(Guide.LAST) else {}; rg = {"t": (gs.door as Vector2) / DB.TILE} if not gs.is_empty() else {}
 	if not rg.is_empty(): _mspr("m_goal", at.call(Vector2(rg.t), true))      # where the road leads next: a gold mark, held at the rim while it is far off
 	_mspr("m_home", at.call(world.home_way(here) / DB.TILE, true))     # the way home: the shop door, the station you have found here, or the road back south
 	if Net.on:                                                        # the other tamers here: blue, held at the rim so you can always tell which way they are

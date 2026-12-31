@@ -23,7 +23,7 @@ func _next(st: Control) -> void:
 	if not mine.is_empty(): rows.push_front(mine)
 	rows = rows.slice(0, Morning.MOST)
 	for i in rows.size(): _idea(st, rows[i], Vector2(251, 45 + i * 45), not mine.is_empty() and i == 0)
-	if rows.is_empty(): var no := Desk.sheet(st, "note", Vector2(251, 45), Vector2(347, 42), ""); Desk.text(no, "Everything is in order. Today is yours: sell some cards, or see what is new in the north.", Vector2(12, 6), 322, "", 14, 2)
+	if rows.is_empty(): var no := Desk.sheet(st, "note", Vector2(251, 45), Vector2(347, 42), ""); Desk.text(no, "Everything is in order. Today is yours: sell some cards, or see what is down there.", Vector2(12, 6), 322, "", 14, 2)
 	Desk.words(st, "Pin one to keep it on the left of your screen." if mine.is_empty() else "Your pinned task stays on the left of your screen until it's done.", Vector2(254, 278), 236, "Light", 13)
 	var b := Desk.key(st, "Start the day" if G.before_open() else "Close", func(): hud.close_window(), Vector2(-11, 274), Vector2(100, 25), "Primary"); b.name = "Start"
 func _idea(st: Control, d: Dictionary, at: Vector2, on: bool) -> void:

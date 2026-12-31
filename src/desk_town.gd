@@ -55,8 +55,8 @@ static func _bar(win, st: Control) -> void:
 	var bb := Desk.key(st, "Buy for %s gold" % Coin.s(cost) if short <= 0 else "You need %s more gold" % Coin.s(short), func(): Sfx.play("reward" if G.buy_spell(pick) else "error", 0.5), Vector2(457, 262), Vector2(144, 27), "Primary", "" if short <= 0 else "Costs %s gold. You have %s." % [Coin.s(cost), Coin.s(int(G.funds()))], "Buy one %s." % String(Ring.SPELLS[pick].name)); bb.name = "BuyCard"
 static func _gossip(win, s: Control) -> void:
 	## A round of drinks for anyone who knows where things are hidden.
-	var cost := 30 + 10 * int(G.state.hall_level); Desk.words(s, "Gossip", Vector2(12, 3), 150, "Strong", 15); Desk.text(s, win.rumour if win.rumour != "" else "Travelers know where the caves, ruins and dens are. Buy them a drink.", Vector2(12, 19), 154, "Green" if win.rumour != "" else "Soft", 13, 4)
-	Desk.key(s, "Buy a round: %s" % Coin.s(cost), func(): if G.pay({"gold": cost}): win.rumour = G.rumour(win.hud.world); Sfx.play("coin"); win.rebuild(), Vector2(12, 65), Vector2(154, 19), "Small", "" if G.funds() >= Coin.q(cost) else "You need %s gold." % Coin.s(cost), "Travelers will tell you where to find caves, ruins and dens.")
+	var cost := 30 + 10 * int(G.state.hall_level); Desk.words(s, "Gossip", Vector2(12, 3), 150, "Strong", 15); Desk.text(s, win.rumour if win.rumour != "" else "Old diggers know where things lie in the ground. Buy them a drink.", Vector2(12, 19), 154, "Green" if win.rumour != "" else "Soft", 13, 4)
+	Desk.key(s, "Buy a round: %s" % Coin.s(cost), func(): if G.pay({"gold": cost}): win.rumour = G.rumour(win.hud.world); Sfx.play("coin"); win.rebuild(), Vector2(12, 65), Vector2(154, 19), "Small", "" if G.funds() >= Coin.q(cost) else "You need %s gold." % Coin.s(cost), "Somebody will mark a chest on your map of the dig.")
 
 # ------------------------------------------------------------------ the guild
 static func _jobs(win, st: Control) -> void:
@@ -71,7 +71,8 @@ static func _jobs(win, st: Control) -> void:
 			if not hunt: Desk.crop(ci, {"sp": bo.sp, "v": v}, Rect2(0, 0, 58, 72)); return
 			var zc: Color = DB.ZONE_COL.get(String(s.biome), Color("6b6777")); ci.draw_rect(Rect2(0, 0, 58, 72), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 56, 70), zc.lerp(Color("f3e8cc"), 0.45)); ci.draw_rect(Rect2(1, 54, 56, 17), zc.darkened(0.35)); ci.draw_rect(Rect2(1, 54, 56, 1), zc.darkened(0.15)); ci.draw_rect(Rect2(15, 65, 28, 2), Color(0.06, 0.03, 0.08, 0.3)); Desk.creature(ci, String(bo.sp), Rect2(4, 5, 50, 62)))
 		Desk.text(p, "%d %s" % [int(bo.n), Jobs.many(String(s.name), int(bo.n))] if hunt else String(s.name), Vector2(79, 30), 100, "Strong", 15, 2); var y := 32.0 + Desk.tall("%d %s" % [int(bo.n), Jobs.many(String(s.name), int(bo.n))] if hunt else String(s.name), 100, "Strong", 15)
-		Desk.words(p, "%s or better" % String(DB.RARITY[v]) if not hunt and v > 0 else ("Any card of it" if not hunt else "Beat them in the wild"), Vector2(79, y), 100, "", 13); Desk.words(p, String(DB.biome_info(s.biome).name).replace("The ", ""), Vector2(79, y + 15), 100, "Soft", 13)
+		Desk.words(p, "%s or better" % String(DB.RARITY[v]) if not hunt and v > 0 else ("Any card of it" if not hunt else DigThemes.name_of(int(bo.get("l", 0)))), Vector2(79, y), 100, "" if not hunt else "Soft", 13)
+		if not hunt: Desk.words(p, String(DB.biome_info(s.biome).name).replace("The ", ""), Vector2(79, y + 15), 100, "Soft", 13)
 		if hunt: Desk.bar(p, float(bo.prog) / maxf(1.0, float(bo.n)), Vector2(79, 82), 100, 6, "bar_prog"); Desk.words(p, "%d of %d so far" % [mini(int(bo.prog), int(bo.n)), int(bo.n)], Vector2(79, 88), 100, "Green" if can else "Soft", 13)
 		else: Desk.words(p, "You have one" if card != null else ("" if bo.done else "You have none to spare"), Vector2(79, 86), 100, "Green" if card != null else "Soft", 13)
 		Desk.icon(p, "gold", Vector2(13, 107)); Desk.words(p, "%s gold" % Coin.s(int(bo.reward)), Vector2(31, 106), 70, "Strong", 15); Desk.key(p, "Paid" if bo.done else "Claim", func(): if G.claim_bounty(bo): Sfx.play("coin"), Vector2(-12, 104), Vector2(64, 21), "GoldButton", "" if can else ("Paid." if bo.done else ("Not done yet." if hunt else "You have no spare card of this kind.")), "Hands over the card and pays you." if not hunt else "The guild pays you.")
@@ -87,14 +88,26 @@ static func _rival(win, st: Control) -> void:
 		var won := int(rv.wins); Desk.words(i, "Won %d, lost %d" % [won, int(rv.losses)], Vector2(12, 7), 154, "Title", 17)
 		for k in 5: Desk.icon(i, "star", Vector2(12 + k * 20, 29), "A week you outsold them.", Color.WHITE if k < won else Color(0.35, 0.28, 0.26, 0.4))
 		Desk.text(i, "Their target this week: %s gold. Beat it for reputation." % Coin.s(int(rv.target)), Vector2(12, 50), 154, "Soft", 13, 3)
-	var stock: Array = G.rival_stock(); Desk.words(st, "For sale today", Vector2(210, 81), 200, "LightStrong", 15)
+	# ---- booster packs: three kinds, each with what is left of it today; and at the right the three single cards in the window
+	Desk.words(st, "Booster packs", Vector2(210, 80), 200, "LightStrong", 15)
+	for k: int in [1, 2, 3]:
+		var x := 210.0 + (k - 1) * 86.0; var left := Foil.left_today(k); var why := Foil.why(k); var od := Foil.odds(k); var sp := Foil.poster(k)
+		var tip := "%s: 5 cards, from Common to Mythic.\n%s\n%d left today." % [Foil.name_of(k), ("Rare or better: 1 pack in %d. " % int(roundf(float(od[0]))) if float(od[0]) > 1.4 else "Always a Rare or better. ") + "Mythic: 1 in %d." % int(roundf(float(od[2]))), left]
+		Desk.paint(st, Vector2(x, 95), Vector2(78, 127), func(ci):
+			var m := Color.WHITE if left > 0 else Color(0.42, 0.38, 0.42); ci.draw_rect(Rect2(4, 125, 70, 3), Color(0, 0, 0, 0.4)); ci.draw_rect(Rect2(9, 36, 60, 49), UIKit.NIGHT); ci.draw_texture_rect_region(CardPic.tex(sp), Rect2(9, 36, 60, 49), CardPic.crop(sp, k, PackOpen.WIN.size), m)
+			ci.draw_texture_rect_region(DB.t("dig/packs"), Rect2(0, 0, 78, 125), Rect2((k - 1) * PackOpen.PW, PackOpen.PH * 2.0, PackOpen.PW, PackOpen.PH), m); Desk.draw_words(ci, Foil.name_of(k).get_slice(" ", 0), Vector2(8, 90), 62.0, 14, Color("fff4da") * m, HORIZONTAL_ALIGNMENT_CENTER, true), tip)
+		Desk.key(st, "Buy for %s" % Coin.s(Foil.price(k)) if left > 0 else "Sold out", func():
+			if Foil.buy(k): Sfx.play("coin"); PackOpen.over(win, k).closed.connect(func(): win.rebuild())
+			else: Sfx.play("error"), Vector2(x - 2, 224), Vector2(82, 20), "GoldButton", why, tip)
+	Desk.text(st, "Most packs are worth less than they cost. Now and then one is worth many times more.", Vector2(210, 244), 252, "Dim", 13, 2)
+	var stock: Array = G.rival_stock(); Desk.words(st, "Single cards" if not stock.is_empty() else "No single cards left", Vector2(480, 80), 122, "LightStrong" if not stock.is_empty() else "Dim", 15)
 	for k in 3:
-		var x := 214.0 + k * 132.0
-		if k >= stock.size(): Desk.paint(st, Vector2(x, 100), Vector2(98, 153), func(ci): ci.draw_rect(Rect2(0, 0, 98, 153), Color(0, 0, 0, 0.25)); ci.draw_rect(Rect2(4, 4, 90, 145), Color(1, 0.94, 0.8, 0.18), false, 1.0)); Desk.words(st, "Sold", Vector2(x, 168), 98, "Dim", 15, HORIZONTAL_ALIGNMENT_CENTER); continue
-		var o: Dictionary = stock[k]; Desk.card(st, o.card, Vector2(x, 99)); var why := "" if G.funds() >= Coin.q(int(o.price)) else "You need %s gold." % Coin.s(int(o.price)); Desk.key(st, "Buy for %s" % Coin.s(int(o.price)), func(): Sfx.play("coin") if G.buy_rival_card(o) else Sfx.play("error"), Vector2(x + 2, 254), Vector2(94, 20), "GoldButton", why, "Worth %s gold in your shop." % Coin.s(G.card_value(o.card)))
-	if stock.is_empty(): Desk.words(st, "Sold out. More tomorrow.", Vector2(330, 81), 262, "Dim", 14, HORIZONTAL_ALIGNMENT_RIGHT)
-	else: Desk.words(st, "Worth in your shop: %s" % ", ".join(stock.map(func(o): return Coin.s(G.card_value(o.card)))), Vector2(330, 82), 262, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT)
-	if not rv.owned: var why := G.can_buy_rival(); Desk.key(st, "Buy everything: %s gold" % Coin.s(DB.RIVAL_PRICE), func(): if G.buy_rival(): Sfx.play("win"), Vector2(204, 278), Vector2(170, 21), "GoldButton", why, "The shop, its stock and Corvin. It pays you every morning."); Desk.words(st, why, Vector2(382, 281), 216, "Light", 14)
+		var y := 95.0 + k * 58.0
+		if k >= stock.size(): var e := CardThumb.new().setup({}, "empty"); e.disabled = true; Desk.put(st, e, Vector2(480, y), Vector2(40, 52)); Desk.words(st, "Sold", Vector2(528, y + 16), 74, "Dim", 14); continue
+		var o: Dictionary = stock[k]; Desk.put(st, CardThumb.new().setup(o.card, "card"), Vector2(480, y), Vector2(40, 52)); var why := "" if G.funds() >= Coin.q(int(o.price)) else "You need %s gold." % Coin.s(int(o.price)); Desk.words(st, "Worth %s" % Coin.s(G.card_value(o.card)), Vector2(526, y + 4), 76, "Light", 13)
+		Desk.key(st, "Buy  %s" % Coin.s(int(o.price)), func(): Sfx.play("coin") if G.buy_rival_card(o) else Sfx.play("error"), Vector2(525, y + 24), Vector2(76, 20), "GoldButton", why, "Worth %s gold in your shop." % Coin.s(G.card_value(o.card)))
+	if Foil.all_held() > 0: Desk.key(st, "Open your packs (%d)" % Foil.all_held(), func(): var k := 3 if Foil.held(3) > 0 else (2 if Foil.held(2) > 0 else 1); PackOpen.over(win, k).closed.connect(func(): win.rebuild()), Vector2(480, 278), Vector2(122, 21), "Primary", "", "Packs you have not opened yet.")
+	if not rv.owned: var why := G.can_buy_rival(); Desk.key(st, "Buy everything: %s gold" % Coin.s(DB.RIVAL_PRICE), func(): if G.buy_rival(): Sfx.play("win"), Vector2(204, 278), Vector2(170, 21), "GoldButton", why, "The shop, its stock and Corvin. It pays you every morning."); Desk.words(st, why, Vector2(382, 281), 96 if Foil.all_held() > 0 else 216, "Light", 14)
 
 # ------------------------------------------------------------------ the dealer and the market
 static func exchange(win, t: Dictionary, sh: Dictionary) -> void:

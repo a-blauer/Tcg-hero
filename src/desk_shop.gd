@@ -242,7 +242,7 @@ static func _size(win, st: Control) -> void:
 	y += 68.0                                                           # the loft
 	if G.has_loft(): _plan(st, y, "loft", "The loft", "A second workroom behind the back room.", {}, "", Callable(), "", "Built")
 	else: _plan(st, y, "loft", "The loft", "A second workroom behind the back room.", DB.LOFT_COST, "Build the loft", func(): if G.buy_loft(): Sfx.play("level_up"); win.hud.world.rebuild_shop(); G.toast.emit("The loft is built. Its stairs are in the back room.", "house"), "Needs shop level 4." if lv < 4 else ("" if G.can_pay(DB.LOFT_COST) else "You do not have everything it takes."), "Needs shop level 4" if lv < 4 else "", false, "More room for stations.")
-	y += 68.0; var rc := G.renown_cost(); var may: bool = G.state.ended or int(G.state.renown) > 0 or lv >= 5
+	y += 68.0; var rc := G.renown_cost(); var may: bool = G.state.ended or G.state.get("was_ended", false) or int(G.state.renown) > 0 or lv >= 5
 	_plan(st, y, "renown", "Renown %d" % int(G.state.renown), "Each level makes every card you sell worth 1% more.", {"gold": rc} if may else {}, "Advertise" if may else "", func(): if G.pay({"gold": rc}): G.state.renown = int(G.state.renown) + 1; Sfx.play("reward", 0.6), "" if G.funds() >= Coin.q(rc) else "You need %s gold." % Coin.s(rc), "" if may else "Needs shop level 5")
 static func _tile(into: Control, p: String, at: Vector2, lit: bool) -> void:
 	## A thing a rank opens: its picture and its name.

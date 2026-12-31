@@ -108,6 +108,8 @@ static func tick(w: World) -> void:
 				if absi(at.x - int(s.x)) > 40 or absi(at.y - y0 - int(s.y)) > 34: continue
 				var pos := Vector2((int(s.x) + 0.5) * World.T, (y0 + int(s.y) + 0.75) * World.T)
 				if pos.distance_to(w.player.position) < NEAR: want[String(s.id)] = [s, pos, z]
+	elif w.dig != null and w.dig.on() and not w.dig.away:             # and under the shop: a place in a cavern of its own
+		for q in w.dig.life.own.scenes: if (q[1] as Vector2).distance_to(w.player.position) < NEAR: want[String(q[0].id)] = q
 	for id in _live.keys():
 		if want.has(id) and (_live[id] as Array).all(func(n): return is_instance_valid(n)): continue
 		for n in _live[id]: if is_instance_valid(n): n.queue_free()
@@ -136,6 +138,11 @@ static func take(w: World, id: String, s: Dictionary, pos: Vector2, z: String) -
 	G.changed.emit()
 static func _show(w: World, id: String, s: Dictionary, pos: Vector2, z: String) -> void:
 	var nodes := []; var spot := func(q: Array) -> Vector2: return pos + Vector2(float(q[0]), float(q[1])) * World.T
+	if not w.zone.is_empty():                                        # down in the dig what lies flat is not baked into the ground
+		for f in s.get("flat", []):
+			var a := art(String(f[0]))
+			if a.is_empty(): continue
+			var g := Sprite2D.new(); g.texture = DB.atlas("world/" + String(a.sheet), Rect2(float(a.at[0]), float(a.at[1]), float(a.at[2]), float(a.at[3]))); g.position = spot.call([f[1], f[2]]) + Vector2(0, -4); w.floor_fx.add_child(g); nodes.append(g)
 	for a in s.get("air", []): var e := _air(String(a[0]), float(a[3]) if (a as Array).size() > 3 else 0.0, String(a[4]) if (a as Array).size() > 4 else ""); e.position = spot.call([a[1], a[2]]); w.ents.add_child(e); nodes.append(e)
 	for l in s.get("lights", []): nodes.append(Lighting.spot(w.light_root, String(l[0]), spot.call([l[1], l[2]]) + Vector2(0, -float(l[3])), float(l[4]) if (l as Array).size() > 4 else 1.0))
 	for m in s.get("moves", []):

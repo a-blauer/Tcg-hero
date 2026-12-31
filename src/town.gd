@@ -29,6 +29,9 @@ var chimney_lit := []       # 0.92.0 (ambient): whether the house under each of 
 var homes_at := []          # 0.92.0: the houses in sight as CityPlan.houses() placed them, for their doorsteps and yards
 var bits := []              # 0.92.0: what stands round the doors and yards: [prop, tile] (for the tests)
 
+var paid_t := 0.0                        # while what somebody paid and said is still rising over the counter, whoever is next keeps their own name and price to themselves
+const PAID_UP := Vector2(0, -46)         # how far over somebody's feet the gold they paid rises: clear of what they say below it ("Thank you!"), which it used to lie on
+
 func _ready() -> void:
 	ghost = Sprite2D.new(); ghost.centered = false; ghost.visible = false; ghost.z_index = 60; add_child(ghost)
 	G.changed.connect(relook); G.opened_up.connect(_opened_up)
@@ -227,6 +230,7 @@ func _build_city() -> void:
 		var gd: Dictionary = DB.batlas["north_gate"]; var gt := Sprite2D.new(); gt.texture = DB.building_tex("north_gate"); gt.centered = false
 		gt.offset = Vector2(-int(gd.w) / 2, -int(gd.h) + 2); gt.position = Vector2((c.x + World.GATE_DX + 0.5) * T, (c.y + World.WALL_DY + 2) * T); world.ents.add_child(gt)
 		gt.add_child(Atmosphere.shadow(gt.texture, gt.offset)); _lights_of(gt, gd)
+		var bars := Sprite2D.new(); bars.texture = DB.atlas("world/props", Rect2(int(DB.props["dgate"].x) + 8, int(DB.props["dgate"].y) + 8, 40, 34)); bars.centered = false; bars.offset = Vector2(-20, -36); bars.scale = Vector2(1, 1); bars.position = gt.position + Vector2(0, -1); world.ents.add_child(bars)      # the dig test: its bars are down
 	# people going up and down the lanes and tracks, about their day
 	var tracks: Array = CityPlan.plan().roads.filter(func(r): return (r.p as Array).size() >= 5)
 	for i in 14:
@@ -630,7 +634,7 @@ func refresh_facade() -> void:
 func shop_zone() -> Dictionary: return world.blocks[World.SHOP_SLOT]
 func shop_live() -> bool:
 	## Someone is in the shop: this game's tamer, or (playing together) anyone else's. Customers come in for whoever is there.
-	return world.in_shop() or Net.anyone_in("z%d" % World.SHOP_SLOT)
+	return world.in_shop() or (world.dig != null and world.dig.on()) or Net.anyone_in("z%d" % World.SHOP_SLOT)      # (or right under it, in the dig: you hear the bell)
 func city_live() -> bool: return (world.zone.is_empty() and world.isle_at(world.player.position) == "city") or Net.anyone_in("city")
 func city_eyes() -> Array:
 	## Where everyone standing in the city is.
@@ -686,7 +690,7 @@ func gossip_line(i: int, from: Vector2) -> String:
 		"The Guild has new jobs on its board this morning.",
 		"Mirin only brews a few potions a day, so go early.",
 		"I stopped by %s. %s" % [G.state.town_name, "It was closed in the middle of the afternoon." if G.shop_hours() and not G.state.get("shop_open", false) else ("The display cases were empty, though." if not G.state.cards.any(func(c): return c.get("stall", false)) else "I might go back and buy something.")],
-		"Blimp crews say the faraway zones are worse than last year.", "It's a lovely day.", "My nephew wants a holo. All the kids do."]
+		"My floor shook last night. Were you digging?", "It's a lovely day.", "My nephew wants a holo. All the kids do."]
 	f.said = int(f.said) + 1; return "%s: %s" % [String(f.name), lines[(i * 5 + int(G.state.day) * 3 + int(f.said) - 1) % lines.size()]]
 
 # ------------------------------------------------------------------ customers
@@ -776,6 +780,7 @@ func _tag_spot(c: Dictionary, i: int) -> void:
 	## Where the price hangs (1.29.3): over the head of whoever is next, and beside everybody behind them, on the right and on the left in turn. Over every head, a line
 	## of five was a pile of names and numbers nobody could read.
 	var l: Label = c.tag; var wide: float = l.size.x; var d := till_dir(); var nl = l.get_node_or_null("who")
+	l.modulate.a = 0.0 if i <= 0 and paid_t > 0.0 else 1.0
 	if nl != null: nl.visible = i <= 0
 	if i <= 0 and d.y >= 0.0: l.position = Vector2(-wide / 2.0, -52)
 	elif d.y == 0.0: l.position = Vector2(-wide / 2.0, -52 if i % 2 == 0 else 14)      # a line that runs across: over and under it in turn
@@ -865,7 +870,7 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 		for i in also.size(): G.ring_up(also[i].card, int(each[1 + i]), kd, false, by_player); price += int(each[1 + i])      # the rest of what they carried up
 		if clerked and Crew.one_more():                                 # an Upseller talks them into another
 			var om := G.also_one(c.card, kd, String(c.get("isle", "")))
-			if not om.is_empty(): var op := Coin.q(int(om.price) * G.counter_gain(om.card)); G.ring_up(om.card, op, kd, false, false); price += op; world.number(s.position + Vector2(0, -46), "And this one too.", Color("e8e0ff"))
+			if not om.is_empty(): var op := Coin.q(int(om.price) * G.counter_gain(om.card)); G.ring_up(om.card, op, kd, false, false); price += op; world.number(s.position + PAID_UP + Vector2(0, -16), "And this one too.", Color("e8e0ff"))
 		G.case_refill()
 	else: price = 0
 	if c.has("who"):                                                  # they remember how it went: served by you, and at the price they first offered, counts for most
@@ -874,7 +879,7 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 	if by_player: G.prof_gain("charisma", 2)
 	price += G.sell_goods(goods, by_player and not c.has("card"), G.counter_gain() if clerked else 1.0); queue.erase(c); c.state = "paid"; c.wait = 1.1; c.goal = s.position
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
-	world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(price), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
+	paid_t = 0.6; world.number(s.position + PAID_UP, "+%s gold" % Coin.s(price), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
 	world.number(s.position + Vector2(0, -22), "Thank you!" if not c.get("exact", false) else "Just what I wanted!", Color("8af0d0"))
 	if by_player and who == "": G.toast.emit("Sold: %s for %s gold." % [what, Coin.s(price)], "gold")
 	elif who != "": G.toast.emit("%s sold %s for %s gold." % [who, what, Coin.s(price)], "gold"); last_sale = "Sold: %s for %s gold." % [what, Coin.s(price)]
@@ -927,6 +932,7 @@ func _draw_door_sign() -> void:
 func _customer_tick(dt: float) -> void:
 	## When the sign says OPEN, people come in off the street, look over a display case, pick a card and take it to the counter.
 	## There they wait, in a line, to be served: by you, or by the clerk once you have hired one. They do not wait for ever.
+	paid_t = maxf(0.0, paid_t - dt)
 	if world.in_shop(): _shop_dress()                                # the sign by the door is each player's own to see
 	elif sign_node != null and is_instance_valid(sign_node): sign_node.queue_free(); sign_node = null
 	if Net.client(): return                                           # playing together the customers are in the host's game, and shown here
@@ -1167,7 +1173,7 @@ func _repair_serve(c: Dictionary, by_player: bool, who := "") -> void:
 	else:
 		var o := G.repair_by(int(c.pickup))
 		got = G.pay_repair(o, by_player) if not o.is_empty() else 0
-		world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(got), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
+		paid_t = 0.6; world.number(s.position + PAID_UP, "+%s gold" % Coin.s(got), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
 		world.number(s.position + Vector2(0, -22), "Thank you!" if G.repair_late(o) == 0 else "That took a while.", Color("8af0d0") if G.repair_late(o) == 0 else Color("ffb0a0"))
 		if who != "": last_sale = "%s took %s gold for a repair." % [who, Coin.s(got)]
 	if by_player: G.prof_gain("charisma", 2)
@@ -1220,7 +1226,7 @@ func _dock(nm: String, si := 0) -> void:
 	var dt: Vector2i = world.dock_tile(nm, si); var own: bool = not Landing.yard(nm, si).is_empty(); var s: Sprite2D = Landing.dock(self, nm, si, dt) if own else _npc_building("blimp_dock", dt)      # 1.9.0: each landing its own
 	var ship := Airship.moor(s, nm if own else "home", si if own else 3)      # 1.17.0: and its blimp, a picture of its own
 	if glow != null: glow.add(ship, String(ship.get_meta("cell")), true)
-	things.append({"pos": world.dock_pos(nm, si), "r": 30.0, "text": "Board the blimp", "cb": world.hud.open_blimp})
+	things.append({"pos": world.dock_pos(nm, si), "r": 30.0, "text": "Look at the mail blimp", "cb": world.hud.open_blimp})
 
 func _npc_building(id: String, t: Vector2i) -> Sprite2D:
 	var d: Dictionary = DB.batlas[id]
@@ -1435,11 +1441,14 @@ func _add_node(b: Dictionary) -> void:
 # ------------------------------------------------------------------ interaction
 func nearest() -> Dictionary:
 	## What the interact key would use right now. A door always wins over a villager standing in front of it.
+	if world.dig != null and world.dig.on() and world.dig.rails != null and world.dig.rails.ride != null: return world.dig.rails.near()      # in a mine cart
 	var best := {}; var bd := 1e9
 	for th in things:
 		var d: float = world.player.position.distance_to(th.pos)
 		if th.has("wide"): d = Vector2(maxf(0.0, absf(world.player.position.x - th.pos.x) - float(th.wide)), world.player.position.y - th.pos.y).length()
 		if d < th.r and d < bd: bd = d; best = th
+	if world.dig != null and world.dig.on() and best.is_empty() and world.dig.danger != null and not world.dig.danger.near().is_empty(): return world.dig.danger.near()
+	if world.dig != null and world.dig.on() and best.is_empty(): return world.dig.build.near_bed()      # a garden bed under the shop
 	if world.in_shop():                                                                       # the counter, when someone is waiting at it, and the sign by the door
 		var pp: Vector2 = world.player.position
 		if Net.client() and not Net.till.is_empty() and pp.distance_to(till() - till_dir() * 14.0) < 38.0:      # playing together: the customer at the counter is in the host's game, and any player may serve them
@@ -1462,6 +1471,8 @@ func nearest() -> Dictionary:
 				if pp.distance_to(world.up_chest_spot(i)) < 20.0: return {"pos": world.up_chest_spot(i), "r": 20.0, "text": "Open the chest", "cb": func(): world.hud.open(ChestWindow.new(world.hud, i))}
 		elif pp.distance_to(world.bed_spot()) < 24.0 and (best.is_empty() or bd > 14.0):                    # the stairs up
 			return {"pos": world.bed_spot(), "r": 24.0, "text": "Go upstairs", "cb": func(): DoorFade.go(world, world.use_stairs)}
+		elif pp.distance_to(world.cellar_spot()) < 24.0 and (best.is_empty() or bd > 14.0):                 # and the stairs down
+			return {"pos": world.cellar_spot(), "r": 24.0, "text": "Go down to the basement", "cb": func(): world.dig.use_hatch()}
 		if pp.distance_to(world.bin_spot()) < 28.0 and (best.is_empty() or bd > 14.0):                     # 0.61.1: the Finished Cards bin in the back room
 			var n_fr: int = G.fresh_cards().size()
 			return {"pos": world.bin_spot(), "r": 28.0, "text": "Finished cards  (%d)" % n_fr if n_fr > 0 else "Finished cards  (empty)", "cb": func(): world.hud.open(TrayWindow.new(world.hud))}
@@ -1562,11 +1573,13 @@ func work_here() -> void:
 func bell() -> void:
 	## The bell over the door: for whoever is in the shop, whichever of you that is.
 	if world.in_shop(): Sfx.play("bell", 0.5)
+	elif world.dig != null and world.dig.on(): Sfx.src = Vector2.INF; Sfx.play("bell", 0.26)      # heard through the floor
 	else: Net.show("sfx", till(), ["bell", 0.5, 0.06])
 func checkout() -> void:
 	## 1.29.0: somebody is ready to pay. Only while nobody is on the counter to see to them, and for whoever is in the shop, as the bell.
 	if G.clerk(): return
 	if world.in_shop(): Sfx.play("checkout", 0.7, 0.0)
+	elif world.dig != null and world.dig.on(): Sfx.src = Vector2.INF; Sfx.play("checkout", 0.42, 0.0)      # heard through the floor
 	else: Net.show("sfx", till(), ["checkout", 0.7, 0.0])
 func _physics_process(dt: float) -> void:
 	if world.player == null or get_tree().paused: return
@@ -1668,7 +1681,7 @@ func _wall_why(type: String, t: Vector2i, info := {}) -> String:
 			if r.position.y == t.y and t.x >= r.position.x and t.x + int(d.tw) <= r.end.x: room = r
 		if room.size == Vector2i.ZERO: return "Wall pieces hang on a room's back wall, or on a freestanding wall"
 		var gaps := []                                                   # the openings in that wall, with a tile spare on each side for their signs
-		if room == world.shop_rect(): gaps = [world.staff_door().x, world.bed_stair().x, world.stock_hatch().x]
+		if room == world.shop_rect(): gaps = [world.staff_door().x, world.bed_stair().x, world.stock_hatch().x, world.cellar_stair().x]
 		elif room == world.back_rect():
 			gaps = [world.card_bin().x]
 			if world.has_loft(): gaps.append(world.loft_door().x)
@@ -1750,7 +1763,7 @@ func clear_why(room: Rect2i, side: String, x: int, y: int) -> String:
 	var front_r: Rect2i = world.shop_rect(); var door_x := front_r.position.x + front_r.size.x / 2; var sd: Vector2i = world.staff_door()
 	if side == "front" and y >= room.end.y - 2 and x >= door_x - 2 and x <= door_x + 1: return "Keep the path to the front door clear"
 	if side == "front" and y <= room.position.y + 1 and x >= sd.x - 1 and x <= sd.x + 2: return "Keep the staff door clear"
-	if side == "front" and y <= room.position.y + 1 and x >= world.bed_stair().x - 1 and x <= world.bed_stair().x + 2: return "Keep the stairs clear"
+	if side == "front" and y <= room.position.y + 1 and x >= world.bed_stair().x - 1 and x <= world.cellar_stair().x + 2: return "Keep the stairs clear"
 	if room == world.up_rect():
 		var ust: Vector2i = world.up_stair()
 		if x >= ust.x - 2 and y >= ust.y - 1: return "Keep the stairs clear"
@@ -2426,7 +2439,7 @@ func _entrant_serve(c: Dictionary, by_player: bool, who := "") -> void:
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
 	if fee <= 0:
 		world.number(s.position + Vector2(0, -30), "Are there any seats left?", Color("ffb0a0")); c.state = "out"; c.goal = door(); c.age = 0.0; return
-	world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(fee + goods_gold), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
+	paid_t = 0.6; world.number(s.position + PAID_UP, "+%s gold" % Coin.s(fee + goods_gold), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
 	world.number(s.position + Vector2(0, -22), "Where do I sit?" if randf() < 0.3 else "Wish me luck!", Color("8af0d0"))
 	if by_player: G.prof_gain("charisma", 1)
 	if who != "": last_sale = "%s took %s's buy-in." % [who, String(c.ename)]

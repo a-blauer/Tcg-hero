@@ -14,7 +14,8 @@ from set_life import crumbs, EARTH, S6
 try: import set_dig                         # (only in the digging game; read first, so that what is here takes the place of what is there)
 except ImportError: set_dig = None
 kit.FAMILY.update({'chimes': 'sus_*_r01_main', 'glock': 'glock_medium_*', 'glock_soft': 'glock_soft_*', 'concert': 'KSHarp_*_mf1', 'marimba': 'Marimba_hit_Outrigger_*_med_*', 'vibes': 'Vibes_hard_*_v2_*', 'kalimba': kit.FAMILY['thumb'], 'bowed': kit.FAMILY['bowed_vibes']}); kit.TRUE |= {'chimes', 'glock', 'glock_soft', 'concert', 'marimba', 'vibes', 'kalimba', 'bowed'}
-PICK = {'cave_in': 'A', 'chest': 'A', 'pickup': 'A', 'burst': 'A', 'ray': 'A', 'blink': 'A', 'c_hurt': 'A', 'coin': 'A', 'pack_tear': 'A', 'confirm': 'A', 'reward': 'A', 'level_up': 'A'}
+PICK = {'cave_in': 'C', 'chest': 'B', 'pickup': 'C', 'burst': 'A', 'ray': 'A', 'blink': 'A', 'coin': 'C', 'pack_tear': 'A', 'confirm': 'C', 'reward': 'A',      # what he chose on the sound board, 2026-12-30 (and the caves: A)
+        'c_hurt': 'D', 'level_up': 'D'}      # sent back: of the new ones, the one I would take, until he has chosen
 OPT = {}
 def opt(name, letter, says, takes=1):
     def f(fn): OPT.setdefault(name, {})[letter] = (says, fn, takes); return fn
@@ -195,6 +196,50 @@ def lvl_c(r, k):
          (9, [(88, 0.36, 0.3, 92), (91, 0.54, 0.3, 94), (96, e, 0.9, 104)], 0.7), (45, hold([48, 60, 64, 67], e, 0.4, 110), 0.8)]
     claps = place(*[(rec('Tamb1_Hit_v1_rr1_Mid', 0, 0.3), t, g) for t, g in [(0.18, 0.5), (0.54, 0.6), (e, 1.0), (e + 0.18, 0.4), (e + 0.36, 0.5)]])
     return cut(lay((orch(P, 2.5, 0.18, 1.4), 0.0, 1.0), (b, 0.0, 0.8), (claps, 0.0, 0.14), (crash(e)[0], e, 0.2)), 2.4, 0.9)
+
+# ------------------------------------------------------------------ 2.0.0: two he sent back when he had heard all three of each. D, E and F are to choose from now
+# "Creature is hit": the first was "too clicky", A to C "too muffled" (nothing at all in them over 2 kHz). So neither a click nor a cushion: the whole of a smack. Its crack lasts (30 ms, 1 to 6 kHz),
+# there is flesh under it, and only a little weight.
+SMACK = [6, 12, 20, 27, 24, 10, 1.0]                                       # (what he picked among the others is as bright: gravel, a chest's latches)
+def from_peak(x, before=0.003):
+    """A recording from just before its loudest moment on."""
+    e = np.convolve(np.abs(x), np.ones(N(0.002)) / N(0.002), 'same'); return x[max(0, int(e.argmax()) - N(before)):]
+def hide(r, k, d, t60, semis=0.0):
+    """Leather and coarse cloth thrown about by the blow: what is left in the ear after the crack."""
+    return die(hp(pitch(bit('Course Fabric %d' % (1 + (k * 2) % 5), 0.15 + 0.22 * k, d * 2 ** (semis / 12.0) + 0.03, 0.001, 0.03), semis), 500), t60, 0.012)
+def smack(r, k, s, hands=0.9, wet=1.0, weight=0.6, after=0.6):
+    """A flat hand on a thick hide: many small cracks close together instead of one, and what gives under them."""
+    a = die(hp(pitch(from_peak(rec('Clap_rr%d' % (1 + k))), -5 + s), 450), 0.20, 0.012); b = die(hp(pitch(rec('Slap the Melon %d' % (1 + k % 3)), -3 + s), 130), 0.24, 0.008); c = die(pitch(from_peak(rec('Cajon_hit1_fff_rr%d' % (1 + k % 2))), -2 + s), 0.20, 0.008)
+    return dense(lay((a, 0.0, hands), (b, 0.0, wet), (c, 0.0, weight), (hide(r, k, 0.13, 0.20), 0.002, after)), 4.0)
+@opt('c_hurt', 'D', 'A solid smack', 5)
+def hurt_d(r, k): return cut(shares(soft(smack(r, k, S6[k]), 1.2), SMACK), 0.17, 0.09)
+@opt('c_hurt', 'E', 'A smack with a crunch in it', 5)
+def hurt_e(r, k):
+    c = die(hp(pitch(rec('bfh1_breaking_02', 0.0, 0.3), -5 + S6[k]), 600), 0.22, 0.016); t = die(hp(bit('Rip and Tear 2', 0.83 + 0.03 * k, 0.14, 0.002, 0.05), 900), 0.18, 0.012)
+    return cut(shares(soft(dense(lay((smack(r, k, S6[k] - 1, 0.7, 0.9, 0.7, 0.4), 0.0, 1.0), (c, 0.004, 0.75), (t, 0.006, 0.5)), 3.0), 1.2), [6, 11, 18, 26, 26, 12, 1.0]), 0.19, 0.09)
+@opt('c_hurt', 'F', 'A smack and a short cry', 5)
+def hurt_f(r, k):
+    y = fade_ends(cat([14, 17, 15, 14, 17][k], [0.4, 0.5, 0.9, 0.7, 0.3][k], 0.16, -6 + S6[k], 5000), 0.010, 0.07); return cut(shares(lay((soft(smack(r, k, S6[k], 0.8, 1.0, 0.7), 1.2), 0.0, 1.0), (hp(y, 300), 0.016, 0.62)), [6, 11, 23, 31, 21, 7.5, 0.5]), 0.23, 0.08)
+
+# "Level up": "Too long, too many horn sounds" (they were 2.4 to 2.7 seconds, and A and C were all brass). So: no horn anywhere, everything has happened after a third of a second, and it is over in a little more than one.
+def _all(L, t, d, v): return [(m, t, d, v) for m in L]
+@opt('level_up', 'D', 'A quick run up the strings and one bright chord', 1)
+def lvl_d(r, k):
+    e = 0.24; run = list(zip([72, 76, 79, 84, 88], [0.0, 0.05, 0.10, 0.15, 0.195]))
+    P = [(45, [(m, t, 0.08, 106 + 4 * i) for i, (m, t) in enumerate(run)] + [(m - 12, t, 0.08, 98 + 4 * i) for i, (m, t) in enumerate(run)], 1.0), (46, [(m, t, 0.5, 100 + 5 * i) for i, (m, t) in enumerate(run)] + _all([60, 67, 72, 76, 84, 91], e, 0.9, 120), 1.0),
+         (48, _all([60, 67, 72, 76, 79, 84], e, 0.45, 124), 1.0), (9, [(96, e, 0.6, 108), (100, e + 0.05, 0.6, 98), (103, e + 0.10, 0.6, 98)], 0.45), (47, [(43, 0.0, 0.1, 92), (43, 0.12, 0.1, 100), (36, e, 0.6, 127)], 1.1)]
+    return cut(lay((tilt(orch(P, 1.6, 0.16, 0.9), -1.0, 4.0, 200, 2200), 0.0, 1.0), (drum('BDrumNew_hit_v7_rr1_Sum', 0, 0.4, 500), e, 0.4), (crash(e, 0.8)[0], e, 0.18)), 1.2, 0.5)
+@opt('level_up', 'E', 'Two knocks, then bells and voices', 1)
+def lvl_e(r, k):
+    e = 0.27; kn = place((die(pitch(rec('Cajon_hit1_f_rr1'), 2), 0.12, 0.004), 0.0, 0.8), (die(pitch(rec('Cajon_hit1_f_rr2'), 4), 0.12, 0.004), 0.13, 1.0))
+    P = [(14, [(72, e, 0.9, 118), (79, e, 0.9, 110)], 0.8), (9, [(84, e, 0.5, 110), (88, e + 0.045, 0.5, 106), (91, e + 0.09, 0.5, 108), (96, e + 0.135, 0.6, 114)], 0.6), (52, _all([60, 64, 67, 72, 76], e, 0.5, 116), 1.0), (48, _all([48, 60, 67, 72], e, 0.45, 104), 0.5), (47, [(36, e, 0.7, 124)], 1.0)]
+    return cut(lay((tilt(orch(P, 1.7, 0.18, 1.0), -2.0, 3.5, 200, 2200), 0.0, 1.0), (kn, 0.0, 0.8), (crash(e, 0.7)[0], e, 0.14)), 1.25, 0.55)
+@opt('level_up', 'F', 'Three drums going up, and a shout of strings', 1)
+def lvl_f(r, k):
+    e = 0.30; b = place(*[(die(pitch(rec('TomH_HitM_v2_rr%d_Mid' % (1 + i % 2)), p), 0.22, 0.01), t, g) for i, (t, p, g) in enumerate([(0.0, -5, 0.8), (0.11, -2, 0.9), (0.205, 2, 1.0)])] + [(drum('BDrumNew_hit_v7_rr2_Sum', 0, 0.5, 700), e, 1.2)])
+    P = [(48, _all([48, 55, 60, 64, 67, 72, 76, 84], e, 0.40, 127), 1.0), (45, _all([60, 72, 79, 84], e, 0.1, 120), 0.8), (0, _all([36, 48, 60, 67, 72, 76, 84], e, 0.6, 118), 0.8), (9, _all([96, 103], e, 0.5, 106), 0.4)]
+    tb = place((rec('Tamb1_Hit_v1_rr1_Mid', 0, 0.3), 0.205, 0.5), (rec('Tamb1_Hit_v1_rr1_Mid', 0, 0.3), e, 1.0))
+    return cut(lay((tilt(orch(P, 1.5, 0.16, 0.9), 0.0, 3.5, 200, 2200), 0.0, 1.0), (b, 0.0, 0.8), (tb, 0.0, 0.16), (crash(e, 0.8)[0], e, 0.2)), 1.15, 0.45)
 
 # ------------------------------------------------------------------ what the game has
 def _take(name):

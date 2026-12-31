@@ -15,18 +15,19 @@ static func state() -> String: return String(G.state.get("ink_card", ""))
 static func show_again() -> void: G.state["ink_card"] = "on"
 static func put_away() -> void: G.state["ink_card"] = "shut"; Sfx.play("ui_close", 0.5)
 static func learned() -> bool: return int(G.state.get("stats", {}).get("ground", 0)) > 0
-static func pigments() -> Array: return DB.PIGMENT_TIER[0]
+static func pigments() -> Array: return ["woad", "berries", "marigold", "coal"]
 static func has_all(owned: Callable) -> bool:
 	## Whether there is one plant or mineral for each of the four inks, counted by `owned`.
 	return DB.INKS.all(func(k): return DB.PIGMENT.keys().any(func(p): return String(DB.PIGMENT[p][0]) == k and int(owned.call(p)) > 0))
 static func steps() -> Array:
-	## [what to do, whether it is done], in order.
-	var made := learned()
-	return [["Build an Ink Mill (%s)" % G.key_name("build"), G.has_building("ink_vat")], ["Gather these by the North Gate", made or has_all(func(p): return G.have(String(p)))],
-		["Store them at the Stock hatch", made or has_all(func(p): return G.count(String(p)))], ["Grind them at the Ink Mill (%s)" % G.key_name("work"), made]]
+	## [what to do, whether it is done], in order. Test 2: seeds from the square, a garden in the basement, coal out of the ground.
+	var made := learned(); var dg: Dictionary = G.state.get("dig", {}); var beds: Array = (dg.get("beds", {}) as Dictionary).values(); var sown: bool = beds.any(func(b): return String(b.k) in ["woad", "berries", "marigold"])
+	var got: bool = ["woad", "berries", "marigold"].any(func(k): return G.have(k) > 0)
+	return [["Buy seeds on the square", made or sown or DeskSeeds.kinds() >= 3], ["Build garden beds below (%s)" % G.key_name("build"), made or not beds.is_empty()], ["Plant the seeds in them", made or sown],
+		["Pick the plants a day later", made or got], ["Dig up coal for black ink", made or G.have("coal") > 0], ["Build an Ink Mill in the back (%s)" % G.key_name("build"), made or G.has_building("ink_vat")], ["Grind it all at the Ink Mill (%s)" % G.key_name("work"), made]]
 static func due() -> bool:
 	## Whether it is time for it: ink is the goal.
-	var i := int(G.state.journal); return i < DB.JOURNAL.size() and String(DB.JOURNAL[i][0]) == "blank"
+	var i := int(G.state.journal); return i < DB.JOURNAL.size() and String(DB.JOURNAL[i][0]) in ["seeds", "bed", "blank"]
 
 func _process(dt: float) -> void:
 	if G.state.is_empty() or hud.world == null or hud.world.player == null: visible = false; return

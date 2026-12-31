@@ -2,7 +2,7 @@ class_name BossGround
 ## 1.7.0: what lies on the ground in a boss's fight and stays there: bad ground (slime, fire, frost, tar...), rings rolling out, beams,
 ## and the whole-ground blow with its few safe places. Drawn in whole pixels in palette colors, under everyone (Telegraphs).
 const POOL := {"slime": ["leaf", 1, 2, 4], "fire": ["fire", 1, 2, 4], "frost": ["ice", 2, 3, 4], "tar": ["shadow", 0, 1, 3], "spore": ["magic_violet", 0, 1, 3], "web": ["snow", 3, 4, 6], "sand": ["sand", 1, 2, 4], "blood": ["cloth_red", 0, 1, 3],
-	"light": ["magic_pink", 1, 2, 4], "bog": ["grass_swamp", 0, 1, 3], "water": ["crystal_blue", 1, 2, 4], "spark": ["magic_gold", 1, 2, 4], "bramble": ["leaf_dark", 0, 1, 3], "bone": ["fur_cream", 0, 1, 3], "honey": ["gold", 1, 2, 4]}
+	"light": ["magic_pink", 1, 2, 4], "bog": ["grass_swamp", 0, 1, 3], "water": ["crystal_blue", 1, 2, 4], "spark": ["magic_gold", 1, 2, 4], "bramble": ["leaf_dark", 0, 1, 3], "bone": ["fur_cream", 0, 1, 3], "honey": ["gold", 1, 2, 4], "void": ["magic_violet", 0, 1, 3]}
 const LOOK := {"earth": "sand", "water": "crystal_blue", "fire": "fire", "frost": "ice", "spark": "magic_gold", "light": "magic_pink", "slime": "leaf", "bone": "fur_cream", "spore": "magic_violet", "shadow": "magic_violet"}
 static func col(ramp: String, i: int, a := 1.0) -> Color: var n := FxDraw.ramp(ramp).size(); return FxDraw.c(ramp, mini(i, n - 1), a)
 
@@ -22,7 +22,7 @@ static func draw(ci: RID, t: Dictionary, now: float) -> bool:
 			for i in 26:
 				var h := float((i * 7919) % 1000) / 1000.0; var k := fmod(now * (1.1 + h * 0.6) + h * 7.0, 1.0); var q: Vector2 = t.pos + d * (k - 0.5) * 460.0 + d.orthogonal() * (h - 0.5) * 300.0
 				FxDraw.line(ci, q, q + d * (10.0 + h * 12.0), col("foam", 2, 0.5))
-		"post", "arena": pass
+		"post", "shade", "draw", "arena": pass                                    # (the Hollow King's: BossReach draws those over everyone)
 		"tongue": if (t.dir as Vector2).y < -absf((t.dir as Vector2).x) * 1.35: BossReach.tongue(ci, t, Vector2.ZERO)      # (away from you: under its body)
 		_: return false
 	return true
@@ -82,6 +82,9 @@ static func _pool(ci: RID, t: Dictionary, now: float) -> void:
 			var A: Array = {"slime": ["leaf", 0, 1, 2, 3, 4], "tar": ["obsidian", 0, 0, 1, 2, 4], "honey": ["gold", 0, 1, 2, 3, 5], "blood": ["cloth_red", 0, 0, 1, 2, 4]}[look]; var R0 := String(A[0])
 			FxDraw.poly(ci, _shape(t, r + 1.0), col(R0, int(A[1]), 0.9)); FxDraw.poly(ci, _shape(t, r - 0.5), col(R0, int(A[3]), 0.96)); FxDraw.poly(ci, _shape(t, r * 0.9, Vector2(1, 1.5)), col(R0, int(A[2]), 0.96)); if r > 10.0: FxDraw.poly(ci, _shape(t, r * 0.66, Vector2(-1, -1)), col(R0, int(A[3]), 0.96))
 			_sheen(ci, t, r, col(R0, int(A[5]))); for i in n: _bubble(ci, _in(t, r * 0.74, i), fmod(now * (0.6 if look != "tar" else 0.4) + i * 0.29, 1.0), 2.0 + (i % 3) * 0.8, col(R0, int(A[1])), col(R0, int(A[4])), col(R0, int(A[5])))
+		"void":                                                          # a hole with nothing under it: black, a cold edge, and dust that drifts in over it and is gone
+			FxDraw.poly(ci, _shape(t, r + 1.5), col("magic_violet", 2, 0.85)); FxDraw.poly(ci, _shape(t, r), col("magic_violet", 0, 1.0)); FxDraw.poly(ci, _shape(t, r * 0.88, Vector2(0, 1.5)), Color("0a0612"))
+			for i in n + 3: var k := fmod(now * 0.28 + i * 0.37, 1.0); var a := i * 2.4 + sd + now * 0.25; FxDraw.px(ci, (t.pos + Vector2(cos(a), sin(a) * 0.8) * r * (1.0 - k * 0.9)).round(), col("magic_violet", 4, (1.0 - k) * 0.9), 1 if i % 3 else 2)
 		"web":
 			var P := _shape(t, r); var m: Vector2 = t.pos.round(); FxDraw.poly(ci, P, col("snow", 5, 0.16)); var c1 := col("snow", 6, 0.9); var c2 := col("snow", 4, 0.75)
 			for i in range(0, P.size(), 3): FxDraw.line(ci, m, P[i], c1)

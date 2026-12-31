@@ -4,7 +4,7 @@ class_name Plans
 ## "gear:3" (weapons and armor of a grade); "tools:1". (1.14.0: the way to the next zone is bought in town now: Travel.) What you know is kept in G.state.unlocks.
 ## 1.16.0: stations and machines are opened by the shop's rank now (Ranks). A boss gives the plans of weapons, armor or tools, its trophy for the Grand
 ## Card Hall ("trophy:<zone>", the lords), or an essence of a rare kind ("essence:<strength>").
-static func known(p: String) -> bool: return (G.state.get("unlocks", []) as Array).has(p) or (Ranks.of(p) > 0 and Ranks.top() >= Ranks.of(p))
+static func known(p: String) -> bool: return p.begins_with("tools:") or (G.state.get("unlocks", []) as Array).has(p) or (Ranks.of(p) > 0 and Ranks.top() >= Ranks.of(p))
 static func from(p: String) -> String:
 	## Which boss carries it, or "".
 	for id in BossBook.ALL:
@@ -20,6 +20,7 @@ static func name_of(p: String) -> String:
 		"gear": return "%s weapons and armor" % String(DB.GEAR_TIER[int(q[1])])
 		"tools": return String(DB.TOOLS[int(q[1])].name)
 		"trophy": return Trophy.name_of(q[1])
+		"dig": return String(DigBuild.kind_of(q[1]).name)
 		"essence": return G.essence_name("", int(q[1]))
 	return String(DB.BUILDINGS[p].name) if DB.BUILDINGS.has(p) else p
 static func says(p: String) -> String:
@@ -30,6 +31,7 @@ static func says(p: String) -> String:
 		"kit": return "A better version of every station that isn't used to make cards."
 		"gear": return "Make them at your Crafting Table."
 		"tools": return "Upgrades your axe and pickaxe at the Crafting Table."
+		"dig": return "%s Build it underground (%s)." % [String(DigBuild.kind_of(q[1]).say), G.key_name("build")]
 		"trophy": return "The Grand Card Hall needs it for %s." % String(Trophy.stage(q[1]).name).replace("The ", "the ")
 		"essence": return "Teaches you a new %s card at the Essence Altar." % String(DB.ESSENCE[clampi(int(q[1]), 1, 5)])
 	var i: Dictionary = StationGuide.INFO.get(p, {}); return String(i.get("short", "Unlocked for your shop")) + ". Find it in the build menu (%s)." % G.key_name("build")
@@ -41,6 +43,7 @@ static func icon_of(p: String) -> Texture2D:
 		"gear": return DB.icon("w_sword_%d" % int(q[1]))
 		"tools": return DB.icon("ingot" if int(q[1]) == 0 else ["ingot", "steel", "mithril", "adamant"][int(q[1])])
 		"trophy": return Trophy.icon(q[1], 48)
+		"dig": return DigThings.thing_tex("dg_" + q[1])
 		"essence": return UIKit.kit("jar_%d" % int(q[1]))
 	return DB.fixture_tex(p, 0, 1) if DB.BUILDINGS.has(p) else DB.icon("hammer")
 static func where(p: String) -> String:
@@ -82,7 +85,7 @@ static func take(boss: String, hud = null) -> void:
 	var plans := got.filter(func(p): return not (p.begins_with("trophy:") or p.begins_with("essence:"))); var rest := got.filter(func(p): return not plans.has(p))
 	if not plans.is_empty(): G.news.emit("You learned: %s." % ", ".join(plans.map(func(p): return name_of(p))), "hammer")
 	if not rest.is_empty(): G.news.emit("%s left you: %s." % [String(BossBook.ALL[boss].name), ", ".join(rest.map(func(p): return name_of(p)))], "star")
-	Net.air_off()
+	Net.air_off(); G.flag("")                                         # (the goal at the left may be to beat this one)
 static func found(hud, got: Array) -> void:
 		for p in got:
 			var q := String(p).get_slice(":", 0); var col := Color("ffd24a") if q == "trophy" else (DB.ESSENCE_COL[clampi(int(String(p).get_slice(":", 1)), 1, 5)] as Color if q == "essence" else Color("7ac0ff"))
@@ -111,7 +114,6 @@ static func carry_over() -> void:
 	for g in range(2, 7):
 		if g <= best or int(DB.GEAR_LEVEL[g]) <= int(G.state.player.level): add.call("gear:%d" % g)
 	for n in range(1, G.tool_grade() + 1): add.call("tools:%d" % n)
-	if G.tool_grade() < 3 and int(G.state.player.level) >= 5: add.call("tools:%d" % (G.tool_grade() + 1))
 	G.state["unlocks"] = un
 
 static func take_back() -> void:

@@ -120,16 +120,27 @@ WALKER = {
 }
 WALKER.update({'smash': WALKER['pound'], 'swipe': WALKER['sweep'], 'lob': WALKER['throw'], 'rattle': lambda u: {**WALKER['beat'](u), 'cap_tilt': .5 * _s(u, 2), 'twist': 7. * _s(u, 2)}, 'grab_cap': [at(0), at(.4, bob=-1.6, lean=6., ra=(120., 60., 24.), la=(120., 60., 24.)), at(1, bob=-1.0, nod=8., lean=-4., ra=(168., 18., 16.), la=(168., 18., 16.), cap_up=.10)],
     'fling_cap': [at(0, nod=8., lean=-4., ra=(168., 18., 16.), la=(168., 18., 16.), cap_up=.12), at(.16, lean=-16., bob=1.2, ra=(176., 10., 16.), la=(176., 10., 16.), cap_up=.55, cap_off=0.), at(.26, lean=8., fwd=2.4, ra=(130., 6., 10.), la=(130., 6., 10.), cap_up=.6, cap_off=1.), at(.42, lean=22., fwd=3.6, bob=-1.4, jaw=.9, ra=(86., 6., 8.), la=(86., 6., 8.), cap_off=1., **STRIDE), at(.78, lean=16., fwd=2.4, jaw=.5, ra=(50., 20., 12.), la=(50., 20., 12.), cap_off=1.), at(1, cap_off=1.)]})
-# a scythe, a sceptre: `wr` is how the weapon stands to the forearm
+# a scythe, a sceptre: `wr` is how the weapon stands to the forearm (154: the scythe upright beside him, as he carries it)
 HARVEST = {
-    'reap': [at(0, twist=-46., lean=-6., fwd=-1.6, ra=(10., 40., 70.), la=(40., 60., 10.), wr=112.), at(.30, twist=40., lean=15., fwd=4.0, bob=-1.4, jaw=.8, ra=(78., 6., -8.), la=(30., 70., 30.), wr=60., **STRIDE), at(.62, twist=52., lean=14., fwd=3.8, bob=-1.4, jaw=.5, ra=(66., 16., -26.), la=(10., 60., 30.), wr=44., **STRIDE), at(1, wr=78.)],
-    'high': [at(0, wr=78.), at(1, lean=-14., bob=1., fwd=-1.6, nod=10., jaw=.5, ra=(172., 24., 14.), la=(150., 50., 10.), wr=104.)],
-    'slam': [at(0, lean=-14., bob=1., fwd=-1.6, ra=(172., 24., 14.), la=(150., 50., 10.), wr=104.), at(.26, lean=28., bob=-2.6, fwd=4.2, nod=-8., jaw=.9, ra=(58., 6., 6.), la=(60., 26., 2.), wr=40., **STRIDE), at(.62, lean=26., bob=-2.4, fwd=4.0, jaw=.5, ra=(56., 8., 6.), la=(58., 26., 2.), wr=38., **STRIDE), at(1, wr=78.)],
-    'vanish': [at(0, wr=78.), at(.3, bob=-2.4, lean=16., spin=-40., ra=(70., 90., 4.), la=(70., 90., 4.), wr=120.), at(1, spin=560., bob=-3.0, lean=6., ra=(80., 100., 2.), la=(80., 100., 2.), wr=130.)],
+    'reap': [at(0, twist=-46., lean=-6., fwd=-1.6, ra=(10., 40., 70.), la=(40., 60., 10.), wr=112.), at(.30, twist=40., lean=15., fwd=4.0, bob=-1.4, jaw=.8, ra=(78., 6., -8.), la=(30., 70., 30.), wr=60., **STRIDE), at(.62, twist=52., lean=14., fwd=3.8, bob=-1.4, jaw=.5, ra=(66., 16., -26.), la=(10., 60., 30.), wr=44., **STRIDE), at(1, wr=154.)],
+    'high': [at(0, wr=154.), at(1, lean=-14., bob=1., fwd=-1.6, nod=10., jaw=.5, ra=(172., 24., 14.), la=(150., 50., 10.), wr=104.)],
+    'slam': [at(0, lean=-14., bob=1., fwd=-1.6, ra=(172., 24., 14.), la=(150., 50., 10.), wr=104.), at(.26, lean=28., bob=-2.6, fwd=4.2, nod=-8., jaw=.9, ra=(58., 6., 6.), la=(60., 26., 2.), wr=40., **STRIDE), at(.62, lean=26., bob=-2.4, fwd=4.0, jaw=.5, ra=(56., 8., 6.), la=(58., 26., 2.), wr=38., **STRIDE), at(1, wr=154.)],
+    'vanish': [at(0, wr=154.), at(.3, bob=-2.4, lean=16., spin=-40., ra=(70., 90., 4.), la=(70., 90., 4.), wr=120.), at(1, spin=560., bob=-3.0, lean=6., ra=(80., 100., 2.), la=(80., 100., 2.), wr=130.)],
     'whirl': lambda u: dict(spin=360. * u, bob=-1.4, lean=6., ra=(84., 4., 44.), la=(76., 8., 44.), wr=74., jaw=.6, rl=(1.6, 0., 0.), ll=(-1.6, 0., 0.)),
-    'hunch': [at(0, wr=78.), at(1, lean=34., bob=-3.6, nod=-22., ra=(40., 80., 4.), la=(40., 90., 4.), wr=120., shut=False)],
-    'blaze': [at(0, wr=78.), at(.4, lean=20., bob=-2.0, nod=-12., ra=(40., 70., 10.), la=(40., 70., 10.), wr=100.), at(1, lean=-16., nod=20., jaw=1., bob=1., ra=(100., 20., 62.), la=(100., 20., 62.), wr=70.)],
-    'back': [at(0, wr=78.), at(1, twist=-46., lean=-6., fwd=-1.6, nod=4., ra=(10., 40., 70.), la=(40., 60., 10.), wr=112.)],
+    'hunch': [at(0, wr=154.), at(1, lean=34., bob=-3.6, nod=-22., ra=(40., 80., 4.), la=(40., 90., 4.), wr=120., shut=False)],
+    'blaze': [at(0, wr=154.), at(.4, lean=20., bob=-2.0, nod=-12., ra=(40., 70., 10.), la=(40., 70., 10.), wr=100.), at(1, lean=-16., nod=20., jaw=1., bob=1., ra=(100., 20., 62.), la=(100., 20., 62.), wr=70.)],
+    'back': [at(0, wr=154.), at(1, twist=-46., lean=-6., fwd=-1.6, nod=4., ra=(10., 40., 70.), la=(40., 60., 10.), wr=112.)],
+}
+HOLLOW = {      # the Hollow King and his great sword: he cuts from one side, from the other, and straight down; he stands it in the floor and leans on it; he calls; he drinks
+    'back': [at(0, wr=78.), at(1, twist=-40., lean=-8., fwd=-1.8, nod=4., ra=(112., 104., 52.), la=(46., 60., 14.), wr=30., rl=(-2.4, 0., 0.), ll=(2.0, 0., 0.))],
+    'cut': [at(0, twist=-40., lean=-8., fwd=-1.8, ra=(112., 104., 52.), la=(46., 60., 14.), wr=30., rl=(-2.4, 0., 0.), ll=(2.0, 0., 0.)), at(.13, twist=0., lean=6., fwd=2.4, ra=(118., 30., 30.), la=(0., 50., 24.), wr=24., **STRIDE), at(.28, twist=36., lean=16., fwd=4.4, bob=-1.6, jaw=.8, ra=(86., 6., 4.), la=(-24., 50., 30.), wr=18., **STRIDE), at(.6, twist=54., lean=15., fwd=4.2, bob=-1.6, jaw=.5, ra=(74., 14., -24.), la=(-30., 50., 34.), wr=10., **STRIDE), at(1, wr=78.)],
+    'back2': [at(0, wr=78.), at(1, twist=44., lean=-3., fwd=-1.0, nod=2., ra=(60., 84., -34.), la=(10., 60., 24.), wr=70., rl=(2.2, 0., 0.), ll=(-2.2, 0., 0.))],
+    'cut2': [at(0, twist=44., lean=-3., fwd=-1.0, ra=(60., 84., -34.), la=(10., 60., 24.), wr=70., rl=(2.2, 0., 0.), ll=(-2.2, 0., 0.)), at(.28, twist=-22., lean=15., fwd=4.0, bob=-1.4, jaw=.8, ra=(88., 6., 40.), la=(-20., 50., 30.), wr=16., **STRIDE), at(.6, twist=-40., lean=13., fwd=3.8, bob=-1.4, jaw=.5, ra=(70., 12., 74.), la=(-24., 50., 30.), wr=12., **STRIDE), at(1, wr=78.)],
+    'high': [at(0, wr=78.), at(1, lean=-15., bob=1.2, fwd=-1.8, nod=12., jaw=.4, ra=(168., 34., 14.), la=(158., 50., 6.), wr=58.)],
+    'slam': [at(0, lean=-15., bob=1.2, fwd=-1.8, nod=12., ra=(168., 34., 14.), la=(158., 50., 6.), wr=58.), at(.24, lean=30., bob=-3.0, fwd=4.8, nod=-8., jaw=.9, ra=(62., 4., 6.), la=(66., 22., -4.), wr=6., **STRIDE), at(.66, lean=28., bob=-2.8, fwd=4.6, jaw=.5, ra=(60., 6., 6.), la=(64., 22., -4.), wr=4., **STRIDE), at(1, wr=78.)],
+    'plant': [at(0, wr=78.), at(.45, lean=-6., bob=.8, ra=(146., 50., 10.), la=(136., 60., 4.), wr=-20.), at(1, lean=12., bob=-1.6, nod=-12., ra=(74., 40., 4.), la=(72., 44., 0.), wr=-100., rl=(2.0, 0., 0.), ll=(-1.8, 0., 0.))],
+    'call': [at(0, wr=78.), at(.4, lean=7., nod=-8., la=(40., 90., 10.), ra=(10., 40., 24.), wr=84.), at(1, lean=-10., nod=16., jaw=.6, twist=-14., la=(164., 10., 20.), ra=(-8., 30., 38.), wr=70.)],
+    'drink': lambda u: dict(lean=-13. + 2. * _s(u), nod=22. + 4. * _s(u), jaw=.8 + .2 * _s(u, 2), bob=1.0 + .6 * _s(u, 2), ra=(96. + 6. * _s(u), 16., 66. + 5. * _s(u, 2)), la=(96. + 6. * _s(u), 16., 66. + 5. * _s(u, 2)), wr=64.),
 }
 QUEEN = {
     'draw_back': [at(0), at(1, twist=-30., lean=-7., ra=(130., 60., 34.), la=(50., 60., 20.), up=-.6)],
@@ -227,7 +238,7 @@ def pose(o, act, i, n, loop):
     K = MV.kind(o); T = {**KINDS.get(K, {}), **o.get('acts', {})}
     if act in ('run', 'walk') and act not in T: p = o.get('moves', MV.gait)(o, act, i, n); p['i'] = i; return p, 0., 0., 0., 1.
     f = T[act]; u = i / n if loop else i / max(1, n - 1); base = o.get('moves', MV.gait)(o, 'idle', 0, 6); p = dict(base); p['t'] = u; zero = {}
-    if K == 'walker': z = (o.get('hangs', 0.), o.get('elbow', 14.), o.get('out', 6.)); zero = {'ra': z, 'la': z, 'rl': (0., 0., 0.), 'll': (0., 0., 0.), 'wr': 78., 'up': 0.}
+    if K == 'walker': z = (o.get('hangs', 0.), o.get('elbow', 14.), o.get('out', 6.)); zero = {'ra': z, 'la': z, 'rl': (0., 0., 0.), 'll': (0., 0., 0.), 'wr': 154. if (o.get('held') or ('',))[0] == 'scythe' else 78., 'up': 0.}
     elif K == 'bird': zero = {'w': (0., -40.), 'rl': (0., 0., 0.), 'll': (0., 0., 0.)}
     elif K == 'bug': zero = {'lids': .12, 'look': (0., 0.)}
     q = f(u) if callable(f) else play(f, u, zero); spin = q.pop('spin', 0.); rise = q.pop('rise', 0.); lie = q.pop('lie', 0.); size = q.pop('size', 1.)

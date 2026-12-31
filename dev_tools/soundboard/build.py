@@ -1,5 +1,8 @@
+"""The sound board (an artifact, "TCG Hero sound board"): packs every sound, as it is now and as it was in the last release, with a picture for each, into OUT.
+    python3 build.py      then publish index.html, sounds.json, pictures.png, city.png and audio/ (new-*.wav, new-*.mp3 and music_*.mp3 first, old-* in a second call: 64 MB a call)
+list.py names every sound in plain words. The player's marks are in the artifact's database: marks/<name>, settings/balance."""
 import sys,os,json,re,subprocess,wave,math,numpy as np
-sys.path.insert(0,'/tmp/snd'); from list import S,AMB,MUS
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from list import S,AMB,MUS
 from PIL import Image
 ROOT='/home/claude/tcg-dig'; NEW=ROOT+'/assets/audio/'; OUT='/tmp/snd/site/'; OLD='/tmp/snd/old/'
 os.makedirs(OUT+'audio',exist_ok=True); os.makedirs(OLD,exist_ok=True)
@@ -50,7 +53,7 @@ def pic(p):
                 a.putpixel((x,y),col)
         c.paste(a.resize((48,48),0),(0,0))
     elif p.startswith('f:'):
-        a=Image.open('/tmp/snd/pic/%s.png'%p[2:]).convert('RGBA'); a=a.crop(a.getbbox())
+        a=Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'pic','%s.png'%p[2:])).convert('RGBA'); a=a.crop(a.getbbox())
         if a.width<=24 and a.height<=24: a=a.resize((a.width*2,a.height*2),0)
         if a.width>48: l=a.width-48 if False else 0; a=a.crop((l,0,l+48,a.height))
         if a.height>48: a=a.crop((0,0,a.width,48))

@@ -23,7 +23,7 @@ func gather() -> Array:
 			"press": out.append({"id": "blank_card", "word": "Cards left to print", "left": G.proofs().size(), "per": (j.get("opts", {}).get("cards", []) as Array).size(), "stock": -1, "of": "card"})
 			"cut": if j.get("opts", {}).has("cards"): out.append({"id": "blank_card", "word": "Cards left to cut", "left": G.line_at(1).size(), "per": (j.opts.cards as Array).size(), "stock": -1, "of": "card"})
 			"crimp": out.append({"id": "booster", "word": "Packs left to seal", "left": Packs.possible(), "per": int(j.get("opts", {}).get("packs", 1)), "stock": -1, "of": "pack"})
-			"restore": out.append({"id": "blank_card", "word": "Cards to restore", "left": G.to_restore().size(), "per": 1, "stock": -1, "of": "card"})
+			"restore": out.append({"id": "blank_card", "word": "Cards to restore", "left": G.to_restore().size() + G.count("old_card"), "per": 1, "stock": -1, "of": "card"})
 	var holds: bool = Loads.loads(b)
 	for id in j.get("uses", {}):
 		var inside := Loads.n(b, String(id)) if holds else 0; var stock := G.count(String(id)); var per := int(j.uses[id]); if per <= 0: continue

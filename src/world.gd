@@ -270,6 +270,7 @@ var lighting: Lighting              # 0.92.0: the light map, halos and ambient l
 var ambient: Ambient                # 0.92.0 (ambient): critters, drifting motes, smoke, cloud shadows, grass that parts (src/ambient.gd)
 var player: Player
 var town: Town
+var dig: Dig                       # what lies under the shop (src/dig.gd)
 var cam: Camera2D
 var look_v := Vector2.ZERO       # how far the view leans toward a boss
 var look_t := 0.0
@@ -330,6 +331,7 @@ func _ready() -> void:
 
 func setup(first_time: bool) -> void:
 	generate(int(G.state.seed))
+	dig = Dig.new(); add_child(dig); dig.open(self)
 	town = Town.new(); town.world = self; add_child(town)
 	if G.state.get("relocate", false): _relocate()
 	BringIn.all(self)                                                   # 1.25.1: everything you have built stands in the shop, whatever version the save is from
@@ -482,6 +484,10 @@ func _limits() -> void:
 	cam.reset_smoothing()
 
 # ------------------------------------------------------------------ generation
+static func lands() -> int:
+	## How many zones are laid out above ground. The digging game has only what lies just outside the town's walls: nobody can go farther, and laying out all twelve
+	## took most of the time a save took to open. The tests of the old land still lay out everything.
+	var a := OS.get_cmdline_user_args(); return 12 if a.has("--smoke") or a.has("--whole") else 1
 func generate(seed_: int) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = seed_
 	for nz in [[n_land, 3, 0.0045, 3], [n_lake, 4, 0.02, 2], [n_det, 5, 0.035, 2]]:
@@ -551,6 +557,7 @@ func generate(seed_: int) -> void:
 	for op in post_more: op["id"] = pois.size(); pois.append(op)       # 0.98.0: then what their villages hide
 	_place_finds()                                                     # 1.1.0: and last, each zone's card treasures
 	Lands.late(self)                                                   # 1.18.0: then Mirefen's water and Emberfall's lava, round everything that is there
+	if lands() < 12: ZonePlan.let_go()
 
 func _place_finds() -> void:
 	## 1.1.0: three card treasures in each zone (G.FIND_KINDS): each near one of the zone's named places, chosen for the world, a short walk off it
@@ -999,7 +1006,7 @@ func lot_report(id: String) -> String:
 		"paper": return "We send %d paper to your door every morning." % per
 		"ink": return "We send %d of each ink to your door every morning." % per
 		"print":
-			return ("We can make up to %d essence per day." % per) if not G.state.relics.is_empty() else "Beat a zone boss and we'll gather essence there."
+			return ("We can make up to %d essence per day." % per) if not G.state.relics.is_empty() else "Beat the lord of a layer and we'll gather essence there."
 		"pack": return "We seal up to %d packs per day. Each one uses 5 of your spare Commons and a spare Rare." % per
 		"gather": return "Our crew brings in %d loads per day from %s." % [per, String(DB.REGION[G.gather_region(lot_of(id))]).replace("The ", "the ")]
 	return ""
@@ -1130,8 +1137,10 @@ func _duel(z: String) -> void:
 
 # ------------------------------------------------------------------ the night
 var sleeping := false
-func bed_stair() -> Vector2i: return _shop_mid() + Vector2i(-7, -WALL_ROWS)      # top-left tile of the two-wide stair marked Upstairs, in the front room's back wall: up to the bedrooms
+func bed_stair() -> Vector2i: return _shop_mid() + Vector2i(-8, -WALL_ROWS)      # top-left tile of the two-wide stair marked Upstairs, in the front room's back wall: up to the bedrooms
 func stock_hatch() -> Vector2i: return staff_door() + Vector2i(3, 0)      # top-left tile of the two-wide hatch marked Stock, in the front room's back wall beside the staff door
+func cellar_stair() -> Vector2i: return _shop_mid() + Vector2i(-4, -WALL_ROWS)      # top-left tile of the two-wide stair marked Basement, beside the one marked Upstairs: down to the dig (Dig)
+func cellar_spot() -> Vector2: var cs := cellar_stair(); return Vector2((cs.x + 1) * T, (cs.y + WALL_ROWS) * T + 10.0)
 func card_bin() -> Vector2i: var bkr := back_rect(); return Vector2i(bkr.end.x - 3, bkr.position.y)      # 0.61.1: top-left tile of the two-wide Finished Cards bin, against the back room's far wall
 func bin_spot() -> Vector2: var cb := card_bin(); return Vector2((cb.x + 1) * T, cb.y * T + 10.0)      # where you stand to look through it
 func stock_spot() -> Vector2: var sh := stock_hatch(); return Vector2((sh.x + 1) * T, (sh.y + WALL_ROWS) * T + 10.0)      # where you stand to put things away
@@ -1748,7 +1757,7 @@ func zone_name(p: Vector2) -> String:
 	if in_shop(): return String(G.state.town_name)
 	if in_house() != "": return house_name(in_house())
 	if zone.kind == "delve": return String(DB.DUNGEON[zone.biome].name)
-	if zone.kind == "grotto": return String(zone.name)
+	if zone.kind in ["grotto", "dig"]: return String(zone.name)
 	return ("Caverns under " if zone.kind == "cave" else "Ruins under ") + DB.BIOME[zone.biome].name
 var last_wind := 0                 # the frame someone last began to wind up a blow
 func attack_slot(c) -> bool:
@@ -1849,6 +1858,7 @@ func turf_of(l: int, k: Vector2i) -> Image:
 
 func foe_near(at: Vector2, r: float) -> bool: return creatures.any(func(c): return is_instance_valid(c) and c.state != Creature.S_DEAD and (c.aggro or DB.species[c.inst.sp].get("enemy", false)) and c.position.distance_to(at) < r)      # 1.26.0: whether anything hostile is about
 func level_at(p: Vector2) -> int:
+	if dig != null and dig.on(): return dig.level_at(p)
 	return int(zone.level) if not zone.is_empty() else G.level_of(biome_at(p))
 
 func blocked(p: Vector2, fly := false) -> bool:
@@ -1879,7 +1889,7 @@ func slide(pos: Vector2, d: Vector2, r: float, fly := false) -> Vector2:
 	return pos
 
 func led(was: Vector2, now: Vector2, go: Vector2, r: float) -> Vector2:
-	## Whoever walks against the edge of a doorway, or of a gap just as wide as he is, is led into it. (go: how far he meant to come in this step.)
+	## Whoever walks against the edge of a doorway, or of a tunnel just as wide as he is, is led into it. (go: how far he meant to come in this step.)
 	for ax in 2:
 		var o := 1 - ax
 		if absf(go[ax]) < 0.3 or absf(go[o]) > absf(go[ax]) * 0.5 or absf(now[ax] - was[ax]) > absf(go[ax]) * 0.3: continue      # not going that way, or steering himself, or nothing in the way
@@ -1893,7 +1903,7 @@ func led(was: Vector2, now: Vector2, go: Vector2, r: float) -> Vector2:
 func _process(dt: float) -> void:
 	if player == null: return
 	_update_chunks(false)
-	if not bake_queue.is_empty(): _bake(bake_queue.pop_front())
+	if not bake_queue.is_empty() and not (dig != null and dig.away): _bake(bake_queue.pop_front())
 	_chart_tick(dt)
 	_daylight(); Lands.tick(self); _thin_tick(dt)
 	spare_t -= dt
@@ -1931,6 +1941,7 @@ func _physics_process(dt: float) -> void:
 	if poi_t <= 0.0: poi_t = 0.35; _poi_tick()
 
 func _update_chunks(force: bool) -> void:
+	if dig != null and dig.away: return                              # (the lift is on its way: one layer is being taken out from under us, and the next is not there yet)
 	var c := Vector2i(int(player.position.x / (T * 16)), int(player.position.y / (T * 16)))
 	var want := {}
 	for y in range(c.y - 2, c.y + 3):
@@ -1969,6 +1980,7 @@ func _drop_chunk(k: Vector2i) -> void:
 		if is_instance_valid(n): n.queue_free()
 	for p in chunk_props.get(k, []): p.node = null
 	chunks.erase(k); bake_queue.erase(k)
+	if dig != null: dig.dropped(k)
 
 func rebake(r: Rect2i) -> void:
 	for cy in range((r.position.y - 2) / 16, (r.end.y + 2) / 16 + 1):
@@ -2007,6 +2019,7 @@ func _decals(img: Image, tx0: int, ty0: int, g: PackedByteArray) -> void:
 const PLAIN := ["fen_mud", "fen_peat", "fen_moss", "fen_path", "basalt", "causeway", "crust", "ashfall", "cinder", "black_flags", "sand", "desert", "barrens", "swamp", "steppe", "meadow", "autumn", "forest", "fungal", "tundra", "volcanic", "crystal", "path", "soil", "cave_floor", "ruin_floor", "tomb_floor", "wet_rock"]
 var plain := {}                     # the ids of the open grounds
 func _bake(k: Vector2i) -> void:
+	if dig != null and dig.has_chunk(k): dig.bake(k); return
 	if not chunks.has(k): return
 	if plain.is_empty(): for nm in PLAIN: plain[int(gi[nm])] = true
 	var tx0 := k.x * 16; var ty0 := k.y * 16
@@ -2241,6 +2254,7 @@ const DRIFT_LOW := 0.3
 const DRIFT_K := 2.6                 # drift_at averages about 0.27 over a zone, so 0.3 + 2.6 x that is about 1: as many as before
 const DRIFT_MAX := 2.9
 func _gen_props(k: Vector2i) -> Array:
+	if dig != null and dig.has_chunk(k): return dig.life.props_in(k)
 	var out := []; var rng := RandomNumberGenerator.new(); rng.seed = hash([int(G.state.seed), k.x, k.y])
 	for ty in range(k.y * 16, k.y * 16 + 16):
 		for tx in range(k.x * 16, k.x * 16 + 16):
@@ -2333,7 +2347,7 @@ func node_magic(i: int, id: String) -> int:
 	return G.rare_split(float(absi(hash([LAND_SEED, i, int(G.state.day), 977])) % 100000) / 100000.0)                              # and that one rolls its rarity
 func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 	if p.ty < OH and Fences.stand(self, k, p): return                 # 1.18.0: fences, walls and hedges: their picture is chosen by what stands next to them
-	var m: Dictionary = DB.props[p.id]
+	var m: Dictionary = DB.props[p.id]; var n0: int = chunks[k].nodes.size()
 	var s := Sprite2D.new(); s.texture = DB.prop_tex(p.id, absi(hash([p.ty, p.tx, 171]))) if not m.has("chips") else chip_tex(p); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2)
 	s.position = Vector2(p.tx * T + 8, p.ty * T + 13); var at_i: int = p.ty * N + p.tx
 	if m.has("ox"): s.offset = Vector2(int(m.ox), int(m.oy))          # 1.18.0: a picture that says for itself where it hangs, and one that lies flat under everyone's feet
@@ -2371,6 +2385,13 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 		for q in m.get("lits", []): chunks[k].nodes.append(Lighting.spot(light_root, kind, s.position + Vector2(float(q[0]), -float(q[1])), float(q[2])))
 	if m.has("veil"): Lands.veil(s, m)                                # 1.18.0: something you walk under: it thins out while you are there
 	if m.has("anim") and not m.has("ox"): Lands.play(s, m)                                # 1.18.0: what moves of itself (a mill's sails, a fall of lava)
+	if chunks[k].nodes.size() > n0 + 1: p["shine"] = chunks[k].nodes.slice(n0).filter(func(n): return n is LightSpot)      # the light it gives goes when it goes (take_away)
+func take_away(p: Dictionary) -> void:
+	## A thing of the land is not there any more: its picture goes, and the light it gave. 2.0.0 ("i destroyed the torches but the light is still there"): the light of whatever had not been put
+	## up by the player stayed behind, a torch's as well as a glowcap's or a crystal's, until that piece of the land was laid out again.
+	if is_instance_valid(p.get("node")): p.node.queue_free()
+	for l in p.get("shine", []): if is_instance_valid(l): l.queue_free()
+	p.erase("shine")
 
 
 # ------------------------------------------------------------------ 1.10.1: the big ore rocks. One rock in place of a row of small ones: it is
@@ -2442,7 +2463,7 @@ func clear_props(rect: Rect2i) -> void:
 			for p in chunk_props[k]:
 				if p.tx == tx and p.ty == ty and p.alive:
 					p.alive = false; harvested[i] = 1 << 30
-					if p.node and is_instance_valid(p.node): p.node.queue_free()
+					take_away(p)
 			prop_at.erase(i)
 
 func prop_ahead(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -> String:
@@ -2467,7 +2488,9 @@ static func across(m: Dictionary) -> Array:
 	## The tiles either side of its own that a wide thing to gather lies on: a big ore rock, and ("across" in its entry) the great pieces of the open country.
 	return [-1, 1] if m.has("chips") else m.get("across", [])
 func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -> bool:
-	var struck := false if zone.is_empty() else _strike_things(origin, dir, reach, half_angle); var hit_big := []; var c := tile_of(origin); var rt := int(ceil(reach / T)) + 1
+	var struck := false if zone.is_empty() else _strike_things(origin, dir, reach, half_angle)
+	if dig != null and dig.on() and dig.danger != null and dig.danger.cut(origin, dir, reach, half_angle): struck = true
+	var hit_big := []; var c := tile_of(origin); var rt := int(ceil(reach / T)) + 1
 	for ty in range(c.y - rt, c.y + rt + 1):
 		for tx in range(c.x - rt, c.x + rt + 1):
 			if tx < 0 or ty < 0 or tx >= N or ty >= NH: continue
@@ -2481,18 +2504,8 @@ func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -
 			if not across(DB.props[p.id]).is_empty():                    # once a swing, however many of its tiles are in reach
 				if hit_big.has(p.ty * N + p.tx): continue
 				hit_big.append(p.ty * N + p.tx)
-			struck = true
-			if too_hard(p): _glance(i, p)
-			else: _damage_prop(i, p)
+			struck = true; _damage_prop(i, p)
 	return struck
-func too_hard(p: Dictionary) -> bool:
-	## 1.29.3: trees, rocks and ore are for your tools (R): a weapon does nothing to them. (Barrels and crates it breaks as ever.)
-	var kind := String(DB.props[p.id].harvest); return player.by_hand() and player.tool == "" and Player.TOOL_FOR.has(kind) and not kind in ["loot", "soot"]
-var glanced := -9999
-func _glance(i: int, p: Dictionary) -> void:
-	if Time.get_ticks_msec() - glanced < 260: return
-	glanced = Time.get_ticks_msec(); var at := Vector2(p.tx * T + 8, p.ty * T + 2); Sfx.play("chop" if String(DB.props[p.id].harvest) == "wood" else "block", 0.22, 0.05, 0.8); spray(at, (player.position - at).normalized(), 3, Color("e8dcc0"), 50.0, 0.7)
-	G.tip("needtool", "A weapon won't cut that. Press %s to take out your tools." % G.key_name("tools"))
 
 func fell_near(at: Vector2, r: float) -> void:
 	## 1.12.0: the Woodcutter Greataxe's charged chop: every tree in reach comes down in the one blow.
@@ -2542,17 +2555,19 @@ func shot_meets(a: Vector2, b: Vector2, r := 1.0) -> Array:
 	return best
 func shot_strikes(i: int) -> void:
 	## It is struck as a blow would strike it: you can chop and mine from afar.
-	if not prop_at.has(i) or not prop_at[i].alive: return
-	if too_hard(prop_at[i]): _glance(i, prop_at[i])
-	else: _damage_prop(i, prop_at[i])
+	if prop_at.has(i) and prop_at[i].alive: _damage_prop(i, prop_at[i])
 func brushed(at: Vector2) -> int:
 	## The tile of something soft that grows where a shot flies over, or -1.
 	var c := tile_of(at); var i := c.y * N + c.x
 	return i if c.x >= 0 and c.y >= 0 and c.x < N and c.y < NH and prop_at.has(i) and prop_at[i].alive and soft(String(prop_at[i].id)) else -1
 
-func net_cut() -> void:
+static func ledger(nm: String, i: int) -> Dictionary:
+	## Where it is written down what was felled or mined ("cut") or chipped ("chips") on this tile: under the shop, with the layer it lies in. (All layers lie in the
+	## same place, and two people can be in two of them.)
+	return Dig.st().get_or_add(nm, {}) if Dig.ours(i) and G.state.has("dig") else G.state.get_or_add(nm, {})
+func net_cut(below := false) -> void:
 	## Playing together, or loading a day already begun: what has been felled or mined today is gone here too.
-	var cut: Dictionary = G.state.get("cut", {})
+	var cut: Dictionary = G.state.get("cut", {}) if not below else Dig.st().get("cut", {})
 	for k in cut:
 		var i := int(k); var d := int(cut[k])
 		if int(harvested.get(i, -1)) >= d: continue
@@ -2560,7 +2575,7 @@ func net_cut() -> void:
 		if prop_at.has(i):
 			var p: Dictionary = prop_at[i]; p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2
 			for o in across(DB.props[p.id]): prop_at.erase(i + int(o)); solid[i + int(o)] = solid[i + int(o)] & ~2
-			if p.node and is_instance_valid(p.node): p.node.queue_free()
+			take_away(p)
 			puff(Vector2(p.tx * T + 8, p.ty * T + 6), 6, Color("e8dcc0"))
 
 func poi_refresh() -> void:
@@ -2636,17 +2651,15 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 	prop_fx(p, kind, p.hp <= 0, player.position if player != null and not shown else pos + Vector2(-8, 0)); Net.hushed -= 1
 	if m.has("chips") and p.hp > 0:
 		for q in range(was, chip_stage(p)): _chip(i, p, shown)
-		if not G.state.has("chips"): G.state["chips"] = {}
-		G.state.chips[str(i)] = [int(G.state.day), int(p.hp)]
+		ledger("chips", i)[str(i)] = [int(G.state.day), int(p.hp)]
 	if p.hp <= 0:
 		for o in across(m): prop_at.erase(i + int(o)); solid[i + int(o)] = solid[i + int(o)] & ~2
-		if m.has("chips"): (G.state.get("chips", {}) as Dictionary).erase(str(i))
+		if m.has("chips"): ledger("chips", i).erase(str(i))
 		p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2; harvested[i] = NEVER if once.has(i) else int(G.state.day)
-		if p.node and is_instance_valid(p.node): p.node.queue_free()
+		take_away(p)
 		if shown: return
 		if m.has("chips"): _pocket(pos, kind)
-		if not G.state.has("cut"): G.state["cut"] = {}
-		G.state.cut[str(i)] = int(harvested[i])                         # kept with the shop, so it is gone for everyone until tomorrow
+		ledger("cut", i)[str(i)] = int(harvested[i])                         # kept with the shop, so it is gone for everyone until tomorrow
 		if kind == "soul":                                             # 0.97.0: a soul jar. What the poachers took from a wild creature, free again: essence to make a card with
 			var jb := biome_at(pos); var jg := G.essence_strength(G.level_of(jb), 2)
 			drop_item("essence", pos + Vector2(0, -2), {"b": jb, "g": jg}); FxSheet.play(fx_root, "soul", pos, FxDraw.near_ramp(DB.ESSENCE_COL[jg])); Sfx.play("seal", 0.7)
@@ -2678,8 +2691,9 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 		if kind == "fiber" and region_here(pos) > 0:
 			for q_t in int(m.get("picks", 1)): if randf() < DB.THREAD_CHANCE: drop_item(String(DB.REGION_THREAD[region_here(pos)]), pos)      # 0.80.0: the region's own thread
 		if kind == "stone" and randf() < 0.08: drop_item("ore", pos)
+		if dig != null and dig.on(): dig.build.seed_from(kind, String(p.id), pos)
 		var here: String = String(zone.get("biome", "")) if not zone.is_empty() and String(zone.get("biome", "")) != "" else biome_at(pos)
-		if not zone.is_empty() and String(zone.get("kind", "")) == "delve": here = "cave"      # underground, rock is rock: coal, whichever island lies above
+		if not zone.is_empty() and String(zone.get("kind", "")) in ["delve", "dig"]: here = "cave"      # underground, rock is rock: coal, whichever island lies above
 		var extra: Array = DB.NODE_EXTRA.get(kind, {}).get(here, [])                # what this island's trees and rocks give besides
 		if not extra.is_empty() and randf() < float(extra[1]): drop_item(String(extra[0]), pos)
 
@@ -3349,7 +3363,7 @@ func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
 		var ld := Sprite2D.new(); ld.texture = DB.t("world/exit_ladder"); ld.centered = false; ld.offset = Vector2(-13, -47); ld.position = pos; ents.add_child(ld); nodes.append(ld)
 		var beam := Sprite2D.new(); beam.texture = DB.t("world/exit_shaft"); beam.centered = false; beam.offset = Vector2(-20, -94); beam.material = Atmosphere.add_mat(); ld.add_child(beam)
 		var tw := beam.create_tween().set_loops(); tw.tween_property(beam, "modulate:a", 0.7, 1.6).set_trans(Tween.TRANS_SINE); tw.tween_property(beam, "modulate:a", 1.0, 1.6).set_trans(Tween.TRANS_SINE)
-		var tag := Label.new(); tag.theme = DB.theme; tag.text = "Exit"; tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 16)
+		var tag := Label.new(); tag.theme = DB.theme; tag.text = "Exit" if not p.has("dig") else "Shop"; tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 16)
 		tag.add_theme_color_override("font_color", Color("fff2c0")); tag.add_theme_color_override("font_outline_color", Color("1a1220")); tag.add_theme_constant_override("outline_size", 4)
 		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.size = Vector2(60, 14); tag.position = Vector2(-30, -66); tag.z_index = 40; ld.add_child(tag)
 		var day := _light(pos + Vector2(0, -12), 3.4, Color(1.0, 0.93, 0.74)); day.energy = 1.1; day.remove_from_group("night_light"); nodes.append(day)
@@ -3362,6 +3376,9 @@ func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
 		var ps := Sprite2D.new(); ps.texture = DB.prop_tex("dgate"); ps.centered = false; ps.offset = Vector2(-28, -42); ps.position = pos + Vector2(0, 4); ents.add_child(ps); nodes.append(ps)
 		nodes.append(_light(pos + Vector2(0, -10), 1.4, Color(1.0, 0.82, 0.6)))
 		town.things.append({"pos": pos + Vector2(0, 18), "r": 36.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return
+	if p.kind == "kgate":                                              # the gate of the Slime King's chamber (Dig)
+		var kg := Sprite2D.new(); kg.texture = DB.prop_tex("dgate"); kg.centered = false; kg.offset = Vector2(-28, -42); kg.position = pos + Vector2(0, 2); ents.add_child(kg); nodes.append(kg)
+		town.things.append({"pos": pos + Vector2(0, 16), "r": 34.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return
 	if p.kind == "outpost" and zone.is_empty():                        # 1.1.0: a village is seen from a long way off by the smoke standing over it
 		var sm := CPUParticles2D.new(); sm.texture = DB.t("fx/puff"); sm.amount = 26; sm.lifetime = 7.0; sm.position = pos + Vector2(0, -30); sm.direction = Vector2(0.3, -1); sm.spread = 10.0; sm.z_index = 30
 		sm.initial_velocity_min = 22.0; sm.initial_velocity_max = 34.0; sm.gravity = Vector2(4, -3); sm.scale_amount_min = 0.57; sm.scale_amount_max = 1.29; sm.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE; sm.emission_sphere_radius = 10.0
@@ -3408,20 +3425,24 @@ func _poi_free(id) -> void:
 
 func _poi_text(p: Dictionary) -> String:
 	match p.kind:
+		"kgate": return dig.life.gate_text()
 		"mouth": return "Enter %s  (level %d and up)" % [String(DB.DUNGEON[p.biome].name), G.rec_level(G.level_of(p.biome))]
 		"cave": return "Go down into the cave"
 		"switch": return "Wake up the glowcap" if String(p.sort) == "glowcap" else "Put out the grave light"
 		"dgate": return String(p.why) if p.has("why") else "Locked. Beat %s to open it." % String(DB.species[G.zone_foe(String(zone.biome), "f3")].name)
 		"pass": return "The gate to %s is closed. Beat %s to open it." % [String(DB.REGION[mini(3, G.region_of(String(p.biome)) + 1)]), String(DB.ISLE_BOSS_NAME[String(p.biome)])]
+		"stairs" when p.has("dig"): return "Climb up to the shop"
 		"stairs": return "Leave to the street" if (in_shop() or in_house() != "") else "Climb out to the surface"
 		"vault": return "Open the Sealed Vault" if G.gate_relics() >= 4 else "The Sealed Vault  (%d of 4 region relics)" % G.gate_relics()
 		"spring": return "The spring is dry until tomorrow" if (not zone.is_empty() and String(zone.get("kind", "")) == "delve" and poi_day("sp_" + String(zone.biome)) >= int(G.state.day)) else "Drink from the spring"
+		"statue" when p.has("dig"): return "Touch the old statue" if not G.state.poi.has("s%s" % str(p.id)) else "Old statue"
 		"statue": return "Leave an offering" if not G.state.poi.has("s%s" % str(p.id)) else "Old statue"
 		"den": return "Alpha den"
 		"relic": return "Open the reliquary"
 		"wreck": return "A wrecked supply blimp" if G.state.poi.has("t%s" % str(p.id)) else "Search the wrecked supply blimp"
 		"binder": return "A hollow log" if G.state.poi.has("t%s" % str(p.id)) else "Take the binder from the log"
 		"promo": return "An empty tin" if G.state.poi.has("t%s" % str(p.id)) else "Open the sealed tin"
+	if p.has("lock") and p.has("dig"): return "Open the big chest" if G.state.poi.has(String(p.lock)) else "Big chest  (locked)"
 	if p.has("lock") and not G.state.poi.has(String(p.lock)): return "%s's war chest  (locked)" % String(p.get("lock_name", "Chief"))      # 0.98.0
 	if p.has("lock"): return "Open %s's war chest" % String(p.get("lock_name", "the chief"))
 	return "Open the chest"
@@ -3429,16 +3450,17 @@ func _poi_text(p: Dictionary) -> String:
 func _poi_use(p: Dictionary) -> void:
 	var pos := Vector2(p.tx * T + 8, p.ty * T + 12); var key := "c%s" % str(p.id)
 	match p.kind:
-		"mouth", "cave": DoorFade.go(self, enter.bind(p), 0.2)
+		"mouth", "cave": enter(p)
+		"kgate": dig.life.use_gate(p)
 		"switch":
 			_switch_use(p)
 			town.things = town.things.filter(func(th): return str(th.get("poi", "")) != str(p.id))
 		"pass": G.toast.emit("The way north is closed. Beat %s in %s to open it." % [String(DB.ISLE_BOSS_NAME[String(p.biome)]), String(DB.DUNGEON[String(p.biome)].name)], "lock"); Sfx.play("error")
 		"dgate": G.toast.emit(_poi_text(p), "lock"); Sfx.play("error")
 		"vault":
-			if G.gate_relics() >= 4: DoorFade.go(self, enter.bind(p), 0.2)
+			if G.gate_relics() >= 4: enter(p)
 			else: G.toast.emit("Four slots, one for each region relic. You have %d." % G.gate_relics(), "lock"); Sfx.play("error")
-		"stairs": DoorFade.go(self, leave)
+		"stairs": DoorFade.go(self, leave, DoorFade.HOLD if dig == null or not dig.on() else 0.2)
 		"wreck", "binder", "promo": find_open(p)
 		"spring":
 			if not zone.is_empty() and String(zone.get("kind", "")) == "delve":      # the one in a dungeon fills you up once a day
@@ -3456,8 +3478,9 @@ func _poi_use(p: Dictionary) -> void:
 		"chest", "relic":
 			if G.state.poi.has(key): return
 			if p.has("lock") and not G.state.poi.has(String(p.lock)):      # 0.98.0: a village chief's war chest: locked until the chief has been beaten
-				G.toast.emit("Locked. %s has the key." % String(p.get("lock_name", "Chief")), "lock"); Sfx.play("error"); return
+				G.toast.emit("Locked. %s has the key." % String(p.get("lock_name", "Chief")) if not p.has("dig") else String(p.get("lock_say", "It's locked.")), "lock"); Sfx.play("error"); return
 			G.state.poi[key] = int(G.state.day); G.state.stats.chests += 1; Sfx.play("chest"); _poi_free(p.id)
+			if p.has("dig"): dig.life.open_chest(p, pos); return
 			if p.get("ambush", false) and not zone.is_empty() and (not Net.on or Net.mine()):      # 1.1.0: bait. Whoever was waiting for the lid to lift is on you
 				var foe := G.zone_foe(String(zone.biome), "f1"); var party := 1 + randi() % 1000000
 				for i in more(3):
@@ -3492,12 +3515,12 @@ func _poi_use(p: Dictionary) -> void:
 func boss_fell(c) -> void:
 	var tag: String = c.inst.get("tag", ""); G.state.poi[tag] = int(G.state.day); G.state.stats.bosses += 1; boss = null
 	var bid := BossBook.by_tag(tag)
-	if bid != "" and not Plans.beaten(bid): Plans.drop(self, bid, c.position + Vector2(0, 6))      # 1.7.0: the plans it carried
+	if bid != "" and bid != "deep_3" and not Plans.beaten(bid): Plans.drop(self, bid, c.position + Vector2(0, 6))      # 1.7.0: the plans it carried
 	if tag == "vault":
 		G.state.ended = true; G.flag("vault"); Net.show("ending", c.position, []); hud.show_ending(); return
 	if tag.begins_with("isle_"):                                     # the boss at the bottom of a zone's dungeon
 		var ib := tag.substr(5); var done: Array = G.state.get("routes", [])
-		if zone.is_empty():                                          # 0.68.0: beaten on its own ground: its relic is yours there and then, with a rare card and a potion
+		if zone.is_empty() or (dig != null and dig.on()):            # 0.68.0: beaten on its own ground: its relic is yours there and then, with a rare card and a potion
 			for ap in pois:
 				if ap.kind == "arena" and String(ap.biome) == ib: ap["out"] = false
 			if not G.state.relics.has(ib): G.state.relics.append(ib); G.recalc(); Net.show("relic", c.position, [ib]); hud.find_relic(ib)
@@ -3505,13 +3528,12 @@ func boss_fell(c) -> void:
 		else: G.state.stats.dungeons += 1; G.flag("dungeon"); G.state.poi.erase("crelic")      # the reliquary it guarded is shut again (and set down for everyone here by _boss_room_tick)
 		if not done.has(ib):
 			done.append(ib); G.state["routes"] = done; G.add_rep(80)
-			if G.is_gate(ib): G.toast.emit("You beat %s! That's %d of 4 region bosses." % [String(DB.ISLE_BOSS_NAME[ib]), G.gates_down()], "star")
-			else: G.toast.emit("You beat %s! That's %d of %d bosses." % [String(DB.ISLE_BOSS_NAME[ib]), done.size(), DB.ISLE_BOSS.size()], "star")
+			G.toast.emit("You beat %s! That's %d of %d lords." % [String(DB.ISLE_BOSS_NAME[ib]), done.size(), DB.ISLE_BOSS.size()], "star")
 		else: G.toast.emit("You beat %s again. It left something behind." % String(DB.ISLE_BOSS_NAME[ib]), "star")
 		return
 	if tag.begins_with("chief_"):                                     # 0.98.0: a village's chief: the war chest in the hall opens, and the chief is back in three days
 		G.state.stats["chiefs"] = int(G.state.stats.get("chiefs", 0)) + 1; drop_item("potion", c.position + Vector2(8, 0))
-		G.toast.emit("You beat %s. You can open the war chest now." % String(c.inst.get("title", "Chief")), "star"); return
+		G.toast.emit("You beat %s. The big chest is unlocked." % String(c.inst.get("title", "Chief")), "star"); return
 	if tag.begins_with("beast_"):                                     # 1.7.0: a great beast: its lair stands empty for three days
 		for p in pois:
 			if String(p.kind) == "rare" and BossBook.lair(String(p.biome), String(p.get("lair", ""))) == bid: p["out"] = false
@@ -3625,11 +3647,12 @@ func exit_pos() -> Vector2:
 	return Vector2(zone.entry.x * T + 8, zone.entry.y * T + 8) if not zone.is_empty() else Vector2.ZERO
 
 func leave() -> void:
+	if dig != null and dig.on(): dig.go_up(); return
 	Plans.settle(hud)
 	var from_shop := in_shop(); var from_house := in_house() != ""
 	_clear_live(); zone = {}; player.position = return_pos; player.vel = Vector2.ZERO; _limits(); bake_view(); Sfx.play("ui_close"); G.changed.emit()      # 0.92.0 round 3: out of a dungeon or cave too
 	if from_house: _update_chunks(true); town.room.queue_redraw()
-	if from_shop: _update_chunks(true); G.tip("city", "The blimp is east of the fountain. Stand next to it and press %s." % G.key_name("interact"))
+	if from_shop: _update_chunks(true); G.tip("city", "Win booster packs at the Gilded Hand, on the square. Press %s for the map." % G.key_name("map"))
 
 func _beside(pos: Vector2) -> Vector2:
 	## A free spot a step away from something you have just come down or out of, so you stand next to it and not on it.

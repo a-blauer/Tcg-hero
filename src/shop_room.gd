@@ -148,10 +148,10 @@ func _shop_wall(r: Rect2i, lv: int) -> void:
 	var x0 := float(r.position.x * T); var x1 := float(r.end.x * T); var y0 := float(r.position.y * T); var H := FRONT_H
 	_wall_face("front", x0 - 4, x1 + 4, y0 - H)
 	var lamps: Array = world.town.front.sconces() if world.town != null and world.town.front != null else []
-	var sd: Vector2i = world.staff_door(); var bs: Vector2i = world.bed_stair(); var sh: Vector2i = world.stock_hatch(); var night: bool = G.is_night()
+	var sd: Vector2i = world.staff_door(); var bs: Vector2i = world.bed_stair(); var sh: Vector2i = world.stock_hatch(); var cs: Vector2i = world.cellar_stair(); var night: bool = G.is_night()
 	var row := r.position.y
 	var clear := func(tx: int, w: int) -> bool:                       # nothing hangs over the doorways and the hatch, or a tile either side of them
-		for o in [sd.x, bs.x, sh.x]:
+		for o in [sd.x, bs.x, sh.x, cs.x]:
 			if tx + w > o - 1 and tx < o + 3: return false
 		for k in w:                                                     # 0.90.0: nor behind a wall piece you hung there
 			if world.town != null and world.town.wall_taken(row, tx + k): return false
@@ -189,6 +189,7 @@ func _draw() -> void:
 	var bs: Vector2i = world.bed_stair(); _pc("stair_up", bs.x * T - 8, dy)
 	if G.can_sleep(): draw_rect(Rect2(bs.x * T, dy - 33 - up, 2 * T, 7), Color(1.0, 0.86, 0.5, 0.22))      # the landing's light is brighter once it is time for bed
 	_sign(bs.x * T + T, dy - 37 - up, "Upstairs", Color("3a5a8a"))
+	var cs: Vector2i = world.cellar_stair(); draw_texture(DB.t("dig/stair_down"), Vector2(cs.x * T - 9, dy - 45)); _sign(cs.x * T + T, dy - 37 - up, "Basement", Color("7a4a34"))      # and the steps down to the dig
 	# the stock hatch, beside the staff door: a recess with the shop's shelves behind it and a ledge to pass things over
 	var sh: Vector2i = world.stock_hatch(); _pc("hatch", sh.x * T - 8, dy); _sign(sh.x * T + T, dy - 37 - up, "Stock", Color("8a5a2a"))
 	# 0.90.0: the front wall, its windows and the street door are ShopFront's

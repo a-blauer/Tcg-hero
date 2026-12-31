@@ -20,7 +20,7 @@
   "ground": [["ruin_floor", 0, 0, 4.5, 2.2]],
   "props": [[0, -1, "wb_bonematch"], [-5, -2, "banner_tundra!"], [5, -2, "banner_volcanic!"], [-6, 2, "sword_grave!"], [6, 1, "skull!"], [-7, 0, "bones"], [2, 4, "bones"], [8, -3, "rock_red"], [7, 3, "clump_barrens_grass"]],
   "air": [],
-  "read": [{"at": [0, 0.1], "up": 64, "text": "Look closer", "name": "", "say": ["The treaty says best of three, and the winner keeps the hill.", "Both armies went home long ago. Nobody told these two.", "Red moved. You are almost sure."]}]},
+  "read": [{"at": [0, 0.1], "up": 64, "text": "Look closer", "name": "", "say": ["The treaty says best of three, and the winner keeps the cavern.", "Both armies went home long ago. Nobody told these two.", "Red moved. You are almost sure."]}]},
  {"id": "barrens_gun", "name": "the Nesting Gun", "x": 798, "y": 193, "clear": [11, 8],
   "ground": [["steppe", 0, 0, 7.6, 2.5]],
   "props": [[0, -1, "wb_greatgun"], [6, 1, "wb_balls"], [-7, 1, "barrel!"], [-8, 2, "barrel!"], [-10, -3, "tree_dead0"], [9, 3, "rock_red"], [-3, 2, "clump_barrens_star"], [2, 1, "clump_meadow_daisy"], [-2, 5, "clump_barrens_grass"], [3, 3, "clump_meadow_gold"]],

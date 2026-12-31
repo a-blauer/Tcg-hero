@@ -170,35 +170,42 @@ def t_nemes(b, k): m = b.m; q = m.group(); m.ball(q, (-.6 * k, .6 * k, 0), (4.5 
 
 # ==================================================================== what they hold
 WR = {'idle': 78., 'walk': 78., 'run': 60., 'eat': 78., 'hurt': 50.}
-def held_line(b, s, thrust=False, up=False):
+SCYTHE = {'back': 96., 'hurt': 128., 'tired': 140., 'gather': 118.}     # how a scythe stands to the forearm when it is not carried upright
+def held_line(b, s, thrust=False, up=False, wrs=None):
     """Where the hand is, and which way what it holds points."""
     p = b.p; j = b.j[s]; h = j['wr'] + j['hand'] * b.o.get('hr', 1.35) * .8; f = j['hand']; a = p['anim']; i = p.get('i', 0)
+    if up and wrs: return h, unit(V(.16, 1., .30 * s))                # (a scythe leans out and ahead, clear of the face)
     if up: d = unit(V(.10, 1., .06 * s)) if a not in ('back', 'hit') else unit(V(-.25 if a == 'back' else .55, 1., 0)); d = unit(V(p['up'], 1., .06 * s)) if 'up' in p else d; return h, d
     if thrust: d = unit(V(1., {'back': .12, 'hit': -.10, 'idle': .55, 'hurt': .4}.get(a, .42), .04 * s)); return h, d
-    w = {'back': 96., 'hit': [84., 40., 22., 46.][min(3, i)]}.get(a, WR.get(a, 78.)); w = p.get('wr', w); f2 = unit(V(f[0], f[1], f[2] * .4)); w = math.radians(w); d = unit(V(f2[0] * math.cos(w) - f2[1] * math.sin(w), f2[0] * math.sin(w) + f2[1] * math.cos(w), f2[2] + .10 * s)); return h, d
+    w = {'back': 96., 'hit': [84., 40., 22., 46.][min(3, i)]}.get(a, (wrs or WR).get(a, 154. if wrs else 78.)); w = p.get('wr', w); f2 = unit(V(f[0], f[1], f[2] * .4)); w = math.radians(w); d = unit(V(f2[0] * math.cos(w) - f2[1] * math.sin(w), f2[0] * math.sin(w) + f2[1] * math.cos(w), f2[2] + .10 * s)); return h, d
 def hold(b, kind, k=1., side=1, mat=None):
-    m = b.m; th = kind in ('spear', 'harpoon', 'trident'); up = kind in ('staff', 'lantern', 'torch', 'crook', 'sceptre', 'banner'); h, d = held_line(b, side, th, up); w = unit(np.cross(V(0, 0, 1), d)); q = m.group(); P = lambda a, c=0., z=0.: h + d * a * k + w * c * k + V(0, 0, z * k); B = mat or 'blade'
+    m = b.m; th = kind in ('spear', 'harpoon', 'trident'); up = kind in ('staff', 'lantern', 'torch', 'crook', 'sceptre', 'banner') or (kind == 'scythe' and b.p['anim'] in ('idle', 'walk', 'run', 'eat') and 'wr' not in b.p); h, d = held_line(b, side, th, up, SCYTHE if kind == 'scythe' else None)
+    w = unit(np.cross(V(0, 0, 1), d)); q = m.group(); P = lambda a, c=0., z=0.: h + d * a * k + w * c * k + V(0, 0, z * k); B = mat or 'blade'
+    # 2.0.0: w is the upper side of what is held out ahead, and the back of what is held up. An edge belongs on the other one: down, or ahead, the way the blow goes ("the pumpkin creature with the scythe is
+    # holding the scythe backwards again": so did everybody with an axe or a cleaver). E is that side, turned out a little, so that a blade can be told from a stick from the front too.
+    tw = math.radians({'scythe': 32., 'sickle': 24., 'axe': 26., 'greataxe': 20., 'cleaver': 12.}.get(kind, 0.)); E = -w * math.cos(tw) + V(0, 0, side) * math.sin(tw); E = unit(E - d * float(np.dot(E, d))); PE = lambda a, c=0.: h + d * a * k + E * c * k
     grip = lambda n=1.4: m.limb(m.group(), P(-n), P(n * .6), .6, .6, 'wood')
     if kind == 'sword': grip(); m.limb(m.group(), P(1.2, -1.9), P(1.2, 1.9), .6, .6, 'trim'); m.limb(q, P(1.8), P(10.5), 1.0, .3, B); m.limb(q, P(1.8, .5), P(9.6, .3), .7, .3, B)
     elif kind == 'saber': grip(); m.limb(m.group(), P(1.1, -1.6), P(1.1, 1.6), .55, .55, 'trim'); m.chain(q, [P(1.6), P(5.2, -.5), P(8.8, -.1), P(11.4, 1.6)], [.95, 1.25, 1.05, .25], B, kin=.6)
-    elif kind == 'cleaver': grip(); m.box(q, P(5.2, .5), (1., 1., 1.), B); q2 = m.group(); [m.limb(q2, P(2.2, c), P(9.4, c * 1.15), .85, .85, B, k=.8) for c in (-.8, .5, 1.8)]
+    elif kind == 'cleaver': grip(); m.box(q, PE(5.2, .5), (1., 1., 1.), B); q2 = m.group(); [m.limb(q2, PE(2.2, c), PE(9.4, c * 1.15), .85, .85, B, k=.8) for c in (-.8, .5, 1.8)]
     elif kind == 'dagger': grip(1.1); m.limb(q, P(1.0), P(6.4), .85, .25, B)
     elif kind == 'club': m.chain(q, [P(-1.6), P(3.0), P(8.6)], [.75, 1.1, 2.1], 'wood', kin=.8); [m.ball(m.group(), P(7.2 + i * .8, c, z), .6, 'nail') for i, (c, z) in enumerate(((-1.7, 0), (1.7, .4), (0, 1.8)))]
     elif kind == 'spear': m.limb(q, P(-7.5), P(10.0), .6, .6, 'wood'); r = m.group(); m.limb(r, P(9.4), P(11.0), .6, 1.3, B); m.limb(r, P(11.0), P(14.4), 1.3, .2, B, k=.3)
     elif kind == 'harpoon': m.limb(q, P(-8.0), P(10.0), .6, .6, 'wood'); r = m.group(); m.limb(r, P(9.6), P(14.8), .8, .2, B); [m.limb(r, P(12.6), P(10.4, c), .6, .25, B) for c in (-1.8, 1.8)]
     elif kind == 'trident': m.limb(q, P(-8.0), P(9.6), .65, .65, 'wood'); r = m.group(); m.limb(r, P(9.6, -2.4), P(9.6, 2.4), .6, .6, B); [m.limb(r, P(9.6, c), P(14.0, c * 1.1), .65, .2, B) for c in (-2.4, 0, 2.4)]
     elif kind in ('axe', 'greataxe') and b.o.get('big'):             # seen close, a blade is a blade: it swells to its edge
-        two = kind == 'greataxe'; n = 9.0 if two else 7.6; m.limb(q, P(-5.0 if two else -3.0), P(n + 2.6), .8, .75, 'wood'); r = m.group(); R_ = np.stack([d, w, np.cross(d, w)], 1); z = 1.15 if two else 1.
-        for c in ((1, -1) if two else (1,)): m.ball(r, P(n, 2.9 * c * z), (3.9 * k * z, 2.9 * k * z, .80 * k), B, R=R_); [m.cut(r, P(n + e * 4.0 * z, 1.5 * c * z), (2.5 * k * z, 2.2 * k * z, 2.0 * k), R=R_) for e in (1, -1)]; m.shade(r, P(n, 5.0 * c * z), (4.4 * k, 1.0 * k, 2.0 * k), 1, R=R_)
+        two = kind == 'greataxe'; n = 9.0 if two else 7.6; m.limb(q, P(-5.0 if two else -3.0), P(n + 2.6), .8, .75, 'wood'); r = m.group(); R_ = np.stack([d, E, np.cross(d, E)], 1); z = 1.15 if two else 1.
+        for c in ((1, -1) if two else (1,)): m.ball(r, PE(n, 2.9 * c * z), (3.9 * k * z, 2.9 * k * z, .80 * k), B, R=R_); [m.cut(r, PE(n + e * 4.0 * z, 1.5 * c * z), (2.5 * k * z, 2.2 * k * z, 2.0 * k), R=R_) for e in (1, -1)]; m.shade(r, PE(n, 5.0 * c * z), (4.4 * k, 1.0 * k, 2.0 * k), 1, R=R_)
         m.limb(m.group(), P(n - 1.5), P(n + 1.5), 1.15, 1.15, 'trim')
-    elif kind == 'axe': m.limb(q, P(-3.0), P(9.6), .7, .7, 'wood'); r = m.group(); [m.limb(r, P(7.6, .6), P(7.6 + a * 2.7, 4.2), 1.1, .9, B, k=1.0) for a in (-1, 0, 1)]
-    elif kind == 'greataxe': m.limb(q, P(-5.0), P(11.5), .8, .8, 'wood'); r = m.group(); [m.limb(r, P(9.0, .6 * c), P(9.0 + a * 3.2, 5.0 * c), 1.2, 1.0, B, k=1.0) for a in (-1, 0, 1) for c in (1, -1)]
+    elif kind == 'axe': m.limb(q, P(-3.0), P(9.6), .7, .7, 'wood'); r = m.group(); [m.limb(r, PE(7.6, .6), PE(7.6 + a * 2.7, 4.2), 1.1, .9, B, k=1.0) for a in (-1, 0, 1)]
+    elif kind == 'greataxe': m.limb(q, P(-5.0), P(11.5), .8, .8, 'wood'); r = m.group(); [m.limb(r, PE(9.0, .6 * c), PE(9.0 + a * 3.2, 5.0 * c), 1.2, 1.0, B, k=1.0) for a in (-1, 0, 1) for c in (1, -1)]
     elif kind == 'pick': m.limb(q, P(-3.0), P(8.4), .7, .7, 'wood'); r = m.group(); m.chain(r, [P(5.2, 5.4), P(7.8, 2.8), P(8.4, 0), P(7.8, -2.8), P(5.6, -5.0)], [.25, .9, 1.1, .9, .25], B, kin=.4)
-    elif kind == 'scythe': m.limb(q, P(-6.0), P(11.0), .7, .7, 'wood'); r = m.group(); m.chain(r, [P(10.8, .2), P(11.6, 3.6), P(10.0, 7.4), P(6.6, 9.8)], [1.0, 1.15, .9, .2], B, kin=.6)
-    elif kind == 'hammer': m.limb(q, P(-4.0), P(9.0), .8, .8, 'wood'); r = m.group(); R_ = np.stack([d, w, np.cross(d, w)], 1); m.box(r, P(9.4), (1.9 * k, 3.4 * k, 1.9 * k), B, R=R_, r=.35); [m.paint(r, P(9.4, c), (2.6 * k, .55 * k, 2.6 * k), 'trim', R=R_) for c in (-2.2, 2.2)]; b.o.get('hot') and m.paint(r, P(9.4, 3.4), (2.4 * k, 1.5 * k, 2.4 * k), 'glow', R=R_)
+    elif kind == 'scythe':                                          # carried, it stands on its foot beside you, the blade over your head and ahead
+        top = 21.0 if up else 16.5; m.limb(q, h - d * ((h[1] - .4) / d[1]) if up else P(-12.5), P(top), .7, .7, 'wood'); r = m.group(); m.chain(r, [PE(top - .2, .2), PE(top + .6, 3.6), PE(top - 1.0, 7.4), PE(top - 4.4, 9.8)], [1.0, 1.15, .9, .2], B, kin=.6)
+    elif kind == 'hammer': m.limb(q, P(-4.0), P(9.0), .8, .8, 'wood'); r = m.group(); R_ = np.stack([d, w, np.cross(d, w)], 1); m.box(r, P(9.4), (1.9 * k, 3.4 * k, 1.9 * k), B, R=R_, r=.35); [m.paint(r, P(9.4, c), (2.6 * k, .55 * k, 2.6 * k), 'trim', R=R_) for c in (-2.2, 2.2)]; b.o.get('hot') and m.paint(r, P(9.4, -3.4), (2.4 * k, 1.5 * k, 2.4 * k), 'glow', R=R_)
     elif kind == 'mace': m.limb(q, P(-2.4), P(6.4), .7, .7, 'wood'); r = m.group(); m.ball(r, P(8.4), 2.0 * k, B); [m.limb(r, P(8.4), h + d * 8.4 * k + unit(V(e)) * 3.3 * k, .8 * k, .15, B) for e in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1), (.7, .7, .3), (-.7, .7, .3))]
     elif kind == 'banner': m.limb(q, P(-8.0), P(23.0), .7, .6, 'wood'); r = m.group(); m.limb(r, P(23.0), P(24.2), .7, 1.3, B); m.limb(r, P(24.2), P(27.6), 1.3, .15, B, k=.3); fl = m.group(); t = b.p['t']; [m.limb(fl, P(22.0 - i * 1.15), P(21.8 - i * 1.1) + V(-9.0 + abs(i - 2) * 1.2, -.8 + math.sin(TAU * (t + i * .12)) * 1.1, .4), .85, .5, 'flag', k=.8) for i in range(6)]; [m.limb(m.group(), P(22.0 - i * 5.75), P(22.0 - i * 5.75) + V(-1.6, 0, 0), .5, .5, 'trim') for i in (0, 1)]
-    elif kind == 'sickle': grip(); m.chain(q, [P(1.4), P(4.4, 1.6), P(5.6, 4.4), P(4.4, 7.0)], [.7, .95, .8, .2], B, kin=.5)
+    elif kind == 'sickle': grip(); m.chain(q, [P(1.4), PE(4.4, 1.6), PE(5.6, 4.4), PE(4.4, 7.0)], [.7, .95, .8, .2], B, kin=.5)
     elif kind == 'shovel': m.limb(q, P(-6.0), P(9.0), .7, .7, 'wood'); r = m.group(); m.ball(r, P(11.4), (2.3 * k, 2.3 * k, .8), B); m.limb(r, P(9.0), P(10.4), .8, 1.6, B, k=.6)
     elif kind == 'staff': m.limb(q, V(h[0], .4, h[2]), P(9.0), .65, .75, 'wood'); r = m.group(); m.ball(r, P(10.8), 1.9 * k, 'gem'); [m.chain(q, [P(8.6), P(10.0, c * 2.0), P(12.2, c * 1.5)], [.7, .65, .3], 'wood') for c in (1, -1)]
     elif kind == 'crook': m.limb(q, V(h[0], .4, h[2]), P(9.0), .65, .7, 'wood'); m.chain(q, [P(9.0), P(11.6, -.8), P(12.2, -3.0), P(10.4, -4.0)], [.7, .75, .65, .4], 'wood', kin=.4)

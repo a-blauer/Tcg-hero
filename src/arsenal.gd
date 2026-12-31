@@ -234,9 +234,10 @@ const SHOOTS := ["crossbow", "bow", "axes", "cannon", "staff", "wand"]      # wh
 const MAGIC := ["staff", "wand"]                                            # whose blows grow with ability damage, as the rest grow with attack
 
 ## 1.13.0: which side of the picture (drawn pointing right) a one-sided weapon's edge is on: 1 the lower, -1 the upper; what is not here is the same on
-## both. The hero turns it over in the hand (Player.edge_over, HoldPose) so that the edge leads every cut, and faces ahead or outward at rest.
-const EDGE := {"axes": 1, "forest:5": 1, "meadow:1": -1, "forest:1": -1, "forest:0": 1, "forest:2": 1, "autumn:2": -1, "swamp:1": -1, "swamp:2": 1, "steppe:0": 1, "steppe:1": 1, "steppe:2": 1, "desert:0": -1, "desert:2": 1,
-	"barrens:0": 1, "barrens:1": -1, "barrens:2": -1, "volcanic:2": 1, "tundra:2": 1, "crystal:2": 1}      # 1.13.1: a curved knife cuts with its belly, the point swept back; only a sickle, a kukri and claws lead with the point
+## both. The hero turns it over in the hand (Player.edge_over, HoldPose) so that the edge leads every cut, and faces down at rest.
+const EDGE := {"axes": 1, "forest:5": 1, "autumn:0": -1, "coast:0": -1, "volcanic:0": 1, "meadow:1": -1, "forest:1": -1, "forest:0": 1, "forest:2": 1, "autumn:2": -1, "swamp:1": -1, "swamp:2": 1, "steppe:0": 1, "steppe:1": 1, "steppe:2": 1, "desert:0": -1, "desert:2": 1,
+	"barrens:0": 1, "barrens:1": -1, "barrens:2": -1, "volcanic:2": 1, "tundra:2": 1, "crystal:2": 1,
+	"staff": 1, "autumn:4": 1, "swamp:4": 1, "steppe:4": 1, "cannon": 1, "autumn:5": 1, "volcanic:3": 1}      # 2.0.0: a crook opens, and a lantern hangs, on the side you face; a cannon has its fuse on top      # 1.13.1: a curved knife cuts with its belly, the point swept back; only a sickle, a kukri and claws lead with the point
 static func edge(id: String, type: String) -> int: id = DB.bare(id); return int(EDGE.get(id if id != "" else type, 0))
 
 static var _made := {}

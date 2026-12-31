@@ -10,7 +10,7 @@ signal settings_changed
 
 const SAVE_VERSION := 14      # 14 (0.67.0): each zone a quarter smaller again; as at 13      # 12 (0.49.0): the zones are half the size they were; what was found out there is forgotten, as at 11
 var state := {}
-var settings := {"master": 0.8, "music": 0.6, "sfx": 0.8, "amb": 0.8, "fullscreen": false, "mode": 0, "res": [1280, 720], "sharp": true, "fps": 0, "zoom": 1.0, "ui": 1.0, "shake": true, "shake_k": 1.0, "numbers": true, "grade": true, "dash": 1.0, "swing": 1.0, "parry": 0.24, "challenge": 1, "keys": {}, "flash122": true, "auto_tools": false}
+var settings := {"master": 0.8, "music": 0.6, "sfx": 0.8, "amb": 0.8, "fullscreen": false, "mode": 0, "res": [1280, 720], "sharp": true, "fps": 0, "zoom": 1.0, "ui": 1.0, "shake": true, "shake_k": 1.0, "numbers": true, "grade": true, "dash": 1.0, "swing": 1.0, "parry": 0.24, "challenge": 1, "keys": {}, "flash122": true}
 var slot := 0
 var bonus := {}
 var biome_level := {}
@@ -223,12 +223,14 @@ func stored_total() -> int:
 	for k in state.get("decor_store", {}): c += int(state.decor_store[k])
 	return c
 
+const SLOTS := 6                      # 2.0.0: six shops can be kept (three until then)
 func save_path(s: int) -> String: return "user://save_%d.json" % s
 
 func save_game() -> void:
 	if state.is_empty(): return
 	if Net.client(): Net.record_.rpc_id(1, Net.uid, state.player); return      # the save is the host's: a joiner's own tamer is kept in it
 	state.saved_at = Time.get_unix_time_from_system()
+	if get_tree().root.has_node("Main") and get_tree().root.get_node("Main").world != null and get_tree().root.get_node("Main").world.dig != null: get_tree().root.get_node("Main").world.dig.keep()
 	var f := FileAccess.open(save_path(slot) + ".new", FileAccess.WRITE)      # 1.9.0: written aside and then put in place, so a crash or a full disk cannot leave half a save
 	if f == null or not f.store_string(JSON.stringify(state)): return
 	f.close(); DirAccess.rename_absolute(save_path(slot) + ".new", save_path(slot))
@@ -246,15 +248,51 @@ func save_info(s: int) -> Dictionary:
 	if not FileAccess.file_exists(save_path(s)): return {}
 	var d = JSON.parse_string(FileAccess.open(save_path(s), FileAccess.READ).get_as_text())
 	if not (d is Dictionary) or not d.has("town_name") or not (int(d.get("version", 1)) in [2, 3, 7, 8, 9, 10, 11, 12, 13, SAVE_VERSION]): return {}
-	return {"town": d.town_name, "day": int(d.day), "gold": int(d.gold), "level": int(d.player.level), "biome": d.start_biome, "cards": d.cards.size(), "time": float(d.get("play_time", 0))}
+	return {"town": d.town_name, "day": int(d.day), "gold": int(d.gold), "level": int(d.player.level), "biome": d.start_biome, "cards": d.cards.size(), "time": float(d.get("play_time", 0)), "at": float(d.get("saved_at", 0)), "above": not d.has("dig")}
+func bring_tests(from := "") -> int:
+	## 2.0.0: the digging version was tried out under a name of its own, with a folder of its own for its saves. They come over into the free slots, once. Says how many did.
+	if from == "":
+		if settings.get("tests_in", false): return 0
+		settings["tests_in"] = true; save_settings(); from = OS.get_user_data_dir().get_base_dir().path_join("TCG Hero Dig Test")
+	var n := 0
+	for s in 3:
+		var p := from.path_join("save_%d.json" % s); if not FileAccess.file_exists(p): continue
+		for k in SLOTS:
+			if FileAccess.file_exists(save_path(k)): continue
+			if DirAccess.copy_absolute(p, ProjectSettings.globalize_path(save_path(k))) == OK: n += 1
+			break
+	return n
 
 func load_game(s: int) -> bool:
 	if not FileAccess.file_exists(save_path(s)): return false
 	var d = JSON.parse_string(FileAccess.open(save_path(s), FileAccess.READ).get_as_text())
 	if not (d is Dictionary) or not (int(d.get("version", 1)) in [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, SAVE_VERSION]): return false
-	tips_wait = []; _migrate(d); state = d; slot = s; _fix_types(); _old_staff(); _retire_fixtures(); retired_spells(); Loads.older(); Crew.older(); _shop380(); offline_report = {}
+	var above: bool = not d.has("dig")
+	if above and d.has("town_name") and not FileAccess.file_exists(above_path(s)): DirAccess.copy_absolute(save_path(s), above_path(s))      # 2.0.0: as it was, in case somebody wants it back
+	tips_wait = []; _migrate(d); _below(d); state = d; slot = s; _fix_types(); _old_staff(); _retire_fixtures(); retired_spells(); Loads.older(); Crew.older(); _shop380(); offline_report = {}
 	for r in regulars(): r.erase("in")                                 # nobody is in the shop when a save is opened
 	gear_fit(); recalc(); return true
+
+func above_path(s: int) -> String: return "user://save_%d_before_2.0.json" % s
+const GOALS_ABOVE := ["print", "card", "store", "case", "foe", "learn", "sell", "duel", "press", "blank", "five", "cave", "worker", "deck", "tool", "hall2", "hall1", "dungeon", "travel", "study", "bounty", "cup", "mythic", "relics", "city", "vault", "grand"]      # the goals of 1.29, in their order
+func _below(d: Dictionary) -> void:
+	## 2.0.0: there is no land past the town any more: all of it lies under the shop. A save from before keeps what is its own (the shop and all that stands in it, the cards, gold, gear, staff, the Hall, who
+	## has been beaten and what they taught, the tools that were won), and the lift goes as deep as its hero had come north. What was found and felled out there is forgotten; the hero is at home; and the
+	## goals go on with the first one that has not been done: what the old list had ticked off is passed over in silence (goals_had).
+	if d.get("dig") is Dictionary or not (d.get("player") is Dictionary): return
+	d["dig"] = Dig.fresh(); var far := 0; var got: Dictionary = d.get("travel", {}) if d.get("travel") is Dictionary else {}
+	while far + 1 < DB.ZONE_ORDER.size() and got.has(String(DB.ZONE_ORDER[far + 1])): far += 1
+	d["lift"] = far; d["lookbelow"] = true; d["news2000"] = {"far": far}
+	for k in ["poi", "cut", "chips", "scenes"]: d[k] = {}
+	d["bounties"] = []; d["bounty_day"] = 0; if d.get("today") is Dictionary: d.today["day"] = -1      # the guild's jobs and the day's goals are asked for anew: the old ones may have been about the land
+	d["was_ended"] = d.get("ended", false); d["ended"] = false
+	for who in [d.player] + (d.get("guests", {}) as Dictionary).values():      # indoors, and in no room of the shop: World.setup puts them by its door
+		if who is Dictionary: who["x"] = 8.0; who["y"] = float(World.OH * 16) + 8.0; who.erase("pin")
+	var un: Array = (d.get("unlocks", []) as Array).duplicate()
+	for id in d.get("beat", {}): for p in (BossBook.ALL[id].gives if BossBook.ALL.has(id) else []): if not String(p).begins_with("essence:") and not un.has(p): un.append(p)
+	d["unlocks"] = un; var had: Array = GOALS_ABOVE.slice(0, int(d.get("journal", 0))); var at := 0
+	while at < DB.JOURNAL.size() and had.has(String(DB.JOURNAL[at][0])): at += 1
+	d["goals_had"] = had; d["goalsdig"] = true; d["goalsdeep"] = true; d["journal"] = at
 
 func _retire_signs() -> void:
 	## 0.67.0: the Sandwich Board and the LED Sign are gone (one sign, over the door). What one cost in gold comes back.
@@ -801,7 +839,7 @@ func put_away_words(res: Dictionary) -> String:
 func no_essence_words() -> String:
 	## What a station says when the stock holds no essence: where it comes from, or that yours is still in your satchel.
 	var n: int = bag().packs.size()
-	return "No essence in stock (carrying %d). Store it at the Stock hatch." % n if n > 0 else "No essence in stock. Enemies drop it."
+	return "No essence in stock (carrying %d). Store it at the Stock hatch." % n if n > 0 else "No essence in stock. Dig some up."
 func bag_stacks() -> Array:
 	## The sealed essence you carry, grouped: [{b, g, n}], strongest first.
 	return _stacks(bag().packs)
@@ -2081,12 +2119,18 @@ func _soles(pl: Dictionary) -> void:
 	for k in 6: if (pl.mounts as Array).has(["woolly_yak", "plains_bison", "elder_bear", "maple_stag", "dune_strider", "winter_elk"][k]): pl["soles"] = maxi(int(pl.get("soles", 0)), k + 1)
 	pl.erase("mounts"); pl.erase("mount")
 func tool_grade() -> int: return clampi(int(state.player.get("tools", 0)), 0, DB.TOOLS.size() - 1) if not state.is_empty() else 0
-func tool_words(g: int) -> String: return "%d per hit" % (g + 1) + ("" if g == 0 else ", %d%% more chance of an extra piece" % int(DB.TOOL_YIELD * 100.0 * g))
+func tool_words(g: int) -> String: return ["dig slowly", "break slate, and dig almost twice as fast", "break reef rock and coal shale, and dig faster still", "break the black stone of the dry layers", "break everything but bedrock"][clampi(g, 0, 4)]
 func buy_tools() -> bool:
 	## The next grade of axe and pick, bought from the smith out of your own bag and the shop's stock.
 	var g := tool_grade()
 	if g >= DB.TOOLS.size() - 1 or Plans.lock("tools:%d" % (g + 1)) != "" or not pay(DB.TOOLS[g + 1].cost, true): return false
 	state.player["tools"] = g + 1; changed.emit(); return true
+func lantern() -> int: return clampi(int(state.player.get("lantern", 0)), 0, DB.LANTERNS.size() - 1) if not state.is_empty() else 0
+func craft_lantern() -> bool:
+	## The next lantern, made at your own Crafting Table: it lights more of the dark round you.
+	var g := lantern()
+	if g >= DB.LANTERNS.size() - 1 or not pay(DB.LANTERNS[g + 1].cost, true): return false
+	state.player["lantern"] = g + 1; state.stats["crafted"] = int(state.stats.get("crafted", 0)) + 1; changed.emit(); return true
 func craft_tools() -> bool:
 	## 0.73.0: the next grade made at your own Crafting Table, from metal and wood.
 	var g := tool_grade()
@@ -2248,6 +2292,7 @@ func flag(key: String) -> void:
 		return
 	var changed_any := false
 	while state.journal < DB.JOURNAL.size() and ((DB.JOURNAL[state.journal][0] == key and key != "deck") or _already(DB.JOURNAL[state.journal][0])):      # (a deck is built with its last card, not its first)
+		if (state.get("goals_had", []) as Array).has(String(DB.JOURNAL[state.journal][0])): state.journal += 1; changed_any = true; continue      # (done, and paid for, before 2.0.0)
 		var reward := goal_reward(int(state.journal))
 		Net.air_on(Net.SHOP); toast.emit("Done: %s. You get %s." % [DB.JOURNAL[state.journal][1], reward_words(reward)], "check"); Net.air_off()
 		give_reward(reward); state.journal += 1; changed_any = true; key = ""
@@ -2293,7 +2338,21 @@ func goal_now(at_counter := 0) -> String:
 		"learn":
 			if Learn.ready() >= 0: return "Learn a new card at the Essence Altar"
 			if not bag().packs.is_empty(): return "Store your essence at the Stock hatch in your shop"
-			return "Get %d more Common essence from enemies" % maxi(1, Learn.need(0) - Learn.have(0))
+			return "Dig up %d more Common essence" % maxi(1, Learn.need(0) - Learn.have(0))
+		"dig": return "Dig up %d more essence under the shop" % maxi(1, 4 - int(state.stats.get("dug_ess", 0)))
+		"restore":
+			if not has_building("restoration_table"): return "Build a Restoration Table in your shop (%s)" % key_name("build")
+			return "Find a damaged card under the shop" if have("old_card") <= 0 else ("Store your damaged card at the Stock hatch" if count("old_card") <= 0 else "Restore a card at the Restoration Table")
+		"seeds":
+			var kinds_ := DeskSeeds.kinds(); return "Buy seeds at Hesper's stall on the square (%d of 3)" % kinds_
+		"bed":                                                          # test 2: a step at a time: down, a bed (the basement has a floor and light already), the seeds
+			if have("seed_fiber") + have("seed_woad") + have("seed_berries") + have("seed_marigold") <= 0 and (state.dig.beds as Dictionary).is_empty(): return "Buy seeds at Hesper's stall on the square"
+			if not Dig.below: return "Go down to the Basement, by the counter"
+			return "Build a garden bed on the wood floor (%s)" % key_name("build") if (state.dig.beds as Dictionary).is_empty() else "Plant seeds in your garden bed (%s)" % key_name("build")
+		"tools":
+			var bars: int = int(DB.TOOLS[1].cost.ingot) - have("ingot")
+			if bars <= 0: return "Make iron tools at a Crafting Table"
+			return "Smelt %d more iron bar%s" % [bars, "" if bars == 1 else "s"] if has_building("smelter") else "Build a Smelter (%s)" % key_name("build")
 		"sell":
 			if at_counter > 0: return "Serve the customer at the counter (%s)" % key_name("interact")
 			if state.cards.any(func(c): return c.get("stall", false)):
@@ -2303,17 +2362,29 @@ func goal_now(at_counter := 0) -> String:
 			if binder().any(func(c): return not state.player.deck.has(int(c.uid))): return "Put your card in a Display Case"
 			if not fresh_cards().is_empty(): return "Store your cards at the Finished Cards bin"
 			return _make_next()
-		"press": return said if not has_building("paper_mill") else ("Make paper at the Paper Vat (%s)" % key_name("work") if count("fiber") > 0 else "Gather fiber from tall grass, and store it at the Stock hatch")
+		"press":
+			if not has_building("paper_mill"): return "Build a Paper Vat in the back room (%s)" % key_name("build")
+			return "Make paper at the Paper Vat (%s)" % key_name("work") if count("fiber") > 0 else ("Store your fiber at the Stock hatch" if carried("fiber") > 0 else "Get fiber from flax or from tall grass in the caverns")
 		"blank":                                                        # 1.29.0: step by step, as the card under it says (InkCard)
-			if not has_building("ink_vat"): return "Build an Ink Mill (%s)" % key_name("build")
+			if not has_building("ink_vat"): return "Build an Ink Mill in the back room (%s)" % key_name("build")
 			if DB.PIGMENT.keys().any(func(p): return count(String(p)) > 0): return "Grind ink at the Ink Mill (%s)" % key_name("work")
-			return "Store your plants at the Stock hatch" if DB.PIGMENT.keys().any(func(p): return carried(String(p)) > 0) else "Gather plants for ink by the North Gate"
+			if DB.PIGMENT.keys().any(func(p): return carried(String(p)) > 0): return "Store your plants at the Stock hatch"
+			var sown: Array = (state.dig.beds as Dictionary).values().filter(func(b): return String(b.k) in ["woad", "berries", "marigold"])
+			if sown.is_empty(): return "Plant ink seeds in your garden, or find plants in the caverns"
+			return "Pick the plants in your garden (%s)" % key_name("interact") if sown.any(func(b): return DigBuild.grown(b) >= 1.0) else "Your plants will be ready tomorrow. Get a good night's sleep"
 		"tool":
 			var z := Travel.next()
 			if z == "": return said
 			if ToolDuel.own_cards() < Ring.DECK: return ToolDuel.deck_line()
 			if ToolDuel.left(z) > 0 or ToolDuel.why(z) == "": return "Beat %s at the Gilded Hand" % ToolDuel.who(z)
 			return "Sell cards for the %s gold buy-in at the Gilded Hand" % Coin.s(Travel.price(z))
+		"down": return "Take the lift down to the Rootwood" if Dig.below else "Go down to the Basement and take the lift"
+		"machine":
+			if DigBuild.shut("digger") != "": return "Beat Chief Nettlegrin for the plans"
+			var mc: Dictionary = DigBuild.kind_of("digger").cost
+			for k in mc: if String(k) != "gold" and have(String(k)) < int(mc[k]): return "Get %d %s for a digging machine" % [int(mc[k]) - have(String(k)), Jobs.plural(String(DB.ITEMS[k][0]).to_lower(), int(mc[k]) - have(String(k)))]
+			return "Build a digging machine underground (%s)" % key_name("build") if funds() >= Coin.q(int(mc.gold)) else "Save %s gold for a digging machine" % Coin.s(int(mc.gold))
+		"fourth", "eighth", "bottom": return DigLift.next_step()
 		"deck": return ToolDuel.deck_line() if ToolDuel.own_cards() < Ring.DECK else said
 		"hall1", "grand":
 			if GrandHall.finished(): return said
@@ -2346,7 +2417,19 @@ func _goals380(d: Dictionary) -> void:
 	d["goals380"] = true; d["journal"] = int(DB.JOURNAL_380.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
 func _goals_moved(d: Dictionary) -> void:
 	## Every time the goals were put in another order, oldest first. A save goes through all of them, whichever version it is from (1.27.0: two of the three ways through _migrate had missed the newest).
-	_goals180(d); _goals240(d); _goals260(d); _goals360(d); _goals380(d); _goals390(d)
+	_goals180(d); _goals240(d); _goals260(d); _goals360(d); _goals380(d); _goals390(d); _goals_dig(d); _goals_deep(d)
+func _goals_deep(d: Dictionary) -> void:
+	## The full game: goals for the layers under the first one. A save from the three tests goes on with the first goal it had not done.
+	if d.get("goalsdeep", false) or not (d.get("dig") is Dictionary): return
+	d["goalsdeep"] = true; var done: Array = DB.JOURNAL_DIG3.slice(0, int(d.get("journal", 0))); var at := 0
+	while at < DB.JOURNAL.size() and done.has(String(DB.JOURNAL[at][0])): at += 1
+	d["journal"] = at
+func _goals_dig(d: Dictionary) -> void:
+	## Test 2: buying seeds is a goal, and the garden and ink come earlier. A save from the first test goes on with the first goal it had not done.
+	if not (d.get("dig") is Dictionary) or int(d.dig.get("v", 1)) >= 2 or d.get("goalsdig", false): return
+	d["goalsdig"] = true; var done: Array = DB.JOURNAL_DIG1.slice(0, int(d.get("journal", 0))); var at := 0
+	while at < DB.JOURNAL_DIG3.size() and done.has(String(DB.JOURNAL_DIG3[at])): at += 1
+	d["journal"] = at
 func _goals390(d: Dictionary) -> void:
 	if d.get("goals390", false): return
 	d["goals390"] = true; d["journal"] = int(DB.JOURNAL_390.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
@@ -2384,7 +2467,15 @@ func give_reward(r: Dictionary) -> void:
 
 func _already(key: String) -> bool:
 	match key:
-		"foe": return int(state.stats.get("essence", 0)) > 0
+		"below": return int(state.stats.caves) > 0 and not state.has("lookbelow")
+		"dig": return int(state.stats.get("dug_ess", 0)) >= 4
+		"restore": return int(state.stats.get("restored", 0)) > 0
+		"seeds": return DeskSeeds.kinds() >= 3 or _already("bed")
+		"bed": return (state.get("dig", {}).get("beds", {}) as Dictionary).values().any(func(b): return String(b.k) != "")
+		"tools": return tool_grade() >= 1
+		"camp": return (state.poi as Dictionary).keys().any(func(k): return String(k).begins_with("camp:"))
+		"pack": return int(state.stats.get("packs_opened", 0)) > 0
+		"king": return Plans.beaten("meadow_3")
 		"learn": return int(state.stats.get("opened", 0)) > 0
 		"five": return int(state.stats.get("made", state.stats.get("opened", 0))) >= 8
 		"print": return line().any(func(e): return int(e.st) == 1) or _already("card")
@@ -2396,6 +2487,13 @@ func _already(key: String) -> bool:
 		"hall2": return state.hall_level >= 2
 		"cave": return state.stats.caves > 0
 		"tool": return not Travel.won().is_empty()
+		"down": return DigLift.been(1)
+		"chief": return Plans.beaten("meadow_1")
+		"machine": return int(state.stats.get("machines", 0)) > 0
+		"fourth": return DigLift.been(3)
+		"eighth": return DigLift.been(7)
+		"bottom": return DigLift.been(DigThemes.LAST)
+		"keeper": return bool(state.get("ended", false))
 		"hall1": return GrandHall.stage() >= 1
 		"grand": return GrandHall.finished()
 		"study": return state.studies.size() > 0
@@ -2597,7 +2695,7 @@ func station_blocked(b: Dictionary) -> String:
 	## Why a station has nothing coming out, in plain words, or "" if it can work.
 	var d: Dictionary = DB.BUILDINGS[b.type]; var r := Jobs.makes(b); var cap := item_cap()
 	if d.kind == "restore":
-		if to_restore().is_empty(): return "Nothing to restore. Customers leave worn cards at the counter."
+		if to_restore().is_empty() and count("old_card") <= 0: return "Nothing to restore. Dig up damaged cards in the basement."
 		return Loads.empty_words(b) if Loads.empty(b) else ""
 	if d.kind == "mail":
 		if not repairs_ready().is_empty(): return ""
@@ -3386,10 +3484,16 @@ func restore_card(c: Dictionary, grade := 1, table := {}) -> bool:
 	## Restores a card at a Restoration Table, with the gel and paper loaded in it. grade: how well it was done (0 rough, 1 good, 2 great). A customer's card is then ready to mail back; one of yours goes to the Finished Cards bin.
 	if not c.get("worn", false) or not Loads.can(table, restore_cost()): return false
 	var o := repair_of(c)
-	Loads.pay(table, restore_cost()); c.erase("worn"); state.stats["restored"] = int(state.stats.get("restored", 0)) + 1
+	Loads.pay(table, restore_cost()); c.erase("worn"); note("restore"); state.stats["restored"] = int(state.stats.get("restored", 0)) + 1
 	if o.is_empty(): c["fresh"] = true
 	else: o["stage"] = "done"; o["grade"] = clampi(grade, 0, 2); c["mint"] = grade >= 2      # 0.90.0
 	changed.emit(); return true
+
+func restore_old(table: Dictionary, grade := 1, real := {}) -> Dictionary:
+	## A damaged card is restored: it is whatever card it was, and yours. (real: what it was found to be; without it, that is decided now.) It does not teach you to print it.
+	if count("old_card") < 1 or not Loads.can(table, restore_cost()): return {}
+	Loads.pay(table, restore_cost()); state.items["old_card"] = count("old_card") - 1; note("restore"); state.stats["restored"] = int(state.stats.get("restored", 0)) + 1
+	var c := make_card(real if not real.is_empty() else Foil.old(), "essence"); c["mint"] = grade >= 2; flag("restore"); changed.emit(); return c
 
 func mail_orders() -> Array:
 	## Bulk orders that came by blimp: [{uid, who, kind, key, n, due}]. kind "isle" wants cards from one island, "rarity" cards of one rarity.
@@ -3978,8 +4082,8 @@ func works_note(id: String) -> String:
 	## What a workshop needs from you, in a line.
 	match String(lot(id).get("kind", "")):
 		"paper", "ink": return "Buys its own materials. Crates arrive each morning."
-		"gather": return "Gathers your chosen region's raw materials. Crates arrive each morning."
-		"print": return "Brings in essence from zones you have beaten each morning. Free on days it finds none."
+		"gather": return "Gathers raw materials from the layers you choose. Crates arrive each morning."
+		"print": return "Brings essence each morning from layers whose lord you've beaten. Free if it finds none."
 		"pack": return "Packs your spare cards for the Goods Rack. Always keeps one of each."
 	return ""
 func ops_running() -> int:
@@ -4013,7 +4117,7 @@ func ops_tick() -> Array:
 				# 0.61.1: the Essence Cultivator (it was the Print Works, which reprinted cards without essence). Its people go out to the zones
 				# whose boss you have beaten and bring essence home: so many a day, of those zones, at the strength their ordinary enemies give.
 				var zones: Array = DB.BIOMES.filter(func(b): return has_relic(b))
-				if zones.is_empty(): news.append("%s gathered nothing. Beat a zone boss first." % String(l.name)); continue
+				if zones.is_empty(): news.append("%s gathered nothing. Beat the lord of a layer first." % String(l.name)); continue
 				var got := 0
 				for i in per:
 					if essence_room() <= 0: break
@@ -4487,9 +4591,12 @@ func sim_buildings(dt: float, boost_uid: int) -> void:
 					if cut_next(b).is_empty(): b.prog = 0.0; break
 			"restore":
 				var wc := to_restore().filter(func(c): return int(c.uid) != restoring)      # 0.88.0: not the one being restored by hand; 0.90.0: customers' cards first
-				if not works or wc.is_empty() or not Loads.can(b, restore_cost()): b.prog = min(float(b.get("prog", 0.0)), 0.0); continue
+				if not works or (wc.is_empty() and count("old_card") <= 0) or not Loads.can(b, restore_cost()): b.prog = min(float(b.get("prog", 0.0)), 0.0); continue
 				b.prog = float(b.get("prog", 0.0)) + dt * speed / (float(d.rate) * float(DB.PACE.station))
-				if b.prog >= 1.0: b.prog = 0.99 if Crew.doubles(worker_of(b)) else 0.0; restore_card(wc[0], 1, b)      # 1.19.0: Big batches: the next is done with it
+				if b.prog >= 1.0 and wc.is_empty():                          # nobody's card is waiting: the damaged ones you dug up
+					b.prog = 0.0; var oc := restore_old(b, 1)
+					if not oc.is_empty(): news.emit("A damaged card was restored: %s, worth %s gold." % [inst_name(oc), Coin.s(card_value(oc))], "blank_card")
+				elif b.prog >= 1.0: b.prog = 0.99 if Crew.doubles(worker_of(b)) else 0.0; restore_card(wc[0], 1, b)      # 1.19.0: Big batches: the next is done with it
 			"mail":
 				if not works: continue
 				b.prog = float(b.get("prog", 0.0)) + dt * speed / (float(d.rate) * float(DB.PACE.station))
@@ -4592,7 +4699,7 @@ func goes_into(id: String) -> Array:
 	return out
 func cost_words(cost: Dictionary) -> String:
 	var parts := []
-	for k in cost: parts.append("%s %s" % [Coin.s(cost[k]) if String(k) == "gold" else str(int(cost[k])), String(DB.ITEMS[k][0]).to_lower() if DB.ITEMS.has(k) else String(k)])
+	for k in cost: parts.append("%s %s" % [Coin.s(cost[k]) if String(k) == "gold" else str(int(cost[k])), Jobs.plural(String(DB.ITEMS[k][0]).to_lower(), int(cost[k])) if DB.ITEMS.has(k) else String(k)])
 	return ", ".join(parts)
 
 func goods_price(id: String) -> int: return Coin.q(int(DB.SELL_PRICE[id] * 2.2) + 2)
@@ -4640,8 +4747,7 @@ func _host_tick(dt: float) -> void:
 	if h0 < DB.SHOP_OPEN and h1 >= DB.SHOP_OPEN: _open_up()
 	if h0 < DB.SHOP_CLOSE - 1.0 and h1 >= DB.SHOP_CLOSE - 1.0: news.emit("The shop closes in an hour.", "house")
 	if h0 < DB.SHOP_CLOSE and h1 >= DB.SHOP_CLOSE: _night()
-	if h0 < DB.NIGHT - 1.0 and h1 >= DB.NIGHT - 1.0: news.emit("The blimp stops flying at %s." % clock_text(DB.NIGHT), "map")
-	if h0 > 12.0 and h1 < 12.0: news.emit("It's past midnight. The blimp home costs an extra %s gold." % Coin.s(int(DB.LATE_FARE)), "map")
+	if h0 > 12.0 and h1 < 12.0: news.emit("It's past midnight. A new day starts at %s." % clock_text(DB.DAY_START), "map")      # (the dig test: no blimp to miss)
 	var d := day_of(state.time)                                       # 0.89.0: no more falling asleep at 2 am: stay up as long as you like, and the day turns at 6
 	if d != int(state.day):
 		state.day = d; _new_day(); changed.emit()
@@ -4955,6 +5061,8 @@ func today() -> Dictionary:
 		var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, "daily"]); var pool: Array = DB.DAILY.duplicate(); var goals := []
 		if order_slots() == 0: pool = pool.filter(func(g): return g[0] != "order")
 		if hands() > 0 and r.randf() < 0.5: pool = pool.filter(func(g): return g[0] != "served")
+		if not _already("bed"): pool = pool.filter(func(g): return g[0] != "harvest")      # (nothing grows yet)
+		if not has_building("restoration_table"): pool = pool.filter(func(g): return g[0] != "restore")
 		for i in 3:
 			var g: Array = pool.pop_at(r.randi() % pool.size()); var scale := clampf(0.05 + 0.07 * rep_rank() + 0.04 * int(state.hall_level), 0.0, 1.0)
 			var n := int(round(lerpf(float(g[2]), float(g[3]), scale * r.randf_range(0.6, 1.0))))
@@ -5105,6 +5213,7 @@ func milestone_value(id: String) -> int:
 		"size": return int(state.hall_level)
 		"finish": return int(state.stats.get("graded", 0)) + int(state.stats.get("finished", 0))
 		"relics": return state.relics.size()
+		"dug", "caverns", "harvests", "machines": return int(state.stats.get(id, 0))
 	return 0
 
 func milestones() -> Array:
@@ -5172,7 +5281,7 @@ func tavern_player(who: String) -> Dictionary:
 		if String(row[0]) != who: continue
 		var t := int(row[3])
 		return {"name": who, "island": String(row[1]), "skill": float(row[2]), "tier": t, "level": String(DB.TAVERN_TIERS[t][0]), "stake": 0 if t == 0 and first_game() else int(DB.TAVERN_TIERS[t][1]),
-			"actor": "actors/" + String(DB.TAVERN_FACES[who][0]), "hue": -1.0}      # 1.25.0: a face of their own (they were townspeople in other clothes)
+			"pack": t if t >= 1 else 0, "actor": "actors/" + String(DB.TAVERN_FACES[who][0]), "hue": -1.0}      # 1.25.0: a face of their own (they were townspeople in other clothes)
 	return {}
 
 func tavern_tables(day := -1) -> Array:
@@ -5190,25 +5299,28 @@ func tavern_tables(day := -1) -> Array:
 	for i in out.size(): out[i]["seat"] = i
 	return out
 
+func tavern_out(who: String) -> bool:
+	## Whether you have already won the pack this player had to play for today.
+	var q: Dictionary = state.get("tav_packs", {}); return int(q.get("day", -1)) == int(state.day) and (q.get("who", []) as Array).has(who)
 func tavern_match(p: Dictionary) -> Dictionary:
 	## The Ring against a player at the tables. Each side has put the buy-in on the table; the winner takes both, a draw hands them back.
 	## The first win against each of the six regulars also earns a card from their deck, and counts toward Card sharp.
 	var who := String(p.name); var stake := int(p.get("stake", 0)); var seed_m := hash([state.seed, "table", who]); var luck_m := 1.0 + 0.4 * int(biome_level.get(String(p.island), 1))
 	var deck: Array = Ring.master({}, who, seed_m, luck_m).get("deck", [])       # a master's deck is built, not dealt
 	if deck.is_empty(): deck = tavern_deck(p)
+	var pack := int(p.get("pack", 0)) if stake > 0 else 0      # a Fair player or better plays for a booster pack, not for the pot
 	var regular := DB.REGULARS.any(func(rg): return String(rg[0]) == who)
-	return Ring.master({"title": "The Gilded Hand", "name": who, "deck": deck, "skill": float(p.skill), "play": DB.EASY_PLAY if int(p.get("tier", 1)) == 0 else float(p.skill), "actor": String(p.get("actor", "actors/villager_a")), "hue": float(p.get("hue", -1.0)), "stake": stake, "can_again": false, "on_end": func(w: int) -> Array:
+	return Ring.master({"title": "The Gilded Hand", "name": who, "deck": deck, "skill": float(p.skill), "play": DB.EASY_PLAY if int(p.get("tier", 1)) == 0 else float(p.skill), "actor": String(p.get("actor", "actors/villager_a")), "hue": float(p.get("hue", -1.0)), "stake": stake, "pack": pack, "can_again": false, "on_end": func(w: int) -> Array:
 		var lines := []
 		if w < 0:
 			if stake > 0: gain(stake); lines.append("It's a draw. You get your %s gold back." % Coin.s(stake))
 			return lines
-		if w != 0: return (["%s wins the pot: %s gold." % [who, Coin.s(stake * 2)]] if stake > 0 else ["%s wins this one." % who])
-		if stake > 0: gain(stake * 2); lines.append("You win the pot: %s gold." % Coin.s(stake * 2))
-		var first := not tavern_beaten().has(who); tavern_beaten()[who] = true; state["ladder"] = ladder()
-		if first and regular:
-			var creatures_d: Array = deck.filter(func(x): return not Ring.is_spell(x)); var c: Dictionary = creatures_d[randi() % creatures_d.size()]
-			var card := make_card({"sp": c.sp, "v": min(4, int(c.v) + (1 if int(p.tier) >= 2 else 0)), "mods": [], "lvl": 1})
-			lines.append("Your first win against %s! You also get %s." % [who, inst_name(card)])
+		if w != 0: return (["%s keeps your %s gold." % [who, Coin.s(stake)]] if pack > 0 else (["%s wins the pot: %s gold." % [who, Coin.s(stake * 2)]] if stake > 0 else ["%s wins this one." % who]))
+		if pack > 0:
+			if int((state.get("tav_packs", {}) as Dictionary).get("day", -1)) != int(state.day): state["tav_packs"] = {"day": int(state.day), "who": []}
+			(state.tav_packs.who as Array).append(who); Foil.add(pack); lines.append("You win a %s." % Foil.name_of(pack))
+		elif stake > 0: gain(stake * 2); lines.append("You win the pot: %s gold." % Coin.s(stake * 2))
+		tavern_beaten()[who] = true; state["ladder"] = ladder()
 		changed.emit(); return lines}, who, seed_m, luck_m)
 
 func near_zones(b: String) -> Array:
@@ -5220,7 +5332,7 @@ func tavern_deck(p: Dictionary) -> Array:
 
 func tavern_sit(p: Dictionary) -> Dictionary:
 	## Sit down at a table: the buy-in goes on the table, from your purse first. {} if you cannot cover it.
-	if p.is_empty() or funds() < Coin.q(int(p.stake)) or not pay({"gold": int(p.stake)}): return {}
+	if p.is_empty() or (int(p.get("pack", 0)) > 0 and tavern_out(String(p.name))) or funds() < Coin.q(int(p.stake)) or not pay({"gold": int(p.stake)}): return {}
 	var taught := first_game(); state.stats["tav_games"] = int(state.stats.get("tav_games", 0)) + 1; var cfg := tavern_match(p)
 	if taught: cfg["teach"] = true; cfg["skill"] = 0.35; cfg["play"] = DB.FIRST_PLAY
 	return cfg
@@ -5241,9 +5353,10 @@ func bounties() -> Array:
 				var ask := asked_for(r); sp = String(ask[0]); var v := int(ask[1])
 				state.bounties.append({"kind": "deliver", "sp": sp, "v": v, "n": 1, "prog": 0, "reward": Coin.q(int(float(DB.species[sp].value) * DB.RARITY_VALUE[v] * 2.6) + 40), "done": false})
 			else:                               # a bounty on the things that do the hunting
-				var n := r.randi_range(3, 6); var fb: String = s.biome if DB.foes_by_biome.has(s.biome) else state.start_biome
-				var foe: String = DB.foes_by_biome[fb][r.randi() % DB.foes_by_biome[fb].size()]
-				state.bounties.append({"kind": "hunt", "sp": foe, "v": 0, "n": n, "prog": 0, "reward": Coin.q(hunt_pay(int(DB.species[foe].tier), n, lv)), "done": false})
+				var n := r.randi_range(3, 6); var far := 0
+				for q in DigThemes.LAST: if DigLift.been(q): far = q
+				var l: int = maxi(0, far - [0, 0, 1, 2][r.randi() % 4]); var crawl: Array = DigThemes.of(l).crawl; var foe := String(crawl[r.randi() % crawl.size()]); lv = level_of(DigThemes.zone(l))      # what goes about in the layers you have been to: those keep coming, camps do not
+				state.bounties.append({"kind": "hunt", "sp": foe, "l": l, "v": 0, "n": n, "prog": 0, "reward": Coin.q(hunt_pay(int(DB.species[foe].tier), n, lv)), "done": false})
 	return state.bounties
 
 func note_kill(sp: String) -> void:
@@ -5298,6 +5411,7 @@ func stall_sale(mult: float, want := "") -> int:
 
 func rumour(world) -> String:
 	## What a round at the tavern buys: the nearest landmark you have not found yet.
+	if world.dig != null: return world.dig.rumour()
 	var best = null; var bd := 1e12; var here: Vector2 = world.player.position / DB.TILE
 	for p in world.pois:
 		if p.kind in ["den", "spring", "statue"] and not state.poi.has("f%d" % p.id):

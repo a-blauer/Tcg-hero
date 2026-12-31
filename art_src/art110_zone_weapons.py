@@ -29,6 +29,7 @@ def blade(c, u0, u1, mat, wf, cf=None, tones=(4, 2), edge=None):
     u, v = field(c); t = np.clip((u - u0) / max(0.01, u1 - u0), 0, 1)
     hw = np.vectorize(wf)(t); cen = np.vectorize(cf)(t) if cf is not None else np.zeros(t.shape)
     if c.diag: hw = np.maximum(hw, 0.95) * (hw > 0.05)
+    if c.W < 1.0: hw = np.maximum(hw, 0.56 / c.W) * (hw > 0.05)                         # (2.0.0: edge on, still a pixel thick)
     m = (u >= u0) & (u <= u1) & (np.abs(v - cen) <= hw + 0.02) & (hw > 0.05)
     lit = (v - cen) * c.lit_side > 0.0
     tn = np.where(lit, tones[0], tones[1])
@@ -40,6 +41,7 @@ def blade(c, u0, u1, mat, wf, cf=None, tones=(4, 2), edge=None):
 
 def blob(c, uc, vc, ru, rv, mat, tones=(3, 2)):
     if c.L < 1.0: ru = max(ru * c.L, 0.85 * min(ru, rv)) / c.L                             # (something round stays round from every side)
+    if c.W < 1.0: rv = max(rv * c.W, 0.85 * min(rv, 1.6)) / c.W
     u, v = field(c); m = ((u - uc) / ru) ** 2 + ((v - vc) / rv) ** 2 <= 1.0
     c.f.fill(m, mat, np.where((v - vc) * c.lit_side > 0, tones[0], tones[1]) if not c.diag else tones[0]); return m
 

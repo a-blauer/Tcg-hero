@@ -38,7 +38,7 @@
   "ground": [],
   "props": [[0, 1, "wb_chalkhorse"], [7, 0, "wb_chalkpail"], [-8, 3, "bench_log!"], [-9, -3, "standing_stone!"], [-10, 1, "bush_dry"], [9, 3, "clump_steppe_grass"], [-4, 5, "clump_steppe_grass"], [-3, -5, "clump_steppe_yarrow"], [4, 5, "clump_steppe_gold"]],
   "air": [["wind", 0, 0, 20]],
-  "folk": [{"at": [5.9, 0.5], "who": "villager_m23", "frame": 17, "name": "Nan Dorrit", "say": ["I scrub it white every spring. My mother did it before me.", "Count the legs. There was one year we had help.", "From a blimp you can see it's a horse. From here it's mostly kneeling."]}]},
+  "folk": [{"at": [5.9, 0.5], "who": "villager_m23", "frame": 17, "name": "Nan Dorrit", "say": ["I scrub it white every spring. My mother did it before me.", "Count the legs. There was one year we had help.", "From the ledge up there you can see it's a horse. From here it's mostly kneeling."]}]},
  {"id": "steppe_foot", "name": "the Footprint", "x": 787, "y": 321, "clear": [11, 8],
   "ground": [["steppe", 0, -5, 8.9, 4.7], ["meadow", 0, -1, 7.5, 3.8]],
   "props": [[0, 1, "wb_footprint"], [-7, 2, "d_signpost!"], [-9, 4, "bush_dry"], [4, 3, "clump_meadow_grass"], [-6, -3, "clump_meadow_grass"], [-3, -4, "clump_forest_fern"], [-2, 3, "clump_meadow_corn"], [-8, -2, "clump_steppe_grass"]],
@@ -49,11 +49,11 @@
   "ground": [["meadow", 0, 0, 7.6, 3.6]],
   "props": [[-4, -4, "wb_hurdle"], [0, -4, "wb_hurdle_crook"], [4, -4, "wb_hurdle"], [-4, 0, "wb_cloud_a"], [0, -1, "wb_cloud_b"], [4, 0, "wb_cloud_d"], [-7, 1, "wb_cloud_c"], [-7, 2, "wb_raintrough"], [9, 0, "wb_cloud_dark"], [9, 1, "wb_puddle"], [-10, 4, "bush_dry"], [-1, 3, "clump_steppe_yarrow"], [3, 3, "clump_steppe_gold"], [6, 2, "clump_meadow_grass"], [-9, -2, "clump_forest_cap"], [7, -4, "clump_steppe_grass"]],
   "air": [["drip", -6.8, 1.1, 16], ["drip", -7.2, 1.2, 15], ["drip", 8.6, 0.1, 16], ["drip", 9.4, 0.2, 15], ["wind", 0, 0, 44]],
-  "folk": [{"at": [1.9, 1.6], "who": "villager_a", "frame": 0, "flip": true, "name": "Dewey", "say": ["They follow the wind, and I follow them.", "That one is in time-out. He rained on a wedding.", "You shear them in June. That's where fog comes from.", "The small one only drizzles. We're proud of him."]}],
+  "folk": [{"at": [1.9, 1.6], "who": "villager_a", "frame": 0, "flip": true, "name": "Dewey", "say": ["They follow the draft, and I follow them.", "That one is in time-out. He rained on a wedding.", "You shear them in June. That's where fog comes from.", "The small one only drizzles. We're proud of him."]}],
   "find": {"at": [-7, 2.3], "text": "Pet the small one", "say": "It is like petting a cold pillow. Now your sleeve is wet.", "again": "He drizzles a little. That means he likes you.", "every": 1, "give": []}},
  {"id": "steppe_vanes", "name": "the Weather Committee", "x": 879, "y": 269, "clear": [9, 8],
   "ground": [["path", 0, 0, 3.2, 1.5]],
   "props": [[0, -2, "wb_vane_cock"], [-5, -1, "wb_vane_fish"], [5, -2, "wb_vane_pig"], [-3, 3, "wb_vane_hare"], [4, 2, "wb_vane_moon"], [0, 1, "wb_minutes"], [7, -4, "bush_dry"], [7, 1, "clump_steppe_grass"], [-7, 3, "clump_steppe_grass"], [1, 5, "clump_steppe_gold"]],
   "air": [["wind", -2, 0, 40], ["wind", 3, -1, 60]],
-  "read": [{"at": [0, 1.2], "up": 34, "text": "Read the minutes", "name": "The minutes", "say": ["Monday: no agreement. Tuesday: no agreement. Wednesday: hail.", "The pig says north. The pig always says north.", "A motion to replace the fish. The fish voted against it.", "Next meeting: when the wind changes."]}]}
+  "read": [{"at": [0, 1.2], "up": 34, "text": "Read the minutes", "name": "The minutes", "say": ["Monday: no agreement. Tuesday: no agreement. Wednesday: dust.", "The pig says north. The pig always says north.", "A motion to replace the fish. The fish voted against it.", "Next meeting: when the draft changes."]}]}
 ]

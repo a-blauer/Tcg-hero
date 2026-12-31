@@ -299,11 +299,13 @@ func paint_light(c: CanvasItem) -> void:
 
 func sconces() -> Array:
 	## Where the lamps on the shop floor's back wall hang, in pixels across. ShopRoom draws them; the light comes from here.
-	var r: Rect2i = world.shop_rect(); var out := []; var sd: Vector2i = world.staff_door(); var bs: Vector2i = world.bed_stair(); var sh: Vector2i = world.stock_hatch()
+	var r: Rect2i = world.shop_rect(); var out := []; var sd: Vector2i = world.staff_door(); var bs: Vector2i = world.bed_stair(); var sh: Vector2i = world.stock_hatch(); var cs: Vector2i = world.cellar_stair()
 	for i in range(3, r.size.x - 2, 6):
 		var tx := r.position.x + i
-		if absi(tx - sd.x - 1) <= 2 or absi(tx - bs.x - 1) <= 2 or absi(tx - sh.x - 1) <= 2: continue
+		if absi(tx - sd.x - 1) <= 2 or absi(tx - bs.x - 1) <= 2 or absi(tx - sh.x - 1) <= 2 or absi(tx - cs.x - 1) <= 2: continue
 		out.append(float(tx * T))
+	var mid := float(((cs.x + 2 + sd.x) / 2) * T)                      # one over the counter, between the doorways
+	if not out.any(func(l): return absf(float(l) - mid) < 40.0): out.append(mid)
 	return out
 
 # ------------------------------------------------------------------ the same front, seen from the square

@@ -5,17 +5,17 @@ class_name Travel
 ## "kind" is what stands in the way: "river", "cliff" and "lava" are ground nobody can walk on (World.BARRIER), and their tool builds a way over that stays;
 ## the others are drawn and kept by BorderLand, and let whoever has the tool walk through.
 const TOOLS := {
-	"forest": {"name": "Bramble Shears", "kind": "bramble", "what": "the Bramble Wall", "price": 800, "say": "Cuts a path through the brambles around Thornwood.", "stop": "The brambles are too thick to push through."},
-	"autumn": {"name": "Wasp Smoker", "kind": "wasps", "what": "the Wasp Nests", "price": 1600, "say": "The smoke puts the wasps of Emberleaf Vale to sleep.", "stop": "The wasps won't let anyone past."},
-	"coast": {"name": "Rope Bridge", "kind": "river", "what": "the Wide River", "price": 3000, "say": "Build a bridge anywhere along the Wide River.", "stop": "The river is too wide and too fast to swim.", "verb": "Build a bridge", "built": "A rope bridge over the Wide River"},
-	"swamp": {"name": "Mud Shoes", "kind": "mire", "what": "the Deep Mud", "price": 4500, "say": "Wide wooden shoes that keep you from sinking.", "stop": "You'd sink in mud this deep."},
-	"fungal": {"name": "Spore Mask", "kind": "spores", "what": "the Spore Clouds", "price": 6500, "say": "Lets you breathe in the spore clouds around Sporehollow.", "stop": "You can't breathe in there."},
-	"steppe": {"name": "Climbing Rig", "kind": "cliff", "what": "the Sheer Cliffs", "price": 9000, "say": "Hang a rope ladder anywhere along the Sheer Cliffs.", "stop": "The cliffs are too steep to climb by hand.", "verb": "Hang a rope ladder", "built": "A rope ladder up the Sheer Cliffs"},
-	"desert": {"name": "Storm Goggles", "kind": "sandstorm", "what": "the Sandstorm", "price": 12000, "say": "They keep the sand out of your eyes.", "stop": "You can't see a thing in that sandstorm."},
-	"barrens": {"name": "Spirit Lantern", "kind": "ghosts", "what": "the Ghost Fog", "price": 17000, "say": "Its light keeps the ghosts away from you.", "stop": "The ghosts in the fog turn you around."},
-	"volcanic": {"name": "Cooling Charge", "kind": "lava", "what": "the Lava Flow", "price": 23000, "say": "Hardens lava. Make a path anywhere across the Lava Flow.", "stop": "Nobody can walk on lava.", "verb": "Cool the lava", "built": "A path of cooled lava across the flow"},
-	"crystal": {"name": "Lightning Rod", "kind": "lightning", "what": "the Lightning Spires", "price": 31000, "say": "Catches the lightning, so it doesn't hit you.", "stop": "Lightning strikes anything that steps between the spires."},
-	"tundra": {"name": "Fur Coat", "kind": "blizzard", "what": "the Blizzard", "price": 42000, "say": "Warm enough for the blizzard that guards Frostreach.", "stop": "You'd freeze before you got through."}}
+	"forest": {"name": "Bramble Shears", "kind": "bramble", "what": "the Bramble Wall", "price": 800, "say": "Cuts through the brambles that have grown across the lift shaft.", "stop": "Brambles have grown across the shaft."},
+	"autumn": {"name": "Wasp Smoker", "kind": "wasps", "what": "the Wasp Nests", "price": 1600, "say": "Puts wasps to sleep. The Amber Barrows are full of them.", "stop": "Wasps have nests all down the shaft."},
+	"coast": {"name": "Rope Bridge", "kind": "river", "what": "the Wide River", "price": 3000, "say": "Rope and boards for building bridges over water and mud.", "stop": "The shaft comes out over deep water.", "verb": "Build a bridge", "built": "A rope bridge over the Wide River"},
+	"swamp": {"name": "Mud Shoes", "kind": "mire", "what": "the Deep Mud", "price": 4500, "say": "Wide wooden shoes that keep you from sinking in the Black Fen.", "stop": "You'd sink in mud this deep."},
+	"fungal": {"name": "Spore Mask", "kind": "spores", "what": "the Spore Clouds", "price": 6500, "say": "Lets you breathe among the spores for half a minute.", "stop": "You can't breathe down there."},
+	"steppe": {"name": "Climbing Rig", "kind": "cliff", "what": "the Sheer Cliffs", "price": 9000, "say": "Lets you hang rope walks over the chasms of the Broken Steppe.", "stop": "The shaft ends at a sheer drop.", "verb": "Hang a rope ladder", "built": "A rope ladder up the Sheer Cliffs"},
+	"desert": {"name": "Storm Goggles", "kind": "sandstorm", "what": "the Sandstorm", "price": 12000, "say": "They keep the sand of the Buried City out of your eyes.", "stop": "Sand blows up the shaft. You can't see a thing."},
+	"barrens": {"name": "Spirit Lantern", "kind": "ghosts", "what": "the Ghost Fog", "price": 17000, "say": "Its light keeps the ghosts of the Bone Fields away from the lift.", "stop": "The ghosts in the shaft turn you around."},
+	"volcanic": {"name": "Cooling Charge", "kind": "lava", "what": "the Lava Flow", "price": 23000, "say": "Turns lava into rock you can walk on.", "stop": "Lava runs across the shaft.", "verb": "Cool the lava", "built": "A path of cooled lava across the flow"},
+	"crystal": {"name": "Lightning Rod", "kind": "lightning", "what": "the Lightning Spires", "price": 31000, "say": "Catches the lightning, so it doesn't hit you.", "stop": "Lightning strikes anything that comes down the shaft."},
+	"tundra": {"name": "Fur Coat", "kind": "blizzard", "what": "the Blizzard", "price": 42000, "say": "Warm enough for the Frozen Deep, as long as you find a fire now and then.", "stop": "You'd freeze before you got down there."}}
 const BUILDS := {2: "coast", 5: "steppe", 8: "volcanic"}      # the borders where the tool builds a way over that everyone can use from then on, by the zone below each
 
 static func shop() -> String: return String(DB.SHOPS["stable"].name)

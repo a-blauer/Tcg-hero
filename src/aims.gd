@@ -16,8 +16,8 @@ static func now(underground := false) -> Array:
 	var p0 := Morning.pin(); var on := String(p0.get("id", "")).get_slice(":", 0)
 	if not p0.is_empty(): out.append(["pin", DB.icon(String(p0.icon)), String(p0.title), Morning.words(p0), Morning.share(p0), "%s %s." % [String(p0.why), String(p0.hint)], String(p0.hint)])
 	if underground: return out
-	var z := Travel.next()
-	if z != "" and not on in ["tool", "deck"] and (G.goal_past("sell") or not Travel.won().is_empty()):
+	var z := Travel.next()                                            # the tool that takes the lift one layer farther: once the lord over it has been beaten
+	if z != "" and not on in ["tool", "deck"] and Plans.beaten(DigLift.lord_of(DB.ZONE_ORDER.find(z) - 1)):
 		var p := Travel.price(z); var have := mini(G.funds(), p); var n := ToolDuel.left(z); var own := ToolDuel.own_cards(); var nm := Travel.name_of(z); var ic := Travel.icon(z, 16)
 		if own >= Ring.DECK or (have < p and n == 0):
 			if n > 0: out.append(["tool", ic, nm, ToolDuel.tries(n).trim_suffix(" left"), 1.0, "Beat %s at %s. You have %s." % [ToolDuel.who(z), ToolDuel.place(), ToolDuel.tries(n)]])

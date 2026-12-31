@@ -40,7 +40,7 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 		var mk := _lbl("%d teach%s you a new %s card" % [need, "es" if need == 1 else "", String(DB.ESSENCE[pg])], "Jersey10-Regular", 14, Color(1, 1, 1, 0.62)); mk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bv.add_child(mk)
 		var from: Array = G.essence_zones(); mk.tooltip_text = "Always a card you don't know yet, from %s.\nAbout one in four is a spell or utility card." % ", ".join(from.map(func(b): return zone_name(String(b)))); mk.mouse_filter = Control.MOUSE_FILTER_STOP
 		var fb := FoundBars.new(); fb.g = pg; fb.custom_minimum_size = Vector2(0, 34); bv.add_child(fb)
-		fb.tooltip_text = "%d %s card%s left to learn from the zones you have visited.\nVisit more zones to add more." % [Learn.left(v), String(DB.RARITY[v]), "" if Learn.left(v) == 1 else "s"]
+		fb.tooltip_text = "%d %s card%s left to learn from the layers you have been to.\nGo farther down to add more." % [Learn.left(v), String(DB.RARITY[v]), "" if Learn.left(v) == 1 else "s"]
 		var br := HBoxContainer.new(); br.add_theme_constant_override("separation", 4); bv.add_child(br)
 		for nn in [1, 5, can]:
 			if nn < 1 or (nn == 5 and can <= 5) or (nn == can and nn <= 1 and br.get_child_count() > 0): continue
@@ -81,7 +81,7 @@ static func learn(win, altar: Dictionary, v: int, n: int) -> void:
 	if got.is_empty(): Sfx.play("error"); return
 	win.hud.open(PackReveal.new(win.hud, got, G.ESS, v + 1, altar))
 
-static func zone_name(zb: String) -> String: return String(DB.biome_info(zb).name).replace("The ", "") if DB.BIOMES.has(zb) else ("the ruins" if zb == "ruin" else "the caves")
+static func zone_name(zb: String) -> String: return String(DB.biome_info(zb).name).replace("The ", "") if DB.BIOMES.has(zb) else ("the old halls" if zb == "ruin" else "the caves")
 static func zone_found(zb: String, v := -1) -> Array:
 	## [found, of] over a zone's creature forms, or over one rarity of them.
 	var n := 0; var of := 0

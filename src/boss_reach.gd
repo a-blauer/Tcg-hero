@@ -9,12 +9,14 @@ func _ready() -> void: z_index = 1
 func _process(_dt: float) -> void:
 	var on := false
 	if String(who.inst.get("art", "")) == "beasts/forest" and String(who.act) in ["spring", "drop", "splat"]: on = true
+	for e in who.extra: if String(e.kind) in ["shade", "draw"]: on = true; break
 	for e in who.extra: if (String(e.kind) == "beam" and e.has("mouth") and float(e.warm) <= 0.0) or String(e.kind) == "tongue": on = true; break
 	if on or had: queue_redraw()
 	had = on
 func _draw() -> void:
 	var ci := get_canvas_item(); var now := Time.get_ticks_msec() / 1000.0; var from := -global_position
 	if String(who.inst.get("art", "")) == "beasts/forest" and String(who.act) in ["spring", "drop", "splat"]: thread(ci, now)
+	for e in who.extra: if String(e.kind) in ["shade", "draw"]: FightsDeep.paint(ci, e, from, now)
 	if who.away_t > 0.0: return
 	for e in who.extra:
 		if String(e.kind) == "beam" and e.has("mouth") and float(e.warm) <= 0.0:

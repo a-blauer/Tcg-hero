@@ -173,7 +173,7 @@ static func _foot(tex: Texture2D) -> int:
 
 func where() -> String:
 	if world.in_shop() or world.in_house() != "": return "shop"
-	if not world.zone.is_empty(): return String(world.zone.biome) if String(world.zone.get("kind", "")) in ["delve", "grotto"] else "cave"      # a zone's dungeon keeps the zone's own air: embers under Emberfall, spores under Sporewald
+	if not world.zone.is_empty(): return String(world.zone.biome) if String(world.zone.get("kind", "")) in ["delve", "grotto", "dig"] else "cave"      # a zone's dungeon keeps the zone's own air: embers under Emberfall, spores under Sporewald
 	var isle := world.isle_at(world.player.position)
 	return isle if LOOK.has(isle) else ("city" if isle == "city" else String(G.state.start_biome))
 

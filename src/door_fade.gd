@@ -2,7 +2,7 @@ class_name DoorFade
 extends ColorRect
 ## Through a door, up a ladder, down the stairs: the picture goes dark for a moment and comes back on the other side. (It used to jump, with one empty picture between
 ## the two places while the view and the light caught up.) What is on the screen itself, the health and the goal and the bar, stays lit.
-## Only what the player does himself goes through here. The functions that put the hero somewhere (World.enter_shop, enter_house, leave, enter) still do it at once.
+## Only what the player does himself goes through here. The functions that put the hero somewhere (World.enter_shop, enter_house, leave, Dig.go_down) still do it at once.
 const IN := 0.13; const HOLD := 0.10; const OUT := 0.26
 static var one: DoorFade = null; static var at_once := false      # (the tests go through doors at once)
 var shut := true                   # nobody walks until the other side is there

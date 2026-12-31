@@ -65,18 +65,22 @@ static func _today(win) -> void:
 	var no: int = G.orders().size(); var lt := pinned(win, "note", Vector2(24, 254), Vector2(226, 88), "gold"); icon(lt, "letter" if DB.icons.has("letter") else "book", Vector2(12, 10)); words(lt, "Your Letter Box", Vector2(34, 9), Vector2(180, 16), "Strong", 15)
 	words(lt, "Special orders unlock at rank 2." if G.order_slots() == 0 else ("No special orders today." if no == 0 else ("1 special order is waiting. Collectors pay well for the exact card they want." if no == 1 else "%d special orders are waiting. Collectors pay well for the exact card they want." % no)), Vector2(12, 30), Vector2(202, 46), "", 14, true)
 
+static func wanted() -> String:
+	## The next boss to go after: the lord of the deepest layer you have been to, then its chief and its beast, then whoever is left higher up.
+	for l in range(DigThemes.LAST - 1, -1, -1):
+		if not DigLift.been(l): continue
+		for k in [3, 1, 2]: if not Plans.beaten("%s_%d" % [DigThemes.zone(l), k]): return "%s_%d" % [DigThemes.zone(l), k]
+	for l in DigThemes.LAST: if not DigLift.been(l): return DigThemes.zone(l) + "_3"      # everybody up here is beaten: the lord of the next one
+	return ""
 static func _poster(win, at: Vector2, sz: Vector2) -> void:
-	## The next boss to go after, as it looks in the world: the first one, zone by zone, whose plans you do not have.
-	var bid := ""
-	for z in win.hud.world.order if win.hud != null and win.hud.world != null else DB.BIOMES:
-		for q in BossBook.of_zone(String(z)):
-			if bid == "" and not Plans.beaten(String(q)): bid = String(q)
+	## The next boss to go after, as it looks in the world.
+	var bid := wanted()
 	if bid == "": return
 	var pg := BossBook.page(bid); var b := String(pg.zone)
 	var seen: bool = G.town(b).get("found", false); var c := pinned(win, "note_kraft", at, sz); words(c, "WANTED", Vector2(8, 9), Vector2(sz.x - 16, 26), "Title", 24, false, HORIZONTAL_ALIGNMENT_CENTER)
 	var fr := BossBook.framed(bid, Vector2(sz.x - 24, 82)); c.add_child(fr); fr.position = Vector2(12, 40)
 	if not seen: fr.get_child(0).get_node("face").modulate = Color(0.1, 0.06, 0.08)
-	words(c, String(pg.name) if seen else "Not seen yet", Vector2(6, 125), Vector2(sz.x - 12, 17), "Strong", 14, false, HORIZONTAL_ALIGNMENT_CENTER); words(c, String(DB.BIOME[b].name), Vector2(6, 140), Vector2(sz.x - 12, 15), "Soft", 12, false, HORIZONTAL_ALIGNMENT_CENTER)
+	words(c, String(pg.name) if seen else "Not seen yet", Vector2(6, 125), Vector2(sz.x - 12, 17), "Strong", 14, false, HORIZONTAL_ALIGNMENT_CENTER); words(c, DigThemes.name_of(DigThemes.at_zone(b)), Vector2(6, 140), Vector2(sz.x - 12, 15), "Soft", 12, false, HORIZONTAL_ALIGNMENT_CENTER)
 	var plans := []
 	for u in pg.gives: plans.append(Plans.name_of(String(u)))
 	words(c, "Level %d" % BossBook.level(bid), Vector2(6, 154), Vector2(sz.x - 12, 15), "Red", 13, false, HORIZONTAL_ALIGNMENT_CENTER); c.tooltip_text = "Beat it for its card. The first time, it also leaves: %s." % ", ".join(plans)
@@ -96,12 +100,12 @@ static func _miles(win) -> void:
 		if m.ready: var bt := UIKit.button("Claim", func(): Sfx.play("reward", 0.6) if G.claim_milestone(String(m.id)) else Sfx.play("error"), "GoldButton"); c.add_child(bt); bt.position = Vector2(122, 52); bt.size = Vector2(58, 20)
 
 static func _sets(win) -> void:
-	var top := pinned(win, "note_photo", Vector2(286, 28), Vector2(338, 34), ""); words(top, "Each zone has several kinds of creature. Print two of each kind to finish its set, for gold, 60 reputation and +5% on that zone's cards.", Vector2(8, 2), Vector2(324, 30), "", 13, true); var g := _grid(win, 4, 68)
-	for b in DB.BIOMES:
+	var top := pinned(win, "note_photo", Vector2(286, 28), Vector2(338, 34), ""); words(top, "Each layer has several kinds of creature. Print two of each kind to finish its set, for gold, 60 reputation and +5% on that layer's cards.", Vector2(8, 2), Vector2(324, 30), "", 13, true); var g := _grid(win, 4, 68)
+	for b in DB.ZONE_ORDER:
 		var pr := G.set_progress(b); var done: bool = G.state.get("sets", []).has(b); var seen: bool = G.town(b).found; var c := Control.new(); c.custom_minimum_size = Vector2(140, 92); g.add_child(c); _sheet(c, "note_photo", Vector2(138, 88), "green" if done else "red")
 		var ph := ColorRect.new(); ph.color = UIKit.NIGHT; c.add_child(ph); ph.position = Vector2(7, 7); ph.size = Vector2(124, 46); ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if ResourceLoader.exists("res://assets/cards/bg_%s.png" % b): var t := TextureRect.new(); var full := DB.t("cards/bg_" + String(b)); t.texture = DB.atlas("cards/bg_" + String(b), Rect2(0, maxf(0.0, full.get_height() * 0.5 - 22.0), mini(122, full.get_width()), 44)); c.add_child(t); t.position = Vector2(8, 8); t.size = Vector2(122, 44); t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; t.clip_contents = true; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.modulate = Color.WHITE if seen else Color(0.25, 0.22, 0.28)
-		words(c, String(DB.BIOME[b].name) if seen else "Not yet visited", Vector2(7, 54), Vector2(124, 15), "Strong" if seen else "Soft", 13, false, HORIZONTAL_ALIGNMENT_CENTER); bar(c, float(pr[0]) / float(max(1, pr[1])), Vector2(8, 74), 78); words(c, "Complete" if done else "%d of %d" % [pr[0], pr[1]], Vector2(86, 69), Vector2(46, 14), "Green" if done else "Soft", 11, false, HORIZONTAL_ALIGNMENT_RIGHT)
+		words(c, DB.place(b) if seen else "Not reached yet", Vector2(7, 54), Vector2(124, 15), "Strong" if seen else "Soft", 13, false, HORIZONTAL_ALIGNMENT_CENTER); bar(c, float(pr[0]) / float(max(1, pr[1])), Vector2(8, 74), 78); words(c, "Complete" if done else "%d of %d" % [pr[0], pr[1]], Vector2(86, 69), Vector2(46, 14), "Green" if done else "Soft", 11, false, HORIZONTAL_ALIGNMENT_RIGHT)
 
 static func _story(win) -> void:
 	_next(win, Vector2(24, 66), Vector2(226, 172)); var done := pinned(win, "note_mint", Vector2(24, 256), Vector2(226, 88), "green"); var nj: int = mini(int(G.state.journal), DB.JOURNAL.size()); words(done, "Completed: %d of %d" % [nj, DB.JOURNAL.size()], Vector2(12, 7), Vector2(200, 16), "Strong", 14); var dl := UIKit.vbox(0)
@@ -109,7 +113,7 @@ static func _story(win) -> void:
 	if nj == 0: dl.add_child(UIKit.label("Nothing yet.", "Soft"))
 	var ds := UIKit.scroll(dl, Vector2(202, 54)); done.add_child(ds); ds.position = Vector2(12, 26); ds.size = Vector2(202, 54)
 	var c := pinned(win, "note_photo", Vector2(268, 66), Vector2(170, 278), "blue"); words(c, G.state.town_name, Vector2(12, 8), Vector2(148, 20), "Title", 17); words(c, "A" + DB.an(G.tier_name().to_lower()).substr(1), Vector2(12, 27), Vector2(148, 15), "Soft", 13); var y := 48.0; var s: Dictionary = G.state.stats
-	for r in [["Day", G.state.day], ["Shop appeal", int(G.prosperity())], ["Cards learned", int(s.get("opened", 0))], ["Cards printed", s.pressed], ["Cards sold", s.sold], ["Gold earned", Coin.s(int(s.earned)) if s.earned is int or s.earned is float else s.earned], ["Essence collected", int(s.get("essence", 0))], ["Enemies beaten", s.kills], ["Bosses beaten", s.bosses], ["Chests opened", s.chests], ["Zones visited", G.discovered_count()], ["Relics", "%d of 12" % G.state.relics.size()]]:
+	for r in [["Day", G.state.day], ["Shop appeal", int(G.prosperity())], ["Cards learned", int(s.get("opened", 0))], ["Cards printed", s.pressed], ["Cards sold", s.sold], ["Gold earned", Coin.s(int(s.earned)) if s.earned is int or s.earned is float else s.earned], ["Essence collected", int(s.get("essence", 0))], ["Enemies beaten", s.kills], ["Bosses beaten", s.bosses], ["Chests opened", s.chests], ["Layers reached", G.discovered_count()], ["Relics", "%d of 12" % G.state.relics.size()]]:
 		words(c, String(r[0]), Vector2(12, y), Vector2(100, 15), "", 13); words(c, str(r[1]), Vector2(98, y), Vector2(60, 15), "Strong", 13, false, HORIZONTAL_ALIGNMENT_RIGHT); y += 18.0
 	var k := pinned(win, "note", Vector2(456, 66), Vector2(168, 278), "gold"); var v := UIKit.vbox(3)
 	var ib := UIKit.button("How to get more ink", func(): InkCard.show_again(); win.hud.close_window()); ib.icon = DB.icon("ink_c"); ib.tooltip_text = "Shows the steps at the left of the screen."; ib.name = "InkHelp"; v.add_child(ib); v.add_child(UIKit.label("Keys", "Title"))

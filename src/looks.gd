@@ -429,6 +429,10 @@ static func level(long: float) -> int:
 	var b := 0
 	for i in LEVELS.size(): if absf(float(LEVELS[i]) - long) < absf(float(LEVELS[b]) - long): b = i
 	return b
+static func row_of(long: float, how := 0) -> int:
+	## 2.0.0: the row for a thing at rest. how: 0 its flat is turned to us; 1 we look along the flat and see the edge (a sword held upright, from the front): the three rows after LEVELS, at 1, 0.8 and 0.62 of
+	## its length; 2 it is carried by a level handle, edge down (an axe, a pick, a sickle, a hatchet): the last row, whose columns are the ways the handle may point across the ground.
+	return LEVELS.size() + 3 if how == 2 else (LEVELS.size() + (0 if long > 0.9 else (1 if long > 0.71 else 2)) if how == 1 else level(long))
 static func seen(ang: float, flat := 1.0) -> float: return lerpf(1.0, Vector2(cos(ang), sin(ang) * 0.5).length(), flat)      # how much of its length is seen of something that points this way across the ground. flat: 1 held level, 0 upright, as a blade is that comes down past you side on
 static func wframe(ang: float) -> int:
 	## Which of the 32 drawn angles of a held weapon is nearest to ang (radians, clockwise from pointing right).

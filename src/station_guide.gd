@@ -28,7 +28,7 @@ const INFO := {
 	"bargain_bin": {"short": "Sells at half price", "says": "Customers who find nothing they want look here. Good for getting rid of spare Commons.", "in": ["Finished cards"], "out": ["gold"], "next": "", "why": "Turns spare Commons into gold."},
 	"singles_binder": {"short": "Sells 16 cheap cards", "says": "Holds a lot of Common and Uncommon cards in a small space.", "in": ["Finished cards"], "out": ["gold"], "next": "Upgrades hold 24 cards, then 32.", "why": "Frees up your Display Cases."},
 	"deck_table": {"short": "Raises card prices", "says": "Pick an element. Its cards sell for 15% more anywhere in the shop.", "in": [], "out": ["+15% price"], "next": "Upgrades raise this to 20%, then 25%.", "why": "Makes your cards sell for more."},
-	"trade_counter": {"short": "Buys customers' cards", "says": "Customers sell you their spare cards. Some come from zones you haven't reached.", "in": ["gold"], "out": ["Customers' cards"], "next": "", "why": "Some are from zones ahead."},
+	"trade_counter": {"short": "Buys customers' cards", "says": "Customers sell you their spare cards. Some come from layers you haven't reached.", "in": ["gold"], "out": ["Customers' cards"], "next": "", "why": "Some are from deeper layers."},
 	"preorder_desk": {"short": "More special orders", "says": "Collectors leave more special orders. Each one pays 20% more and gives you two extra days.", "in": ["Finished cards"], "out": ["gold"], "next": "Upgrades add more orders.", "why": "Special orders pay better."},
 	"mail_desk": {"short": "Sells spares by mail", "says": "Sends your duplicate cards to faraway buyers for good money.", "in": ["Duplicate cards"], "out": ["gold"], "next": "", "why": "Sells the duplicates you don't need."},
 	"vending_machine": {"short": "Sells packs at night", "says": "Sells up to 3 booster packs a night while the shop is closed, without any staff.", "in": ["booster"], "out": ["gold"], "next": "Upgrades sell 6 packs, then 9.", "why": "Earns gold while you sleep."},
@@ -46,14 +46,14 @@ const INFO := {
 	"appraisal_desk": {"short": "Brings in more repairs", "says": "More customers leave worn cards for you to repair, and more can wait at once.", "in": [], "out": ["More repair jobs"], "next": "Repairs are done at the Restoration Table.", "why": "Keeps your Restoration Table busy."},
 	"cellar_hatch": {"short": "Cards gain value", "says": "Cards you store here gain 2% in value every night, up to 50%.", "in": ["A card"], "out": ["A more valuable card"], "next": "", "why": "Stored cards gain value."},
 	"smelter": {"short": "Makes metal bars", "says": "Melts ore into iron, steel, mithril and adamant bars.", "in": ["ore", "wood"], "out": ["ingot", "steel"], "next": "Bars go into station upgrades, weapons and armor.", "why": "Most upgrades need metal bars."},
-	"tannery": {"short": "Makes leather", "says": "Turns the hides of each region into leather.", "in": ["hide"], "out": ["leather"], "next": "Leather goes into upgrades and armor.", "why": "Armor and upgrades need leather."},
+	"tannery": {"short": "Makes leather", "says": "Turns hides into leather.", "in": ["hide"], "out": ["leather"], "next": "Leather goes into upgrades and armor.", "why": "Armor and upgrades need leather."},
 	"loom": {"short": "Makes cloth", "says": "Weaves fiber into linen, and special threads into better cloth.", "in": ["fiber"], "out": ["cloth"], "next": "Cloth goes into upgrades and armor.", "why": "Armor and upgrades need cloth."},
 	"storehouse": {"short": "Holds more materials", "says": "Your stock can hold 150 more of every material.", "in": [], "out": ["+150 of each material"], "next": "", "why": "Keeps your stock from filling up."},
 	"cottage": {"short": "Faster staff", "says": "Your staff work 10% faster.", "in": [], "out": ["Faster staff"], "next": "Works as long as it stands in your shop.", "why": "Everyone gets more done in a day."},
 	"townhouse": {"short": "Staff learn faster", "says": "Your staff work 10% faster and learn 50% faster.", "in": [], "out": ["Better staff"], "next": "Works as long as it stands in your shop.", "why": "They earn promotions sooner."},
 	"kitchen": {"short": "Cooks meals", "says": "Cooks meat and crops into meals for you, your staff and the Snack Bar.", "in": ["meat", "berries"], "out": ["food", "dish1"], "next": "", "why": "A meal a day makes you stronger."},
-	"craft_table": {"short": "Weapons and armor", "says": "Make your own weapons, armor and tools.", "in": ["ingot", "leather", "cloth"], "out": ["Weapons", "Armor"], "next": "", "why": "Better gear for the far north."},
-	"alchemist": {"short": "Brews potions", "says": "Brews healing potions from berries and gel.", "in": ["berries", "gel"], "out": ["potion"], "next": "", "why": "Potions keep you alive in dungeons."},
+	"craft_table": {"short": "Weapons and armor", "says": "Make your own weapons, armor and tools.", "in": ["ingot", "leather", "cloth"], "out": ["Weapons", "Armor"], "next": "", "why": "Better gear for the deep layers."},
+	"alchemist": {"short": "Brews potions", "says": "Brews healing potions from berries and gel.", "in": ["berries", "gel"], "out": ["potion"], "next": "", "why": "Potions keep you alive underground."},
 	"library": {"short": "Permanent upgrades", "says": "Pay for studies that permanently improve your hero and your shop.", "in": ["gold"], "out": ["Permanent bonuses"], "next": "", "why": "These bonuses are permanent."},
 	"training_yard": {"short": "Practice fighting", "says": "A dummy that hits back lightly. Practice your dashes and parries on it.", "in": [], "out": ["Practice"], "next": "", "why": "A safe place to learn to parry."}}
 
@@ -64,8 +64,10 @@ static func built(id: String) -> int:
 
 static func good_next(most := 3) -> Array:
 	## The few stations worth building next: open to you, and not in the shop yet.
-	var out := []
+	var out := []; var ask := String({"restore": "restoration_table", "press": "paper_mill", "blank": "ink_vat", "tools": "smelter"}.get(String(DB.JOURNAL[int(G.state.journal)][0]) if int(G.state.journal) < DB.JOURNAL.size() else "", ""))
+	if ask != "" and built(ask) == 0 and G.build_lock(ask) == "": out.append(ask)      # what the goal in hand asks for comes first
 	for id in NEXT:
+		if out.has(id): continue
 		if out.size() >= most: break
 		if built(id) == 0 and G.build_lock(id) == "": out.append(id)
 	return out

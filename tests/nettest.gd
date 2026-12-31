@@ -57,12 +57,13 @@ func vat250() -> Dictionary:
 func dk(key: String) -> int: return int(G.state.get("q", {}).get(key, 0))
 
 func _ready() -> void:
-	DoorFade.at_once = true; G.settings["auto_tools"] = true
+	DoorFade.at_once = true
 	if "--stranger" in OS.get_cmdline_user_args(): await _stranger(); return
 	if "--picture" in OS.get_cmdline_user_args(): await _picture(); return
 	if "--byword" in OS.get_cmdline_user_args(): await _byword(); return
 	if "--slowload" in OS.get_cmdline_user_args(): await _slowload(); return
 	if "--border" in OS.get_cmdline_user_args(): await _border(); return
+	if "--dig" in OS.get_cmdline_user_args(): await _dig(); return
 	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
 	if host: await _host()
 	else: await _join()
@@ -773,4 +774,139 @@ func _picture() -> void:
 		for k in 3: await until(func(): return dk("snap") >= k + 1, 60.0); await wait(0.35 + 0.2); await _snap("fight%d" % k)
 		for k in 5: await until(func(): return dk("boss") >= k + 1, 60.0); await wait(0.1); await _snap("boss%d" % k)
 		await until(func(): return dk("snap") >= 9, 30.0); await wait(0.5)
+	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
+
+# ------------------------------------------------------------------ digging together
+var dg: Dig
+func rock() -> int:
+	## The whole layer as this game has it, in one number.
+	return hash(dg.gen.mat)
+func open_at(t: Vector2i) -> bool: return dg.rock_at(t) == DigGen.OPEN
+func put_at(t: Vector2i) -> String: return String(Dig.st().put.get(str(t.y * Dig.W + t.x), ""))
+func stands(t: Vector2i) -> bool:
+	## Whether the piece built on this tile can be seen in this game.
+	var k := Vector2i((t.x + Dig.X0) >> 4, (t.y + Dig.Y0) >> 4)
+	return (dg.w.chunk_props.get(k, []) as Array).any(func(p): return p.has("put") and int(p.tx) == t.x + Dig.X0 and int(p.ty) == t.y + Dig.Y0 and p.node != null and is_instance_valid(p.node))
+func go(l: int) -> void:
+	## The lift, as it is taken from its page.
+	var r := DigLift.Ride.new(); r.hud = main.hud; r.to = l; main.hud.add_child(r); await until(func(): return not is_instance_valid(r) or r.is_queued_for_deletion(), 60.0)
+func mark(key: String, v = 1) -> void: G.state.q[key] = v
+func _dig() -> void:
+	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
+	if host: G.new_game("Larkspur", "meadow", 4242, 9); G.state["meet"] = CODE
+	else:
+		Net.uid = "testclient"; Net.my_name = "Pip"; var got := [false]; Net.welcomed.connect(func(_n): got[0] = true)
+		while not got[0]:
+			if not Net.looking() and not Net.on: Net.find(CODE, "127.0.0.1")
+			await wait(0.5)
+		G.state.player["look"] = Looks.fix({"hair": "curly"})
+	main.start_game(false)
+	while main.world == null or main.world.player == null: await get_tree().process_frame
+	var w = main.world; var p = w.player; dg = w.dig; await wait(1.0); var M := DigGen.MID; G.set_meta("bot", 1)
+	if host:                                                         # alone at first: a tunnel to the east, a floor, a light
+		dg.go_down(); await wait(0.4)
+		for x in range(10, 16): if dg.breaks(M + Vector2i(x, 0)): dg.break_tile(M + Vector2i(x, 0))
+		for i in dg.build.KINDS.size(): pass
+		G.state.items["wood"] = 200; G.state.items["stone"] = 200; G.state.items["coal"] = 60; G.state.items["ingot"] = 60; G.state.gold = 90000
+		dg.build.place("slab", M + Vector2i(1, 2)); dg.build.place("torch", M + Vector2i(3, 2)); await wait(0.3)
+		say(Net.host_start() == "", "the host, who has dug a little already, opens the game to others")
+	say(await until(func(): return Net.peers.size() == 1, 60.0), "the two are in one game")
+	if not host: dg.go_down()
+	p.iframes = 99999.0
+	say(await until(func(): return puppets(w).size() == 1 and Net.area() == "d0", 60.0), "both are in the first layer, and see each other")
+	mark("d_t" + role); await until(func(): return step("d_thost") == 1 and step("d_tjoin") == 1, 40.0)
+	say((dg.standing(0, 0)) and range(10, 16).all(func(x): return open_at(M + Vector2i(x, 0))), "what the host had dug before anybody came is open in both games")
+	say(put_at(M + Vector2i(3, 2)) == "torch" and stands(M + Vector2i(3, 2)) and int(dg.gen.floor_[(M.y + 2) * Dig.W + M.x + 1]) == int(DigBuild.FLOORS.slab), "and the torch and the floor are there too")
+	say(Net.mine() == host, "one of the two games runs the layer (%s)" % str(Net.mine()))
+	# ---- digging
+	var A := M + Vector2i(11, 3); var B := M + Vector2i(11, 5)
+	if host:
+		if dg.breaks(A): dg.break_tile(A)
+		say(await until(func(): return open_at(B), 10.0), "the host sees the tile the joiner broke")
+		say(await until(func(): return float(dg.hurt.get((M.y + 5) * Dig.W + M.x + 12, 0.0)) > 0.0, 10.0), "and the cracks in the one they are at")
+	else:
+		if dg.breaks(B): dg.break_tile(B)
+		dg.hurt[(M.y + 5) * Dig.W + M.x + 12] = 1.0; dg.say((M.y + 5) * Dig.W + M.x + 12, -1.0)
+		say(await until(func(): return open_at(A), 10.0), "the joiner sees the tile the host broke")
+	# ---- building
+	if not host:
+		dg.build.place("plank", M + Vector2i(-2, 3)); dg.build.place("plank", M + Vector2i(-1, 3)); dg.build.place("torch", M + Vector2i(-4, 3)); await wait(0.6)
+		dg.build.place("bed", M + Vector2i(-2, 3)); G.bag_add("seed_woad", 1); dg.build.place("seed_woad", M + Vector2i(-2, 3)); mark("d_built"); await until(func(): return step("d_saw") == 1, 20.0)
+		dg.build._lift({"kind": "light", "key": "", "t": M + Vector2i(-4, 3), "prop": (w.chunk_props[Vector2i((M.x - 4 + Dig.X0) >> 4, (M.y + 3 + Dig.Y0) >> 4)] as Array).filter(func(q): return q.has("put") and int(q.tx) == M.x - 4 + Dig.X0)[0]}); mark("d_gone")
+	else:
+		await until(func(): return step("d_built") == 1, 20.0); var key := str((M.y + 3) * Dig.W + M.x - 2)
+		say(await until(func(): return stands(M + Vector2i(-4, 3)) and dg.build.beds.has(key), 10.0) and String(Dig.st().beds.get(key, {}).get("k", "")) == "woad", "a torch, a floor and a garden bed the joiner builds stand in the host's game, with what is planted in it"); mark("d_saw")
+		await until(func(): return step("d_gone") == 1, 20.0); say(await until(func(): return not stands(M + Vector2i(-4, 3)), 10.0), "and the torch the joiner takes down is gone here too")
+	mark("d2" + role); await until(func(): return step("d2host") == 1 and step("d2join") == 1, 40.0)
+	# ---- a cavern, and who lives there
+	if host: mark("d_cave", int(dg.gen.caves.filter(func(c): return (c.folk as Array).size() >= 2 and String(c.kind) != "king" and not c.known)[0].id))
+	await until(func(): return step("d_cave") > 0, 20.0); var id := step("d_cave"); var C: Dictionary = dg.gen.caves[id - 1]; var mid := Dig.p_of(Vector2i(C.at))
+	p.position = w._free_near(mid + Vector2(-20 if host else 20, 0)); w._update_chunks(true)
+	if host: dg.find(id, Vector2.INF)
+	else: say(await until(func(): return dg.known[id] == 1, 10.0), "a cavern the host finds is found for the joiner")
+	say(await until(func(): return foes(w).filter(func(c): return String(c.inst.get("dig", "")).begins_with("%d:" % id)).size() >= 2, 20.0), "who lives there comes out in both games"); await wait(1.5)
+	var ids := foes(w).map(func(c): return String(c.inst.get("dig", ""))).filter(func(q): return q != ""); var once := {}
+	for q in ids: once[q] = 1
+	say(once.size() == ids.size() and foes(w).filter(func(c): return String(c.inst.get("dig", "")) != "").all(func(c): return c.puppet == (not host)), "each of them once (%d), and one game runs them" % ids.size())
+	mark("d3" + role); await until(func(): return step("d3host") == 1 and step("d3join") == 1, 40.0)
+	if not host:
+		var one = foes(w).filter(func(c): return String(c.inst.get("dig", "")) != "")[0]; var who := String(one.inst.dig); for i in 40: if is_instance_valid(one) and one.state != Creature.S_DEAD: Net.hit(one, 400.0, Vector2(10, 0), false, "", 1.0); await wait(0.15)
+		say(await until(func(): return Dig.st().gone.has(who), 10.0), "whoever the joiner beats is written down as beaten"); mark("d_beat")
+	else: say(await until(func(): return step("d_beat") == 1 and (Dig.st().gone as Dictionary).size() >= 1, 30.0), "and is so for the host")
+	# ---- a damaged card lying about
+	var tk: Array = dg.loose.keys()
+	if not tk.is_empty():
+		var cid := String(tk[0]); var at: Vector2 = dg.loose[cid]
+		if host: p.position = at + Vector2(60, 0); w._update_chunks(true); say(await until(func(): return Dig.st().took.has(cid) and not dg.loose.has(cid), 30.0), "a damaged card the joiner picks up is gone for the host")
+		else:
+			var had := G.have("old_card"); p.position = at + Vector2(-34, 0); w._update_chunks(true); await wait(2.0); p.position = at; await until(func(): return G.have("old_card") > had, 15.0); await wait(1.5)
+			say(G.have("old_card") == had + 1 and Dig.st().took.has(cid), "the joiner picks up a damaged card, once (%d)" % (G.have("old_card") - had))
+	mark("d4" + role); await until(func(): return step("d4host") == 1 and step("d4join") == 1, 60.0)
+	# ---- a digging machine: built by the joiner, moved by the game that runs the layer
+	p.position = Dig.p_of(M + Vector2i(-6 if host else 6, 4)); w._update_chunks(true); await wait(0.5); var D0 := M + Vector2i(7, 4)
+	if not host: dg.mach.put("digger", D0); dg.mach.list[-1].dir = 0; dg.mach.list[-1].coal = 6
+	say(await until(func(): return dg.mach.list.size() == 1 and int(dg.mach.list[0].x) >= D0.x + 3, 60.0) and open_at(D0 + Vector2i(3, 0)), "a digging machine the joiner sets down digs, in both games"); await wait(1.0)
+	mark("d5" + role); await until(func(): return step("d5host") == 1 and step("d5join") == 1, 40.0)
+	if host: dg.mach.lift({"m": dg.mach.list[0], "t": D0})
+	say(await until(func(): return dg.mach.list.is_empty() and dg.mach.nodes.is_empty(), 10.0), "and is gone from both when it is taken down")
+	# ---- rails, and a cart with somebody in it
+	if not host:
+		for x in range(-4, 8): var t := M + Vector2i(x, 6); if dg.breaks(t): dg.break_tile(t)
+		await wait(0.4); for x in range(-4, 8): dg.rails.lay(M + Vector2i(x, 6))
+		dg.rails.set_cart(M + Vector2i(-4, 6)); p.position = Dig.p_of(M + Vector2i(-4, 5)); mark("d_rail"); await until(func(): return step("d_rail2") == 1, 20.0)
+		dg.rails.board(int(dg.rails.carts()[0].uid)); dg.rails.steer = Vector2.RIGHT; await until(func(): return dg.rails.ride == null or dg.rails.ride.at == M + Vector2i(7, 6), 10.0); await wait(0.5); dg.rails.steer = Vector2.ZERO; dg.rails.step_out(); mark("d_rode")
+	else:
+		p.position = Dig.p_of(M + Vector2i(0, 4)); w._update_chunks(true)
+		say(await until(func(): return step("d_rail") == 1 and dg.rails.rails().size() == 12 and dg.rails.nodes.size() == 1, 20.0), "rails and a cart the joiner sets down are there for the host"); var u := int(dg.rails.carts()[0].uid); var x0: float = dg.rails.nodes[u].at.x; mark("d_rail2"); var far := 0.0; var in_it := false
+		for i in 80:
+			if dg.rails.nodes.has(u): far = maxf(far, dg.rails.nodes[u].at.x - x0)
+			for pid in Net.here(): if int(Net.peers[pid].av.get("rd", 0)) == u: in_it = true
+			if step("d_rode") == 1: break
+			await wait(0.1)
+		say(in_it and far > 120.0 and await until(func(): return int(dg.rails.carts()[0].x) == M.x + 7, 5.0), "the host sees the joiner ride it, and where it is left (%d pixels)" % int(far))
+	mark("d55" + role); await until(func(): return step("d55host") == 1 and step("d55join") == 1, 40.0)
+	# ---- a blast
+	var K := M + Vector2i(0, 9)
+	if not host: dg.mach.keg(K); await wait(3.4)
+	else: say(await until(func(): return dg.mach.kegs.size() == 1, 5.0), "the host sees the joiner's keg"); await wait(3.4)
+	mark("d_rock" + role, rock()); await until(func(): return step("d_rockhost") != 0 and step("d_rockjoin") != 0, 30.0)
+	say(step("d_rockhost") == step("d_rockjoin"), "after all that the rock is the same in both games, tile for tile (%d heard of)" % int(Net.dug_n[1]))
+	# ---- two layers at once
+	if not host:
+		await go(1); say(Net.area() == "d1" and Dig.lv == 1, "the joiner takes the lift down"); p.iframes = 99999.0
+		for x in range(9, 14): if dg.breaks(M + Vector2i(x, 1)): dg.break_tile(M + Vector2i(x, 1))
+		dg.build.place("torch", M + Vector2i(0, 2)); await wait(1.5); mark("d_down", 1); mark("d_rock1", rock())
+		await until(func(): return step("d_up") == 1, 30.0); await go(0); await wait(0.5)
+		say(Net.area() == "d0" and range(9, 14).all(func(x): return open_at(M + Vector2i(x, -1))), "back on the first layer, what the host dug meanwhile is open")
+	else:
+		say(await until(func(): return step("d_down") == 1, 60.0) and puppets(w).is_empty(), "nobody else is on the first layer now")
+		say(String(Dig.st_of(1).get("bits", "")) != "" and String(Dig.st_of(1).put.get(str((M.y + 2) * Dig.W + M.x), "")) == "torch", "what the joiner digs and builds a layer below is kept in the host's save")
+		for x in range(9, 14): if dg.breaks(M + Vector2i(x, -1)): dg.break_tile(M + Vector2i(x, -1))
+		await wait(0.6); mark("d_up")
+		say(await until(func(): return puppets(w).size() == 1, 60.0), "the joiner comes back up")
+		await go(1); say(range(9, 14).all(func(x): return open_at(M + Vector2i(x, 1))) and stands(M + Vector2i(0, 2)) and rock() == step("d_rock1"), "the host goes down, and finds that layer as the joiner left it")
+	mark("d6" + role); await until(func(): return step("d6host") == 1 and step("d6join") == 1, 60.0)
+	if host: G.save_game()
+	await wait(2.0)
+	if OS.get_environment("NET_STATS") != "": print("NET %s SENT in %d s: %s" % [role, Time.get_ticks_msec() / 1000, str(Net.sent) + " over the line: %d bytes" % Net.link_bytes])
 	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()

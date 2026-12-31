@@ -444,9 +444,17 @@ func _process(dt: float) -> void:
 		if not fitting.is_empty(): t = "Click the %s it should replace.  Right-click to keep it for later." % String(DB.BUILDINGS[fitting[0]].name)
 		if not sel.is_empty(): t = "Drag it to move it.  R turns it, F flips it, Delete puts it away.  Right-click to let go."
 	elif not town.is_paving(): t = t.replace("Right-click to cancel.", "Right-click to stop placing.")
-	if hint.text != t: hint.text = t; hint_bg.reset_size()
-	hint_bg.position = Vector2(roundf((side_w() + 640.0) / 2.0 - hint_bg.size.x / 2.0), 357.0 - hint_bg.size.y)
+	say_hint(t)
 	_refresh_meter()
+
+var hint_said := ["", -1.0]              # what the line at the foot says, and how wide the list was when it was laid out
+func say_hint(t: String) -> void:
+	## The line at the foot of the screen, in the middle of what the list leaves open. One that is too long for that (a reason why a piece cannot
+	## stand there, and all the keys after it) is broken after its first sentence: it used to run off the edge of the screen.
+	if hint_said == [t, side_w()]: return
+	hint_said = [t, side_w()]; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hint.text = t; hint_bg.reset_size(); var i := t.find(".  ")
+	if hint_bg.size.x > 640.0 - side_w() - 8.0 and i >= 0: hint.text = t.left(i + 1) + "\n" + t.substr(i + 1).strip_edges(); hint_bg.reset_size()
+	hint_bg.position = Vector2(roundf((side_w() + 640.0) / 2.0 - hint_bg.size.x / 2.0), 357.0 - hint_bg.size.y)
 
 func _acted(rec: Dictionary) -> void:
 	undo_stack.append(rec)

@@ -5,7 +5,8 @@ const TILE := 16
 const CHUNK := 16
 const WORLD := 1280           # tiles across the world
 const OVER := 11088           # rows of the overworld: one continent, the city at its south end and twelve zones stacked north of it
-const UNDER := 1152           # extra rows below the overworld that hold the dungeons and every indoor place
+const UNDER_WAS := 1152
+const UNDER := UNDER_WAS + 336           # extra rows below the overworld that hold the dungeons and every indoor place
 ## The zones from south to north: each harder than the one before. (Your own starting zone, if it is not the first of these, changes places with it.)
 const ZONE_ORDER := ["meadow", "forest", "autumn", "coast", "swamp", "fungal", "steppe", "desert", "barrens", "volcanic", "crystal", "tundra"]
 const BLOCK := 128            # one underground area
@@ -34,7 +35,7 @@ const PROJECTS := [["skylight", "Skylight", 6000, "+20 appeal."],
 	["second_till", "Second Till", 12000, "Counter sales go twice as fast."],
 	["vault", "Strongroom", 20000, "Rare and better cards sell for 10% more."],
 	["line_shaft", "Line Shaft", 35000, "All stations work 25% faster."],
-	["berth", "Private Berth", 60000, "Free blimp rides, and mail orders pay 25% more."],
+	["berth", "Private Berth", 60000, "The mail blimp stops at your own dock. Mail orders pay 25% more."],
 	["charter", "Guild Charter", 100000, "Cards sell for 12% more."]]
 ## How many cards a Display Case holds at each level.
 const CASE_CAP := [8, 12, 16]
@@ -70,7 +71,7 @@ const ZONE_MUSIC := {"meadow": "day", "forest": "woods", "autumn": "woods", "coa
 const ZONE_PRICE := {"meadow": 1.0, "forest": 0.85, "autumn": 1.0, "coast": 0.95, "swamp": 1.3, "fungal": 0.93, "steppe": 0.78, "desert": 1.47, "barrens": 1.12, "volcanic": 0.76, "crystal": 0.98, "tundra": 1.5}
 ## 1.8.0: experience from the shop and the card table, as shares of what your next level needs: a sale you ring up yourself, one your staff do, a
 ## well-made piece and a perfect one, a match won (and more for a stronger rival) or lost, a tournament won.
-const LEARN := {"serve": 0.006, "staff": 0.0015, "fine": 0.004, "perfect": 0.008, "win": 0.04, "win_skill": 0.12, "loss": 0.02, "cup": 0.25}
+const LEARN := {"serve": 0.006, "staff": 0.0015, "fine": 0.004, "perfect": 0.008, "win": 0.04, "win_skill": 0.12, "loss": 0.02, "cup": 0.25, "dig": 0.0018, "dug_card": 0.012, "dug_ess": 0.006, "cave": 0.02}      # the last four: what digging teaches: a piece of ore, a damaged card, essence (by rarity: twice, then five times as much), a cavern
 
 const RARITY := ["Common", "Uncommon", "Rare", "Epic", "Mythic"]
 const WILD_RARE := 0.05                             # 0.66.4: one wild creature in 20 is a rarer form; which rarity is then rolled from RARITY_WEIGHT (Uncommon to Mythic)
@@ -281,29 +282,29 @@ const KEEP := ["potion"]                                             # what stay
 
 const BIOMES := ["meadow", "forest", "desert", "tundra", "swamp", "volcanic", "crystal", "coast", "autumn", "fungal", "steppe", "barrens"]
 const BIOME := {
-	"meadow": {"name": "Greenmeadow", "town": "Hearthfield", "ground": "meadow", "col": Color("6cb04e"), "blurb": "Gentle fields and hedge goblins. The easiest zone.", "density": 0.085,
+	"meadow": {"name": "the Topsoil", "town": "Hearthfield", "ground": "meadow", "col": Color("6cb04e"), "blurb": "Soft earth, old roots and goblin camps. The easiest layer.", "density": 0.085,
 		"props2": {"flower_r": 8, "flower_y": 8, "flower_w": 8, "flower_b": 6, "grass": 6, "tree_blossom0": 2}, "props": {"crop_wheat": 2.5, "tree_oak0": 5, "tree_oak1": 5, "tree_blossom0": 1.5, "bush_green": 4, "bush_berry": 0.75, "flower_r": 4, "flower_y": 4, "flower_w": 3, "grass": 10, "rock_stone": 2.5, "ore_iron": 0.4}},
-	"forest": {"name": "Thornwood", "town": "Mosswick", "ground": "forest", "col": Color("3f7a46"), "blurb": "An old forest with plenty of wood and plenty of predators.", "density": 0.13,
+	"forest": {"name": "the Rootwood", "town": "Mosswick", "ground": "forest", "col": Color("3f7a46"), "blurb": "The roots of a very old forest, and brambles that grow back in the dark.", "density": 0.13,
 		"props2": {"mushrooms": 2, "glowshrooms": 1, "fern": 8, "stump": 5, "rock_moss": 6, "tree_autumn0": 3}, "props": {"tree_darkoak0": 9, "tree_darkoak1": 9, "tree_pine0": 6, "tree_pine1": 6, "tree_autumn0": 1.5, "fern": 6, "mushrooms": 2, "rock_moss": 2.5, "stump": 2, "bush_dark": 4, "bush_berry": 0.38, "ore_iron": 0.3}},
-	"desert": {"name": "Sunscar Dunes", "town": "Amberwell", "ground": "desert", "col": Color("dcae68"), "blurb": "Not much wood, but lots of ore. Watch for venomous creatures and stone golems.", "density": 0.05,
+	"desert": {"name": "the Buried City", "town": "Amberwell", "ground": "desert", "col": Color("dcae68"), "blurb": "Streets under the sand. Loose sand runs into your tunnels.", "density": 0.05,
 		"props2": {"rock_sand": 10, "bones": 6, "skull": 4, "standing_stone": 1}, "props": {"cactus": 3, "tree_palm0": 1.5, "rock_sand": 5, "bones": 2, "drygrass": 7, "bush_dry": 4, "tree_dead0": 2, "ore_mithril": 0.6, "ore_coal": 0.15, "ore_salt": 0.25}},
-	"tundra": {"name": "Frostreach", "town": "Coldharbor", "ground": "tundra", "col": Color("e6eef6"), "blurb": "Snowfields and pine forests. Tough herds with valuable winter coats.", "density": 0.075,
+	"tundra": {"name": "the Frozen Deep", "town": "Coldharbor", "ground": "tundra", "col": Color("e6eef6"), "blurb": "Old ice and bitter cold. Stay near your fires.", "density": 0.075,
 		"props2": {"icespike": 8, "rock_snow": 8, "frostgrass": 4}, "props": {"tree_snowpine0": 8, "tree_snowpine1": 8, "rock_snow": 4, "icespike": 2.5, "frostgrass": 6, "bush_frost": 2, "ore_adamant": 0.35, "ore_coal": 0.15, "ore_salt": 0.25}},
-	"swamp": {"name": "Mirefen", "town": "Reedmoor", "ground": "swamp", "col": Color("55683c"), "blurb": "Swamps full of reeds for making paper. Creatures attack from the water.", "density": 0.12,
+	"swamp": {"name": "the Black Fen", "town": "Reedmoor", "ground": "swamp", "col": Color("55683c"), "blurb": "Deep mud and marsh gas. Keep torches away from the gas.", "density": 0.12,
 		"props2": {"reeds": 8, "reeds_rush": 6, "mushrooms": 2, "tree_snag0": 6}, "props": {"tree_willow0": 3, "tree_willow1": 3, "reeds": 6, "reeds_rush": 4, "lily": 2, "rock_mud": 3, "bush_swamp": 5, "tree_snag0": 3, "mushrooms": 2, "bush_berry": 0.25, "ore_coal": 0.25}},      # 0.92.0: two willows, rushes among the reeds, the fen's own snags
-	"volcanic": {"name": "Emberfall", "town": "Cinderhold", "ground": "volcanic", "col": Color("4c4046"), "blurb": "Ash, lava and some of the deadliest creatures. Come prepared.", "density": 0.06,
+	"volcanic": {"name": "the Fire Below", "town": "Cinderhold", "ground": "volcanic", "col": Color("4c4046"), "blurb": "Ash, obsidian and rivers of lava. Come prepared.", "density": 0.06,
 		"props2": {"vent": 8, "rock_obsidian": 8, "bones": 3}, "props": {"crop_yam": 2.5, "tree_charred0": 5, "rock_obsidian": 5, "rock_ash": 5, "vent": 2, "bones": 2, "ore_adamant": 0.55, "ore_coal": 0.2}},
-	"crystal": {"name": "Glimmer Highlands", "town": "Prismgate", "ground": "crystal", "col": Color("8a78b4"), "blurb": "Fields of crystal and dangerous creatures. Rare creatures are common here.", "density": 0.07,
+	"crystal": {"name": "the Crystal Halls", "town": "Prismgate", "ground": "crystal", "col": Color("8a78b4"), "blurb": "Crystal everywhere, some of it charged with lightning.", "density": 0.07,
 		"props2": {"crystal_p": 8, "crystal_c": 8, "tree_crystaltree0": 5, "flower_glow": 6}, "props": {"crop_starfruit": 2.5, "tree_crystaltree0": 3, "crystal_p": 4, "crystal_c": 4, "rock_glim": 5, "flower_glow": 5, "glowshrooms": 1.5, "ore_adamant": 0.35, "ore_coal": 0.15}},
-	"coast": {"name": "Saltwind Coast", "town": "Gullrest", "ground": "sand", "col": Color("e6cf96"), "blurb": "Warm beaches and calm creatures. Easy fights and low prices.", "density": 0.05,
+	"coast": {"name": "the Drowned Shore", "town": "Gullrest", "ground": "sand", "col": Color("e6cf96"), "blurb": "Wet sand, coral and rivers in the dark. Water breaks through the walls.", "density": 0.05,
 		"props2": {"shell": 10, "driftwood": 6, "tree_palm0": 4, "tree_palm1": 4}, "props": {"crop_coconut": 2.5, "tree_palm0": 3, "tree_palm1": 3, "driftwood": 3, "shell": 5, "rock_beach": 3, "seagrass": 7, "bush_sea": 4, "bush_berry": 0.38, "ore_coal": 0.5, "ore_salt": 0.35}},      # 0.92.0: two palms
-	"autumn": {"name": "Emberleaf Vale", "town": "Russetford", "ground": "autumn", "col": Color("9c9440"), "blurb": "Autumn woods and strong stags. Something guards the fields.", "density": 0.12,
+	"autumn": {"name": "the Amber Barrows", "town": "Russetford", "ground": "autumn", "col": Color("9c9440"), "blurb": "Old halls full of leaves and straw, with wasps in the walls.", "density": 0.12,
 		"props2": {"pumpkin": 1, "grass_russet": 6, "tree_gold0": 6}, "props": {"tree_maple0": 7, "tree_maple1": 7, "tree_gold0": 5, "tree_autumn0": 5, "bush_ember": 4, "pumpkin": 1.5, "stump": 2, "grass_russet": 8, "rock_stone": 2.5, "bush_berry": 0.5, "ore_iron": 0.3}},      # 0.92.0: the vale's own red shrub and russet grass (world1 art), not the steppe's dry ones
-	"fungal": {"name": "Sporehollow", "town": "Capstead", "ground": "fungal", "col": Color("3c6464"), "blurb": "Giant mushrooms that glow at night, and strange creatures.", "density": 0.11,
+	"fungal": {"name": "the Glowcap Deep", "town": "Capstead", "ground": "fungal", "col": Color("3c6464"), "blurb": "Great mushrooms light the caverns. The spores are hard to breathe.", "density": 0.11,
 		"props2": {"glowshrooms": 1, "flower_glow": 8, "mushrooms": 0.5}, "props": {"tree_shroomtree0": 6, "tree_shroomtree1": 6, "glowshrooms": 2.5, "mushrooms": 1.5, "fern": 4, "rock_moss": 3, "flower_glow": 4, "bush_swamp": 3, "ore_coal": 0.25}},
-	"steppe": {"name": "Stormcrag Steppe", "town": "Galeholt", "ground": "steppe", "col": Color("b4ac5c"), "blurb": "Open grassland, fast herds and sudden storms.", "density": 0.05,
+	"steppe": {"name": "the Broken Steppe", "town": "Galeholt", "ground": "steppe", "col": Color("b4ac5c"), "blurb": "Cracked ground, deep chasms and falling rocks.", "density": 0.05,
 		"props2": {"standing_stone": 6, "rock_stone": 6, "flower_y": 6}, "props": {"crop_barley": 3, "tree_acacia0": 3, "standing_stone": 1.5, "drygrass": 12, "grass": 6, "rock_stone": 3, "bush_dry": 3, "flower_y": 3, "ore_mithril": 0.6, "ore_coal": 0.2}},
-	"barrens": {"name": "Bone Barrens", "town": "Marrowgate", "ground": "barrens", "col": Color("b4684a"), "blurb": "Red clay and old bones. Full of scavengers and rich in ore.", "density": 0.055,
+	"barrens": {"name": "the Bone Fields", "town": "Marrowgate", "ground": "barrens", "col": Color("b4684a"), "blurb": "Bones of very old giants, and ghosts that stay out of the light.", "density": 0.055,
 		"props2": {"skull": 8, "bones": 10, "rock_red": 6}, "props": {"crop_chili": 2.5, "rock_red": 6, "skull": 3, "bones": 4, "tree_dead0": 3, "cactus": 2, "bush_dry": 3, "ore_mithril": 0.7, "ore_coal": 0.2, "drygrass": 4}},
 }
 ## Each zone's dungeon: the one way underground on its island, behind the camp that guards its mouth. A chain of chambers, each held by more of the
@@ -486,10 +487,10 @@ const REP_RANKS := [
 	[180, "Corner shop", "Card players start coming in for cards for their decks. You can set your own prices."],
 	[380, "Known shop", "Collectors start visiting and want rare cards. +1 special order."],
 	[680, "Busy shop", "Customers wait 50% longer before they give up."],
-	[1080, "Respected shop", "Travelers start visiting and want cards from one zone. +1 special order."],
+	[1080, "Respected shop", "Travelers start visiting and want cards from one layer. +1 special order."],
 	[1600, "Town favorite", "20% more customers."],
 	[2250, "Collectors' favorite", "Patrons start visiting. They want the best cards and pay 50% more."],
-	[3050, "Known across the region", "Every card sells for 5% more."],
+	[3050, "Known far and wide", "Every card sells for 5% more."],
 	[4000, "Famous shop", "+1 special order."],
 	[5100, "Grand card shop", "25% more customers."],
 	[6400, "Legendary shop", "Every card sells for 10% more. This is the top rank."]]
@@ -501,14 +502,18 @@ const PATRONS := {
 	"kid": {"name": "Youngster", "rank": 1, "w": 22, "pay": 1.0, "wait": 32.0, "rep": 1, "wants": "a cheap common card", "say": "That's too expensive for me."},
 	"player": {"name": "Card player", "rank": 3, "w": 22, "pay": 1.15, "wait": 45.0, "rep": 2, "wants": "a good card for their deck", "say": ""},
 	"collector": {"name": "Collector", "rank": 4, "w": 16, "pay": 1.3, "wait": 60.0, "rep": 3, "wants": "a Rare card or better, or any holo or graded card", "say": "Nothing rare today?"},
-	"tourist": {"name": "Traveler", "rank": 6, "w": 14, "pay": 1.2, "wait": 40.0, "rep": 2, "wants": "a card from one zone", "say": "Nothing from %s?"},
+	"tourist": {"name": "Traveler", "rank": 6, "w": 14, "pay": 1.2, "wait": 40.0, "rep": 2, "wants": "a card from one layer", "say": "Nothing from %s?"},
 	"patron": {"name": "Patron", "rank": 8, "w": 7, "pay": 1.5, "wait": 30.0, "rep": 6, "wants": "an Epic card or better", "say": "I heard this was a serious card shop."}}
 ## Professions: what you get better at by doing it yourself. [name, icon, how it is learned, the bench it belongs to].
 const PROFS := {"paper": ["Papermaking", "paper", "Make sheets by hand at the Paper Vat.", "sheet"], "ink": ["Ink grinding", "ink_k", "Grind pigment by hand at the Ink Mill.", "stir"],
 	"print": ["Printing", "blank_card", "Print sheets by hand at the Card Press.", "press"], "cut": ["Cutting", "deck", "Cut cards by hand at the Card Cutter.", "cut"],
 	"charisma": ["Charisma", "heart", "Serve customers, chat and haggle at the counter.", ""]}
 ## The axe and pick, by grade: each better grade takes one more off a tree or a rock with every blow, and is likelier to shake one more piece out of it.
-const TOOLS := [{"name": "Iron tools", "cost": {}}, {"name": "Steel tools", "cost": {"gold": 400, "steel": 6}}, {"name": "Mithril tools", "cost": {"gold": 1500, "mithril": 8}}, {"name": "Adamant tools", "cost": {"gold": 5000, "adamant": 10}}]
+const TOOLS := [{"name": "Old tools", "cost": {}}, {"name": "Iron tools", "cost": {"gold": 60, "ingot": 8}}, {"name": "Steel tools", "cost": {"gold": 250, "steel": 10}}, {"name": "Mithril tools", "cost": {"gold": 1500, "mithril": 8}}, {"name": "Adamant tools", "cost": {"gold": 6000, "adamant": 8}}]
+## The lantern you carry, by grade: how much farther it reaches than the first (1), and what the next one takes at your own Crafting Table. Each has something in it that glows in the rock.
+const LANTERNS := [{"name": "Old lantern", "reach": 1.0, "cost": {}}, {"name": "Gilded lantern", "reach": 1.2, "cost": {"ingot": 4, "gilt_leaf": 6}}, {"name": "Prism lantern", "reach": 1.4, "cost": {"steel": 4, "prism_glass": 8}},
+	{"name": "Moon lantern", "reach": 1.65, "cost": {"mithril": 4, "moonsilver": 8}}, {"name": "Star lantern", "reach": 1.95, "cost": {"adamant": 4, "starglass": 10}}]
+const DIG_SPEED := [100, 180, 300, 430, 490]      # how fast each grade of tools digs, in the ground as it comes, measured (percent of the first; test 2: a tunnel is one tile wide with all of them)
 const TOOL_YIELD := 0.15           # the chance of one more piece, for each grade above iron
 const SKILL_FX := ["rush", "slam", "cry", "firebolt", "nova", "spark", "starfall", "mend", "ward", "blinkout", "blinkin", "hook", "thorns", "stepin", "knives", "smoke", "mark", "wolf", "vines", "totem", "stampede", "wardbreak"]      # the effects one player may show another
 ## 1.10.0: running soles, cheapest first: each pair makes your run quicker than the one before. (They took the place of the mounts, and a mount already
@@ -571,7 +576,7 @@ const HAGGLE_SAY := {"deal": ["Deal. %s.", "All right, %s.", "You're a tough neg
 	"mid": ["That's pretty expensive. %s.", "I can't pay that much. I can go to %s."], "far": ["That's way too much. %s, and that's it.", "You must be joking. %s."], "final": ["%s. That is my last offer.", "%s is as high as I'll go."]}
 const CHAT := {"browser": ["I just like the pictures, to be honest.", "My brother got me into these."], "kid": ["I'm saving my pocket money for a rare one!", "My friends all have more cards than me."],
 	"player": ["I play at the Gilded Hand most nights.", "I need something that hits harder for my deck."], "collector": ["I keep every card in a sleeve. Condition is everything.", "I only need three more cards to finish a set."],
-	"tourist": ["I take a card home from every zone I visit.", "The blimp ride here was amazing."], "patron": ["I only buy the best. Remember that.", "A serious collection needs serious cards."]}
+	"tourist": ["I take a card home from every town I visit.", "Is it true what they say about your basement?"], "patron": ["I only buy the best. Remember that.", "A serious collection needs serious cards."]}
 ## Not everyone who comes in buys. How likely each kind is to take what they picked up to the counter, before anything else is counted.
 const BUY_CHANCE := {"browser": 0.55, "kid": 0.65, "player": 0.7, "collector": 0.75, "tourist": 0.7, "patron": 0.85}
 const BUY_EXACT := 0.2             # added when the case holds exactly what they came in asking for
@@ -581,13 +586,15 @@ const LOOKING := ["Just looking, thanks.", "Maybe next time.", "I'll think about
 const PRICE_TIERS := [["Bargain", 0.85, 0.72, "Prices are 15% lower. More customers come, and each sale gives 50% more reputation."], ["Fair", 1.0, 1.0, "Normal prices."], ["Premium", 1.2, 1.0, "Prices are 20% higher. 1 in 4 customers walks away."]]
 ## Daily goals: [id, what counts, how many (low, high), words, gold a point]. Three are drawn each morning.
 const DAILY := [["sold", "sold", 2, 6, "Sell %d cards", 10], ["gold", "gold", 80, 500, "Earn %s gold from sales", 0.2], ["served", "served", 2, 5, "Serve %d customers yourself", 10], ["made", "made", 4, 14, "Print and cut %d cards", 4], ["opened", "opened", 1, 2, "Learn %d new cards", 25, "Learn a new card"],
-	["kills", "kills", 8, 24, "Beat %d enemies in the zones", 3], ["rare", "rare", 1, 2, "Sell %d Rare or better cards", 35, "Sell a Rare or better card"], ["happy", "exact", 1, 3, "Sell %d customers the exact card they wanted", 22, "Sell a customer the exact card they wanted"], ["order", "order", 1, 1, "Fill %d special orders", 45, "Fill a special order"], ["goods", "goods", 2, 6, "Sell %d sleeves, binders, mats or packs", 7]]
+	["kills", "kills", 8, 24, "Beat %d enemies under the shop", 3], ["rare", "rare", 1, 2, "Sell %d Rare or better cards", 35, "Sell a Rare or better card"], ["happy", "exact", 1, 3, "Sell %d customers the exact card they wanted", 22, "Sell a customer the exact card they wanted"], ["order", "order", 1, 1, "Fill %d special orders", 45, "Fill a special order"], ["goods", "goods", 2, 6, "Sell %d sleeves, binders, mats or packs", 7],
+	["dug", "dug", 100, 360, "Dig out %d tiles", 0.3], ["ess", "ess", 4, 12, "Dig up %d pieces of essence", 7], ["caves", "caves", 1, 3, "Find %d new caverns", 24, "Find a new cavern"], ["harvest", "harvest", 2, 8, "Pick %d garden beds", 8], ["restore", "restore", 1, 3, "Restore %d old cards", 16, "Restore an old card"]]
 ## Milestones: [id, name, what is counted, the steps, reputation a step]. Each step is claimed for reputation and gold.
 const MILESTONES := [
+	["dug", "Miner", "tiles dug out", [500, 2500, 10000, 30000], 25], ["caverns", "Explorer", "caverns found", [10, 40, 120, 300], 25], ["harvests", "Gardener", "garden beds picked", [10, 60, 250, 800], 20], ["machines", "Engineer", "machines built", [1, 5, 15], 30],
 	["sold", "Shopkeeper", "cards sold", [10, 50, 200, 600, 1500], 20], ["earned", "Gold earned", "gold earned", [1000, 10000, 50000, 250000, 1000000], 25], ["opened", "Card scholar", "cards learned", [10, 40, 120, 300], 20],
 	["orders", "Special deliveries", "special orders filled", [3, 10, 30, 80], 30], ["goods", "Outfitter", "sleeves, binders, mats and packs sold", [15, 80, 300, 1000], 20], ["restored", "Restorer", "worn cards restored", [5, 25, 100, 300], 25],
-	["mail", "By blimp", "mail orders sent", [3, 12, 40, 100], 30], ["auctions", "Auctioneer", "lots sold at auction", [3, 15, 50, 150], 30], ["forms", "Card discoverer", "different cards in your Codex", [20, 60, 150, 300, 575], 25], ["sets", "Completist", "zone sets completed", [1, 3, 6, 12], 40],
-	["isles", "Far traveler", "zones visited", [2, 4, 8, 12], 25], ["staff", "Employer", "staff hired", [1, 2, 3], 20], ["masters", "Good boss", "staff promoted to Skilled or better", [1, 2, 3], 30], ["rival", "Beating the competition", "weeks you outsold Vellum & Vane", [1, 3, 6, 12], 40], ["mysets", "Publisher", "sets of your own released", [1, 3, 6], 50], ["ladder", "Card sharp", "tavern regulars beaten", [1, 3, 6], 35],
+	["mail", "By mail", "mail orders sent", [3, 12, 40, 100], 30], ["auctions", "Auctioneer", "lots sold at auction", [3, 15, 50, 150], 30], ["forms", "Card discoverer", "different cards in your Codex", [20, 60, 150, 300, 575], 25], ["sets", "Completist", "layer sets completed", [1, 3, 6, 12], 40],
+	["isles", "Deep digger", "layers reached", [2, 4, 8, 12], 25], ["staff", "Employer", "staff hired", [1, 2, 3], 20], ["masters", "Good boss", "staff promoted to Skilled or better", [1, 2, 3], 30], ["rival", "Beating the competition", "weeks you outsold Vellum & Vane", [1, 3, 6, 12], 40], ["mysets", "Publisher", "sets of your own released", [1, 3, 6], 50], ["ladder", "Card sharp", "tavern regulars beaten", [1, 3, 6], 35],
 	["size", "Builder", "shop size", [2, 3, 4, 5, 6], 40], ["finish", "Finisher", "holo cards made or cards graded", [5, 25, 100], 25], ["relics", "Relic hunter", "relics recovered", [1, 3, 6, 12], 50]]
 const ORDER_NAMES := ["Mrs. Carter", "Tommy Reed", "Captain Hayes", "Miss Ashby", "Mr. Brooks", "Mr. Aldridge", "The mayor", "Mrs. Finch", "Miss Palmer", "Mr. Foster"]
 const ORDER_WAS := ["Mrs. Quill", "Young Tobias", "The Harbormaster", "Dame Ashby", "A blimp captain", "Brother Aldous", "The Alderman", "Widow Finch", "A traveling tutor", "The Lamplighter"]      # what they were called before 1.21.0
@@ -595,7 +602,7 @@ const ORDER_WAS := ["Mrs. Quill", "Young Tobias", "The Harbormaster", "Dame Ashb
 ## The shops of Inkhaven: who keeps each one, what it is for, and which house on the square it is.
 ## "at" is the house's top-left tile, counted from the middle of the city.
 const SHOPS := {
-	"market": {"name": "Hesper's Stall", "what": "General goods", "keeper": "Hesper Vane", "hello": "Wood, stone, paper, ink. If the blimps bring it in, I sell it.", "house": "npc_stall2_market", "at": [-13, 6], "actor": "actors/keeper_market", "hue": -1.0},
+	"market": {"name": "Hesper's Stall", "what": "Seeds, materials", "keeper": "Hesper Vane", "hello": "Seeds, paper, potions. And I buy whatever you dig up.", "house": "npc_stall2_market", "at": [-13, 6], "actor": "actors/keeper_market", "hue": -1.0},
 	"bakery": {"name": "Crumb & Kettle", "what": "Bakery", "keeper": "Nell Harrow", "hello": "Hungry staff work slowly. So do heroes.", "house": "city2_bakery", "at": [-25, 5], "actor": "actors/keeper_bakery", "hue": -1.0},
 	"apoth": {"name": "The Green Bottle", "what": "Apothecary", "keeper": "Mirin Vale", "hello": "Red potions heal you. Drink one before it is too late.", "house": "city2_apoth", "at": [18, 5], "actor": "actors/keeper_apoth", "hue": -1.0},
 	"smith": {"name": "Hammer & Tongs", "what": "Smith", "keeper": "Bram Ironhand", "hello": "Five new pieces every morning. I upgrade weapons too.", "house": "city2_smith", "at": [18, -5], "actor": "actors/keeper_smith", "hue": -1.0},
@@ -604,7 +611,7 @@ const SHOPS := {
 	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everyone in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/keeper_tavern", "hue": -1.0},
 	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/keeper_guild", "hue": -1.0},
 	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Still in business? Good. I like having competition.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/keeper_rival", "hue": -1.0},
-	"stable": {"name": "Stride & Sole", "what": "Running soles and the way north", "keeper": "Tobin Reed", "hello": "Every zone has something in the way. The tool that gets you past it is at the Gilded Hand.", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/keeper_stable", "hue": -1.0}
+	"stable": {"name": "Stride & Sole", "what": "Running soles", "keeper": "Tobin Reed", "hello": "The gate is shut, so nobody travels. Good soles still make you faster.", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/keeper_stable", "hue": -1.0}
 	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "The Regional Championship is every tenth day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/keeper_arena", "hue": -1.0}}
 const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable", "arena"]
 ## 1.2.0: the tournaments at the Champions' Hall (1.6.0: now only the last; the rest are held at card shops). Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final
@@ -637,7 +644,7 @@ const TOUR_M := ["Paul Hale", "Dan Reeve", "Jack Tanner", "Sam Hollis", "Marcus 
 const TOUR_LOOKS := {"Lady Ashgrove": "master_ashgrove", "Corvane of the Dunes": "master_corvane", "Maelis, the Champion": "master_maelis"}      # 1.21.0: the masters of the Ring look like nobody else
 ## The regulars at the Gilded Hand, weakest first: beat all six for Card sharp. [name, the island their deck comes from, skill, prize in gold, what they say]. 0.88.0: they sit at the tables on some days (TAVERN_PLAYERS); the prize column is no longer paid: the pot is.
 const REGULARS := [
-	["Jory the Pot-boy", "meadow", 0.2, 60, "I only know the meadow cards. Go easy."],
+	["Jory the Pot-boy", "meadow", 0.2, 60, "I only just learned this game. Go easy."],
 	["Petra Quickfingers", "forest", 0.35, 140, "The loser buys the first round."],
 	["Garrick of the Docks", "coast", 0.5, 300, "I have beaten blimp captains with this deck."],
 	["Sister Isolde", "tundra", 0.65, 600, "You need patience to win at the Ring. Have a seat."],
@@ -653,7 +660,7 @@ const TAVERN_PLAYERS := [
 	["Corwin Blackglass", "crystal", 1.0, 3], ["The Gilded Hand", "volcanic", 1.0, 3]]
 ## 1.25.0: each of them has a face and a figure of their own (art92_people.py FINE, art360_named.py), and something to say as you sit down: [sheet, before the first game, once you have beaten them].
 const TAVERN_FACES := {
-	"Jory the Pot-boy": ["player_jory", "I only know the meadow cards. Go easy.", "Again? I should be washing cups."],
+	"Jory the Pot-boy": ["player_jory", "I only just learned this game. Go easy.", "Again? I should be washing cups."],
 	"Petra Quickfingers": ["player_petra", "The loser buys the first round.", "I let you win that one. Probably."],
 	"Wyn Applecart": ["player_wyn", "Good harvest this year. Want to play for some of it?", "My uncle says I play too fast. Let's go again."],
 	"Tamsin Reed": ["player_tamsin", "My brother Tobin taught me. I beat him now.", "I practiced since last time. Really!"],
@@ -674,7 +681,7 @@ const EASY_PLAY := -0.25
 const FIRST_PLAY := -0.4
 ## 0.88.0: each tier: its name, what each player puts up to play (in tenths: the winner takes both), the color it is written in, and the
 ## deck they carry: how rare its cards are, and how well it is put together (Ring.deck_by). The masters' are in RING_MASTERS.
-const TAVERN_TIERS := [["Easy", 50, Color("8ee08a"), 0.8, 0], ["Fair", 150, Color("ffe08a"), 2.4, 1], ["Tough", 400, Color("ffa860"), 3.2, 3], ["Master", 1000, Color("ff7a8a"), 3.2, 3]]
+const TAVERN_TIERS := [["Easy", 50, Color("8ee08a"), 0.8, 0], ["Fair", 200, Color("ffe08a"), 2.4, 1], ["Tough", 300, Color("ffa860"), 3.2, 3], ["Master", 800, Color("ff7a8a"), 3.2, 3]]      # a buy-in is about what a usual player wins back in packs (Foil): half his games against a Fair player, two in five against the others
 ## The masters of the Ring. Everyone else plays one move at a time, with a deck as well made as the table or the tournament they sit at (Ring.deck_by). These build
 ## the best decks there are (style: see Ring.STYLE; from: the zones they pick from; looked: how many creatures they choose their twelve from)
 ## and plan a whole turn at once (deep 1), the best of them a round ahead as well (deep 2).
@@ -689,7 +696,7 @@ const COUNTER_GOODS := {"apoth": [["potion", 28, 8]], "bakery": [["food", 30, 6]
 
 const FOLK_W := ["Abby", "Bridget", "Cassie", "Christine", "Connie", "Debra", "Dorothy", "Evelyn", "Georgia", "Jackie", "Jasmine", "Josie", "Kayla", "Kendra", "Lena", "Lindsay", "Maggie", "Marie", "Paige", "Penny", "Rita", "Sadie", "Sylvia", "Tess", "Tracy", "Vera", "Yvonne"]      # your staff, and the people in the street
 const FOLK_M := ["Andy", "Brett", "Cody", "Curtis", "Darren", "Dominic", "Felix", "Gabe", "Gavin", "Hank", "Hugo", "Hunter", "Jared", "Jesse", "Kurt", "Lance", "Lewis", "Marvin", "Miles", "Mitch", "Norman", "Pete", "Randy", "Reggie", "Rob", "Seth", "Shane", "Spencer", "Stan", "Todd", "Trevor", "Vince", "Wade", "Wes"]
-const FOLK_LINES := ["Nice morning.", "The press has been running all day.", "My cousin swears she saw a Gilded one near the water.", "We need more carpet. My feet hurt.", "A customer asked for a stag card. We had none.", "They say the ruins hum at night.",
+const FOLK_LINES := ["Nice morning.", "The press has been running all day.", "My cousin swears she saw a Gilded one near the water.", "We need more carpet. My feet hurt.", "A customer asked for a stag card. We had none.", "I hear digging under the floor at night. That's you, right?",
 	"We're not out of food. Not yet, anyway.", "I remember when this place was just a stall.", "People came in asking for your cards by name.", "I wouldn't go underground without potions."]
 const TRADERS := {"meadow": ["Hesper Vane", "New faces and new cards. Have a seat."], "forest": ["Old Thrum", "Watch your step. What did you bring me?"], "desert": ["Sahir of the Well", "Let's get out of the sun first. Then we'll talk business."],
 	"tundra": ["Inga Coldhand", "Close the door, it's freezing. Now, let's see those cards."], "swamp": ["Mother Reed", "Wipe your feet. Not that it helps much around here."], "volcanic": ["Cinder Jack", "Hot enough for you? Let's trade."],
@@ -698,9 +705,9 @@ const TRADERS := {"meadow": ["Hesper Vane", "New faces and new cards. Have a sea
 const MENTOR := {
 	"What should I do next?": "",
 	"Where do cards come from?": "Pick a card you know at the Card Press, print it, and cut it at the Card Cutter. Each one takes a sheet of paper and some ink. You can print a card you know as often as you like. Staff on Card Production can do it for you.",
-	"How do I learn new cards?": "Enemies drop essence. Take it to the Essence Altar in your back room. 4 Common essence teach you a new Common card, 2 Uncommon essence teach you an Uncommon, and 1 Rare or better essence teaches you a card that rare. It's always a card you don't know yet, from a zone you have visited.",
-	"Where do I find better essence?": "Leaders and bosses carry better essence, and harder zones drop it more often. Visiting a new zone adds its creatures to the cards you can learn.",
-	"What about the creatures themselves?": "They drop essence too, but less often than enemies.",
+	"How do I learn new cards?": "Essence glows in the ground under your shop. Dig it up and take it to the Essence Altar in your back room. 4 Common essence teach you a new Common card, 2 Uncommon essence teach you an Uncommon, and 1 Rare or better essence teaches you a card that rare. It's always a card you don't know yet, from a layer you have been to.",
+	"Where do I find better essence?": "The ground has Common and Uncommon essence in it. Rare essence and better is in crystals, in the chests of camps, and with leaders and bosses. The farther down you go, the more of it there is, and every new layer adds its creatures to the cards you can learn.",
+	"What about the creatures themselves?": "Some of them have essence on them, but digging finds more. Beat a whole camp and its big chest unlocks.",
 	"How is the shop laid out?": "The front room has the counter, the display cases and anything customers use. The back room (through the Staff door) has your stations and stock. The build menu shows where each fixture goes.",
 	"How do I unlock stations?": "Raise your shop's rank. Selling cards, filling special orders and finishing the day's goals all earn reputation, and every rank unlocks new stations and better machines for good. The Grow page of the shop menu (H) lists them. Bosses teach you weapons, armor and tools.",
 	"How do I get staff to make things?": "Assign someone to a station on the Staff page of the shop menu (H). Then open the station and choose Load to put materials in from your stock. You decide how much. They use only what you load, and the rest of your stock is left alone. You can work any station by hand without loading it.",
@@ -709,28 +716,32 @@ const MENTOR := {
 	"Why don't my expensive cards sell?": "Every customer comes in with a budget. Most have a little to spend, and only a few can afford a Rare or better, so those cards wait longer for a buyer. Keep some cheap cards out for everyone else. A better-known shop draws customers with more money.",
 	"How do I fight well?": "Enemies draw back, then flash red right before they hit. When you see the flash, dash, step back, or block to parry. If they miss, they lose their balance for a moment, so hit them then. If the ground has a line around it, something is about to land there. Heavy attacks interrupt enemies and break shields. The last hit of a combo is heavy, and so is an attack right after a dash. You can also charge one: hold the attack button and let go when your weapon flashes. The right button does something different with almost every weapon. It takes mana, and a few seconds to come back. A zone weapon's charged attack takes mana too. Landing hits gives mana back.",
 	"How do I gain levels?": "Fight enemies, find new places, serve customers, work the stations well, and play cards.",
-	"How do I reach new zones?": "Something blocks the way into every zone, and someone at the Gilded Hand has the tool that gets you past it. Pay the buy-in and you get three tries to beat them at cards. Win once and everyone in your shop can use the tool. You need a full deck of your own: 20 cards.",
-	"What is the Grand Card Hall?": "The empty lot south of the square. Your grandmother always wanted to build it. Bring gold, materials and food from each zone, and the trophy of the zone's boss, and it goes up in twelve stages. Each one helps your shop.",
-	"What is the Ring?": "The card game everyone here plays. Your first win each day in each zone earns a card.",
-	"What are the relics for?": "Each zone boss guards a relic. The four from the region bosses open the Sealed Vault."}
+	"How do I go farther down?": "Take the lift by the stairs in your basement. To go one layer down you have to beat the lord of the layer you are on, and you need the right tool. Someone at the Gilded Hand plays cards for each tool. Pay the buy-in and you get three tries. You need a full deck of your own: 20 cards.",
+	"How do I dig?": "Hold the left mouse button on the wall. What glows or glitters in it is worth digging up. If a wall sounds hollow, there is a cavern behind it. Harder rock takes better tools, which you make at a Crafting Table. Nothing in the ground grows back, so grow what you need in garden beds.",
+	"What can I build underground?": "Press B underground to open the build bar. Put up lights, lay floors, plant a garden, and hold up the roof with beams. A mine cart on rails takes you through long tunnels fast. Bosses have the plans for machines that dig, drill and pick your garden for you.",
+	"What is the Grand Card Hall?": "The empty lot south of the square. Your grandmother always wanted to build it. Bring gold, materials and food from each layer, and the trophy of its lord, and it goes up in twelve stages. Each one helps your shop.",
+	"What is the Ring?": "The card game everyone here plays. Beat a Fair player or better at the Gilded Hand and you win a booster pack. The tools for the lift are won at cards too.",
+	"What are the relics for?": "The lord of each layer guards a relic. Each one makes you or your shop better for good. The way to the bottom opens once all twelve lords are beaten."}
 const CITY := "Inkhaven"            # the name of the home town, used everywhere it is shown
-const INTRO := ["Your grandmother ran a card stall in " + CITY + ". Every card showed a creature she had rescued.",
-	"Now goblins and other monsters hunt them for essence, which is what cards are made from.",
-	"She left you the stall, a sword, and her old card press in the back room.",
+const INTRO := ["Your grandmother ran a card shop in " + CITY + ". Every card showed a creature she had met.",
+	"Cards are made with essence, and essence comes out of the ground. She dug up her own.",
+	"Every year she went a little deeper. She never said what she found down there.",
+	"Now it is all yours: the shop, her old card press, a sword, a pick, and the basement door.",
 	"She dreamed of a Grand Card Hall for the town. Sell enough cards and you can build it."]
-const ENDING := ["The Hollow King falls apart, and the relics in your bag go quiet.", "Whatever it was, it had been draining the world from below for a very long time.", "Your shop is on every map now. The binder is almost full.",
-	"Creatures have been stronger since the Vault opened, and their cards are worth more.", "There is always another card to find."]
+const ENDING := ["The Hollow King falls apart. For the first time, it is quiet at the bottom of the shaft.", "He had been taking the essence out of the world from below for a very long time.",
+	"There is writing on the wall behind him. You know that hand. She got this far, too.", "What he took goes back up, one layer after another.",
+	"Your shop is on every map now. The binder is almost full.", "There is always another card to find."]
 const HALL_HOST := {"name": "The Grand Card Hall", "what": "The building plans", "keeper": "Curator Odell", "hello": "Your ten best cards are on the wall. People pay just to look at them.", "actor": "actors/keeper_hall", "hue": -1.0}
 const HALL_ENDING := ["The last gold leaf goes onto the lantern, and the whole town comes out to look up.", "Your grandmother drew this building on the back of a card, years before you were born.", "A card on every wall, a table for every player, and a bell that rings for every winner.", "People will still be trading cards here long after all of us are gone."]
 const TIERS := ["", "Stall", "Card Shop", "Emporium", "Warehouse", "Factory", "Card Works"]
 const RELICS := {
-	"meadow": ["Shepherd's Bell", "Enemies drop essence 15% more often."], "forest": ["Hunter's Charm", "Rarer creatures appear more often in the wild."], "coast": ["Tidewalker Boots", "You move 10% faster."],
+	"meadow": ["Shepherd's Bell", "Enemies drop essence 15% more often."], "forest": ["Hunter's Charm", "Rarer creatures appear more often."], "coast": ["Tidewalker Boots", "You move 10% faster."],
 	"swamp": ["Bog Lantern", "Potions restore 70% of your health."], "desert": ["Sunstone", "+12% attack."], "autumn": ["Harvest Sickle", "Harvesting gives you twice as much."],
 	"steppe": ["Storm Feather", "You can dash one more time in a row."], "fungal": ["Spore Pouch", "Every station works 20% faster."], "tundra": ["Frost Heart", "+40 max health."],
 	"barrens": ["Bone Die", "+6% critical chance."], "crystal": ["Prism Lens", "You start every Ring match with 2 more health."], "volcanic": ["Ember Seal", "Cards you print are worth 15% more."],
 }
 const STUDIES := [
-	["eyes", "Sharp Eyes", "Rarer creatures appear 25% more often in the wild.", 300, 2], ["hand", "Clean Kill", "+20% experience.", 400, 2],
+	["eyes", "Sharp Eyes", "Rarer creatures appear 25% more often.", 300, 2], ["hand", "Clean Kill", "+20% experience.", 400, 2],
 	["rations", "Field Rations", "Your staff eat half as many meals.", 500, 2], ["pens", "Bigger Essence Bag", "Carry 30 more essence.", 700, 2],
 	["press", "Fine Presswork", "Cards you print are worth 10% more.", 1200, 3], ["patter", "Sales Pitch", "Clerks sell 50% faster.", 1500, 3],
 	["pockets", "Deep Pockets", "+10 bag slots and +200 stock.", 1800, 3], ["feet", "Fleet Feet", "+8% move speed.", 2200, 3],
@@ -756,27 +767,33 @@ const MOD_ROLL := ["swift", "stout", "fierce", "keen", "giant", "runt", "elder",
 const MOD_WEIGHT := [10, 10, 10, 8, 5, 6, 4, 8, 6, 6, 2]
 
 const ITEMS := {
+	"pack_1": ["Bronze Pack", "A booster pack of 5 cards. Tear it open to see what is inside."], "pack_2": ["Silver Pack", "A booster pack of 5 cards. One is always Rare or better."], "pack_3": ["Gold Pack", "A booster pack of 5 cards, from all over. Two are always Rare or better."],
+	"old_card": ["Damaged Card", "Too dirty and torn to tell what it is. Restore it at a Restoration Table to find out."],
+	"seed_fiber": ["Flax Seed", "Plant them in a garden bed for fiber, which makes paper."], "seed_woad": ["Woad Seed", "Plant them in a garden bed for cyan ink."], "seed_berries": ["Berry Seed", "Plant them in a garden bed for magenta ink."], "seed_marigold": ["Marigold Seed", "Plant them in a garden bed for yellow ink."],
+	"seed_wood": ["Acorns", "Plant them in a garden bed for wood, every other day."], "seed_wheat": ["Wheat Seed", "Plant them in a garden bed for wheat, to cook with."], "seed_madder": ["Madder Seed", "Plant them in a garden bed for better magenta ink."],
+	"seed_silkweed": ["Silkweed Seed", "Plant them in a garden bed for silkweed, to weave into silk."], "seed_saffron": ["Saffron Bulb", "Plant them in a garden bed for the best yellow ink."], "seed_pumpkin": ["Pumpkin Seed", "Plant them in a garden bed for pumpkins, to cook with."],
+	"seed_glowcap": ["Glowcap Spores", "Plant them in a garden bed for glowcaps, to cook with."], "seed_barley": ["Barley Seed", "Plant them in a garden bed for barley, to cook with."], "seed_coconut": ["Coconut Sprout", "Plant them in a garden bed for coconuts, to cook with."], "seed_lotus": ["Lotus Seed", "Plant them in a garden bed for lotus roots, to cook with."], "seed_pear": ["Cactus Cutting", "Plant them in a garden bed for prickly pears, to cook with."], "seed_chili": ["Chili Seed", "Plant them in a garden bed for chilis, to cook with."], "seed_yam": ["Ash Yam Sprout", "Plant them in a garden bed for ash yams, to cook with."], "seed_starfruit": ["Starfruit Seed", "Plant them in a garden bed for starfruit, to cook with."], "seed_frostberry": ["Frostberry Cutting", "Plant them in a garden bed for frostberries, to cook with."], "dig_keg": ["Blast Keg", "Press B underground to set it down. Then run! It breaks almost any rock."],
 	"ingot": ["Iron Bar", "Smelted iron. Used for iron gear and second-model machines."], "leather": ["Leather", "Tanned hide. Used for leather and iron gear, and machine belts."], "cloth": ["Linen", "Woven fiber. Used for leather gear and machine felts."],
 	"steel": ["Steel Bar", "Iron smelted with coal. Used for steel gear and third-model machines."], "mithril": ["Mithril Bar", "Used for mithril gear and fourth-model machines."],
 	"adamant": ["Adamant Bar", "Used for adamant gear and fifth-model machines."],
-	"mithril_ore": ["Mithril Ore", "From blue-veined rocks in the Drylands. Smelts into mithril with coal."],
-	"adamant_ore": ["Adamant Ore", "From green-crystal rocks in the High Reaches. Smelts into adamant with coal."],
-	"scalehide": ["Scaled Hide", "From Tideland creatures. Tans into scaleleather."], "drakehide": ["Drake Hide", "From Dryland creatures. Tans into drakeleather."],
-	"frostpelt": ["Frost Pelt", "From High Reaches creatures. Tans into frostleather."],
+	"mithril_ore": ["Mithril Ore", "From blue-veined rock in the Broken Steppe and below. Smelts into mithril with coal."],
+	"adamant_ore": ["Adamant Ore", "From green-crystal rock in the Fire Below and deeper. Smelts into adamant with coal."],
+	"scalehide": ["Scaled Hide", "From creatures of the wet layers. Tans into scaleleather."], "drakehide": ["Drake Hide", "From creatures of the dry layers. Tans into drakeleather."],
+	"frostpelt": ["Frost Pelt", "From creatures of the deepest layers. Tans into frostleather."],
 	"scaleleather": ["Scaleleather", "Tanned scaled hide. Used for steel gear."], "drakeleather": ["Drakeleather", "Tanned drake hide. Used for mithril gear."],
 	"frostleather": ["Frostleather", "Tanned frost pelt. Used for adamant gear."],
-	"silkweed": ["Silkweed", "Fluffy pods from Tideland plants. Woven into silk."], "sunthread": ["Sunthread", "Golden fiber from Dryland plants. Woven into sunweave."],
-	"starthread": ["Starthread", "Glowing fiber from High Reaches plants. Woven into starweave."],
+	"silkweed": ["Silkweed", "Fluffy pods from the wet layers, or from a garden bed. Woven into silk."], "sunthread": ["Sunthread", "Golden fiber from plants in the dry layers. Woven into sunweave."],
+	"starthread": ["Starthread", "Glowing fiber from plants in the deepest layers. Woven into starweave."],
 	"silk": ["Silk", "Woven silkweed. Used for steel gear and better machine felts."], "sunweave": ["Sunweave", "Woven sunthread. Used for mithril gear."],
 	"starweave": ["Starweave", "Woven starthread. Used for adamant and starglass gear."],
-	"resin": ["Resin", "From trees in wet zones. Used to glue sleeves and binders."], "flint": ["Flint", "From rocks in dry zones. Used to upgrade weapons."],
-	"salt": ["Salt", "From white salt deposits on the coast and in the desert and tundra. Preserves food."], "coal": ["Coal", "From black coal rocks, mostly in the Tidelands. Smelts steel, or grinds into 5 black ink."],
+	"resin": ["Resin", "From old roots, honeycomb and trees in the wet layers. Glues sleeves and binders."], "flint": ["Flint", "From rock in the dry layers. Used to upgrade weapons."],
+	"salt": ["Salt", "White crust from the Drowned Shore, the Buried City and the Frozen Deep. Preserves food."], "coal": ["Coal", "From black seams in the rock. Smelts steel, burns in machines, or grinds into 5 black ink."],
 	"wood": ["Wood", "Timber from trees. Used in most buildings."], "stone": ["Stone", "Cut from rocks and quarries."], "fiber": ["Fiber", "Grass and reeds. Made into paper, and woven into linen."],
-	"ore": ["Iron Ore", "From rust-streaked rocks in the Greenlands. Smelts into iron, or steel with coal."], "crystal": ["Crystal", "Crystal shards from the Glimmer Highlands. Used in high-grade work."], "berries": ["Berries", "Grind them into 3 magenta ink, or use them in food and potions."],
-	"hide": ["Hide", "From animals in the Greenlands. Tans into leather."], "meat": ["Meat", "Cooked into meals."], "feather": ["Feather", "Light and soft."], "shell": ["Shell", "Hard pieces of shell from crabs and insects."],
+	"ore": ["Iron Ore", "From rust-streaked rock in the upper layers. Smelts into iron, or steel with coal."], "crystal": ["Crystal", "Crystal shards from the hollow stones in the rock. Used in high-grade work."], "berries": ["Berries", "Grind them into 3 magenta ink, or use them in food and potions."],
+	"hide": ["Hide", "From animals in the upper layers. Tans into leather."], "meat": ["Meat", "Cooked into meals."], "feather": ["Feather", "Light and soft."], "shell": ["Shell", "Hard pieces of shell from crabs and insects."],
 	"gel": ["Gel", "Slime residue. Used for potions, sleeves and restoring worn cards."], "dust": ["Glimmer Dust", "Fine powder left behind by strange creatures."], "scale": ["Scale", "Tough serpent scales."],
-	"gilt_leaf": ["Gilt Leaf", "Gold leaf from glowing veins in the Greenlands. Used for signs and the best fixtures."], "prism_glass": ["Prism Glass", "Rainbow glass from glowing veins in the Tidelands."],
-	"moonsilver": ["Moonsilver", "Pale, shining metal from glowing veins in the Drylands."], "starglass": ["Starglass", "Dark glass full of lights, from glowing veins in the High Reaches."],
+	"gilt_leaf": ["Gilt Leaf", "Gold leaf from glowing veins in the upper layers. Used for signs and the best fixtures."], "prism_glass": ["Prism Glass", "Rainbow glass from glowing veins in the wet layers."],
+	"moonsilver": ["Moonsilver", "Pale, shining metal from glowing veins in the dry layers."], "starglass": ["Starglass", "Dark glass full of lights, from glowing veins in the deepest layers."],
 	"paper": ["Paper", "Made from fiber. Every card is printed on a sheet of it."], "ink": ["Old ink", "Leftover ink from before inks came in four colors."], "blank_card": ["Blank Card", "Ready to become a card."],
 	"woad": ["Woad leaf", "A blue-flowered plant. Grinds into 3 cyan ink."], "azurite": ["Azurite", "Blue-banded rock. Grinds into 5 cyan ink."], "lapis": ["Lapis", "Deep blue stone flecked with gold. Grinds into 9 cyan ink."],
 	"madder": ["Madder root", "A shrub with red roots. Grinds into 5 magenta ink."], "carmine": ["Carmine shell", "Crimson shells from wet rocks. Grinds into 9 magenta ink."],
@@ -785,18 +802,18 @@ const ITEMS := {
 	"ink_c": ["Cyan ink", "Blue printing ink."], "ink_m": ["Magenta ink", "Red printing ink."], "ink_y": ["Yellow ink", "Yellow printing ink."], "ink_k": ["Black ink", "Black printing ink. Every card uses some."],
 	"sleeves": ["Card Sleeves", "A pack of clear sleeves. Sold from a Goods Rack."], "binder": ["Binder", "A ring binder with nine pockets per page. Sold from a Goods Rack."], "playmat": ["Playmat", "A woven mat for playing the Ring. Sold from a Goods Rack."],
 	"potion": ["Potion", "Restores 45% health. Press Q."], "food": ["Simple Meal", "Fills a little of your food bar. Staff eat one a day."],
-	"dish1": ["Country Plate", "Made from Greenlands crops. Fills more, and gives +10 health while you are fed."],
-	"dish2": ["Tideland Bowl", "Made from Tidelands crops. Fills more, and gives +3% attack while you are fed."],
-	"dish3": ["Dryland Roast", "Made from Drylands crops. Fills most of the bar. +4% critical chance while you are fed."],
-	"dish4": ["Highland Feast", "Fills the whole bar. While you are fed: +15 health and 4% less damage taken."],
-	"wheat": ["Wheat", "Grows in the fields of Greenmeadow. Baked into Country Plates."], "mushroom": ["Mushroom", "Grows on the forest floor. Cooked into Country Plates."],
-	"pumpkin": ["Pumpkin", "Grows in Emberleaf Vale. Cooked into Country Plates."], "coconut": ["Coconut", "Falls from palm trees on the Saltwind Coast. Cooked into Tideland Bowls."],
-	"lotus": ["Lotus Root", "Grows under the water lilies in Mirefen. Cooked into Tideland Bowls."], "glowcap": ["Glowcap", "A glowing mushroom from Sporehollow. Cooked into Tideland Bowls."],
-	"barley": ["Barley", "Grows wild on Stormcrag Steppe. Cooked into Dryland Roasts."], "pear": ["Prickly Pear", "Fruit from desert cactus. Cooked into Dryland Roasts."],
-	"chili": ["Chili", "Grows in the Bone Barrens. Cooked into Dryland Roasts."], "yam": ["Ash Yam", "Grows in the warm ash of Emberfall. Cooked into Highland Feasts."],
-	"starfruit": ["Starfruit", "Grows in the Glimmer Highlands. Cooked into Highland Feasts."], "frostberry": ["Frostberries", "Grow on bushes in Frostreach. Cooked into Highland Feasts."],
+	"dish1": ["Country Plate", "From plants of the upper layers. Fills more, and gives +10 health while you are fed."],
+	"dish2": ["Sailor's Bowl", "From plants of the wet layers. Fills more, and gives +3% attack while you are fed."],
+	"dish3": ["Miner's Roast", "From plants of the dry layers. Fills most of the bar. +4% critical chance while fed."],
+	"dish4": ["Winter Feast", "Fills the whole bar. While you are fed: +15 health and 4% less damage taken."],
+	"wheat": ["Wheat", "Grows in garden beds. Baked into Country Plates."], "mushroom": ["Mushroom", "Grows all over the upper layers. Cooked into Country Plates."],
+	"pumpkin": ["Pumpkin", "Grows in the Amber Barrows. Cooked into Country Plates."], "coconut": ["Coconut", "From the palms of the Drowned Shore. Cooked into Sailor's Bowls."],
+	"lotus": ["Lotus Root", "Grows in the pools of the Black Fen. Cooked into Sailor's Bowls."], "glowcap": ["Glowcap", "A glowing mushroom from the Glowcap Deep. Cooked into Sailor's Bowls."],
+	"barley": ["Barley", "Grows wild in the Broken Steppe. Cooked into Miner's Roasts."], "pear": ["Prickly Pear", "Fruit from the cactus of the Buried City. Cooked into Miner's Roasts."],
+	"chili": ["Chili", "Grows in the Bone Fields. Cooked into Miner's Roasts."], "yam": ["Ash Yam", "Grows in the warm ash of the Fire Below. Cooked into Winter Feasts."],
+	"starfruit": ["Starfruit", "Grows in the Crystal Halls. Cooked into Winter Feasts."], "frostberry": ["Frostberries", "Grow on bushes in the Frozen Deep. Cooked into Winter Feasts."],
 }
-const ITEM_ORDER := ["wood", "stone", "fiber", "ore", "resin", "flint", "salt", "coal", "crystal", "berries", "hide", "meat", "feather", "shell", "gel", "dust", "scale", "food", "gilt_leaf", "prism_glass", "moonsilver", "starglass", "woad", "azurite", "lapis", "madder", "carmine", "marigold", "sulphur", "saffron", "soot", "jet", "paper", "ink_c", "ink_m", "ink_y", "ink_k", "sleeves", "binder", "playmat", "potion", "ingot", "steel", "mithril", "adamant", "mithril_ore", "adamant_ore", "leather", "scaleleather", "drakeleather", "frostleather", "scalehide", "drakehide", "frostpelt", "cloth", "silk", "sunweave", "starweave", "silkweed", "sunthread", "starthread", "dish1", "dish2", "dish3", "dish4", "wheat", "mushroom", "pumpkin", "coconut", "lotus", "glowcap", "barley", "pear", "chili", "yam", "starfruit", "frostberry"]
+const ITEM_ORDER := ["old_card", "seed_fiber", "seed_woad", "seed_berries", "seed_marigold", "seed_wood", "seed_wheat", "seed_madder", "seed_silkweed", "seed_saffron", "seed_pumpkin", "seed_glowcap", "seed_barley", "seed_coconut", "seed_lotus", "seed_pear", "seed_chili", "seed_yam", "seed_starfruit", "seed_frostberry", "dig_keg", "wood", "stone", "fiber", "ore", "resin", "flint", "salt", "coal", "crystal", "berries", "hide", "meat", "feather", "shell", "gel", "dust", "scale", "food", "gilt_leaf", "prism_glass", "moonsilver", "starglass", "woad", "azurite", "lapis", "madder", "carmine", "marigold", "sulphur", "saffron", "soot", "jet", "paper", "ink_c", "ink_m", "ink_y", "ink_k", "sleeves", "binder", "playmat", "potion", "ingot", "steel", "mithril", "adamant", "mithril_ore", "adamant_ore", "leather", "scaleleather", "drakeleather", "frostleather", "scalehide", "drakehide", "frostpelt", "cloth", "silk", "sunweave", "starweave", "silkweed", "sunthread", "starthread", "dish1", "dish2", "dish3", "dish4", "wheat", "mushroom", "pumpkin", "coconut", "lotus", "glowcap", "barley", "pear", "chili", "yam", "starfruit", "frostberry"]
 const SELL_PRICE := {"dish1": 6, "dish2": 12, "dish3": 20, "dish4": 32, "wheat": 2, "mushroom": 2, "pumpkin": 2, "coconut": 4, "lotus": 4, "glowcap": 4, "barley": 6, "pear": 6, "chili": 6, "yam": 9, "starfruit": 9, "frostberry": 9, "ingot": 12, "leather": 9, "cloth": 6, "steel": 24, "mithril": 45, "adamant": 80, "mithril_ore": 10, "adamant_ore": 18, "scalehide": 6, "drakehide": 11, "frostpelt": 18, "scaleleather": 18, "drakeleather": 32, "frostleather": 55, "silkweed": 3, "sunthread": 6, "starthread": 10, "silk": 14, "sunweave": 26, "starweave": 45, "wood": 1, "stone": 1, "fiber": 1, "ore": 4, "resin": 3, "flint": 3, "salt": 3, "coal": 4, "crystal": 8, "berries": 1, "woad": 1, "marigold": 1, "soot": 1, "madder": 3, "azurite": 3, "sulphur": 3, "lapis": 9, "carmine": 9, "saffron": 9, "jet": 9, "ink_c": 2, "ink_m": 2, "ink_y": 2, "ink_k": 2, "hide": 3, "meat": 2, "feather": 2, "shell": 3, "gel": 2, "dust": 5, "scale": 4, "food": 2, "gilt_leaf": 14, "prism_glass": 30, "moonsilver": 55, "starglass": 95, "paper": 3, "ink": 3, "blank_card": 8, "sleeves": 6, "binder": 20, "playmat": 40, "potion": 12}
 const RECIPES := []                                               # nothing is made in the bag: every step belongs to a station in the back room
 
@@ -953,7 +970,7 @@ const WEAPON_TRAIT := [{}, {}, {"crit": 4.0}, {"crit": 6.0, "atk": 3.0},      # 
 	 {"crit": 8.0, "speed": 4.0}, {"crit": 10.0, "steal": 1.5}, {"crit": 12.0, "steal": 2.5, "atk": 8.0}]
 const STEAL_CAP := 4.0            # 0.67.0: lifesteal from everything together never passes this many percent of a blow
 const STEAL_HIT := 0.015          # and one blow never gives back more than this share of your health
-const REGION := ["The Greenlands", "The Tidelands", "The Drylands", "The High Reaches"]      # 0.67.0: the twelve zones in four regions of three, south to north. Only the last zone of each has a boss that bars the way on.
+const REGION := ["The Upper Layers", "The Wet Layers", "The Dry Layers", "The Deepest Layers"]      # 0.67.0: the twelve zones in four regions of three, south to north. Only the last zone of each has a boss that bars the way on.
 const WEAPON_TINT := [Color("ffffff"), Color("ffffff"), Color("ffffff"), Color("c8d4e8"), Color("c4f4f4"), Color("a8e8b8"), Color("dcc0ff")]
 static func weapon(type: String, g: int) -> Dictionary:
 	## Everything about one weapon: its kind and its grade.
@@ -964,7 +981,7 @@ static func weapon(type: String, g: int) -> Dictionary:
 ## kind: what the building does. rate = seconds per cycle.
 ## 0.90.0: a var, not a const, so the decorations (src/decor.gd, Decor.CATALOG) can be added to it when the game starts.
 var BUILDINGS := {
-	"blimp_dock": {"name": "Blimp Dock", "desc": "Flies you to any blimp station you have found.", "cost": {}, "hall": 0, "kind": "blimp"},
+	"blimp_dock": {"name": "Blimp Dock", "desc": "The mail blimp comes and goes from here.", "cost": {}, "hall": 0, "kind": "blimp"},
 	"imbue_altar": {"name": "Essence Altar", "desc": "Use essence here to learn new cards. Then print them at the Card Press.", "cost": {}, "hall": 0, "kind": "imbue"},      # 1.0.3: every shop has one in its back room from the start
 	"mailbox": {"name": "Letter Box", "desc": "Letters from collectors asking for a card. Fill their orders here.", "cost": {}, "hall": 0, "kind": "orders"},
 	"town_hall": {"name": "Checkout Counter", "desc": "Customers pay here. Press E to serve the next in line.", "cost": {}, "hall": 0, "kind": "hall"},
@@ -988,7 +1005,7 @@ var BUILDINGS := {
 		"recipes": [{"in": {"fiber": 8, "ink_c": 3}, "out": {"playmat": 1}}, {"in": {"feather": 6, "ink_m": 3}, "out": {"playmat": 2}}]},
 	"pack_sealer": {"name": "Pack Sealer", "desc": "Makes a pack of 5 different Commons and a Rare. It sells for more as you learn more Rares.", "cost": {"wood": 40, "ingot": 6, "resin": 4, "gold": 200}, "hall": 1, "kind": "seal", "rate": 20.0},
 	"appraisal_desk": {"name": "Appraisal Desk", "desc": "More customers leave worn cards to restore, and more can wait at once.", "cost": {"wood": 50, "leather": 4, "ingot": 2, "gold": 400}, "hall": 1, "kind": "appraise", "appeal": 4},
-	"restoration_table": {"name": "Restoration Table", "desc": "Restores customers' worn cards, one at a time, with gel and paper.", "cost": {"wood": 50, "gel": 6, "silk": 2, "gold": 300}, "hall": 1, "kind": "restore", "rate": 40.0},
+	"restoration_table": {"name": "Restoration Table", "desc": "Restores the damaged cards you dig up, and customers' worn ones. Uses gel and paper.", "cost": {"wood": 20, "stone": 8, "gel": 4}, "hall": 1, "kind": "restore", "rate": 40.0},
 	"mail_desk": {"name": "Mail-order Desk", "desc": "Fills high-paying blimp orders with your spare duplicates.", "cost": {"wood": 80, "paper": 30, "leather": 6, "gold": 900}, "hall": 1, "kind": "mail", "rate": 60.0},
 	"auction_block": {"name": "Auction Block", "desc": "Auction a card overnight. It can sell for far more than it's worth.", "cost": {"wood": 120, "stone": 60, "steel": 6, "gold": 2500}, "hall": 1, "kind": "auction", "appeal": 8},
 	"window_display": {"name": "Window Display", "desc": "Shows three of your best cards. Not for sale. Better cards add more appeal.", "cost": {"wood": 50, "ingot": 4, "gold": 300}, "hall": 1, "kind": "window", "appeal": 4},
@@ -998,19 +1015,19 @@ var BUILDINGS := {
 	"singles_binder": {"name": "Singles Binder", "desc": "Sells 16 Common and Uncommon cards (24, then 32 when upgraded).", "cost": {"wood": 30, "paper": 20, "leather": 3}, "hall": 1, "kind": "stall", "rate": 30.0, "appeal": 2},
 	"snack_bar": {"name": "Snack Bar", "desc": "Customers buy snacks on the way in. After eating, they buy 20% more often and wait longer.", "cost": {"wood": 60, "stone": 15, "food": 20, "gold": 150}, "hall": 1, "kind": "snacks", "appeal": 3},
 	"deck_table": {"name": "Deck Table", "desc": "Cards of one element sell for 15% more (20%, then 25% when upgraded).", "cost": {"wood": 60, "cloth": 6, "gold": 250}, "hall": 1, "kind": "decks", "appeal": 3},
-	"trade_counter": {"name": "Trade-in Counter", "desc": "Customers sell you their spare cards, some from zones you haven't reached.", "cost": {"wood": 70, "stone": 20, "ingot": 4, "gold": 600}, "hall": 1, "kind": "tradein", "appeal": 3},
+	"trade_counter": {"name": "Trade-in Counter", "desc": "Customers sell you their spare cards, some from layers you haven't reached.", "cost": {"wood": 70, "stone": 20, "ingot": 4, "gold": 600}, "hall": 1, "kind": "tradein", "appeal": 3},
 	"preorder_desk": {"name": "Preorder Desk", "desc": "+1 special order (2, then 3 when upgraded). Orders pay 20% more and give you 2 extra days.", "cost": {"wood": 60, "paper": 30, "ingot": 3, "gold": 500}, "hall": 1, "kind": "preorder", "appeal": 2},
 	"vending_machine": {"name": "Vending Machine", "desc": "Sells up to 3 packs a night without staff (6, then 9 when upgraded).", "cost": {"steel": 10, "ingot": 10, "stone": 20, "gold": 1500}, "hall": 1, "kind": "vending", "appeal": 2},
 	"market_stall": {"name": "Display Case", "desc": "Holds 8 cards for sale (12, then 16 when upgraded).", "cost": {"wood": 30, "fiber": 10}, "hall": 1, "kind": "stall", "rate": 30.0},
 	"townhouse": {"name": "Staff Room", "desc": "Your staff work 10% faster and learn 50% faster.", "cost": {"wood": 60, "stone": 50, "gold": 200}, "hall": 1, "kind": "home", "appeal": 2},
-	"smelter": {"name": "Smelter", "desc": "Smelts ore into iron, steel, mithril and adamant bars.", "cost": {"stone": 40, "ore": 6, "wood": 10}, "hall": 1, "kind": "recipe", "rate": 14.0,
+	"smelter": {"name": "Smelter", "desc": "Smelts ore into iron, steel, mithril and adamant bars.", "cost": {"stone": 20, "ore": 6, "wood": 10}, "hall": 1, "kind": "recipe", "rate": 14.0,
 		"recipes": [{"in": {"ore": 2, "wood": 2}, "out": {"ingot": 1}}, {"in": {"ore": 2, "coal": 2}, "out": {"steel": 1}}, {"in": {"mithril_ore": 2, "coal": 1}, "out": {"mithril": 1}}, {"in": {"adamant_ore": 2, "coal": 2}, "out": {"adamant": 1}}]},
-	"tannery": {"name": "Tannery", "desc": "Tans each region's hides into leather.", "cost": {"wood": 40, "hide": 6}, "hall": 1, "kind": "recipe", "rate": 14.0,
+	"tannery": {"name": "Tannery", "desc": "Tans hides into leather, whichever layer they come from.", "cost": {"wood": 40, "hide": 6}, "hall": 1, "kind": "recipe", "rate": 14.0,
 		"recipes": [{"in": {"hide": 2}, "out": {"leather": 1}}, {"in": {"hide": 1, "salt": 1}, "out": {"leather": 1}}, {"in": {"scalehide": 2}, "out": {"scaleleather": 1}}, {"in": {"drakehide": 2}, "out": {"drakeleather": 1}}, {"in": {"frostpelt": 2}, "out": {"frostleather": 1}}]},
 	"loom": {"name": "Loom", "desc": "Weaves fiber into linen, and special threads into cloth.", "cost": {"wood": 50, "fiber": 20}, "hall": 1, "kind": "recipe", "rate": 12.0,
 		"recipes": [{"in": {"fiber": 4}, "out": {"cloth": 1}}, {"in": {"fiber": 3, "feather": 1}, "out": {"cloth": 2}}, {"in": {"silkweed": 3}, "out": {"silk": 1}}, {"in": {"sunthread": 3}, "out": {"sunweave": 1}}, {"in": {"starthread": 3}, "out": {"starweave": 1}}]},
 	"craft_table": {"name": "Crafting Table", "desc": "Make your own weapons and armor.", "cost": {"wood": 30, "stone": 10}, "hall": 1, "kind": "craft"},
-	"kitchen": {"name": "Staff Kitchen", "desc": "Cooks meals, including a dish for each region's crops.", "cost": {"stone": 30, "wood": 30}, "hall": 1, "kind": "recipe", "rate": 10.0,
+	"kitchen": {"name": "Staff Kitchen", "desc": "Cooks meals, from simple ones to dishes that make you stronger.", "cost": {"stone": 30, "wood": 30}, "hall": 1, "kind": "recipe", "rate": 10.0,
 		"recipes": [{"in": {"meat": 1}, "out": {"food": 1}}, {"in": {"berries": 3}, "out": {"food": 1}}, {"in": {"meat": 1, "berries": 2}, "out": {"food": 3}}, {"in": {"meat": 1, "berries": 2, "salt": 1}, "out": {"food": 5}},
 			{"in": {"wheat": 2, "meat": 1}, "out": {"dish1": 2}}, {"in": {"mushroom": 2, "meat": 1}, "out": {"dish1": 2}}, {"in": {"pumpkin": 1, "wheat": 1}, "out": {"dish1": 2}},
 			{"in": {"coconut": 1, "meat": 1}, "out": {"dish2": 2}}, {"in": {"lotus": 2, "meat": 1}, "out": {"dish2": 2}}, {"in": {"glowcap": 2, "salt": 1}, "out": {"dish2": 2}},
@@ -1065,10 +1082,10 @@ const LOTS := [{"id": "tannery", "name": "The Old Tannery", "price": 2500, "hall
 static var LOT_SITES: Dictionary = CityPlan.spots("lots")      # where each stands on Mill Row, the street south of the square: its top-left tile from the middle of the city
 const WORKS_ORDER := ["gather", "paper", "ink", "print", "pack"]
 const WORKS := {
-	"gather": {"name": "Gathering Company", "desc": "A crew brings in raw materials from a region you choose.", "per": [24, 36, 52, 72, 96], "run": [20, 30, 50, 70, 90], "setup": 500, "hall": 1},
+	"gather": {"name": "Gathering Company", "desc": "A crew brings in raw materials from the layers you choose.", "per": [24, 36, 52, 72, 96], "run": [20, 30, 50, 70, 90], "setup": 500, "hall": 1},
 	"paper": {"name": "Paper Mill", "desc": "Makes paper daily.", "per": [60, 100, 160, 240, 340], "run": [30, 50, 80, 120, 170], "setup": 800, "hall": 3},
 	"ink": {"name": "Ink Works", "desc": "Grinds all four inks daily.", "per": [16, 28, 44, 64, 88], "run": [30, 60, 90, 140, 190], "setup": 1200, "hall": 3},
-	"print": {"name": "Essence Cultivator", "desc": "Gathers essence every day, once you have beaten a zone boss.", "per": [6, 10, 16, 22, 30], "run": [40, 70, 110, 160, 220], "setup": 2500, "hall": 3},
+	"print": {"name": "Essence Cultivator", "desc": "Gathers essence every day, once you have beaten a layer's lord.", "per": [6, 10, 16, 22, 30], "run": [40, 70, 110, 160, 220], "setup": 2500, "hall": 3},
 	"pack": {"name": "Pack Plant", "desc": "Seals your spare cards into packs.", "per": [4, 8, 12, 18, 24], "run": [30, 50, 80, 120, 170], "setup": 2000, "hall": 3}}
 ## 0.81.0: what a Gathering Company's crew brings back from each region, and how often each: the scarcer a thing, the more seldom.
 const GATHER_REGION := [[["wood", 30], ["stone", 22], ["fiber", 18], ["berries", 12], ["meat", 6], ["ore", 8], ["hide", 5], ["resin", 3], ["wheat", 4], ["mushroom", 3], ["pumpkin", 2]],
@@ -1110,48 +1127,86 @@ const JOURNAL_360 := {9: 8, 10: 11, 11: 12, 12: 13}      # 1.24.0: a deck of you
 const JOURNAL_180 := {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 6, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15, 15: 15}
 const STARTER := {"paper": 12, "ink_c": 30, "ink_m": 30, "ink_y": 30, "ink_k": 30}      # what is in the stock of a new shop (1.29.0: ink for some thirty cards: it was eight of each)
 const JOURNAL := [
-	["print", "Print your first cards", "Your grandmother left you three cards you can print. Choose them at the Card Press in the back room, then print them."],
+	["print", "Print your first cards", "Your grandmother left you three cards to print. Choose them at the Card Press."],
 	["card", "Cut them out", "A printed sheet still has to be cut. Take it to the Card Cutter, also in the back room."],
 	["store", "Put them in storage", "Your cards are in the Finished Cards bin in the back room. Send them to storage."],
 	["case", "Fill the Display Case", "Customers buy what they can see. Put your cards in the Display Case out front."],
-	["foe", "Collect some essence", "Follow the gold marker out the North Gate and beat an enemy for its essence. On the way, cut down trees for wood and break rocks for stone."],
-	["learn", "Learn a new card", "Store the essence at the Stock hatch, then use it at the Essence Altar. 4 Common essence teach you a new Common card, and you can print it from then on."],
-	["sell", "Make a sale", "The shop is open from 2 pm to 8 pm. Be there with cards in your Display Case, and serve customers at the counter."],
+	["below", "Look in the basement", "Your grandmother never said how far down the Basement goes. The door is by the counter."],
+	["dig", "Dig up some essence", "Point at the earth and hold the left mouse button. Dig up four pieces of glowing essence."],
+	["learn", "Learn a new card", "4 Common essence at the Essence Altar teach you a new card. You can print it for good."],
+	["sell", "Make a sale", "Open from 2 pm to 8 pm. Fill your Display Case and serve customers. You'll hear the bell."],
+	["seeds", "Buy some seeds", "Ink is made from plants. Buy woad, berry and marigold seeds at Hesper's stall in town."],
+	["bed", "Plant a garden", "In the basement, press B. Put garden beds on a lit floor, then plant your seeds in them."],
 	["duel", "Play a game of cards", "Sit down with an Easy player at the Gilded Hand, on the square. The house lends you cards."],
-	["press", "Make paper", "The old paper won't last. Build a Paper Vat in the back room (B) and work it (F)."],
-	["blank", "Make ink", "Build an Ink Mill. Grind woad, berries, marigold and soot into the four inks."],
+	["blank", "Make your own ink", "Plants take a day to grow. Pick them (E) and grind them at an Ink Mill. Coal makes black."],
+	["press", "Make your own paper", "Your paper won't last. Build a Paper Vat (B) and work flax or tall grass into paper (F)."],
+	["restore", "Restore a damaged card", "Old cards in the ground are too dirty to read. Build a Restoration Table and clean one."],
+	["tools", "Make iron tools", "Smelt iron bars, then make iron tools at a Crafting Table. They dig faster and cut slate."],
 	["five", "Fill your display case", "Make eight cards. Customers have different budgets, so put out some cheap ones too."],
-	["cave", "Go underground", "Find a cave or a dungeon and go in. Enemies underground drop more essence. Bring potions."],
-	["worker", "Hire some help", "You can hire up to three people on the Staff page (H) to work for you, for a daily wage."],
+	["worker", "Hire some help", "Hire up to three people on the Staff page (H). A clerk serves customers while you dig."],
+	["camp", "Clear out a goblin camp", "Goblins have dug in, east of your basement. Beat them all and their chest is yours."],
+	["pack", "Open a booster pack", "Beat a Fair player or better at the Gilded Hand. Vellum & Vane sells packs too, for more."],
+	["king", "Beat the Slime King", "He's behind a locked gate, north of your basement. The first goblin chest has the key."],
+	["hall1", "Break ground", "The Slime King's crown goes in the Grand Card Hall. Pay for its first stage in town."],
 	["deck", "Build a deck", "Put 20 of your own cards in your deck (C). Don't sell them all. Spell cards count too."],
-	["tool", "Win a travel tool", "Something blocks the way into every new zone. Someone at the Gilded Hand has the tool that gets you through, and plays cards for it. The buy-in gets you three tries."],
+	["tool", "Win the Bramble Shears", "Brambles block the lift shaft. Hattie Briggs plays for her shears at the Gilded Hand."],
+	["down", "Take the lift down", "The lift by the basement stairs goes to the Rootwood now. New creatures mean new cards."],
 	["hall2", "Grow the business", "Press H for the shop menu and expand the shop."],
-	["hall1", "Break ground", "Beat the Slime King for his crown. Then pay for the first stage of the Grand Card Hall."],
-	["dungeon", "Clear a dungeon", "The last zone in each region has a dungeon. Beat the boss at the end of it."],
-	["travel", "Explore the world", "Visit three more zones. Each one takes a tool that you win at the Gilded Hand."],
-	["study", "Pay for a study", "Place Study Shelves and pay for a study."],
-	["bounty", "Take a bounty", "Finish a job from the Heroes' Guild on the square."],
+	["chief", "Raid the great camp", "Chief Nettlegrin runs the biggest camp in the Topsoil. He has plans for a digging machine."],
+	["machine", "Build a digging machine", "Press B underground and open Machines. It digs while it has coal, even when you're gone."],
 	["cup", "Play in a tournament", "Put 20 of your own cards in your deck. Host a tournament at your Play Tables and enter it."],
-	["mythic", "The rarest card", "Find a Mythic card."],
-	["relics", "Relic hunter", "Recover six relics. Every zone's boss guards one."],
-	["city", "Factory floor", "Grow the shop into a Factory."],
-	["vault", "The Sealed Vault", "Bring the four region relics to the Sealed Isle and open the Vault."],
-	["grand", "The Grand Card Hall", "Build all twelve stages. Each one needs gold, materials and food from the next zone."],
+	["fourth", "Reach the fourth layer", "It takes two more lords and two more tools. Make steel tools first: the rock gets harder."],
+	["mythic", "The rarest card", "The last bosses carry Mythic essence, and the biggest chests have it now and then."],
+	["eighth", "Reach the eighth layer", "Somewhere under the Broken Steppe there is a whole city, buried in sand."],
+	["bottom", "Reach the bottom", "Twelve layers, twelve lords. Nobody knows what is under the last one."],
+	["keeper", "Face what is down there", "It has been taking the world's essence for a very long time. Go and stop it."],
+	["grand", "Finish the Grand Card Hall", "Twelve trophies, twelve stages. Build the Hall your grandmother dreamed of."],
 ]
+## Test 2: the goals of the first test, in their order: a save from it keeps its place (Game._goals_dig).
+const JOURNAL_DIG3 := ["print", "card", "store", "case", "below", "dig", "learn", "sell", "seeds", "bed", "duel", "blank", "press", "restore", "tools", "five", "worker", "camp", "pack", "king", "hall1", "deck", "hall2", "cup", "mythic"]      # and of the second and third
+const JOURNAL_DIG1 := ["print", "card", "store", "case", "below", "dig", "learn", "sell", "restore", "duel", "bed", "press", "blank", "tools", "five", "worker", "camp", "pack", "king", "hall1", "deck", "hall2", "cup", "mythic"]
 
 ## Each goal again in a few words: the one thing to do now. This is the line that stays at the left of the screen.
-const JOURNAL_NOW := ["Print a card at the Card Press", "Cut your printed card at the Card Cutter", "Store your cards at the Finished Cards bin", "Put your cards in a Display Case", "Take the North Gate out of town. Beat an enemy", "Learn a new card at the Essence Altar", "Put cards in your display case and make a sale", "Play cards at the Gilded Hand on the square",
-	"Build a Paper Vat and make paper", "Build an Ink Mill and grind all four inks", "Make eight cards in all", "Go underground, into a cave or a dungeon", "Hire someone in the shop menu (H)", "Put 20 of your own cards in your deck (C)", "Win your first travel tool at the Gilded Hand", "Expand the shop from the shop menu (H)", "Beat the Slime King, then start the Grand Card Hall",
-	"Beat the boss at the end of a dungeon", "Find three more zones", "Place Study Shelves and pay for a study", "Finish a job for the Heroes' Guild",
-	"Fill your deck and play in a tournament", "Find a Mythic card", "Recover six relics from zone bosses", "Grow the shop into a Factory", "Open the Vault on the Sealed Isle", "Finish the Grand Card Hall"]
+const JOURNAL_NOW := ["Print a card at the Card Press", "Cut your printed card at the Card Cutter", "Store your cards at the Finished Cards bin", "Put your cards in a Display Case", "Go down to the Basement, by the counter", "Dig up essence under the shop", "Learn a new card at the Essence Altar", "Put cards in your display case and make a sale", "Buy seeds at Hesper's stall on the square", "Plant a garden in your basement", "Play an Easy player at the Gilded Hand", "Grind ink at the Ink Mill", "Make paper at the Paper Vat", "Restore a damaged card", "Make iron tools", "Make eight cards in all", "Hire someone in the shop menu (H)", "Find the goblin camp, east of your basement", "Win a booster pack at the Gilded Hand", "Beat the Slime King", "Pay for the first stage of the Grand Card Hall", "Put 20 of your own cards in your deck (C)", "Win the Bramble Shears at the Gilded Hand", "Take the lift down to the Rootwood", "Expand the shop from the shop menu (H)", "Beat Chief Nettlegrin in the great camp", "Build a digging machine underground", "Fill your deck and play in a tournament", "Reach the Drowned Shore", "Find a Mythic card", "Reach the Buried City", "Reach the bottom", "Beat the Hollow King", "Finish the Grand Card Hall"]
 
 ## What finishing each goal gives, in the same order. Mostly the stuff the next goal needs, sometimes reputation or experience, now and then gold:
 ## in 0.25 every one of them paid gold and nothing else.  Keys: items {id: n}, essence [how many, strength], rep, xp, gold.
 const JOURNAL_REWARD := [
-	{"items": {"paper": 2}}, {"items": {"paper": 2}}, {"xp": 10}, {"items": {"potion": 1}}, {"items": {"wood": 10, "stone": 5}}, {"essence": [2, 1]}, {"gold": 40, "items": {"potion": 2}}, {"items": {"wood": 15, "stone": 10}},
-	{"items": {"woad": 3, "berries": 3, "marigold": 3, "soot": 3}}, {"items": {"paper": 4}}, {"items": {"potion": 3, "ore": 6}}, {"essence": [1, 1]}, {"items": {"food": 15}}, {"xp": 75, "items": {"gilt_leaf": 2}}, {"rep": 30, "items": {"potion": 2}}, {"rep": 40}, {"rep": 50, "essence": [2, 1]},
-	{"essence": [2, 3]}, {"gold": 150}, {"rep": 60}, {"xp": 150},
-	{"rep": 120}, {"gold": 500}, {"items": {"gilt_leaf": 4, "prism_glass": 2}}, {"gold": 1500}, {"rep": 500}, {"rep": 1000}]
+	{"items": {"paper": 2}},
+	{"items": {"paper": 2}},
+	{"xp": 10},
+	{"items": {"potion": 1}},
+	{"items": {"wood": 8}},
+	{"essence": [1, 1]},
+	{"gold": 40, "items": {"potion": 1}},
+	{"items": {"wood": 10, "stone": 4}},
+	{"items": {"wood": 12, "stone": 4}},
+	{"items": {"coal": 3, "stone": 12, "wood": 5}},
+	{"xp": 40},
+	{"items": {"paper": 4, "wood": 10, "stone": 6, "seed_fiber": 1}},
+	{"items": {"wood": 10, "stone": 10, "gel": 4}},
+	{"items": {"paper": 4, "seed_woad": 1}},
+	{"items": {"potion": 3}},
+	{"xp": 60},
+	{"items": {"food": 15}},
+	{"essence": [2, 2]},
+	{"gold": 100},
+	{"rep": 40, "items": {"potion": 2}},
+	{"rep": 50, "essence": [2, 1]},
+	{"xp": 75, "items": {"gilt_leaf": 2}},
+	{"xp": 80, "items": {"potion": 2, "seed_madder": 1}},
+	{"xp": 60, "essence": [2, 2]},
+	{"rep": 40},
+	{"items": {"ingot": 6, "coal": 10}},
+	{"xp": 120, "items": {"coal": 15}},
+	{"rep": 60},
+	{"xp": 200, "essence": [1, 3]},
+	{"gold": 500},
+	{"xp": 400, "essence": [1, 4]},
+	{"xp": 600, "items": {"potion": 5}},
+	{"gold": 5000, "rep": 200},
+	{"gold": 10000, "rep": 300},
+]
 
 var species := {}          # id -> dict
 var species_list := []
@@ -1235,9 +1290,10 @@ func portrait(actor: String, small := false) -> Texture2D:
 	var path := "portraits/" + actor.get_file() + ("_s" if small else "")
 	return t(path) if ResourceLoader.exists("res://assets/" + path + ".png") else t(actor)
 
+const DIG_ICONS := {"lantern_0": 30, "lantern_1": 31, "lantern_2": 32, "lantern_3": 33, "lantern_4": 34, "old_card": 0, "pack_1": 1, "pack_2": 2, "pack_3": 3, "seed_woad": 4, "seed_marigold": 5, "seed_berries": 6, "seed_fiber": 7, "old_key": 8, "pick_0": 9, "pick_1": 10, "pick_2": 11, "pick_3": 12, "seed_wood": 13, "seed_wheat": 14, "seed_madder": 15, "seed_saffron": 16, "seed_silkweed": 17, "dig_keg": 18, "pick_4": 19, "seed_pumpkin": 20, "seed_glowcap": 21, "seed_barley": 22, "seed_coconut": 23, "seed_lotus": 24, "seed_pear": 25, "seed_chili": 26, "seed_yam": 27, "seed_starfruit": 28, "seed_frostberry": 29}      # what the dig brought with it (assets/dig/items.png)
 func icon(id: String) -> AtlasTexture:
 	var key := "icon:" + id
-	if id.begins_with("pick_") and not tex.has(key): var pk := AtlasTexture.new(); pk.atlas = t("ui/picks"); pk.region = Rect2(int(id.right(1)) * 16, 0, 16, 16); tex[key] = pk      # 1.29.3: the pick, in the metal of its grade
+	if DIG_ICONS.has(id) and not tex.has(key): var da := AtlasTexture.new(); da.atlas = t("dig/items"); da.region = Rect2(int(DIG_ICONS[id]) * 24, 0, 16, 16); tex[key] = da
 	if not tex.has(key):
 		if not icons.has(id): var up := UIKit.sprite("ups16", id); if up != null: tex[key] = up; return up      # 1.19.0: the marks of the Staff page: promote, leave, wages and the upgrades
 		var a := AtlasTexture.new(); a.atlas = t("ui/icons")
@@ -1246,8 +1302,11 @@ func icon(id: String) -> AtlasTexture:
 
 func icon24(id: String) -> AtlasTexture:
 	## 0.92.0: an icon drawn at 24 px, for a place that shows it larger (a Bag slot, a gear list). Null if it has none: show the 16 px one as it is.
-	if not icons24.has(id): return null
 	var key := "icon24:" + id
+	if DIG_ICONS.has(id): 
+		if not tex.has(key): var da := AtlasTexture.new(); da.atlas = t("dig/items"); da.region = Rect2(int(DIG_ICONS[id]) * 24, 16, 24, 24); tex[key] = da
+		return tex[key]
+	if not icons24.has(id): return null
 	if not tex.has(key):
 		var a := AtlasTexture.new(); a.atlas = t("ui/icons24"); var p = icons24[id]; a.region = Rect2(p[0], p[1], 24, 24); tex[key] = a
 	return tex[key]
@@ -1314,8 +1373,9 @@ func form_name(sp: String, v: int) -> String:
 	if v <= 0: return n
 	return "%s (%s)" % [n, RARITY[v]] if n.begins_with("The ") else "%s %s" % [RARITY[v], n]
 
+static func place(z: String) -> String: var n := String(BIOME[z].name) if BIOME.has(z) else z; return n.left(1).to_upper() + n.substr(1)      # the name of a layer as a title; BIOME has it as it stands in a sentence: "the Rootwood"
 func biome_info(b: String) -> Dictionary:
-	return BIOME[b] if BIOME.has(b) else {"name": {"cave": "The Caverns", "ruin": "The Ruins", "boss": "The Deep"}.get(b, b), "town": "", "col": Color("5c5464"), "blurb": ""}
+	return BIOME[b] if BIOME.has(b) else {"name": {"cave": "The Tunnels", "ruin": "The Old Halls", "boss": "The Bottom"}.get(b, b), "town": "", "col": Color("5c5464"), "blurb": ""}
 
 func ability_text(sp: String) -> String:
 	var s = species[sp]; var t: String = ATTACK_TEXT[s.attack]

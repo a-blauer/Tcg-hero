@@ -45,7 +45,7 @@ static func _load() -> void:
 static func lay(w: World) -> void:
 	## Every zone's branches, after the ground of every zone is laid and before anything is set down on it.
 	_load(); var t0 := Time.get_ticks_msec(); var bake := OS.get_cmdline_user_args().has("--bake-roads") or force
-	for i in 12:
+	for i in World.lands():
 		var b: String = w.order[i]; var g := Grid.new(w, b, i); var sig := g.sig()
 		var got = baked.get(b)
 		var roads: Array

@@ -8,6 +8,7 @@ extends WorkGame
 ##   3. Mend: trace each tear and crease from its gold dot with the glue brush. The closer to the line, the cleaner the mend.
 ##   4. Touch up: dip the brush in the ink that matches the picture around a faded spot, then dab the middle of the spot.
 ## A loupe at the side shows what is under the hand three times larger.
+## A damaged card dug up from the ground (card.old) lies face down all the while: nobody can tell what it is. Once it is done it turns over (card.real).
 
 const CW := 136                 # the card, as large as the card page shows it
 const CH := 226
@@ -82,11 +83,23 @@ func _exit_tree() -> void:
 func _views() -> void:
 	vp = SubViewport.new(); vp.size = Vector2i(CW, CH); vp.transparent_bg = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; add_child(vp)
-	cv = CardView.new(); cv.hints = false; vp.add_child(cv); cv.show_card(card_inst)
+	cv = CardView.new(); cv.hints = false; cv.face_down = is_old(); vp.add_child(cv); cv.show_card(card_inst if not is_old() else card_inst.real)
 	layer = Control.new(); layer.size = Vector2(CW, CH); layer.mouse_filter = Control.MOUSE_FILTER_IGNORE; vp.add_child(layer); layer.draw.connect(_wear_paint)
 	plain_vp = SubViewport.new(); plain_vp.size = Vector2i(CW, CH); plain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	plain_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; add_child(plain_vp)
-	var pv := CardView.new(); pv.hints = false; plain_vp.add_child(pv); pv.show_card(card_inst); pv.set_process(false); pv.shine = 1.2      # held still, with no band of light across it
+	var pv := CardView.new(); pv.hints = false; pv.face_down = is_old(); plain_vp.add_child(pv); pv.show_card(card_inst if not is_old() else card_inst.real); pv.set_process(false); pv.shine = 1.2      # held still, with no band of light across it
+
+func is_old() -> bool: return card_inst.has("real")
+const FLIP := 0.55              # how long it takes to turn over
+var shown_face := false
+func _flip_w() -> float:
+	## How wide the card is drawn while it turns over: 1 but for that moment.
+	if not is_old() or reveal < 0.0: return 1.0
+	var k := clampf((age - reveal - 0.35) / FLIP, 0.0, 1.0)
+	if k >= 0.5 and not shown_face:
+		shown_face = true; cv.face_down = false; var v := clampi(int(card_inst.real.v), 0, 4); Sfx.play(["card", "card", "reward", "tame_ok", "win"][v], 0.9)
+		pop("%s %s" % ["Holo " + String(DB.RARITY[v]) if String(card_inst.real.get("finish", "")) == "holo" else String(DB.RARITY[v]), String(DB.species[card_inst.real.sp].name)], CP + Vector2(CW + 100.0, 60.0), (DB.RARITY_COL[v] as Color).lightened(0.3))
+	return absf(cos(k * PI))
 
 func _dust() -> void:
 	## A coat of dust over the whole card, thick in places, with a darker smudge or two where it was handled.
@@ -515,7 +528,7 @@ func _dab(q: Vector2) -> void:
 		var sum := 0.0
 		for o in spots: sum += float(o.sc)
 		var s4 := clampf(sum / float(spots.size()) - 0.1 * smudges.size(), 0.0, 1.0); mark("Touch up", s4); step_sc.append(s4)
-		hint = "Restored."; reveal = age; Sfx.play("infuse", 0.5); wrap_up(2.0)
+		hint = "Restored." if not is_old() else "Restored. Turning it over..."; reveal = age; Sfx.play("infuse", 0.5); wrap_up(2.0 if not is_old() else 3.4)
 	else: say("Now the next spot. Dip the brush again.")
 
 func _splash(p: Vector2, c: Color, n: int) -> void:
@@ -558,8 +571,10 @@ func paint() -> void:
 	var tex := vp.get_texture()
 	for y in CH:                                                         # the shadow it throws on the bench: wider where the card stands up off it
 		var z := maxf(0.0, z_at(y)); R(CP.x + 3, CP.y + y + 3, CW + z * 1.3, 1, Color(P("shadow", 0), 0.36))
-	draw_texture_rect(tex, Rect2(CP, Vector2(CW, CH)), false)
-	for y in CH:                                                         # a bend: lit where it faces the lamp at the top of the bench, in shade where it faces away, a shine along its crest
+	var fw := roundf(CW * _flip_w())
+	if fw < CW: draw_rect(Rect2(CP, Vector2(CW, CH)), Color(P("shadow", 0), 0.12))
+	draw_texture_rect(tex, Rect2(CP + Vector2(roundf((CW - fw) / 2.0), 0), Vector2(maxf(2.0, fw), CH)), false)
+	for y in CH if fw >= CW else 0:                                      # a bend: lit where it faces the lamp at the top of the bench, in shade where it faces away, a shine along its crest
 		var z := z_at(y); var sl := z_at(y + 1) - z_at(y - 1)
 		if absf(z) < 0.05: continue
 		if sl < -0.03: R(CP.x + 1, CP.y + y, CW - 2, 1, Color(P("light_warm", 2), minf(0.42, -sl * 0.5)))
@@ -574,7 +589,7 @@ func paint() -> void:
 		3: _paint_touch()
 	_tray(); _loupe(); _hand()
 	for m in motes: R((m[0] as Vector2).x, (m[0] as Vector2).y, float(m[4]), float(m[4]), Color(m[3] as Color, clampf(1.0 - float(m[2]) / 0.7, 0.0, 1.0)))
-	if reveal >= 0.0: _paint_reveal(age - reveal)
+	if reveal >= 0.0 and (not is_old() or shown_face): _paint_reveal(age - reveal - (0.35 + FLIP * 0.8 if is_old() else 0.0))
 
 func _hand() -> void:
 	## The tool for the step in hand, held where the hand is.

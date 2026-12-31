@@ -28,6 +28,9 @@ func _gui_input(e: InputEvent) -> void:
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.pressed and not e.echo: advance(); get_viewport().set_input_as_handled()
 
+func _input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton and e.pressed: advance(); get_viewport().set_input_as_handled()      # (a controller could not turn the page)
+
 func advance() -> void:
 	if shown < text.text.length(): shown = 9999.0; return
 	i += 1; Sfx.play("ui_click")

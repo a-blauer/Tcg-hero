@@ -6,7 +6,7 @@ static var tab := "Running soles"
 var pick := ""; var placed := false
 func _init(h) -> void:
 	hud = h; frame(Travel.shop(), 632, 352)
-	for t in ["Running soles", "The way north"]: add_tab(t, func(): tab = t; rebuild())
+	for t in ["Running soles"]: add_tab(t, func(): tab = t; rebuild())
 	rebuild()
 func cover() -> String: return "navy"
 func refresh() -> void:
@@ -16,14 +16,14 @@ func refresh() -> void:
 	if pick == "": pick = Travel.next() if Travel.next() != "" else String(DB.ZONE_ORDER[-1])
 	var cols := columns([212, 0]); _route(cols[0]); _about(cols[1], pick)
 func _route(c: VBoxContainer) -> void:
-	## The way north, nearest first.
-	var got := Travel.won().size(); c.add_child(UIKit.section("The way north", UIKit.label("%d of %d" % [got, Travel.TOOLS.size()], "Soft"))); var list := UIKit.vbox(1); var nx := Travel.next()
+	## The way down, nearest first.
+	var got := Travel.won().size(); c.add_child(UIKit.section("The way down", UIKit.label("%d of %d" % [got, Travel.TOOLS.size()], "Soft"))); var list := UIKit.vbox(1); var nx := Travel.next()
 	for z in DB.ZONE_ORDER:
 		if not Travel.TOOLS.has(z): continue
 		var mine := Travel.mine(z); var b := Button.new(); b.theme_type_variation = "Slot"; b.toggle_mode = true; b.button_pressed = z == pick; b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(0, 28); b.set_meta("zone", z)
 		b.pressed.connect(func(): pick = z; Sfx.play("ui_click"); rebuild()); var row := UIKit.hbox(5); row.set_anchors_preset(Control.PRESET_FULL_RECT); row.offset_left = 5; row.offset_right = -6; row.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(row)
 		var ic := TextureRect.new(); ic.texture = Travel.icon(z, 24); ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; ic.custom_minimum_size = Vector2(24, 24); ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(ic)
-		var v := UIKit.vbox(-5); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(v); v.add_child(UIKit.label(Travel.name_of(z))); v.add_child(UIKit.label(String(DB.BIOME[z].name), "Caption"))
+		var v := UIKit.vbox(-5); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(v); v.add_child(UIKit.label(Travel.name_of(z))); v.add_child(UIKit.label(DB.place(z), "Caption"))
 		if mine: row.add_child(UIKit.icon_rect("check"))
 		else:
 			var face := TextureRect.new(); face.texture = DB.portrait(ToolDuel.actor(z), true); face.custom_minimum_size = Vector2(26, 26); face.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; face.clip_contents = true; face.tooltip_text = ToolDuel.who(z); face.mouse_filter = Control.MOUSE_FILTER_PASS; row.add_child(face)
@@ -39,7 +39,7 @@ func _show_pick(sc: ScrollContainer, list: VBoxContainer) -> void:
 	for b in list.get_children(): if String(b.get_meta("zone", "")) == pick: sc.ensure_control_visible(b)
 func _about(c: VBoxContainer, z: String) -> void:
 	var t: Dictionary = Travel.TOOLS[z]; var here := UIKit.vbox(3); c.add_child(here)
-	var view := PanelContainer.new(); view.theme_type_variation = "Inset"; here.add_child(view); var pic := TextureRect.new(); var at := AtlasTexture.new(); at.atlas = DB.t("ui/travel_scenes"); at.region = Rect2(0, Travel.TOOLS.keys().find(z) * 92 + 9, 372, 74); pic.texture = at; pic.custom_minimum_size = Vector2(0, 74); pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.clip_contents = true; view.add_child(pic)
+	var view := PanelContainer.new(); view.theme_type_variation = "Inset"; here.add_child(view); var pic := TextureRect.new(); var at := AtlasTexture.new(); at.atlas = DB.t("ui/cut"); at.region = CutView.strip(z, 74); pic.texture = at; pic.custom_minimum_size = Vector2(0, 74); pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.clip_contents = true; view.add_child(pic)
 	var says := "%s, on the way into %s" % [String(t.what).left(1).to_upper() + String(t.what).substr(1), String(DB.BIOME[z].name)]; var cw := Desk.wide(says, "Light", 13) + 12.0; Desk.box(pic, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Vector2(3, 55), Vector2(cw, 16)); Desk.words(pic, says, Vector2(9, 55), cw, "Light", 13)
 	var row := UIKit.hbox(9); here.add_child(row); row.add_child(UIKit.picture(Travel.icon(z, 48), Vector2(56, 56))); var v := UIKit.vbox(1); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(v)
 	v.add_child(UIKit.label(Travel.name_of(z), "Title")); v.add_child(UIKit.label(String(t.say), "", true)); v.add_child(UIKit.note("For level %d and up." % G.rec_level(G.level_of(z))))

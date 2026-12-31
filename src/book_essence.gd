@@ -11,11 +11,11 @@ static func build(win) -> void:
 		var n := UIKit.label("x%d" % many, "LightStrong"); n.add_theme_constant_override("outline_size", 4); n.add_theme_color_override("font_outline_color", UIKit.NIGHT); n.position = Vector2(48, 36); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; n.visible = many > 0; c.add_child(n)
 		var l := UIKit.label(String(DB.ESSENCE[g]), "Strong"); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(l); l.position = Vector2(0, 64); l.size = Vector2(74, 16); l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# what it can become: every zone you have set foot in, and how much of each you have found
-	var what := UIKit.label("It teaches you new cards from the zones you have visited:", "LightStrong"); win.put(what, Vector2(30, 158), Vector2(390, 18))
+	var what := UIKit.label("It teaches you new cards from the layers you have been to:", "LightStrong"); win.put(what, Vector2(30, 158), Vector2(390, 18))
 	var known: Array = G.essence_zones(); var all: Array = G.isle_order() + ["cave"]
 	for i in all.size():
 		var b := String(all[i]); var on: bool = known.has(b); var x := 30.0 + (i % 2) * 198.0; var yy := 180.0 + (i / 2) * 23.0
-		var nm := UIKit.label((AltarView.zone_name(b).capitalize() if b != "cave" else "Caves and ruins") if on else "Not visited yet", "Light"); nm.modulate.a = 1.0 if on else 0.45; win.put(nm, Vector2(x, yy), Vector2(118, 16))
+		var nm := UIKit.label((AltarView.zone_name(b).capitalize() if b != "cave" else "Tunnels and old halls") if on else "Not visited yet", "Light"); nm.modulate.a = 1.0 if on else 0.45; win.put(nm, Vector2(x, yy), Vector2(118, 16))
 		if on:
 			var f := AltarView.zone_found(b); var bar := Bar.new(); bar.k = float(f[0]) / maxf(1.0, float(f[1])); bar.tooltip_text = "You know %d of its %d cards." % [int(f[0]), int(f[1])]; bar.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(bar, Vector2(x + 120, yy + 5), Vector2(66, 7))
 	var y := 54.0; var h := UIKit.label("Rarity", "Title"); win.put(h, Vector2(462, y), Vector2(160, 20)); y += 24.0

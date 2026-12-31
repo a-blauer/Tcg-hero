@@ -1025,7 +1025,7 @@ static func dress(w: World, part := -1) -> void:
 	## part 0: the ground of every zone; part 1: what is set down on it (0.88.0: RoadNet lays the roads between the two).
 	for i in 12:
 		var b: String = w.order[i]
-		if not ZONES.has(b) or (part == 1 and i > 0 and G.has_meta("yard")): continue      # (the practice yard is in the Greenmeadow: nobody sees the rest)
+		if not ZONES.has(b) or (part == 1 and (i >= World.lands() or (i > 0 and G.has_meta("yard")))): continue      # (the practice yard is in the Greenmeadow: nobody sees the rest)
 		var rng := RandomNumberGenerator.new(); rng.seed = hash([World.LAND_SEED, b, 78])
 		IslePlan.lay_feats(w, b, ZONES[b].plan, Vector2i(0, w.zone_y0(i)), rng, [0] if part == 0 else ([1, 2] if part == 1 else [0, 1, 2]))
 		if part == 0: continue
@@ -1049,8 +1049,10 @@ static func dress(w: World, part := -1) -> void:
 static var _dress := {}
 static func dress_data() -> Dictionary:
 	if OS.get_cmdline_user_args().has("--undressed"): return {}         # the land alone, for the script that draws the dressing
-	if _dress.is_empty() and FileAccess.file_exists("res://data/dress.json"): _dress = JSON.parse_string(FileAccess.get_file_as_string("res://data/dress.json"))
+	if _dress.is_empty() and FileAccess.file_exists("res://data/dress.json"):
+		_dress = JSON.parse_string(FileAccess.get_file_as_string("res://data/dress.json"))
 	return _dress
+static func let_go() -> void: _dress = {}                             # (some 80 MB, and needed only while the land is laid out)
 static func dress_ground(w: World) -> void:
 	## 1.7.0: the ground a dressed zone's fields and woods stand on, known before anything is laid (World._wild reads it).
 	Country.marks.clear(); w.dress_g.clear(); w.dressed.clear(); w.scenery.clear(); w.sites.clear(); w.flats.clear(); w.nudges.clear(); w.garden_of.clear(); w.gardens.clear()

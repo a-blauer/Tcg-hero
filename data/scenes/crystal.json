@@ -9,7 +9,7 @@
   "ground": [["path", 2, 0, 5.0, 1.5]],
   "props": [[0, -1, "wb_scope"], [3, 1, "wb_beetle"], [-7, -2, "d_tent!"], [-6, 1, "d_campfire!"], [-8, 2, "bench_log!"], [7, -3, "crystal_c"], [-10, -3, "rock_glim"], [2, -5, "crystal_p"], [8, 2, "clump_crystal_glow"], [-3, 4, "clump_crystal_glow"]],
   "air": [["smoke", -6, 1, 8], ["glints", 3.4, 0.8, 8, "magic_teal"]],
-  "folk": [{"at": [5.6, 0.8], "who": "villager_m02", "frame": 0, "flip": true, "name": "Brother Cuthbert", "say": ["The sky will still be there tomorrow. She might not.", "Everybody points these things up. Nobody looks at where they're standing.", "That's her third ball today. She's in a good mood.", "I did look up once. It was mostly dark."]}],
+  "folk": [{"at": [5.6, 0.8], "who": "villager_m02", "frame": 0, "flip": true, "name": "Brother Cuthbert", "say": ["The ceiling will still be there tomorrow. She might not.", "Everybody points these things up. Nobody looks at where they're standing.", "That's her third ball today. She's in a good mood.", "I did look up once. It was mostly dark."]}],
   "find": {"at": [-1.6, -0.2], "text": "Look through it", "say": "A beetle as big as a horse, rolling the moon uphill.", "again": "She has nearly made it to the top.", "every": 1, "give": []}},
  {"id": "crystal_rainbow", "name": "the Spilled Rainbow", "x": 742, "y": 37, "clear": [12, 8],
   "ground": [],

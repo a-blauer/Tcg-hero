@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..
 KIND = {
     'weight': [24, 25, 21, 16, 10, 3.5, 0.5], 'blow': [11, 22, 25, 23, 14, 4.5, 0.5], 'wood': [6, 22, 31, 25, 12, 3.5, 0.5], 'stone': [5, 15, 25, 29, 19, 6.5, 0.5], 'metal': [2, 9, 23, 32, 24, 9, 1],
     'paper': [3, 12, 20, 27, 25, 11.5, 1.5], 'air': [2, 9, 22, 33, 25, 8.5, 0.5], 'voice': [3, 15, 34, 31, 13.5, 3, 0.5], 'tune': [4, 17, 33, 28, 14, 3.5, 0.5], 'water': [4, 14, 28, 31, 17, 5.5, 0.5],
-    'magic': [4, 15, 29, 30, 17, 4.5, 0.5], 'low': [30, 38, 20, 9, 2.5, 0.5, 0.0], 'own': None }
+    'earth': [7, 18, 27, 28, 15, 4.5, 0.5], 'magic': [4, 15, 29, 30, 17, 4.5, 0.5], 'low': [30, 38, 20, 9, 2.5, 0.5, 0.0], 'own': None }
 SHEET = [      # kind, how loud, which
     # good news and bad
     ('tune', -17.5, 'win'), ('tune', -18.5, 'lose tame_ok work_great'), ('tune', -19.5, 'infuse work_good'), ('tune', -21.0, 'work_rough heal'), ('low', -20.5, 'tame_fail'),
@@ -48,15 +48,18 @@ SHEET = [      # kind, how loud, which
     ('own', -17.0, 'level_up'), ('own', -19.0, 'reward chest'), ('own', -21.0, 'burst'), ('own', -22.0, 'ray blink c_hurt'), ('own', -23.0, 'confirm coin'), ('own', -25.0, 'pickup'),
     # the windows
     ('low', -22.5, 'error'), ('paper', -26.5, 'ui_open'), ('paper', -27.5, 'ui_close'), ('wood', -28.0, 'ui_click'), ('paper', -38.0, 'ui_hover'),
+    # digging under the shop
+    ('earth', -22.5, 'dig_soil'), ('earth', -21.5, 'dig_break'), ('stone', -22.5, 'dig_stone'), ('stone', -21.0, 'dig_crack'), ('metal', -20.5, 'dig_gem'), ('wood', -21.5, 'dig_hollow'), ('metal', -29.5, 'cart_roll'), ('metal', -26.0, 'cart_go'), ('own', -17.5, 'cave_in'), ('own', -20.0, 'pack_tear'),
     # feet
     ('own', -31.0, 'step step_stone step_wood step_snow step_wet'), ('own', -31.5, 'step_grass step_sand') ]
 MUSIC = {'music_title': -24.0, 'music_night': -28.0, 'music_dungeon': -28.0, 'music_delve': -27.0, 'music_boss': -23.0, 'music_boss_beast': -23.0, 'music_boss_chief': -23.0, 'music_boss_lord': -22.5}; MUSIC_ELSE = -25.5
 AMB = {'amb_field': -30.0, 'amb_forest': -30.0, 'amb_coast': -30.5, 'amb_rain': -29.5, 'amb_night': -35.0, 'amb_cave': -40.0}
+if os.path.exists(os.path.join(HERE, 'amb_dig.py')): AMB.update({n: -40.0 for n in ['amb_dig_roots', 'amb_dig_barrow', 'amb_dig_caps', 'amb_dig_cracks', 'amb_dig_sand', 'amb_dig_bones', 'amb_dig_glass', 'amb_dig_ice', 'amb_dig_deep']}, amb_dig_shore=-38.5, amb_dig_fen=-39.5, amb_dig_fire=-39.0)      # (the digging game: each layer's own)
 DUCK = ['level_up', 'win', 'lose', 'tame_ok', 'reward']                     # the music steps back for these, as long as they last
 LEVEL = {n: lv for _, lv, L in SHEET for n in L.split()}; SORT = {n: k for k, _, L in SHEET for n in L.split()}
 
 # the volume a sound is asked for at, where the code works it out while playing, or where one place asks for it far more often than the others (your blows)
-BY = {'step': 0.37, 'hit': 0.8, 'crit': 0.8,  'spark': 0.8, 'cannon': 0.85, 'anvil': 0.5, 'work_good': 0.6, 'work_great': 0.6, 'work_rough': 0.6, 'step_': 0.37, 'ready_': 0.8, 'foe_': 0.65, 'gather_': 0.6, 'shot_': 0.53, 'blast_': 0.45, 'v_': 0.65, 'cry_': 0.65}
+BY = {'cart_roll': 0.32, 'step': 0.37, 'hit': 0.8, 'crit': 0.8,  'spark': 0.8, 'cannon': 0.85, 'anvil': 0.5, 'work_good': 0.6, 'work_great': 0.6, 'work_rough': 0.6, 'step_': 0.37, 'ready_': 0.8, 'foe_': 0.65, 'gather_': 0.6, 'shot_': 0.53, 'blast_': 0.45, 'v_': 0.65, 'cry_': 0.65}
 _asks = None
 def asks():
     """name -> every volume the game's code asks for it at."""

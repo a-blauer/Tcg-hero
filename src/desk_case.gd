@@ -63,7 +63,7 @@ static func _choose(win, st: Control, room: int, book: bool) -> void:
 	match String(win.case_sort):
 		"Most valuable": spare.sort_custom(func(x, y): return G.card_value(x) > G.card_value(y))
 		"Cheapest": spare.sort_custom(func(x, y): return G.card_value(x) < G.card_value(y))
-		"By zone": spare.sort_custom(func(x, y): return String(DB.species[x.sp].biome) < String(DB.species[y.sp].biome) if DB.species[x.sp].biome != DB.species[y.sp].biome else G.card_value(x) > G.card_value(y))
+		"By layer": spare.sort_custom(func(x, y): return String(DB.species[x.sp].biome) < String(DB.species[y.sp].biome) if DB.species[x.sp].biome != DB.species[y.sp].biome else G.card_value(x) > G.card_value(y))
 	Desk.words(st, "Commons and Uncommons" if book else "Your binder", Vector2(393, 7), 140, "Strong", 15); Desk.words(st, ("%d free" if book else "%d free to sell") % n_all, Vector2(500, 8), 100, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); var fr := UIKit.hbox(3); Desk.put(st, fr, Vector2(391, 25), Vector2(210, 19))
 	for f in BuildingWindow.CASE_FILTERS:
 		if book and f == "Rare and up": continue
@@ -77,7 +77,7 @@ static func _choose(win, st: Control, room: int, book: bool) -> void:
 			else: G.toast.emit("This case is full. Upgrade it or build another.", "house"), "Click to put it in the %s." % ("binder" if book else "case") if room > 0 else "The %s is full." % ("binder" if book else "case"))
 	win.keep_scroll(Desk.scroll(st, c, BOX.position, BOX.size), 0.0)
 	if spare.is_empty(): var s := Desk.sheet(st, "note", Vector2(402, 104), Vector2(178, 74), "red"); Desk.text(s, "No matches." if n_all > 0 else ("No spare Common or Uncommon cards. Rarer cards go in a Display Case." if book else "No cards. Send cut cards to storage from the Finished Cards bin."), Vector2(12, 12), 156, "", 14, 4, HORIZONTAL_ALIGNMENT_CENTER)
-	Desk.key(st, "Sorted: %s" % String(win.case_sort).to_lower(), func(): win.case_sort = BuildingWindow.CASE_SORTS[(BuildingWindow.CASE_SORTS.find(win.case_sort) + 1) % BuildingWindow.CASE_SORTS.size()]; win.rebuild(), Vector2(391, 252), Vector2(116, 18), "Small", "", "Click to change the order: most valuable, cheapest, or by zone.")
+	Desk.key(st, "Sorted: %s" % String(win.case_sort).to_lower(), func(): win.case_sort = BuildingWindow.CASE_SORTS[(BuildingWindow.CASE_SORTS.find(win.case_sort) + 1) % BuildingWindow.CASE_SORTS.size()]; win.rebuild(), Vector2(391, 252), Vector2(116, 18), "Small", "", "Click to change the order: most valuable, cheapest, or by layer.")
 	var busy := G.busy_cards()
 	if busy > 0: var bl := Desk.words(st, "%d in use" % busy, Vector2(520, 254), 80, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); bl.tooltip_text = "Cards in the bin, a deck, the gallery, the window, the cellar or an auction stay there."; bl.mouse_filter = Control.MOUSE_FILTER_STOP
 

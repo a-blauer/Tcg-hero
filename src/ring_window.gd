@@ -275,13 +275,12 @@ func _finish() -> void:
 	var had := {}                                                      # 1.10.1: whatever new card is among yours afterwards is shown at full size
 	for q in G.state.cards: had[int(q.uid)] = true
 	rewards = cfg.on_end.call(w) if cfg.has("on_end") else []
-	if w == 0:                                                         # every win brings a spell or utility card: dearer ones from stronger rivals
-		var got: String = G.random_spell(clampi(2 + int(float(cfg.get("skill", 0.5)) * 5.0), 2, 6)); G.grant_spell(got); rewards = rewards.duplicate(); rewards.append("You win a card: %s." % String(Ring.SPELLS[got].name))
 	var learnt: int = G.teach(float(DB.LEARN.win) + float(DB.LEARN.win_skill) * float(cfg.get("skill", 0.5)) if w == 0 else float(DB.LEARN.loss))
 	if learnt > 0: rewards = rewards.duplicate(); rewards.append("%d experience." % learnt)
 	var won: Array = G.state.cards.filter(func(q): return not had.has(int(q.uid)))
 	var got_tool: bool = w == 0 and cfg.get("won_tool", false)         # 1.24.0: a travel tool first, then the card
-	if got_tool: var tp := ToolPrize.new(String(cfg.duel)); add_child(tp); tp.z_index = 50; tp.closed.connect(func(): _show_won(won))
+	if w == 0 and int(cfg.get("pack", 0)) > 0: PackOpen.over(self, int(cfg.pack), "You won a %s!" % Foil.name_of(int(cfg.pack)))      # the pack you played for, there on the table
+	elif got_tool: var tp := ToolPrize.new(String(cfg.duel)); add_child(tp); tp.z_index = 50; tp.closed.connect(func(): _show_won(won))
 	else: _show_won(won)
 	b_again.visible = cfg.get("can_again", true) or (w == 0 and cfg.has("on_again") and not String(cfg.get("title", "")).ends_with("final") or (w == 0 and String(cfg.get("title", "")).ends_with("semi-final"))); b_again.text = cfg.get("again_win", "Play again") if w == 0 else cfg.get("again", "Play again")
 	if w != 0 and not cfg.get("can_again", true): b_again.visible = false

@@ -21,7 +21,7 @@ func _start(key: String) -> void:
 func refresh() -> void:
 	body.add_child(UIKit.label("Staff here use only what you load. The rest of your stock is left alone.", "Soft", true))
 	var rs := Loads.rows(b)
-	if rs.is_empty(): body.add_child(UIKit.label("You have no pigment in stock. It grows in patches in the zones.", "Warn", true))
+	if rs.is_empty(): body.add_child(UIKit.label("You have no pigment in stock. It grows in the gardens under your shop.", "Warn", true))
 	var list := UIKit.vbox(4)
 	for r in rs: list.add_child(_row(r))
 	if rs.size() > 4: body.add_child(UIKit.fill(list, 212))

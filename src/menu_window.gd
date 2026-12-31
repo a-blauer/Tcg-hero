@@ -124,7 +124,7 @@ class MapLegend extends Control:
 	var rows := []
 	var cols := 2
 	const SPR := {"road": "road", "track": "track", "sight": "ring", "goal": "flag", "camp": "camp", "mouth": "mouth", "boss": "boss", "dock": "blimp", "dock_far": "blimp_far",
-		"shop": "house_shop", "lot": "house_lot", "home": "house_home", "ink0": "ink0", "ink1": "ink1", "ink2": "ink2", "ink3": "ink3", "you": "you_0"}
+		"shop": "house_shop", "lot": "house_lot", "home": "house_home", "cave": "cave", "chest": "ring_on", "ink0": "ink0", "ink1": "ink1", "ink2": "ink2", "ink3": "ink3", "you": "you_0"}
 	func _draw() -> void:
 		var f: Font = DB.fonts["Jersey10-Regular"]; var half := floorf(size.x / 2.0)
 		for i in rows.size():
@@ -140,6 +140,7 @@ class MapLegend extends Control:
 					else: draw_texture(t, (q - (sz / 2.0 if sz.x <= 15.0 else Vector2(7, sz.y / 2.0))).round())
 			draw_string(f, q + Vector2(10 if cols == 2 else 13, 5), String(rows[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("2d1b12"))
 
+var map_dig = null                  # whether the Map page shows what lies under the shop (null: wherever you are)
 var map_region := -2                # which map the Map page shows: -2 the place you are in, 0 to 3 a whole region
 var map_boss := ""                  # the zone whose boss you clicked
 var map_inks := true                # whether the zone map shows the places to gather

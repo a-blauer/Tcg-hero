@@ -22,13 +22,16 @@ const LONG := 9.6                     # as far as a hand reaches from its should
 ## (a blade held ahead and down, or back over the shoulder, as it is seen from there), then moved clear of the face by hand.
 ## A table has a row for each way you can face, going round: E, SE, S, SW, W, NW, N, NE. In a row: the angle it points (0 is right, 90 down), how far the hand is from its
 ## shoulder (right, down), whether it is nearer to us than you are (1) or beyond you (0), and how much of its length is seen (less, the more it points at us or away).
-const CARRY := [[44, 1.6, 6.8, 1, 1.0], [76, 0.2, 7.2, 1, 1.0], [104, -0.6, 7.0, 1, 1.0], [124, -1.4, 6.8, 0, 1.0], [138, -1.8, 6.4, 0, 0.9], [98, 1.2, 6.6, 0, 0.62], [64, 0.8, 6.8, 1, 0.7], [44, 1.4, 6.8, 1, 0.8]]      # low, point ahead: a sword, a tool; and in either hand a dagger or a throwing axe
-const WAND_LOW := [[32, 2.0, 6.2, 1, 1.0], [62, 0.6, 6.8, 1, 1.0], [106, -0.8, 6.8, 1, 0.9], [130, -1.6, 6.4, 0, 1.0], [148, -2.2, 6.0, 0, 1.0], [116, 0.4, 6.4, 0, 0.62], [58, 1.0, 6.6, 1, 0.62], [34, 1.6, 6.4, 1, 0.8]]
-const SHOULDERED := [[-126, 2.8, -0.4, 0, 1.0], [-122, 0.6, 4.2, 0, 1.0], [-115, -0.2, 4.6, 0, 0.8], [-105, -1.8, 4.0, 0, 1.0], [-62, -4.6, 1.2, 0, 1.0], [-48, 0.0, 4.2, 0, 1.0], [-60, 0.4, 4.6, 0, 0.8], [-68, 2.0, 4.4, 1, 0.8]]      # a greatsword, back over the right shoulder
+## 2.0.0: and the last number is how it is seen (Looks.row_of): 0 its flat, 1 edge on, 2 carried by a level handle; then the angle is the way the handle points across the ground.
+## The player drew it: a sword stands upright beside you, "aligned with the screen", a thin line from the front; an axe comes at you head on, its blade below. ("They would be held vertically instead of
+## shown on the flat side from the front view.")
+const CARRY := [[-38, 4.6, 5.0, 1, 1.0, 0], [-99, -1.4, 5.6, 1, 0.8, 1], [-97, -2.6, 5.6, 1, 0.8, 1], [-103, -3.6, 5.4, 0, 0.8, 1], [-142, -4.6, 5.0, 0, 1.0, 0], [-88, 3.2, 5.2, 0, 0.8, 1], [-83, 2.6, 5.6, 1, 0.8, 1], [-64, 3.0, 5.4, 1, 1.0, 0]]      # a sword, a wand; and in either hand a dagger: the blade up, its edge ahead
+const CARRY_LOW := [[0, 3.6, 5.2, 1, 1.0, 2], [34, 2.6, 5.7, 1, 1.0, 2], [113, -2.4, 5.6, 1, 1.0, 2], [137, -2.8, 5.6, 0, 1.0, 2], [180, -3.6, 5.2, 0, 1.0, 2], [292, 2.6, 5.6, 0, 1.0, 2], [292, 2.2, 5.6, 1, 1.0, 2], [315, 2.8, 5.4, 1, 1.0, 2]]      # a tool; and in either hand a hatchet: the handle level, its head ahead of you, the edge down
+const SHOULDERED := [[-126, 2.8, -0.4, 0, 1.0, 0], [-122, 0.6, 4.2, 0, 1.0, 0], [-101, -1.6, 4.6, 0, 1.0, 1], [-105, -1.8, 4.0, 0, 1.0, 0], [-53, -3.4, 0.6, 0, 1.0, 0], [-48, 0.0, 4.2, 0, 1.0, 0], [-78, 1.6, 4.6, 0, 1.0, 1], [-68, 2.0, 4.4, 1, 0.8, 0]]      # a greatsword, back over the right shoulder
 const ACROSS := [[26, 2.6, 5.9, 1, 1.0], [34, 1.8, 6.2, 1, 1.0], [48, 1.0, 6.4, 1, 0.8], [122, 1.6, 6.4, 1, 0.8], [148, -1.6, 6.0, 1, 1.0], [156, -1.6, 5.4, 0, 1.0], [160, -0.6, 5.2, 0, 0.8], [12, 1.6, 5.6, 0, 0.8]]      # a crossbow or a cannon, slung low across the body
 const BOW_LOW := [[54, 4.6, 6.2, 1, 0], [45, 6.2, 7.4, 1, 5], [90, 3.6, 7.4, 1, 5], [135, 1.8, 7.8, 1, 5], [126, -3.6, 6.6, 1, 0], [-135, -2.6, 7.2, 1, 5], [-90, -3.0, 7.0, 0, 5], [-45, -3.2, 6.8, 0, 5]]      # in the left hand, at arm's length: aslant as you see it from the side, upright and end on from the front (the last number is the row of its strip)
 const BOW_OUT := [[0, 0.6], [0, 0], [1.4, 0.8], [-2.6, 2.4], [0, 0.6], [0, 0], [-5.0, 3.0], [4.5, 4.0]]      # aimed: how far the bow hand is moved from the end of a straight arm, so that the stave stands beside your face and never before it (and is not lost behind your head)
-const UPRIGHT := [[-87, 7.2, 2.6, 1, 1.0], [-93, -2.8, 2.2, 1, 1.0], [-93, -2.8, 1.6, 1, 1.0], [-95, -6.2, 2.4, 0, 1.0], [-94, -7.4, 2.0, 0, 1.0], [-86, 4.6, 1.8, 0, 1.0], [-87, 3.6, 1.6, 0, 1.0], [-85, 6.0, 2.2, 1, 1.0]]      # a staff, its foot on the ground
+const UPRIGHT := [[-74, 8.6, 4.4, 1, 1.0], [-94, -3.4, 5.4, 1, 1.0], [-93, -3.4, 5.4, 1, 1.0], [-99, -6.4, 5.2, 0, 1.0], [-106, -8.6, 4.4, 0, 1.0], [-92, 1.0, 3.0, 0, 1.0], [-87, 4.2, 5.0, 0, 1.0], [-82, 6.0, 4.6, 1, 1.0]]      # a staff, its foot on the ground, held ahead of you ("in reality it would be more forward"); side on its top leans on ahead, clear of the face
 const GUARD := [[-58, 3.4, 1.0, 1, 1.0], [-122, -1.2, 1.4, 1, 0.9], [-132, -1.8, 1.4, 1, 0.8], [-130, -3.0, 1.4, 0, 0.9], [-122, -4.2, 0.6, 0, 1.0], [-62, 2.4, 1.0, 0, 1.0], [-56, 1.8, 1.2, 0, 1.0], [-46, 3.0, 1.2, 1, 0.9]]      # a blade held up on its own side, ready
 const SHIELD_LOW := [[1.8, 5.8, 2.0, 0.4, -1, 1], [1.6, 6.4, 2.4, 0.6, -1, 2], [0.6, 6.4, 2.0, 1.0, 1, 0], [-0.4, 6.6, 0.6, 1.0, 1, 0], [-0.6, 6.6, 0.8, 0.6, 1, 0], [-1.4, 6.6, -1.2, 0.8, 1, 2], [-0.6, 6.2, -2.0, 1.0, -2, 1], [-0.6, 6.0, -1.8, 0.6, -2, 1]]      # the left hand from its shoulder, the middle of the shield from that hand, its place in the drawing order (Player.lz), and what we see of it: its face (0), its back (1), or its face turned three quarters away (2)
 const FACES := [0.0, PI / 2, -PI / 2, PI / 4, -PI / 4]                # which way each side of a sheet looks, facing right
@@ -40,7 +43,7 @@ static func held(t: Array, v: int, lefty: bool, other := false) -> Array:
 	var i := way(v, lefty); if other: i = (12 - i) % 8
 	var q: Array = t[i]; var a := deg_to_rad(float(q[0])); var o := Vector2(float(q[1]), float(q[2]))
 	if lefty != other: a = PI - a; o.x = -o.x
-	return [a, o, int(q[3]) == 1, float(q[4])]
+	return [a, o, int(q[3]) == 1, float(q[4]), int(q[5]) if q.size() > 5 else 0]
 static func at_far(a: Vector2, far: float) -> Vector2: return Vector2(a.x, a.y * 0.5) * far      # so far out that way, held level: toward us or away it is seen half as long
 static func tipped(a: Vector2, by: float) -> Array:
 	## Something that stands upright, tipped over by so much (radians) toward where a points on the ground: the angle it is seen at, and how much of its length.
@@ -63,7 +66,7 @@ static func of(p: Player, row: int, side_: float, base_: Vector2, sm_: Vector2, 
 	var sm := base + Vector2(-(sm_.x - base_.x) - 2.0, sm_.y - base_.y) if flip else sm_; var so := base + Vector2(-(so_.x - base_.x) - 2.0, so_.y - base_.y) if flip else so_
 	var w := String(G.state.player.weapon); var K := Looks.scale(); var hang := Player.HANG * K; var out_m := signf(sm.x - base.x + 0.01) if row != 0 else side; var out_o := signf(so.x - base.x + 0.01) if row != 0 else side
 	var v := p.side_v; var lefty := p.lefty; var rest_m := sm + Vector2(0.4 * side if row == 0 else 0.0, hang) + swing(v, -stride); var rest_o := so + Vector2(-0.4 * side if row == 0 else 0.0, hang) + swing(v, stride)
-	var r := {"main": rest_m, "off": rest_o, "w": PI / 2, "slide": 0.0, "by": "main", "w2": 0.0, "by2": "", "shown": true, "shown2": false, "front": row != 2, "front2": row != 2, "arm": row != 2, "arm2": row == 1, "row": 0, "long": 1.0, "long2": 1.0, "tome": -1, "tome_at": Vector2.ZERO, "tome_front": row != 2, "hung": row != 0, "flip": flip}
+	var r := {"main": rest_m, "off": rest_o, "w": PI / 2, "slide": 0.0, "by": "main", "w2": 0.0, "by2": "", "shown": true, "shown2": false, "front": row != 2, "front2": row != 2, "arm": row != 2, "arm2": row == 1, "row": 0, "long": 1.0, "long2": 1.0, "how": 0, "how2": 0, "tome": -1, "tome_at": Vector2.ZERO, "tome_front": row != 2, "hung": row != 0, "flip": flip}
 	if w in ["bow", "crossbow"]: r["quiver"] = [0, 1, 2, 0, 2][v]; r["quiver_at"] = base + [Vector2(-5.0, -14.0), Vector2(7.0, -17.0), Vector2(1.0, -12.0), Vector2(-6.0, -15.0), Vector2(-1.0, -12.0)][v]
 	if sheathed:                                                      # in the shop: on your back, your hands free
 		var bs := side if row == 0 else (1.0 if row == 1 else -1.0) * (-1.0 if lefty else 1.0); r.main = rest_m; r.off = rest_o; r.arm = row == 1 or row == 0; r.arm2 = row == 1; r.front = row == 2; r["loose_at"] = base + Vector2(-2.0 * bs, -12.0) * K; r.w = -PI / 2 - 0.55 * bs
@@ -118,10 +121,10 @@ static func _axes(p: Player, r: Dictionary, row: int, side: float, base: Vector2
 	var hands := [sm, so]; var got := [Vector2.ZERO, Vector2.ZERO]; var pt := [0.0, 0.0]; var tn := [0.0, 0.0]; var both: bool = atk and not drawn and p.arms.away() >= 2 and p.arms.fought < 0.35 and p.atk_wind == 0.0
 	for i in 2:
 		var s: Vector2 = hands[i]; var o := side if row == 0 else (out_m if i == 0 else out_o); var sw := stride * (1.0 if i == 0 else -1.0)
-		var c := held(CARRY, p.side_v, p.lefty, i == 1); var h: Vector2 = s + (c[1] as Vector2) + swing(p.side_v, -sw) * 0.8; var g: float = c[0]; if i == 0: r.front = c[2]; r.arm = c[2]      # carried: heads low and ahead
+		var c := held(CARRY_LOW, p.side_v, p.lefty, i == 1); var h: Vector2 = s + (c[1] as Vector2) + swing(p.side_v, -sw) * 0.8; var g: float = c[0]; var how: int = c[4]; if i == 0: r.front = c[2]; r.arm = c[2]      # carried: heads low and ahead
 		else: r.front2 = c[2]; r.arm2 = c[2]
 		var mine: bool = i == p.arms.hand_i or both; var ready := charging or atk or p.arms.fought < 1.2
-		if ready: h = s + Vector2.from_angle(ang) * 4.2 + Vector2(0, 3.8); g = ang - side * 0.30 if row == 0 else (ang - 0.5 * o if row == 1 else ang + 0.5 * o)
+		if ready: how = 0; h = s + Vector2.from_angle(ang) * 4.2 + Vector2(0, 3.8); g = ang - side * 0.30 if row == 0 else (ang - 0.5 * o if row == 1 else ang + 0.5 * o)
 		if (charging or drawn) and mine:                                    # back and up, the head hanging behind
 			var q := chg if charging else wind; q = _ease(q); var lift := side if row == 0 else (-o if row == 1 else o)
 			var up := ang - lift * lerpf(0.7, 2.25, q); if row != 0: up = -PI / 2 + 0.5 * o * (1.0 if row == 1 else -1.0) * (1.0 if row == 1 else -1.0)
@@ -132,8 +135,8 @@ static func _axes(p: Player, r: Dictionary, row: int, side: float, base: Vector2
 			if int(f[1]) == i and is_instance_valid(f[0]) and f[0].phase == 2 and f[0].position.distance_to(p.position) < 58.0 and not (mine and (drawn or charging)):
 				var to: Vector2 = f[0].position - (p.position + s)
 				if (row == 0 and p.aim.x < 0.0) or p.over: to.x = -to.x
-				h = s + to.normalized() * 8.0; g = to.angle()
-		got[i] = _to(s, h); pt[i] = g; r["long" if i == 0 else "long2"] = float(c[3]) if not ready else (1.0 if (charging or drawn) and mine else Looks.seen(g, 0.0 if row == 0 else 1.0))
+				h = s + to.normalized() * 8.0; g = to.angle(); how = 0
+		got[i] = _to(s, h); pt[i] = g; r["how" if i == 0 else "how2"] = how if p.state != Player.DASH else 0; r["long" if i == 0 else "long2"] = float(c[3]) if not ready else (1.0 if (charging or drawn) and mine else Looks.seen(g, 0.0 if row == 0 else 1.0))
 	if p.state == Player.DASH: for i in 2: got[i] = (hands[i] as Vector2) - a * 4.5 + Vector2(0, 3.0); pt[i] = ang + PI
 	r.main = got[0]; r.off = got[1]; r.w = pt[0]; r.w2 = pt[1]; r["turn"] = tn[0]; r["turn2"] = tn[1]
 	if (charging or atk or p.arms.fought < 1.2) and row != 0: r.front = row == 1; r.front2 = row == 1; r.arm = row == 1; r.arm2 = row == 1
@@ -186,8 +189,8 @@ static func _staff(p: Player, r: Dictionary, row: int, side: float, base: Vector
 		if row == 1 and float(r.long) > 0.70 and not third: r.front = c[2] and p.side_v == 1      # (on its way over it passes behind your head, not across your face)
 		return
 	var plant := absf(stride) * 1.2 if moving else 0.0
-	r.main = stand + swing(p.side_v, stride) * 0.6 + Vector2(0, -plant); r.w = c[0]; r.front = c[2]; r.arm = c[2]
-	if row == 0: r.arm = true; r.w = up + (0.12 if moving else 0.06) * side * (1.0 + stride)
+	r.main = stand + swing(p.side_v, stride) * 0.6 + Vector2(0, -plant); r.w = c[0]; r.front = c[2]; r.arm = c[2]; r.slide = -3.4 - float((c[1] as Vector2).y)      # (its foot is on the ground, however high the hand has it)
+	if row == 0: r.arm = true; r.arm2 = false; r.w = float(c[0]) + 0.05 * side * stride      # (the near arm and the far one: `of` turns that round for facing left)
 	if ready and row == 0: r.main = stand + Vector2(0.4 * side, -0.6 - plant); r.w = up + 0.20 * side; r.slide = -4.0
 	r["free"] = p.state == Player.MOVE and not hurt_(p)
 	if p.state == Player.DASH: r.main = sm - a * 3.0 + Vector2(0, 2.5); r.w = ang + PI + 0.25 * side; r.slide = 0.0; r.front = false; r.arm = false
@@ -196,8 +199,8 @@ static func _staff(p: Player, r: Dictionary, row: int, side: float, base: Vector
 static func _wand(p: Player, r: Dictionary, row: int, side: float, base: Vector2, sm: Vector2, so: Vector2, a: Vector2, ang: float, atk: bool, drawn: bool, wind: float, rec: float, charging: bool, chg: float, shake: float, out_m: float, out_o: float, stride: float, rest_o: Vector2) -> void:
 	## The wand is flicked, a little up and then a little down; the tome lies open on the other hand while there is anything to fight, and shut at your side when not.
 	var gather: bool = p.state == Player.CHARGE and not charging; var open: bool = atk or charging or gather or p.arms.fought < 2.6; var way := side if row == 0 else out_m
-	var c := held(WAND_LOW, p.side_v, p.lefty); r.main = sm + (c[1] as Vector2) + swing(p.side_v, -stride) * 0.7; r.w = c[0]
-	r.long = c[3]; var side_way := Vector2(6.0 * out_m, 3.0) if p.side_v == 2 else (Vector2(-1.6, 1.2) if p.side_v == 3 and not p.lefty else Vector2.ZERO)      # (facing away: out past your head)
+	var c := held(CARRY, p.side_v, p.lefty); r.main = sm + (c[1] as Vector2) + swing(p.side_v, -stride) * 0.7; r.w = c[0]
+	r.long = c[3]; r.how = c[4] if not open and p.state != Player.DASH else 0; var side_way := Vector2(6.0 * out_m, 3.0) if p.side_v == 2 else (Vector2(-1.6, 1.2) if p.side_v == 3 and not p.lefty else Vector2.ZERO)      # (facing away: out past your head)
 	if open and not atk: r.main = sm + at_far(a, 4.6) + Vector2(0, 2.2) + side_way; r.w = ang - way * 0.35
 	if atk:
 		var alt := 1.0 if p.arms.hand_i == 0 else -1.0; var back := ang - way * 1.15 * alt
@@ -264,7 +267,7 @@ static func _knives(p: Player, r: Dictionary, row: int, side: float, base: Vecto
 				H[i] = (H[i] as Vector2).lerp(s + (Vector2(-4.4 * side, 3.8) if row == 0 else Vector2(4.4 * float(O[i]), 3.6) - a * 1.5), pull); G2[i] = lerp_angle(float(G2[i]), ang - sgn * 0.5 if row == 0 else ang + float(O[i]) * (-0.9 if row == 1 else 0.9), pull)
 	r.main = _to(sm, H[0]); r.off = _to(so, H[1]); r.w = G2[0]; r.w2 = G2[1]; r["turn"] = T[0]; r["turn2"] = T[1]
 	var lie := 0.0 if p.state == Player.STANCE or row == 0 else (1.0 if not atk else 0.8)      # (facing us or away, level: the points are toward us)
-	for i in 2: r["long" if i == 0 else "long2"] = Looks.seen(float(G2[i]), lie) if ready or p.state != Player.MOVE else float(held(CARRY, p.side_v, p.lefty, i == 1)[3])
+	for i in 2: var idle: bool = not ready and p.state == Player.MOVE; var c := held(CARRY, p.side_v, p.lefty, i == 1); r["long" if i == 0 else "long2"] = float(c[3]) if idle else Looks.seen(float(G2[i]), lie); r["how" if i == 0 else "how2"] = int(c[4]) if idle else 0
 	if row == 0: r.front = true; r.arm = true; r.front2 = atk and not drawn and (p.combo % 2 == 0) or p.state == Player.STANCE; r.arm2 = r.front2
 	elif row == 1: r.front = true; r.front2 = true
 	else: var show: bool = atk or p.state == Player.STANCE; r.front = false; r.front2 = false; r.arm = false; r.arm2 = false; if show and sin(ang) > -0.3: r.front = true; r.front2 = true
