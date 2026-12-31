@@ -8,7 +8,9 @@ extends WorkGame
 ##   3. Mend: trace each tear and crease from its gold dot with the glue brush. The closer to the line, the cleaner the mend.
 ##   4. Touch up: dip the brush in the ink that matches the picture around a faded spot, then dab the middle of the spot.
 ## A loupe at the side shows what is under the hand three times larger.
-## A damaged card dug up from the ground (card.old) lies face down all the while: nobody can tell what it is. Once it is done it turns over (card.real).
+## 2.0.1: A damaged card out of the ground (card.old) lies there face up, caked in dirt (Crust): nobody can tell what it is until the dirt comes off, and wiping it off
+## is how you find out. The rest is done to the card itself, as with any other. (In 2.0.0 it lay face down and only its back was ever cleaned.)
+## 2.0.1: Leave halfway and the card stays as it is, down to where the dirt still lies (pack, unpack); a worker's share of the work is there too (ahead): HalfDone.
 
 const CW := 136                 # the card, as large as the card page shows it
 const CH := 226
@@ -68,38 +70,150 @@ var motes := []                 # [pos, vel, life, colour, size]
 var step_sc := []
 var reveal := -1.0
 var said_worth := false
+var crust: ColorRect = null     # the dirt on a damaged card, and how thick it lies, for the shader
+var thick := PackedByteArray()
+var thick_img: Image
+var thick_tex: ImageTexture
+var crumbs := []                # what has come off it and lies round it on the bench: [where, how fast, how large, which brown, seconds under way]
+var crumble_t := 0.0
+var found := -1.0               # when the card came to light
 
 func begin() -> void:
 	view = "top"; steps = ["Clean", "Flatten", "Mend", "Touch up"]
 	card_inst = opts.get("card", {}); tool_note = ""
 	wr.seed = hash([int(card_inst.get("uid", 1)), int(card_inst.get("art", 0)), "wear"])
 	_views(); _dust(); _bends(); _tears(); _spots()
-	hint = "Wipe the dust off with the cloth. Don't scrub one spot."
-	if int(card_inst.get("uid", -1)) >= 0: G.restoring = int(card_inst.get("uid", -1))       # a worker at the same table leaves this one alone
+	hint = _hint_for(0)
+	if card_inst.has("uid"): G.restoring = int(card_inst.uid)            # a worker at the same table leaves this one alone
+	var hf = card_inst.get("half")
+	if hf is Dictionary: unpack(hf.get("h", {})); ahead(HalfDone.of(card_inst)); if step > 0: hint = _hint_for(step)
+	_keep(true)
+	if is_old() and step == 0:
+		for i in 34:                                                     # some of the dirt has come off on the bench already
+			var on_side := rng.randf() < CH / float(CW + CH); var off := rng.randf_range(1.0, 9.0) * rng.randf_range(0.4, 1.0); var u := rng.randf()
+			var c := CP + (Vector2(-off if rng.randf() < 0.5 else CW + off, u * CH) if on_side else Vector2(u * CW, -off if rng.randf() < 0.35 else CH + off)); crumbs.append([c, Vector2.ZERO, 1 + rng.randi() % 3, 2 + rng.randi() % 3, 1.0])
 func _exit_tree() -> void:
+	if not over: _keep(false)
 	if G.restoring == int(card_inst.get("uid", -2)): G.restoring = -1
+
+# ------------------------------------------------------------------ 2.0.1: how far it has come
+func _hint_for(s: int) -> String:
+	return [("Wipe the dust off with the cloth. Don't scrub one spot." if not is_old() else "Wipe off the dirt to see which card it is."), "Press on a bend and drag down until it lies flat.", "Trace each tear from its gold dot with the glue brush.", "Point at each ink to preview it on the spot. Dip in the match."][clampi(s, 0, 3)]
+func progress() -> float:
+	## How far the card has come, 0 to 1: a quarter for each step.
+	var part := 0.0
+	match step:
+		0: part = clampf((1.0 - _dust_left()) / (1.0 - DUST_DONE), 0.0, 0.99)
+		1: part = float(ridges.filter(func(r): return bool(r.done)).size()) / maxf(1.0, ridges.size())
+		2: for t in tears: part += (1.0 if bool(t.done) else clampf(float(t.prog) / maxf(1.0, (t.pts as PackedVector2Array).size()), 0.0, 0.99)) / maxf(1.0, tears.size())
+		3: part = float(spots.filter(func(s): return bool(s.done)).size()) / maxf(1.0, spots.size())
+		_: return 1.0
+	return (step + part) * 0.25
+var kept_t := 0.0
+func _keep(here: bool) -> void:
+	## Puts what has been done with the card. here: it is still in your hands.
+	if not opts.has("keep") or ending >= 0.0 and over: return
+	var p := progress(); (opts.keep as Callable).call(p if p > 0.004 else 0.0, {"hold": float(G.state.time) if here else 0.0, "h": pack() if p > 0.004 else {}}); kept_t = 0.0
+static func _squeeze(a: PackedFloat32Array) -> String:
+	var b := PackedByteArray(); b.resize(a.size())
+	for i in a.size(): b[i] = int(clampf(a[i], 0.0, 1.0) * 255.0)
+	return Marshalls.raw_to_base64(b.compress(FileAccess.COMPRESSION_DEFLATE))
+static func _swell(s, n: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array(); if not s is String or s == "" or (s as String).length() > 24000: return out
+	var raw := Marshalls.base64_to_raw(s); if raw.is_empty(): return out
+	var b := raw.decompress(n, FileAccess.COMPRESSION_DEFLATE); if b.size() != n: return out
+	out.resize(n); for i in n: out[i] = b[i] / 255.0
+	return out
+func pack() -> Dictionary:
+	var h := {"st": step, "sc": scores.duplicate(true), "ss": step_sc.duplicate(), "fn": faded_n, "r": [], "t": []}
+	if step == 0: h["g"] = _squeeze(grime)
+	for w in wear: if w > 0.05: h["w"] = _squeeze(wear); break
+	for r in ridges: h.r.append([snappedf(float(r.live), 0.01), bool(r.done), snappedf(float(r.sc), 0.001)])
+	for t in tears: h.t.append([int(t.prog), snappedf(float(t.dev), 0.01), snappedf(float(t.seen), 0.01), bool(t.done), snappedf(float(t.sc), 0.001)])
+	if step > 0:                                                         # which spots are faded was read off the picture as the dust came off: they stay the same ones
+		h["s"] = spots.map(func(s): return {"p": [s.p.x, s.p.y], "r": s.r, "rows": s.rows, "col": (s.col as Color).to_html(false), "inks": s.inks.map(func(c): return (c as Color).to_html(false)), "right": s.right, "near": s.near, "done": s.done, "got": (s.got as Color).to_html(false), "ink": int(s.get("ink", -1)), "sc": s.sc, "pos": s.pos, "own": s.own, "dab": [s.get("dab", s.p).x, s.get("dab", s.p).y]})
+		h["m"] = smudges.map(func(m): return [m[0].x, m[0].y, (m[1] as Color).to_html(false)]); h["real"] = sampled
+	return h
+func unpack(h) -> void:
+	## Sets the card out as it was left. Everything is checked: it may have come from a friend's game.
+	if not h is Dictionary or not h.has("st"): return
+	var st := clampi(int(h.st), 0, 3); step = st; faded_n = maxi(0, int(h.get("fn", 0)))
+	scores = []; step_sc = []
+	for s in h.get("sc", []): if s is Array and s.size() >= 2 and scores.size() < 4: scores.append([String(s[0]), clampf(float(s[1]), 0.0, 1.0)])
+	for v in h.get("ss", []): if step_sc.size() < 4: step_sc.append(clampf(float(v), 0.0, 1.0))
+	var g := _swell(h.get("g", ""), GW * GH); var w := _swell(h.get("w", ""), GW * GH)
+	for i in grime.size(): grime[i] = (g[i] if not g.is_empty() else grime[i]) if st == 0 else 0.0; wear[i] = w[i] if not w.is_empty() else 0.0
+	if st > 0: puff = 1.0
+	_all_px()
+	var rs: Array = h.get("r", []); for i in mini(rs.size(), ridges.size()): var r: Dictionary = ridges[i]; var q: Array = rs[i]; if q.size() >= 3 and bool(q[1]): r.done = true; r.live = clampf(float(q[0]), -4.0, 8.0); r.rest = r.live; r.sc = clampf(float(q[2]), 0.0, 1.0)
+	var ts: Array = h.get("t", []); for i in mini(ts.size(), tears.size()):
+		var t: Dictionary = tears[i]; var q: Array = ts[i]; if q.size() < 5: continue
+		t.prog = clampi(int(q[0]), 0, (t.pts as PackedVector2Array).size() - 1); t.dev = maxf(0.0, float(q[1])); t.seen = maxf(0.0, float(q[2])); t.done = bool(q[3]); t.sc = clampf(float(q[4]), 0.0, 1.0); t.t = 9.0
+	if st > 0 and h.get("s") is Array and not (h.s as Array).is_empty() and (h.s as Array).size() <= 6:
+		var out := []; var v2 := func(a) -> Vector2: return Vector2(clampf(float(a[0]), 0.0, CW), clampf(float(a[1]), 0.0, CH))
+		for s in h.s:
+			var inks: Array = (s.inks as Array).map(func(c): return Color.from_string(String(c), Color.GRAY))
+			if inks.size() != 4: return
+			out.append({"p": v2.call(s.p), "r": clampf(float(s.r), 3.0, 12.0), "rows": s.rows, "col": Color.from_string(String(s.col), Color.GRAY), "inks": inks, "right": clampi(int(s.right), 0, 3), "near": clampi(int(s.near), 0, 3), "done": bool(s.done), "got": Color.from_string(String(s.got), Color.WHITE), "sc": clampf(float(s.sc), 0.0, 1.0), "pos": clampf(float(s.pos), 0.0, 1.0), "own": bool(s.own), "dab": v2.call(s.dab)})
+			if int(s.ink) >= 0: out[-1]["ink"] = clampi(int(s.ink), 0, 3)
+		spots = out; sampled = bool(h.get("real", false))
+		for m in h.get("m", []): if smudges.size() < 12: smudges.append([v2.call(m), Color.from_string(String(m[2]), Color.GRAY)])
+func ahead(p: float) -> void:
+	## Whatever a worker has done to it since is done too: good work, whole steps of it, and as much of the next as they came to.
+	while step < 3 and p >= (step + 1) * 0.25 - 0.001: _staff_does(1.0)
+	var part := clampf(p * 4.0 - step, 0.0, 0.99)
+	if step < 4 and p > progress() + 0.004: _staff_does(part)
+	if step == 3 and not spots.is_empty() and spots.all(func(s): return bool(s.done)): _all_touched()
+func _staff_does(part: float) -> void:
+	var all: bool = part >= 1.0
+	match step:
+		0:                                                                 # wiped clean from the top down
+			for y in GH:
+				if not all and (1.0 - _dust_left()) >= part * (1.0 - DUST_DONE): break
+				for x in GW: grime[y * GW + x] = 0.0
+			if all: puff = 1.0; mark("Clean", HalfDone.STAFF); step_sc.append(HalfDone.STAFF); _scrubbed_spots()
+			_all_px()
+		1:
+			for i in ridges.size(): if (all or i < int(part * ridges.size() + 0.01)) and not bool(ridges[i].done): ridges[i].done = true; ridges[i].live = 0.0; ridges[i].rest = 0.0; ridges[i].sc = HalfDone.STAFF
+			if all: _judge("Flatten", ridges)
+		2:
+			for i in tears.size():
+				var t: Dictionary = tears[i]; var n: int = (t.pts as PackedVector2Array).size(); var f := clampf(part * tears.size() - i, 0.0, 1.0)
+				if bool(t.done): continue
+				if all or f >= 0.99: t.done = true; t.prog = n - 1; t.t = 9.0; t.sc = HalfDone.STAFF
+				elif int(f * n) > int(t.prog): t.seen = float(t.seen) + f * n - int(t.prog); t.prog = int(f * n)
+			if all: _judge("Mend", tears)
+		3:
+			for i in spots.size(): if i < int(part * spots.size() + 0.01) and not bool(spots[i].done): var s: Dictionary = spots[i]; s.done = true; s.ink = s.right; s.got = s.inks[s.right]; s.pos = 1.0; s.sc = HalfDone.STAFF; s.dab = s.p; s["staff"] = true
+	if all and step < 3: step += 1
+func _judge(name_: String, of: Array) -> void:
+	var sum := 0.0; for o in of: sum += float(o.sc)
+	mark(name_, sum / maxf(1.0, of.size())); step_sc.append(sum / maxf(1.0, of.size()))
+func _all_px() -> void:
+	for y in GH: for x in GW: _cell_px(x, y)
+	g_dirty = true
+func _all_touched() -> void:
+	## The last spot is done.
+	var sum := 0.0
+	for o in spots: sum += float(o.sc)
+	var s4 := clampf(sum / float(spots.size()) - 0.1 * smudges.size(), 0.0, 1.0); mark("Touch up", s4); step_sc.append(s4)
+	hint = "Restored."; reveal = age; Sfx.play("infuse", 0.5); wrap_up(2.0)
 
 # ------------------------------------------------------------------ the card and its wear, as one picture
 func _views() -> void:
 	vp = SubViewport.new(); vp.size = Vector2i(CW, CH); vp.transparent_bg = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; add_child(vp)
-	cv = CardView.new(); cv.hints = false; cv.face_down = is_old(); vp.add_child(cv); cv.show_card(card_inst if not is_old() else card_inst.real)
+	cv = CardView.new(); cv.hints = false; vp.add_child(cv); cv.show_card(card_inst)
 	layer = Control.new(); layer.size = Vector2(CW, CH); layer.mouse_filter = Control.MOUSE_FILTER_IGNORE; vp.add_child(layer); layer.draw.connect(_wear_paint)
 	plain_vp = SubViewport.new(); plain_vp.size = Vector2i(CW, CH); plain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	plain_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; add_child(plain_vp)
-	var pv := CardView.new(); pv.hints = false; pv.face_down = is_old(); plain_vp.add_child(pv); pv.show_card(card_inst if not is_old() else card_inst.real); pv.set_process(false); pv.shine = 1.2      # held still, with no band of light across it
+	var pv := CardView.new(); pv.hints = false; plain_vp.add_child(pv); pv.show_card(card_inst); pv.set_process(false); pv.shine = 1.2      # held still, with no band of light across it
 
-func is_old() -> bool: return card_inst.has("real")
-const FLIP := 0.55              # how long it takes to turn over
-var shown_face := false
-func _flip_w() -> float:
-	## How wide the card is drawn while it turns over: 1 but for that moment.
-	if not is_old() or reveal < 0.0: return 1.0
-	var k := clampf((age - reveal - 0.35) / FLIP, 0.0, 1.0)
-	if k >= 0.5 and not shown_face:
-		shown_face = true; cv.face_down = false; var v := clampi(int(card_inst.real.v), 0, 4); Sfx.play(["card", "card", "reward", "tame_ok", "win"][v], 0.9)
-		pop("%s %s" % ["Holo " + String(DB.RARITY[v]) if String(card_inst.real.get("finish", "")) == "holo" else String(DB.RARITY[v]), String(DB.species[card_inst.real.sp].name)], CP + Vector2(CW + 100.0, 60.0), (DB.RARITY_COL[v] as Color).lightened(0.3))
-	return absf(cos(k * PI))
+func is_old() -> bool: return bool(card_inst.get("old", false))
+func _found() -> void:
+	## The last of the dirt is off a damaged card: it can be read, and is named.
+	found = age; var v := clampi(int(card_inst.v), 0, 4); Sfx.play(["card", "card", "reward", "tame_ok", "win"][v], 0.9)
+	pop("%s %s" % ["Holo " + String(DB.RARITY[v]) if String(card_inst.get("finish", "")) == "holo" else String(DB.RARITY[v]), String(DB.species[card_inst.sp].name)], CP + Vector2(CW + 146.0, 50.0), (DB.RARITY_COL[v] as Color).lightened(0.35))
 
 func _dust() -> void:
 	## A coat of dust over the whole card, thick in places, with a darker smudge or two where it was handled.
@@ -114,7 +228,12 @@ func _dust() -> void:
 				var d := Vector2(x, y).distance_to(s[0]) / float(s[1])
 				if d < 1.0: g += 0.45 * (1.0 - d)
 			if x < 2 or y < 2 or x >= GW - 2 or y >= GH - 2: g += 0.2                      # dirt collects along the edges
-			grime[i] = clampf(g, 0.3, 1.0); wear[i] = 0.0; shade[i] = nz.get_noise_2d(x * 3.0 + 99.0, y * 3.0); dust0 += grime[i]
+			grime[i] = clampf(g, 0.3 if not is_old() else CAKED, 1.0); wear[i] = 0.0; shade[i] = nz.get_noise_2d(x * 3.0 + 99.0, y * 3.0); dust0 += grime[i]
+	if is_old():
+		thick.resize(GW * GH)
+		for i in grime.size(): thick[i] = int(grime[i] * 255.0)
+		thick_img = Image.create_from_data(GW, GH, false, Image.FORMAT_R8, thick); thick_tex = ImageTexture.create_from_image(thick_img)
+		crust = Crust.over(int(card_inst.get("uid", 1)), thick_tex); crust.size = Vector2(CW, CH); vp.add_child(crust)
 	g_img = Image.create(CW, CH, false, Image.FORMAT_RGBA8); w_img = Image.create(CW, CH, false, Image.FORMAT_RGBA8)      # 0.92.9: a pixel at a time, blended from the cells, so the drifts have smooth edges
 	for y in GH:
 		for x in GW: _cell_px(x, y)
@@ -124,9 +243,12 @@ func _cell_px(x: int, y: int) -> void:
 	## One cell of the dust picture (its 2 x 2 pixels): the dust over it, and under that a pale wash where the ink has been scrubbed away.
 	## 0.92.9: each pixel takes its dust from the four cells round it, blended, and sorts it into three thicknesses of one palette colour,
 	## so the dust lies in soft drifts with clean edges instead of a patchwork of squares; the wash in two strengths of the paper's colour.
+	if crust != null:                                                    # 2.0.1: the dirt on a damaged card is drawn by its shader, from how thick it lies
+		var i0 := y * GW + x; thick[i0] = int(clampf(grime[i0], 0.0, 1.0) * 255.0)
+		if wear[i0] <= 0.0 and wear[maxi(0, i0 - 1)] <= 0.0 and wear[mini(wear.size() - 1, i0 + 1)] <= 0.0: return
 	for py in range(y * 2, mini(CH, y * 2 + 2)):
 		for px in range(x * 2, mini(CW, x * 2 + 2)):
-			var g := _blend(grime, px, py); var w := _blend(wear, px, py)
+			var g := _blend(grime, px, py) if crust == null else 0.0; var w := _blend(wear, px, py)
 			var ga := 0.0
 			if g > 0.2: ga = 0.4 if g < 0.5 else (0.54 if g < 0.8 else 0.68)
 			var wa := roundf(clampf((w - 0.45) / 0.55, 0.0, 1.0) * 2.0) / 2.0 * 0.72
@@ -289,7 +411,7 @@ func _sample() -> void:
 	sampled = true; plain_img = img
 	if step == 0: _pick_spots()
 	else:
-		for s in spots: s.col = _mode_at(s.p, s.r)[0]; _shape(s); _inks(s)
+		for s in spots: s.col = _mode_at(s.p, s.r)[0]; _shape(s); _inks(s); if s.has("staff"): s.ink = s.right; s.got = s.inks[s.right]
 
 func _wear_paint() -> void:
 	## Drawn over the card in its own picture, so it bends with the card: faded spots, ink dabbed on, tears and creases, and the dust over all.
@@ -373,7 +495,8 @@ func press(p: Vector2) -> void:
 			if on_card(p): _dab(p - CP)
 
 func release(_p: Vector2) -> void:
-	wiping = false
+	wiping = false; _let_go(); _keep(true)
+func _let_go() -> void:
 	if pressing >= 0:
 		if pressure < 0.08: ridges[pressing].live = ridges[pressing].h; pressing = -1; return     # barely touched: nothing happened
 		_flatten(pressing)
@@ -395,19 +518,25 @@ func moved(p: Vector2, rel: Vector2) -> void:
 # ------------------------------------------------------------------ 1. clean
 const LIFT := 0.05             # 1.7.0: how fast a clean spot loses ink to the cloth. It takes a couple of seconds of steady scrubbing in one place
 const DUST_DONE := 0.10        # this little dust left and the rest brushes off by itself: no hunting for the last specks
+const CAKED := 0.52            # 2.0.1: the least dirt anywhere on a damaged card: more than its hardest clod needs to hold on (Crust.HARD), so nothing shows at first
+const CLINGS := 0.85           # and how well the cloth takes it up, beside dust
+const CRUMBLE := "dig_soil"    # the sound of it: soil, as it is dug, only soft and light
+const LOOSE := (Crust.THIN + Crust.HARD) / 2.0      # where a clod comes off, more or less: crumbs fly
 func _rub(a: Vector2, b: Vector2) -> void:
 	## 1.7.0: what the cloth does goes by how far it moves. It used to do a full wipe for every mouse report, so a fast mouse wore the ink
 	## through in one pass.
 	var far := a.distance_to(b); var n := int(far / 2.0) + 1; var part := clampf(far / (2.0 * n), 0.0, 1.0) if far > 0.0 else 0.5
-	var lo := Vector2i(GW, GH); var hi := Vector2i(-1, -1); var took := 0.0; var newly := 0; var lifting := false
+	var lo := Vector2i(GW, GH); var hi := Vector2i(-1, -1); var took := 0.0; var newly := 0; var lifting := false; var loose := 0
 	for k in n:
 		var q := to_card(a.lerp(b, float(k + 1) / float(n))) / 2.0; var cr := CLOTH_R / 2.0
 		for cy in range(maxi(0, int(q.y - cr)), mini(GH, int(q.y + cr) + 1)):
 			for cx in range(maxi(0, int(q.x - cr)), mini(GW, int(q.x + cr) + 1)):
 				var d := Vector2(cx + 0.5, cy + 0.5).distance_to(q)
 				if d >= cr: continue
-				var kk := 1.0 - d / cr; var amt := 0.17 * kk * part; var i := cy * GW + cx; var g := grime[i]
-				if g > 0.0: var tk := minf(g, amt); grime[i] = g - tk; amt -= tk; took += tk
+				var kk := 1.0 - d / cr; var amt := 0.17 * kk * part * (1.0 if crust == null else CLINGS); var i := cy * GW + cx; var g := grime[i]
+				if g > 0.0:
+					var tk := minf(g, amt); grime[i] = g - tk; amt -= tk; took += tk
+					if g > LOOSE and g - tk <= LOOSE: loose += 1
 				if amt > 0.0 and kk > 0.35:
 					var w0 := wear[i]; wear[i] = w0 + amt * LIFT / ease; wore = true
 					if w0 < 1.0 and wear[i] >= 1.0: newly += 1
@@ -420,7 +549,12 @@ func _rub(a: Vector2, b: Vector2) -> void:
 	if took > 0.02 and motes.size() < 90:
 		for i in mini(3, int(took * 3.0) + 1): motes.append([b + Vector2(rng.randf_range(-9, 9), rng.randf_range(-6, 6)), Vector2(rng.randf_range(-30, 30), rng.randf_range(-40, -10)), 0.0, DUST.lightened(rng.randf_range(0.0, 0.3)), 1.0 + float(rng.randi() % 2)])
 	if a.distance_to(b) > 0.5 and rub_t <= 0.0: rub_t = 0.2; Sfx.play("rustle", 0.22)
-	if newly > 0 and warn_t <= 0.0: warn_t = 1.0; pop("The ink faded", b + Vector2(0, -16), RED); Sfx.play("fumble", 0.35); say("You are cleaning one spot too much. Only wipe the dusty parts.")
+	if crust != null and loose > 0:                                      # clods come off: they crumble, and roll off the card
+		var way := (b - a).normalized() if far > 0.0 else Vector2.RIGHT.rotated(rng.randf() * TAU)
+		for i in mini(4, 1 + loose / 14):
+			if crumbs.size() < 130: crumbs.append([b + Vector2(rng.randf_range(-10, 10), rng.randf_range(-10, 10)), (way.rotated(rng.randf_range(-1.1, 1.1)) + (b - CP - Vector2(CW, CH) / 2.0).normalized() * 0.7) * rng.randf_range(90.0, 330.0), 1 + rng.randi() % 3, 2 + rng.randi() % 3, 0.0])
+		if crumble_t <= 0.0: crumble_t = 0.19; Sfx.play(CRUMBLE, rng.randf_range(0.13, 0.21), 0.12, 1.35)
+	if newly > 0 and warn_t <= 0.0: warn_t = 1.0; pop("The ink faded", b + Vector2(0, -16), RED); Sfx.play("fumble", 0.35); say("You are cleaning one spot too much. Only wipe the %s parts." % ("dusty" if not is_old() else "dirty"))
 	elif lifting and warn_t <= 0.0: warn_t = 1.0; pop("Easy", b + Vector2(0, -16), GOLD); say("This part is clean. Move on, or you will rub off the ink.")
 	if puff < 0.0 and _dust_left() <= DUST_DONE: _clean_done()
 
@@ -435,6 +569,7 @@ func _clean_done() -> void:
 	word(sc, "Spotless", "Clean, slightly faded", "Clean, but faded", CP + Vector2(CW / 2.0, 40.0)); Sfx.play("paper", 0.5)
 	for i in 24: motes.append([CP + Vector2(rng.randf_range(0, CW), rng.randf_range(0, CH)), Vector2(rng.randf_range(-20, 20), rng.randf_range(-50, -20)), 0.0, DUST.lightened(0.3), 2.0])
 	_scrubbed_spots(); next_step("Press on a bend and drag down until it lies flat.")
+	if is_old(): _found()
 
 func _scrubbed_spots() -> void:
 	## Wherever the ink was scrubbed away is one more faded spot to touch up, up to five in all.
@@ -524,11 +659,7 @@ func _dab(q: Vector2) -> void:
 	elif csc >= 0.6: pop("Slightly off", q + CP + Vector2(0, -14), GOLD); Sfx.play("beat_good", 0.6)
 	else: pop("Wrong ink", q + CP + Vector2(0, -14), RED); Sfx.play("fumble", 0.5)
 	Sfx.play("plop", 0.4); _splash(q + CP, col, 7); ink = -1
-	if spots.all(func(o): return bool(o.done)):
-		var sum := 0.0
-		for o in spots: sum += float(o.sc)
-		var s4 := clampf(sum / float(spots.size()) - 0.1 * smudges.size(), 0.0, 1.0); mark("Touch up", s4); step_sc.append(s4)
-		hint = "Restored." if not is_old() else "Restored. Turning it over..."; reveal = age; Sfx.play("infuse", 0.5); wrap_up(2.0 if not is_old() else 3.4)
+	if spots.all(func(o): return bool(o.done)): _all_touched()
 	else: say("Now the next spot. Dip the brush again.")
 
 func _splash(p: Vector2, c: Color, n: int) -> void:
@@ -536,10 +667,13 @@ func _splash(p: Vector2, c: Color, n: int) -> void:
 
 # ------------------------------------------------------------------ time
 func tick(dt: float) -> void:
-	rub_t -= dt; warn_t -= dt; off_t -= dt
+	rub_t -= dt; warn_t -= dt; off_t -= dt; crumble_t -= dt
 	if puff >= 0.0 and puff < 1.0:                                       # the last of the dust lifts away
 		puff += dt * 2.5
 		for i in grime.size(): grime[i] = grime[i] * 0.8
+		if crust != null:
+			for i in grime.size(): thick[i] = int(clampf(grime[i], 0.0, 1.0) * 255.0) if puff < 1.0 else 0
+			g_dirty = true
 	settle_t += dt
 	if step == 0 and wore and settle_t >= 0.25:                          # 1.7.0: ink that was only loosened settles again once the cloth has moved on
 		var c := to_card(mouse) / 2.0; wore = false
@@ -550,10 +684,13 @@ func tick(dt: float) -> void:
 			if wear[i] > 0.0: wore = true
 			if was > 0.4: _cell_px(i % GW, i / GW); g_dirty = true
 	if settle_t >= 0.25: settle_t = 0.0
-	if g_dirty: g_tex.update(g_img); w_tex.update(w_img); g_dirty = false
+	if g_dirty:
+		g_tex.update(g_img); w_tex.update(w_img); g_dirty = false
+		if crust != null: thick_img.set_data(GW, GH, false, Image.FORMAT_R8, thick); thick_tex.update(thick_img)
 	for t in tears:
 		if bool(t.done): t.t = float(t.t) + dt
-	if not sampled and spots.all(func(o): return not bool(o.done)): _sample()
+	if not sampled and spots.all(func(o): return not bool(o.done) or o.has("staff")): _sample()
+	kept_t += dt; if kept_t > 15.0: _keep(true)                          # (still in your hands)
 	if is_instance_valid(layer): layer.queue_redraw()
 
 func _process(dt: float) -> void:
@@ -561,20 +698,28 @@ func _process(dt: float) -> void:
 	for m in motes.duplicate():
 		m[2] = float(m[2]) + minf(dt, 0.05); m[0] = (m[0] as Vector2) + (m[1] as Vector2) * minf(dt, 0.05); m[1] = (m[1] as Vector2) + Vector2(0, 60) * minf(dt, 0.05)
 		if float(m[2]) > 0.7: motes.erase(m)
+	for c in crumbs.duplicate():                                         # what comes off slides a little way and lies still: beside the card it stays, on the card it is wiped along
+		if float(c[4]) >= ROLL: continue
+		c[4] = float(c[4]) + minf(dt, 0.05); c[0] = (c[0] as Vector2) + (c[1] as Vector2) * minf(dt, 0.05); c[1] = (c[1] as Vector2) * exp(-5.0 * minf(dt, 0.05))
+		if float(c[4]) >= ROLL and on_card(c[0], 1.0): crumbs.erase(c)
 	if over and not said_worth and not card_inst.is_empty() and not card_inst.get("worn", false):      # the work is done and the card counted as restored: what it is worth now
 		var ro := G.repair_of(card_inst)                                 # 0.90.0: a customer's card: what they will pay for it
 		said_worth = true; pop("Fee %s" % Coin.s(G.repair_fee(ro)) if not ro.is_empty() else "Now worth %s" % Coin.s(G.card_value(card_inst)), CP + Vector2(CW + 58.0, 20.0), GOLD)
 		if card_inst.get("mint", false): pop("Mint", CP + Vector2(CW / 2.0, 70.0), GREEN)
 
 # ------------------------------------------------------------------ drawing
+const ROLL := 0.5               # how long a crumb is under way
+func _crumb(c: Array) -> void:
+	var p := (c[0] as Vector2).round(); var n := int(c[2]); var s := int(c[3])
+	R(p.x + 1, p.y + 1, n, maxi(1, n - 1), Color(P("shadow", 0), 0.35)); R(p.x, p.y, n, maxi(1, n - 1), P("soil", s))
+	if n > 1: R(p.x, p.y, n - 1, 1, P("soil", s + 2))
 func paint() -> void:
 	var tex := vp.get_texture()
+	for c in crumbs: if float(c[4]) >= ROLL: _crumb(c)
 	for y in CH:                                                         # the shadow it throws on the bench: wider where the card stands up off it
 		var z := maxf(0.0, z_at(y)); R(CP.x + 3, CP.y + y + 3, CW + z * 1.3, 1, Color(P("shadow", 0), 0.36))
-	var fw := roundf(CW * _flip_w())
-	if fw < CW: draw_rect(Rect2(CP, Vector2(CW, CH)), Color(P("shadow", 0), 0.12))
-	draw_texture_rect(tex, Rect2(CP + Vector2(roundf((CW - fw) / 2.0), 0), Vector2(maxf(2.0, fw), CH)), false)
-	for y in CH if fw >= CW else 0:                                      # a bend: lit where it faces the lamp at the top of the bench, in shade where it faces away, a shine along its crest
+	draw_texture_rect(tex, Rect2(CP, Vector2(CW, CH)), false)
+	for y in CH:                                                         # a bend: lit where it faces the lamp at the top of the bench, in shade where it faces away, a shine along its crest
 		var z := z_at(y); var sl := z_at(y + 1) - z_at(y - 1)
 		if absf(z) < 0.05: continue
 		if sl < -0.03: R(CP.x + 1, CP.y + y, CW - 2, 1, Color(P("light_warm", 2), minf(0.42, -sl * 0.5)))
@@ -587,9 +732,11 @@ func paint() -> void:
 		1: _paint_flatten()
 		2: _paint_mend()
 		3: _paint_touch()
+	for c in crumbs: if float(c[4]) < ROLL: _crumb(c)
+	if found >= 0.0 and age - found < 1.3: _paint_found(age - found)
 	_tray(); _loupe(); _hand()
 	for m in motes: R((m[0] as Vector2).x, (m[0] as Vector2).y, float(m[4]), float(m[4]), Color(m[3] as Color, clampf(1.0 - float(m[2]) / 0.7, 0.0, 1.0)))
-	if reveal >= 0.0 and (not is_old() or shown_face): _paint_reveal(age - reveal - (0.35 + FLIP * 0.8 if is_old() else 0.0))
+	if reveal >= 0.0: _paint_reveal(age - reveal)
 
 func _hand() -> void:
 	## The tool for the step in hand, held where the hand is.
@@ -631,7 +778,7 @@ func _paint_clean() -> void:
 				var su := 0.0; var nn := 0
 				for y in range(by, mini(GH, by + 8), 2):
 					for x in range(bx, mini(GW, bx + 8), 2): su += grime[y * GW + x]; nn += 1
-				if su / maxi(1, nn) > 0.18: var gp := CP + Vector2(bx * 2 + 8, by * 2 + 8); var ga := 0.45 + 0.35 * sin(age * 5.0 + bx + by); R(gp.x - 2, gp.y, 5, 1, Color(P("gold", 4), ga)); R(gp.x, gp.y - 2, 1, 5, Color(P("gold", 4), ga))
+				if su / maxi(1, nn) > 0.18 and (crust == null or su / maxi(1, nn) < Crust.HARD): var gp := CP + Vector2(bx * 2 + 8, by * 2 + 8); var ga := 0.45 + 0.35 * sin(age * 5.0 + bx + by); R(gp.x - 2, gp.y, 5, 1, Color(P("gold", 4), ga)); R(gp.x, gp.y - 2, 1, 5, Color(P("gold", 4), ga))
 	if picked < 0.5 and not held and puff < 0.0:                                                          # rub it: back and forth across the card
 		var c := CP + Vector2(CW / 2.0, 88); cue_ring(c, 12); arrow(c + Vector2(-18, 20), c + Vector2(-52, 20)); arrow(c + Vector2(18, 20), c + Vector2(52, 20))
 
@@ -727,6 +874,18 @@ func _loupe() -> void:
 		R(c.x - 6, c.y, 4, 1, Color(P("ui_paper", 4), 0.7)); R(c.x + 3, c.y, 4, 1, Color(P("ui_paper", 4), 0.7)); R(c.x, c.y - 6, 1, 4, Color(P("ui_paper", 4), 0.7)); R(c.x, c.y + 3, 1, 4, Color(P("ui_paper", 4), 0.7))
 	else: _ringc(c.x, c.y, r - 3, 4, Color(P("foam", 1), 0.3), -1, -r * 0.2)                                  # the empty glass, catching a little light
 	R(c.x - r * 0.6, c.y - r * 0.62, 10, 2, Color(P("foam", 2), 0.25)); R(c.x - r * 0.68, c.y - r * 0.5, 2, 6, Color(P("foam", 2), 0.2))
+
+func _paint_found(t: float) -> void:
+	## A damaged card has come to light: a glow round it in the color of its rarity, stronger the rarer it is, and a band of light across it.
+	var v := clampi(int(card_inst.v), 0, 4); var gl := clampf(1.0 - absf(t - 0.35) / (0.55 + v * 0.1), 0.0, 1.0); var col := (DB.RARITY_COL[v] as Color).lightened(0.25)
+	for k in 2 + v / 2:
+		var x := CP.x - 1 - k; var y := CP.y - 1 - k; var w := CW + 2 + k * 2; var h := CH + 2 + k * 2; var gc := Color(col, gl * (0.8 - k * 0.2))
+		R(x, y, w, 1, gc); R(x, y + h - 1, w, 1, gc); R(x, y + 1, 1, h - 2, gc); R(x + w - 1, y + 1, 1, h - 2, gc)
+	var sweep := t / 0.8
+	if sweep < 1.4:
+		for y in CH:
+			var cx := lerpf(-60.0, CW + 60.0, sweep) - float(y) * 0.35; var x0 := clampf(cx - 7.0, 0.0, CW); var x1 := clampf(cx + 7.0, 0.0, CW)
+			if x1 > x0: R(CP.x + x0, CP.y + y, x1 - x0, 1, Color(P("foam", 2), 0.32))
 
 func _paint_reveal(t: float) -> void:
 	## Done: a band of light runs over the card, and it sparkles.

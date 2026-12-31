@@ -1,5 +1,5 @@
 class_name AltarView
-## The Essence Altar's page. 1.26.0: this is where you learn cards (Learn): 4 Common essence, 2 Uncommon or 1 of anything better teach you a new card of that rarity,
+## The Essence Altar's page. 1.26.0: this is where you learn cards (Learn): 4 essence of one rarity teach you a new card of that rarity,
 ## and from then on you print it for paper and ink. On the left, the essence in the shop's stock as a tray of glowing orbs, one row for each rarity, with
 ## how much of it a card takes. On the right, the basin: the essence picked, hanging over the altar's bowl, what it teaches, how much you know already, and the
 ## buttons that do it. Along the bottom, the cards learned most recently, and Learn all.

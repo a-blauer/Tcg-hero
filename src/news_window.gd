@@ -21,7 +21,7 @@ static func lines(news: Dictionary) -> Array:
 	if not gone.is_empty(): staff += " %s on leave. You can call them back when there is room." % ("%s is" % String(gone[0]) if gone.size() == 1 else ("%s and %s are" % [gone[0], gone[1]] if gone.size() == 2 else "%d of yours are" % gone.size()))
 	if bool(news.get("rooms", false)): staff += " One Staff Lockers and one Staff Room are enough now, so the cost of the others is back in your shop."
 	return [["clock", "Open from 2 pm to 8 pm", "The shop opens and closes by itself. As many customers come in as before. Use the morning to print cards, or go out."],
-		["essence", "Essence teaches you cards", "4 Common, 2 Uncommon, or 1 Rare or better essence teaches you a new card. After that you can print it as often as you like, for paper and ink. You already know every card you have printed before."],
+		["essence", "Essence teaches you cards", "4 essence of one rarity teach you a new card of that rarity. After that you can print it as often as you like, for paper and ink. You already know every card you have printed before."],
 		["gold", "Customers have budgets", "Most have a little to spend and a few have a lot, so expensive cards take longer to sell. Put out something for everyone."],
 		["booster", "Booster packs", "You need to know 8 Commons and 3 Rares to make them, and every card in a pack is different. Each new Rare you learn makes your packs worth more."],
 		["wages", "Three people on staff", staff], ["star", "Every morning", "You'll see what is running low and what to do next. Pin a task to keep it on the left of your screen."]]

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TCG Hero card balance</title>
+<meta name="claude:search" content="Every card of the pixel-art card game TCG Hero on one page, drawn as in the game, with its cost, attack, health, speed, keywords, text and how often decks with it win in simulated matches. Search and filter the cards, click one, and enter new numbers, new words, a mark (too strong, fine, too weak) and a note. Everything is saved, and the changes can be copied as a list. Dark purple look with parchment and gold, like a card table at night.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+20&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--night:#24164a;--deep:#180e33;--plum:#3a2568;--line:#6a4ea3;--paper:#f0ddb0;--ink:#3b2233;--gold:#ffc861;--rose:#ff9db0;--text:#f6ecff;--soft:#cdbbe6;--red:#d2385c;--green:#2f8f5b;--blue:#3f7fd0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--night);color:var(--text);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Jersey 20",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1400px;margin:0 auto;padding-inline:max(16px,2.4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--deep);border-bottom:3px solid var(--gold);padding-block:18px 16px}
+h1{font-size:clamp(34px,5vw,48px);color:#fff3d6}
+.top p{margin:4px 0 0;max-width:44em;color:var(--soft)}
+</style>
+<header class="top"><div class="wrap">
+<h1>TCG Hero card balance</h1>
+<p>Click a card and change its numbers, mark it or write a note. It is saved as you go, and I put it into the game from here.</p>
+</div></header>
+
+<style>
+.tools{position:sticky;top:0;z-index:4;background:var(--plum);padding-block:10px;border-bottom:2px solid var(--line)}
+.tools .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools input,.tools select,.tools button{background:var(--deep);border:2px solid var(--line);border-radius:6px;min-height:44px;padding:0 10px;font-size:16px}
+.tools input{flex:1 1 190px}
+.tools button:hover,.tools select:hover{border-color:var(--gold)}
+#mine[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+#count{flex:1 1 100%;color:var(--soft);font-size:15px}
+@media(max-width:700px){.tools{position:static}.tools select{flex:1 1 40%}}
+</style>
+<section class="tools"><div class="wrap">
+<input id="find" type="search" placeholder="Find a card or a word on it" aria-label="Find a card">
+<select id="kind" aria-label="Kind of card"><option value="">All kinds</option><option value="creature">Creatures</option><option value="spell">Spells</option><option value="utility">Utility</option><option value="gear">Gear</option><option value="trap">Traps</option><option value="field">Fields</option></select>
+<select id="cost" aria-label="Cost"><option value="">Any cost</option></select>
+<select id="where" aria-label="Zone or keyword"><option value="">Any zone or keyword</option></select>
+<select id="sort" aria-label="Order"><option value="strong">Strongest first</option><option value="weak">Weakest first</option><option value="cost">By cost</option><option value="name">By name</option></select>
+<button id="mine" type="button" aria-pressed="false">Only my changes</button>
+<div id="count">Loading the cards…</div>
+</div></section>
+
+<style>
+.board{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:22px;padding-block:18px 40px;align-items:start}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;align-items:start}
+.pic{display:block;width:100%;aspect-ratio:272/452;background-size:500% 200%;border-radius:4px}
+#grid button{position:relative;background:none;border:0;padding:6px 6px 8px;border-radius:8px;text-align:left}
+#grid button:hover{background:var(--plum)}
+#grid button.sel{background:var(--gold);color:var(--ink)}
+.wr{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums}
+.wr i{height:6px;border-radius:3px;background:#0006;position:relative;overflow:hidden}
+.wr i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c);border-radius:3px}
+.said{display:block;font-size:14px;line-height:1.3;margin-top:4px;color:var(--gold);font-weight:600;overflow-wrap:anywhere}
+#grid button.sel .said{color:inherit}
+.tag{position:absolute;top:0;right:0;font-size:13px;font-weight:600;line-height:1;padding:6px 8px;border-radius:6px;color:#fff;background:var(--blue)}
+.tag.strong{background:var(--red)}.tag.fine{background:var(--green)}
+#none{color:var(--soft);padding:30px 6px}
+@media(max-width:1000px){.board{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#card{position:sticky;top:112px;max-height:calc(100vh - 126px);overflow:auto;background:var(--deep);border:2px solid var(--line);border-radius:10px;padding:16px}
+#card .face{display:grid;grid-template-columns:152px minmax(0,1fr);gap:16px}
+#card h2{font-size:32px;color:#fff3d6}
+#card p{margin:6px 0 0;color:var(--soft);font-size:15px;line-height:1.4}
+.marks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+.marks button,.kws button,.foot button{background:var(--night);border:2px solid var(--line);border-radius:6px;min-height:44px;padding:0 8px;font-weight:600}
+.marks button:hover,.kws button:hover,.foot button:hover{border-color:var(--gold)}
+.marks [data-m=strong][aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.marks [data-m=fine][aria-pressed=true]{background:var(--green);border-color:var(--green)}
+.marks [data-m=weak][aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:16px}
+.num label{display:flex;justify-content:space-between;font-weight:600;gap:8px}
+.num label span{color:var(--soft);font-weight:400;font-size:14px;white-space:nowrap}
+.num div{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;margin-top:4px}
+.num button,.num input{background:var(--night);border:2px solid var(--line);min-height:44px;font-size:20px;text-align:center;padding:0}
+.num button:first-child{border-radius:6px 0 0 6px;border-right:0}.num button:last-child{border-radius:0 6px 6px 0;border-left:0}
+.num input{appearance:textfield;-moz-appearance:textfield;width:100%}
+.num input::-webkit-inner-spin-button{appearance:none}
+.num.new input{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:600}
+.num.new label span{color:var(--gold);font-weight:600}
+.num button:hover{border-color:var(--gold)}
+#card h3{font-size:22px;color:var(--gold);margin:18px 0 6px}
+.kws{display:flex;flex-wrap:wrap;gap:6px}
+.kws button{min-height:38px;font-weight:400;font-size:15px}
+.kws button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.kws button.new{outline:3px solid var(--gold);outline-offset:-1px}
+#card textarea{width:100%;background:var(--night);border:2px solid var(--line);border-radius:6px;padding:8px 10px;font-size:16px;line-height:1.4;resize:vertical;display:block}
+#card textarea.new{border-color:var(--gold)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.foot #back{flex:1 1 auto}
+#saved{flex:1 1 100%;font-size:14px;color:var(--soft);min-height:1.5em}
+#shut{display:none}
+@media(max-width:1000px){
+#card{position:fixed;inset:auto 0 0 0;top:auto;max-height:86vh;border-radius:14px 14px 0 0;border-inline:0;border-bottom:0;border-top:3px solid var(--gold);z-index:6;display:none;box-shadow:0 -20px 60px #0009}
+#card.open{display:block}
+#shut{display:block;position:sticky;top:0;margin:-6px 0 0 auto;background:var(--gold);color:var(--ink);border:0;border-radius:6px;min-height:44px;padding:0 16px;font-weight:600;z-index:1}
+}
+@media(max-width:1000px){#card h2{padding-right:76px}#shut{position:absolute;top:12px;right:12px;margin:0}}
+@media(max-width:420px){#card .face{grid-template-columns:112px minmax(0,1fr)}}
+</style>
+<main class="wrap board">
+<div><div id="grid"></div><p id="none" hidden>No card matches. Clear the search or choose "All kinds".</p></div>
+<aside id="card" aria-label="The card you picked">
+<button id="shut" type="button">Close</button>
+<div class="face"><span class="pic" id="face" role="img"></span><div><h2 id="name"></h2><p id="what"></p><p id="wins"></p><p id="tip"></p></div></div>
+<div class="marks" role="group" aria-label="What you think of it"><button type="button" data-m="strong" aria-pressed="false">Too strong</button><button type="button" data-m="fine" aria-pressed="false">Fine</button><button type="button" data-m="weak" aria-pressed="false">Too weak</button></div>
+<div class="nums" id="nums"></div>
+<div id="kwbox"><h3>Keywords</h3><div class="kws" id="kws"></div><p id="kwsay"></p></div>
+<h3><label for="words">What it says</label></h3>
+<textarea id="words" rows="3" maxlength="160"></textarea>
+<h3><label for="note">Your note</label></h3>
+<textarea id="note" rows="3" maxlength="1000" placeholder="What bothers you about it, or what it should do"></textarea>
+<div class="foot"><button id="prev" type="button">Previous</button><button id="next" type="button">Next card</button><button id="back" type="button">Undo my changes to it</button><div id="saved" role="status"></div></div>
+</aside>
+</main>
+
+<style>
+.list{background:var(--deep);border-top:2px solid var(--line);padding-block:26px 60px}
+.list header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px}
+.list h2{font-size:34px;color:var(--gold);flex:1 1 auto}
+.list header button{background:var(--gold);color:var(--ink);border:0;border-radius:6px;min-height:46px;padding:0 18px;font-weight:600}
+.list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:2px 28px}
+.list li button{width:100%;background:none;border:0;border-bottom:1px solid #523a83;padding:10px 4px;text-align:left;line-height:1.4}
+.list li button:hover{background:var(--plum)}
+.list li b{color:#fff3d6}
+.list p{color:var(--soft);margin:0}
+</style>
+<section class="list"><div class="wrap">
+<header><h2 id="howmany">Your changes</h2><button id="copy" type="button">Copy the list</button></header>
+<p id="empty">Nothing yet. What you change on a card shows up here.</p>
+<ul id="list"></ul>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s), make=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const KEY='tcg-hero-cards', NUM=[['cost','Cost',0,10],['atk','Attack',0,20],['hp','Health',1,30],['spd','Speed',1,9]], WORD={cost:'cost',atk:'attack',hp:'health',spd:'speed'};
+const KIND={creature:'Creature',spell:'Spell',utility:'Utility card',gear:'Gear',trap:'Trap',field:'Field'}, MARK={strong:'Too strong',fine:'Fine',weak:'Too weak'};
+let cards=[],by={},kw=[],ch={},db=null,sel=null,shown=[],tile={},timer={},onlyMine=false;
+
+/* what he changed --------------------------------------------------------- */
+const mine=id=>ch[id]||{};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const touched=id=>{const m=ch[id];return !!m&&Object.keys(m).some(k=>k!=='at')};
+const val=(c,f)=>mine(c.id)[f]??c[f];
+function lines(id){
+  const c=by[id],m=mine(id),out=[];
+  for(const [f] of NUM)if(m[f]!=null)out.push(WORD[f]+' '+c[f]+' → '+m[f]);
+  if(m.kw){const n=k=>kw.find(q=>q[0]===k)?.[1]||k;for(const k of m.kw)if(!c.kw.includes(k))out.push('gets '+n(k));for(const k of c.kw)if(!m.kw.includes(k))out.push('loses '+n(k))}
+  if(m.text!=null)out.push(m.text===''?'no text':'says: "'+m.text+'"');
+  return out;
+}
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(ch))}catch(e){}}
+function save(id){
+  ch[id]={...mine(id),at:new Date().toISOString()};keep();paint(id);tally();
+  $('#saved').textContent=db?'Saving…':'Saved on this device.';clearTimeout(timer[id]);
+  timer[id]=setTimeout(()=>{if(!db)return;db.doc('cards/'+id).set(ch[id]).then(()=>{if(sel===id)$('#saved').textContent='Saved.'}).catch(()=>{$('#saved').textContent='This could not be saved online. Use "Copy the list" at the bottom and paste it to me.'})},500);
+}
+function put(id,f,v){
+  const c=by[id],m={...mine(id)},now=c[f];
+  if(v==null||v===''&&f!=='text'||same(v,now))delete m[f];else m[f]=v;
+  ch[id]=m;save(id);
+}
+
+/* the cards ----------------------------------------------------------------- */
+const face=(e,c)=>{e.style.backgroundImage='url(sheets/'+String(c.s[0]).padStart(2,'0')+'.webp)';e.style.backgroundPosition=c.s[1]*25+'% '+c.s[2]*100+'%'};
+const see=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){see.unobserve(e.target);face(e.target,by[e.target.dataset.id])}},{rootMargin:'400px'});
+const tone=w=>w>=54?'#ff6b7e':w<=46?'#6aa5ff':'#8fd19a';
+function paint(id){
+  const t=tile[id];if(!t)return;const m=mine(id),L=lines(id);
+  t.said.textContent=L.length?L.slice(0,3).join(', ')+(L.length>3?'…':''):(m.note?m.note.slice(0,60)+(m.note.length>60?'…':''):'');t.said.hidden=!t.said.textContent;
+  t.tag.hidden=!touched(id);t.tag.className='tag '+(m.mark||'');t.tag.textContent=m.mark?MARK[m.mark]:'Changed';
+  t.b.classList.toggle('sel',sel===id);
+}
+function build(c){
+  const img=make('span',{className:'pic'}),bar=make('i'),tag=make('span',{className:'tag',hidden:true}),said=make('span',{className:'said',hidden:true});
+  bar.style.setProperty('--w',Math.max(4,Math.min(100,(c.win-40)*5))+'%');bar.style.setProperty('--c',tone(c.win));
+  img.dataset.id=c.id;see.observe(img);
+  const b=make('button',{type:'button',ariaLabel:c.name},img,tag,make('span',{className:'wr'},make('span',{textContent:c.win+'% wins'}),bar),said);
+  b.onclick=()=>pick(c.id,true);tile[c.id]={b,tag,said};return b;
+}
+function list(){
+  const q=$('#find').value.trim().toLowerCase(),k=$('#kind').value,co=$('#cost').value,w=$('#where').value,s=$('#sort').value;
+  shown=cards.filter(c=>(!k||c.kind===k)&&(co===''||(co==='6'?c.cost>=6:c.cost===+co))&&(!w||(w.startsWith('k:')?(c.kw||[]).includes(w.slice(2)):w.startsWith('r:')?c.rarity===w.slice(2):c.zone===w))&&(!onlyMine||touched(c.id))&&(!q||(c.name+' '+c.text+' '+(c.kw||[]).join(' ')+' '+(mine(c.id).note||'')).toLowerCase().includes(q)));
+  const n=(a,b)=>a.name.localeCompare(b.name);
+  shown.sort(s==='name'?n:s==='cost'?(a,b)=>a.cost-b.cost||n(a,b):s==='weak'?(a,b)=>a.win-b.win||n(a,b):(a,b)=>b.win-a.win||n(a,b));
+  $('#grid').replaceChildren(...shown.map(c=>tile[c.id].b));$('#none').hidden=shown.length>0;tally();
+}
+function tally(){
+  const all=cards.filter(c=>touched(c.id));
+  $('#count').textContent=shown.length+' of '+cards.length+' cards'+(all.length?' · you have changed or marked '+all.length:'')+'. "Wins" is how often a deck with the card in it won, over 12,000 simulated matches between equal players. 50% is average.';
+  $('#howmany').textContent=all.length?'Your changes: '+all.length+(all.length===1?' card':' cards'):'Your changes';$('#empty').hidden=all.length>0;$('#copy').hidden=!all.length;
+  $('#list').replaceChildren(...all.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{
+    const m=mine(c.id),t=[MARK[m.mark],...lines(c.id)].filter(Boolean).join(', '),b=make('button',{type:'button'},make('b',{textContent:c.name}),t?': '+t:'',m.note?(t?'. ':': ')+'Note: '+m.note:'');
+    b.onclick=()=>{pick(c.id,true);tile[c.id].b.scrollIntoView({block:'center'})};return make('li',{},b)}));
+}
+
+/* the card in hand -------------------------------------------------------------- */
+function pick(id,open){
+  const was=sel;sel=id;if(was)paint(was);paint(id);const c=by[id];
+  face($('#face'),c);$('#face').setAttribute('aria-label',c.name);$('#name').textContent=c.name;
+  $('#what').textContent=KIND[c.kind]+(c.zone?', '+c.zone:'')+(c.rarity?', '+c.rarity:'');
+  $('#wins').textContent='Decks with it win '+c.win+'% of simulated matches.';$('#tip').textContent=c.tip||'';
+  $('#saved').textContent='';form();if(open)$('#card').classList.add('open');$('#card').scrollTop=0;
+}
+function form(){
+  const c=by[sel],m=mine(sel);
+  for(const b of document.querySelectorAll('.marks button'))b.setAttribute('aria-pressed',String(m.mark===b.dataset.m));
+  for(const [f] of NUM){const box=$('#n-'+f),i=$('#i-'+f);box.hidden=c[f]==null;if(c[f]==null)continue;if(document.activeElement!==i)i.value=val(c,f);box.classList.toggle('new',m[f]!=null);box.querySelector('span').textContent=m[f]!=null?'was '+c[f]:'now '+c[f]}
+  $('#kwbox').hidden=c.kind!=='creature';
+  if(c.kw){const on=val(c,'kw');for(const b of document.querySelectorAll('#kws button')){const k=b.dataset.k;b.setAttribute('aria-pressed',String(on.includes(k)));b.classList.toggle('new',on.includes(k)!==c.kw.includes(k))}
+    $('#kwsay').textContent=on.map(k=>{const q=kw.find(x=>x[0]===k);return q?q[1]+': '+q[2]:''}).join(' ')}
+  const w=$('#words'),n=$('#note');if(document.activeElement!==w)w.value=val(c,'text');w.classList.toggle('new',m.text!=null);if(document.activeElement!==n)n.value=m.note||'';
+  $('#back').disabled=!touched(sel);
+}
+$('#nums').append(...NUM.map(([f,name,lo,hi])=>{
+  const i=make('input',{id:'i-'+f,type:'number',inputMode:'numeric',min:lo,max:hi,step:1}),set=v=>{put(sel,f,Math.max(lo,Math.min(hi,Math.round(v))));form()};
+  const dn=make('button',{type:'button',textContent:'−'}),up=make('button',{type:'button',textContent:'+'});dn.setAttribute('aria-label',name+' down');up.setAttribute('aria-label',name+' up');
+  dn.onclick=()=>{set(+val(by[sel],f)-1);i.value=val(by[sel],f)};up.onclick=()=>{set(+val(by[sel],f)+1);i.value=val(by[sel],f)};
+  i.oninput=()=>{if(i.value!==''&&Number.isFinite(+i.value))set(+i.value)};i.onblur=()=>{i.value=val(by[sel],f)};
+  const l=make('label',{htmlFor:'i-'+f},name,make('span'));return make('div',{className:'num',id:'n-'+f},l,make('div',{},dn,i,up))}));
+for(const b of document.querySelectorAll('.marks button'))b.onclick=()=>{put(sel,'mark',mine(sel).mark===b.dataset.m?null:b.dataset.m);form()};
+$('#words').oninput=e=>{put(sel,'text',e.target.value.trim()===by[sel].text?null:e.target.value.trim());form()};
+$('#note').oninput=e=>{put(sel,'note',e.target.value);form()};
+$('#back').onclick=()=>{ch[sel]={};save(sel);form();$('#words').value=by[sel].text;$('#note').value=''};
+const step=d=>{if(!shown.length)return;const i=shown.findIndex(c=>c.id===sel);const c=shown[(i+d+shown.length)%shown.length];pick(c.id,true);tile[c.id].b.scrollIntoView({block:'nearest'})};
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);$('#shut').onclick=()=>$('#card').classList.remove('open');
+addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}if(e.key==='Escape')$('#card').classList.remove('open')});
+for(const id of ['find','kind','cost','where','sort'])$('#'+id).addEventListener('input',list);
+$('#mine').onclick=()=>{onlyMine=!onlyMine;$('#mine').setAttribute('aria-pressed',String(onlyMine));list()};
+$('#copy').onclick=async()=>{
+  const t=cards.filter(c=>touched(c.id)).map(c=>{const m=mine(c.id);return c.name+': '+[MARK[m.mark],...lines(c.id),m.note?'Note: '+m.note:''].filter(Boolean).join('; ')}).join('\n');
+  try{await navigator.clipboard.writeText(t);$('#copy').textContent='Copied'}catch(e){$('#copy').textContent='Copying is blocked here'}setTimeout(()=>$('#copy').textContent='Copy the list',1800)};
+
+/* start ----------------------------------------------------------------------------- */
+async function start(d){
+  try{ch=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){ch={}}
+  let D;try{D=await (await fetch('cards.json')).json()}catch(e){$('#count').textContent='The cards did not load. Reload the page to try again.';return}
+  cards=D.cards;kw=D.kw;for(const c of cards)by[c.id]=c;
+  $('#cost').append(...[0,1,2,3,4,5].map(n=>new Option('Cost '+n,n)),new Option('Cost 6 and up',6));
+  const g=(n,o)=>{const e=document.createElement('optgroup');e.label=n;e.append(...o);return e},zones=[...new Set(cards.map(c=>c.zone).filter(Boolean))];
+  $('#where').append(g('Keyword',kw.map(k=>new Option(k[1],'k:'+k[0]))),g('Creatures from',zones.map(z=>new Option(z,z))),g('Spells and others by rarity',['Common','Uncommon','Rare','Epic','Mythic'].map(r=>new Option(r,'r:'+r))));
+  $('#kws').append(...kw.map(k=>{const b=make('button',{type:'button',textContent:k[1],title:k[2]});b.dataset.k=k[0];b.onclick=()=>{const c=by[sel],on=[...val(c,'kw')],i=on.indexOf(k[0]);if(i<0)on.push(k[0]);else on.splice(i,1);const o=kw.map(q=>q[0]).filter(q=>on.includes(q));put(sel,'kw',same([...o].sort(),[...c.kw].sort())?null:o);form()};return b}));
+  for(const c of cards)build(c);
+  for(const f of ['find','kind','cost','where','sort'])if(d?.[f])$('#'+f).value=d[f];
+  for(const id in ch)if(by[id])paint(id);
+  list();pick(by[d?.sel]?d.sel:shown[0]?.id||cards[0].id,false);
+  const c=await (window.claude?.use?.('db')??null);if(!c)return;db=c;
+  db.collection('cards').onSnapshot(q=>{let any=false;for(const s of q.docs){const m=s.data();if(by[s.id]&&!(ch[s.id]?.at>m.at)&&!same(ch[s.id],m)){ch[s.id]={...m};paint(s.id);any=true;if(s.id===sel)form()}}if(any){keep();tally()}},()=>{});
+  for(const id in ch)if(by[id]&&ch[id].at)db.doc('cards/'+id).get().then(s=>{if(!s.exists||!(s.data().at>=ch[id].at))return db.doc('cards/'+id).set(ch[id])}).catch(()=>{});
+}
+window.claude?.hot?.snapshot(()=>({sel,find:$('#find').value,kind:$('#kind').value,cost:$('#cost').value,where:$('#where').value,sort:$('#sort').value}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

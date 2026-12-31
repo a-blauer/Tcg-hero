@@ -126,6 +126,7 @@ const HANG := 6.0                # 0.92.0: how far below its shoulder a hanging 
 var hand2: Node2D                # the other hand's weapon: the second dagger
 var weapon2: Sprite2D
 var arms_b: Node2D
+var arms_m: Node2D              # 2.0.1: sleeves that lie under the beard and the hair: a child of the figure
 var arms_f: Node2D
 var gloves_f: Node2D            # the front hands again, over what they hold: a fist closes around a grip
 var lz := [1, -1, -1]            # in front of the body (1) or behind it (-1): weapon, second weapon, shield. Never a z_index: the whole figure must sort as one thing against trees and walls
@@ -155,6 +156,7 @@ func _ready() -> void:
 	arm_mat = Looks.material(look)
 	for nm in ["armo", "armm"] + Looks.FACE_ORDER + ["hair", "beard", "boots", "helm", "hat"]:      # the face, hair, and what is worn on the feet and the head, are laid over the body, frame for frame, and take its colours
 		var o := Sprite2D.new(); o.hframes = 17; o.vframes = Looks.ROWS; o.offset = body.offset; o.visible = false; o.use_parent_material = not nm in ["armo", "armm"]; body.add_child(o); worn_spr[nm] = o
+		if nm == "armm": arms_m = Node2D.new(); arms_m.draw.connect(func(): draw_arms(arms_m, arm_data, true, sleeve_col, glove_col, 3)); body.add_child(arms_m)      # 2.0.1: sleeves at your sides, under the beard and the hair
 		if not o.use_parent_material: o.material = arm_mat
 	hand = Node2D.new(); hand.position = Vector2(0, -9); rig.add_child(hand)
 	weapon = Sprite2D.new(); weapon.centered = false; hand.add_child(weapon)
@@ -236,25 +238,42 @@ static func draw_arms(node: Node2D, arm_data: Array, front: bool, sleeve_col: Ar
 	## Two straight pieces from shoulder to hand, bent at an elbow that hangs down; then the fist, closed on whatever it holds.
 	## 0.92.0: drawn as pixel art, worked out every frame: a sleeve two pixels wide, its lit pixel on the side the light comes from, a
 	## one-pixel line round it in the ink the figure is outlined in, and a fist of nine pixels (three by three). part 2: the fist alone, drawn again over what it holds.
+	## 2.0.1: part 3: only what lies under the beard and the hair, as the figure's own arms do ("the arms look like they're above my character's body"): drawn inside the figure, before them.
+	## An arm: [shoulder, hand, before the body, in shade, which side is away from the body, hangs, hinge, at ease, how much is under the beard (0 none, 1 all, 2 the upper arm), which way the
+	## handle in the fist runs (INF: none)].
 	if sleeve_col.size() < 4 or glove_col.size() < 4: return
 	for a in arm_data:
 		if bool(a[2]) != front: continue
-		var s := Vector2i((a[0] as Vector2).round()); var h := Vector2i((a[1] as Vector2).round())
-		var e := Vector2i(elbow_at(Vector2(s), Vector2(h), float(a[6]) if a.size() > 6 else 0.0, float(a[4]) if a.size() > 4 else 0.0, a.size() > 5 and bool(a[5]), a.size() > 7 and bool(a[7])).round())
-		var px := {}
-		if part != 2: _limb_px(px, s, e); _limb_px(px, e, h)
+		var under := int(a[8]) if a.size() > 8 else 0
+		if part == 3 and under == 0: continue
+		var s := Vector2i((a[0] as Vector2).round()); var h := Vector2i((a[1] as Vector2).round()); var out := float(a[4]) if a.size() > 4 else 0.0
+		var hung: int = signi(int(signf(out))) if a.size() > 5 and bool(a[5]) else 0      # 1.29.0: seen from the front or from behind an arm at somebody's side hangs beside the body: no line between the two, only shade (with a line all round it stood out in front)
+		var e := Vector2i(elbow_at(Vector2(s), Vector2(h), float(a[6]) if a.size() > 6 else 0.0, out, a.size() > 5 and bool(a[5]), a.size() > 7 and bool(a[7])).round())
+		var px := {}; var side := -1 if hung < 0 and out < -0.9 else 1      # px: a pixel of the sleeve: 1 lit, 0 not, and 2 more on the forearm. (Facing us or away, the sleeve on the left lies beside the body, as the figure's own does)
+		_limb_px(px, s, e, side, 0); _limb_px(px, e, h, side, 2)
 		var fist := []                                                     # 0.92.0 (round 2): a chunky fist of nine pixels round the grip, as the townsfolk's hands
 		for fy in [-1, 0, 1]:
 			for fx in [-1, 0, 1]: fist.append(h + Vector2i(fx, fy))
 		for f in fist: px.erase(f)
 		var all := px.duplicate()
-		for f in fist: all[f] = 2
+		for f in fist: all[f] = 4
 		var dk := 1 if bool(a[3]) else 0                                    # the far arm, in shade
-		var hung: int = signi(int(signf(float(a[4])))) if a.size() > 5 and bool(a[5]) else 0      # 1.29.0: seen from the front or from behind an arm at somebody's side hangs beside the body: no line between the two, only shade (with a line all round it stood out in front)
+		var mine := func(q: Vector2i) -> bool:                              # whether this part draws that pixel, and the line beside it
+			var v := int(all[q])
+			if part == 2: return v == 4
+			var low: bool = under == 1 and v < 4 or under == 2 and v < 2; return low == (part == 3)
+		var grip := Vector2.from_angle(float(a[9])).orthogonal() if a.size() > 9 and is_finite(float(a[9])) else Vector2.ZERO
 		for q in all:
+			if not mine.call(q): continue
+			var v := int(all[q])
 			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				if not all.has(q + o) and not (hung != 0 and (o.x == -hung or (o.y == -1 and q.y <= s.y))): node.draw_rect(Rect2(Vector2(q + o), Vector2.ONE), INK)
-		for q in px: node.draw_rect(Rect2(Vector2(q), Vector2.ONE), sleeve_col[(3 if px[q] == 1 else 2) - dk] if hung == 0 else sleeve_col[(3 if hung < 0 else 2) - (0 if (px[q] == 1) == (hung < 0) else 1)])
+				var n: Vector2i = q + o
+				if all.has(n) or (hung != 0 and ((o.x == -hung and (v < 2 or absf(out) > 0.9)) or (o.y == -1 and q.y <= s.y))): continue
+				if part == 2 and grip != Vector2.ZERO and absf(Vector2(n - h).dot(grip)) < 1.0: continue      # 2.0.1: no line where the handle goes into the fist
+				node.draw_rect(Rect2(Vector2(n), Vector2.ONE), INK)
+		if part != 2:
+			for q in px: if mine.call(q): node.draw_rect(Rect2(Vector2(q), Vector2.ONE), sleeve_col[(3 if int(px[q]) % 2 == 1 else 2) - dk if hung == 0 else (3 if hung < 0 else 1) - (0 if int(px[q]) % 2 == 1 else signi(-hung))])
+			if part == 3: continue
 		for i in 9:
 			var dd: int = (i % 3) + (i / 3)                                     # lit on its upper left, in shade on its lower right
 			node.draw_rect(Rect2(Vector2(fist[i]), Vector2.ONE), glove_col[maxi(1, (3 if dd <= 1 else (1 if dd >= 4 else 2)) - dk)])
@@ -264,8 +283,13 @@ static func elbow_at(s: Vector2, h: Vector2, hinge: float, outw := 0.0, straight
 	## (hinge = 1 facing left, -1 facing right) the arm folds in the one plane we see it in: a hand held out ahead has its elbow below and
 	## behind, a hand raised over the head has its elbow ahead and up, a hand hanging down has it behind, and it never flips from one side of
 	## the arm to the other as the hand goes round. Facing us or away (hinge 0) the elbow goes out to the side and down, never across the chest.
-	## 2.0.0: easy: an arm with nothing to do. With the hand below the shoulder its elbow hangs, whatever is in the hand ("the arms look bent wrong in certain angles with the staff": the upper arm stood out sideways).
+	## 2.0.1: easy: an arm with nothing to do. Its upper arm hangs from the shoulder and the forearm goes on to the hand; a hand right below the shoulder is at the end of a straight arm. From the
+	## one to the other it goes by degrees. ("the arm bends unnaturally": the elbow folded in over the belly at the top of every step.)
 	var d := h - s; var dist: float = minf(d.length(), ARM * 2.0 - 0.05); var bend := sqrt(maxf(0.0, ARM * ARM - dist * dist / 4.0))
+	if easy and d.y > 0.0:
+		var hang := s + Vector2(0.3 * outw if hinge == 0.0 else 0.4 * hinge, minf(ARM, d.y + 0.4)); var over := h.distance_to(hang) - ARM
+		if over > 0.0: hang = hang.move_toward(h, over)
+		return (s + d * 0.5).lerp(hang, smoothstep(0.18, 0.5, absf(d.x) / d.y))
 	var n := d.normalized().orthogonal()
 	if hinge != 0.0:
 		n *= hinge
@@ -275,17 +299,17 @@ static func elbow_at(s: Vector2, h: Vector2, hinge: float, outw := 0.0, straight
 		if d.y > 0.0 and absf(d.x) < d.y * 0.6:                           # an arm hanging down: its elbow goes outward, away from the body, and it hardly bends
 			if outw != 0.0: n = Vector2(outw, 0.0); bend = minf(bend, 1.5)
 			if straight: bend = 0.0                                          # seen from the front or the back a hanging arm is a straight line: its swing is toward us and away, so it only shortens
-		elif not (easy and d.y > 0.0) and outw != 0.0 and signf(n.x) != signf(outw) and absf(n.x) > 0.3 and (absf(outw) > 0.9 or n.y < 0.25): n = -n      # (raised, it still bends outward; 1.29.1: at a slant, where outw is a half, only if that does not lift the elbow to your chin)
+		elif outw != 0.0 and signf(n.x) != signf(outw) and absf(n.x) > 0.3 and (absf(outw) > 0.9 or n.y < 0.25): n = -n      # (raised, it still bends outward; 1.29.1: at a slant, where outw is a half, only if that does not lift the elbow to your chin)
 	return s + d * 0.5 + n * bend
 
-static func _limb_px(px: Dictionary, a: Vector2i, b: Vector2i) -> void:
-	## The pixels of a limb from a to b: a line one pixel wide, doubled across it (1: the pixel toward the light, 0: the other).
-	var d := b - a; var steep := absi(d.y) >= absi(d.x); var n := maxi(absi(d.x), absi(d.y))
+static func _limb_px(px: Dictionary, a: Vector2i, b: Vector2i, side := 1, more := 0) -> void:
+	## The pixels of a limb from a to b: a line one pixel wide, doubled across it (1: the pixel toward the light, 0: the other). side: which way it is doubled; more: added to every number.
+	var d := b - a; var steep := absi(d.y) >= absi(d.x); var n := maxi(absi(d.x), absi(d.y)); var lit := 1 if side > 0 or not steep else 0
 	for i in n + 1:
 		var p := a + Vector2i((Vector2(d) * (float(i) / maxf(1.0, n))).round())
-		px[p] = 1
-		var q := p + (Vector2i(1, 0) if steep else Vector2i(0, 1))
-		if not px.has(q): px[q] = 0
+		if more == 0 or not px.has(p) or int(px[p]) == 0: px[p] = lit + more
+		var q := p + (Vector2i(side, 0) if steep else Vector2i(0, 1))
+		if not px.has(q): px[q] = 1 - lit + more
 
 func wdef() -> Dictionary: return Arsenal.now()                      # 1.12.0: as this very weapon handles, not only its kind
 
@@ -1231,7 +1255,8 @@ func _stand(ps: Dictionary, row: int, side: float, base: Vector2, s_main: Vector
 	if fl:                                                             # turned over whole, to the pixel: a fist is three pixels round its middle, a weapon's picture is drawn from its grip's corner
 		at.x = -at.x; at2.x = -at2.x; hm.x = -1.0 - hm.x; ho.x = -1.0 - ho.x; ps.w = PI - float(ps.w); ps.w2 = PI - float(ps.w2); ps.tome_at = Vector2(-1.0 - (ps.tome_at as Vector2).x, (ps.tome_at as Vector2).y)
 	var om := signf(s_main.x - base.x) if row != 0 else side; var oo := signf(s_off.x - base.x) if row != 0 else side; var tf := -1.0 if fl else 1.0
-	hand.position = at; hand2.position = at2; Looks.aim_held(hand, weapon, float(ps.w), int(ps.how) != 2 and edge_over(float(ps.w), float(ps.get("turn", 0.0)) * tf, row, side, om), pose_row); Looks.aim_held(hand2, weapon2, float(ps.w2), int(ps.how2) != 2 and edge_over(float(ps.w2), float(ps.get("turn2", 0.0)) * tf, row, side, oo), pose_row2)
+	var f1 := (hm if String(ps.by) == "main" else ho) + Vector2(0.5, 0.5) - at; var f2 := ho + Vector2(0.5, 0.5) - at2      # the middle of the fist on each, from its grip
+	hand.position = at; hand2.position = at2; Looks.aim_held(hand, weapon, float(ps.w), int(ps.how) != 2 and edge_over(float(ps.w), float(ps.get("turn", 0.0)) * tf, row, side, om), pose_row, Vector2.INF if ps.has("loose_at") else f1); Looks.aim_held(hand2, weapon2, float(ps.w2), int(ps.how2) != 2 and edge_over(float(ps.w2), float(ps.get("turn2", 0.0)) * tf, row, side, oo), pose_row2, Vector2.INF if ps.has("loose2_at") else f2)
 	lz[0] = (2 if int(ps.how) == 2 and side_v == 1 else 1) if ps.front else -1; lz[1] = (2 if int(ps.how2) == 2 and side_v == 1 else 1) if ps.front2 else -1; hand.visible = bool(ps.shown) and not dead; hand2.visible = bool(ps.shown2) and String(ps.by2) != "" and not dead
 	shield.visible = int(ps.tome) >= 0 and not dead
 	if int(ps.tome) >= 0:
@@ -1241,10 +1266,18 @@ func _stand(ps: Dictionary, row: int, side: float, base: Vector2, s_main: Vector
 	elif shield.flip_h: shield.flip_h = false
 	var hinge := -side if row == 0 else 0.0; var out_m := signf(s_main.x - base.x) if row != 0 else -side; var out_o := signf(s_off.x - base.x) if row != 0 else -side; var hang: bool = bool(ps.hung) and state == MOVE
 	if side_v > 2: out_m *= 0.5; out_o *= 0.5
-	arm_data = [[s_main, hm, bool(ps.arm), lefty and row == 0, out_m, hang, hinge, state == MOVE], [s_off, ho, bool(ps.arm2), row == 0 and not lefty and not bool(ps.arm2), out_o, hang, hinge, state == MOVE]]
+	var in_main: bool = bool(ps.shown) and String(ps.by) == "main" and not ps.has("loose_at"); var in_off: bool = (bool(ps.shown) and String(ps.by) == "off" and not ps.has("loose_at")) or (bool(ps.shown2) and String(ps.by2) == "off" and not ps.has("loose2_at"))
+	arm_data = [[s_main, hm, bool(ps.arm), lefty and row == 0, out_m, hang, hinge, state == MOVE, _under(s_main, hm), held_line(hand, weapon) if in_main else INF], [s_off, ho, bool(ps.arm2), row == 0 and not lefty and not bool(ps.arm2), out_o, hang, hinge, state == MOVE, _under(s_off, ho), held_line(hand2 if hand2.visible else hand, weapon2 if hand2.visible else weapon) if in_off else INF]]
 	if bool(ps.get("free", false)): at_rest[0 if String(ps.by) == "off" else 1] = true      # 1.29.1: the hand with nothing in it hangs and swings with the figure
 	_finish_pose(row)
+func _under(s: Vector2, h: Vector2) -> int:
+	## 2.0.1: how much of an arm lies under the beard and the hair: at your sides, all of it, seen from the front or from behind; else the upper arm. One that is raised, or doing something, is over them.
+	return 0 if state != MOVE or side_v == 0 or h.y < s.y + 2.0 else (1 if side_v < 3 else 2)      # (side on, the near arm is nearer to us than the beard)
+static func held_line(at_: Node2D, spr: Sprite2D) -> float:
+	## Which way the handle in the fist runs, as it is seen.
+	return Looks.held_way(spr.frame, spr.flip_v, spr.vframes).angle() if spr.hframes > 1 and spr.vframes != 10 else INF
 func _finish_pose(row: int) -> void:
+	arms_m.position = -body.position; arms_m.visible = not dead; arms_m.queue_redraw()
 	worn_spr.armm.visible = at_rest[1 if lefty else 0]; worn_spr.armo.visible = at_rest[0 if lefty else 1]; arm_data = range(arm_data.size()).filter(func(i): return not at_rest[i]).map(func(i): return arm_data[i])
 	arms_f.visible = not dead; arms_b.visible = not dead; gloves_f.visible = not dead; arms_f.queue_redraw(); arms_b.queue_redraw(); gloves_f.queue_redraw()
 	stack(rig, body, [hand, hand2, shield, arms_b, arms_f, gloves_f], lz)
@@ -1301,7 +1334,7 @@ func _fallen() -> void:
 	body.flip_h = aim.x < 0.0 and (respawn_t <= 2.3 or side_v in Looks.TURNS); worn_spr.armm.visible = true; worn_spr.armo.visible = true
 	for nm in worn_spr: worn_spr[nm].frame = body.frame; worn_spr[nm].flip_h = body.flip_h
 	body_shadow.frame = body.frame; body_shadow.flip_h = body.flip_h; body.modulate = Color.WHITE
-	for n in [hand, hand2, shield, arms_f, arms_b, gloves_f]: n.visible = false
+	for n in [hand, hand2, shield, arms_f, arms_b, arms_m, gloves_f]: n.visible = false
 
 func _animate(dt: float, inp: Vector2) -> void:
 	var aim_kept := aim                                                # 1.12.0: a charged attack may turn the figure round on its own while you go on aiming where you like
@@ -1528,7 +1561,8 @@ func _animate(dt: float, inp: Vector2) -> void:
 		elif state == ATTACK and not atk_full: long = Looks.seen(w_ang, (0.62 if tool == "" else 0.4) * clampf(Vector2.from_angle(w_ang).dot(aim.normalized()), 0.0, 1.0))      # (raised over your head it stands up, and is seen whole)
 		pose_row = Looks.row_of(long, how)
 	elif how != 0: pose_row = Looks.row_of(long, how)
-	Looks.aim_held(hand, weapon, w_ang, how != 2 and edge_over(w_ang, going, row, side, out_m), pose_row); Looks.aim_held(hand2, weapon2, hand2.rotation, edge_over(hand2.rotation, going, row, side, out_o))      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
+	var f1 := h_main.round() + Vector2(0.5, 0.5) - hand.position; var f2 := h_off.round() + Vector2(0.5, 0.5) - hand2.position; var loose := sheathed or state == MOVE and (f1.length() > 3.0)
+	Looks.aim_held(hand, weapon, w_ang, how != 2 and edge_over(w_ang, going, row, side, out_m), pose_row, Vector2.INF if loose else f1.limit_length(3.0)); Looks.aim_held(hand2, weapon2, hand2.rotation, edge_over(hand2.rotation, going, row, side, out_o), 0, Vector2.INF if sheathed else f2.limit_length(3.0))      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
 	# 0.92.11: the axe's edge is drawn on one side of its handle, which leads a chop that turns one way and trails one that turns the other;
 	# a chop to your right turns the other way, so there the axe is turned over, and its edge meets the tree
 	lz[0] = (2 if how == 2 and side_v == 1 else 1) if in_front else -1; hand.visible = not dead and not arms.lent(); hand2.visible = wname == "dagger" and not dead
@@ -1536,5 +1570,5 @@ func _animate(dt: float, inp: Vector2) -> void:
 	if tool != "": shield.visible = false; hand2.visible = false      # both hands are on the tool
 	var hang: bool = row != 0 and state == MOVE
 	if side_v > 2: out_m *= 0.5; out_o *= 0.5
-	arm_data = [[s_main, h_main, arm_front, lefty and row == 0, out_m, hang, hinge, state == MOVE], [s_off, h_off, off_front, row == 0 and not lefty and not off_front, out_o, hang, hinge, state == MOVE]]
+	arm_data = [[s_main, h_main, arm_front, lefty and row == 0, out_m, hang, hinge, state == MOVE, _under(s_main, h_main), INF if sheathed else held_line(hand, weapon)], [s_off, h_off, off_front, row == 0 and not lefty and not off_front, out_o, hang, hinge, state == MOVE, _under(s_off, h_off), held_line(hand, weapon) if not sheathed and float(grip[1]) > 0.0 else INF]]
 	_finish_pose(row); aim = aim_kept

@@ -25,15 +25,16 @@ const LONG := 9.6                     # as far as a hand reaches from its should
 ## 2.0.0: and the last number is how it is seen (Looks.row_of): 0 its flat, 1 edge on, 2 carried by a level handle; then the angle is the way the handle points across the ground.
 ## The player drew it: a sword stands upright beside you, "aligned with the screen", a thin line from the front; an axe comes at you head on, its blade below. ("They would be held vertically instead of
 ## shown on the flat side from the front view.")
-const CARRY := [[-38, 4.6, 5.0, 1, 1.0, 0], [-99, -1.4, 5.6, 1, 0.8, 1], [-97, -2.6, 5.6, 1, 0.8, 1], [-103, -3.6, 5.4, 0, 0.8, 1], [-142, -4.6, 5.0, 0, 1.0, 0], [-88, 3.2, 5.2, 0, 0.8, 1], [-83, 2.6, 5.6, 1, 0.8, 1], [-64, 3.0, 5.4, 1, 1.0, 0]]      # a sword, a wand; and in either hand a dagger: the blade up, its edge ahead
-const CARRY_LOW := [[0, 3.6, 5.2, 1, 1.0, 2], [34, 2.6, 5.7, 1, 1.0, 2], [113, -2.4, 5.6, 1, 1.0, 2], [137, -2.8, 5.6, 0, 1.0, 2], [180, -3.6, 5.2, 0, 1.0, 2], [292, 2.6, 5.6, 0, 1.0, 2], [292, 2.2, 5.6, 1, 1.0, 2], [315, 2.8, 5.4, 1, 1.0, 2]]      # a tool; and in either hand a hatchet: the handle level, its head ahead of you, the edge down
+const CARRY := [[-38, 4.6, 5.0, 1, 1.0, 0], [-34, 2.4, 6.6, 1, 1.0, 0], [-101, -2.0, 6.8, 1, 0.8, 1], [-135, -3.4, 5.8, 0, 1.0, 0], [-142, -4.6, 5.0, 0, 1.0, 0], [-79, 2.0, 6.2, 0, 0.8, 1], [-79, 2.0, 6.4, 1, 0.8, 1], [-58, 3.0, 4.8, 1, 1.0, 0]]      # a sword, a wand; and in either hand a dagger: the blade up, its edge ahead
+const CARRY_LOW := [[0, 3.6, 5.2, 1, 1.0, 2], [34, 2.4, 6.2, 1, 1.0, 2], [113, -2.0, 6.6, 1, 1.0, 2], [137, -3.4, 5.8, 0, 1.0, 2], [180, -3.6, 5.2, 0, 1.0, 2], [281, 2.0, 5.8, 0, 1.0, 2], [292, 1.8, 6.2, 1, 1.0, 2], [315, 2.8, 5.2, 1, 1.0, 2]]      # a tool; and in either hand a hatchet: the handle level, its head ahead of you, the edge down
 const SHOULDERED := [[-126, 2.8, -0.4, 0, 1.0, 0], [-122, 0.6, 4.2, 0, 1.0, 0], [-101, -1.6, 4.6, 0, 1.0, 1], [-105, -1.8, 4.0, 0, 1.0, 0], [-53, -3.4, 0.6, 0, 1.0, 0], [-48, 0.0, 4.2, 0, 1.0, 0], [-78, 1.6, 4.6, 0, 1.0, 1], [-68, 2.0, 4.4, 1, 0.8, 0]]      # a greatsword, back over the right shoulder
 const ACROSS := [[26, 2.6, 5.9, 1, 1.0], [34, 1.8, 6.2, 1, 1.0], [48, 1.0, 6.4, 1, 0.8], [122, 1.6, 6.4, 1, 0.8], [148, -1.6, 6.0, 1, 1.0], [156, -1.6, 5.4, 0, 1.0], [160, -0.6, 5.2, 0, 0.8], [12, 1.6, 5.6, 0, 0.8]]      # a crossbow or a cannon, slung low across the body
 const BOW_LOW := [[54, 4.6, 6.2, 1, 0], [45, 6.2, 7.4, 1, 5], [90, 3.6, 7.4, 1, 5], [135, 1.8, 7.8, 1, 5], [126, -3.6, 6.6, 1, 0], [-135, -2.6, 7.2, 1, 5], [-90, -3.0, 7.0, 0, 5], [-45, -3.2, 6.8, 0, 5]]      # in the left hand, at arm's length: aslant as you see it from the side, upright and end on from the front (the last number is the row of its strip)
 const BOW_OUT := [[0, 0.6], [0, 0], [1.4, 0.8], [-2.6, 2.4], [0, 0.6], [0, 0], [-5.0, 3.0], [4.5, 4.0]]      # aimed: how far the bow hand is moved from the end of a straight arm, so that the stave stands beside your face and never before it (and is not lost behind your head)
-const UPRIGHT := [[-74, 8.6, 4.4, 1, 1.0], [-94, -3.4, 5.4, 1, 1.0], [-93, -3.4, 5.4, 1, 1.0], [-99, -6.4, 5.2, 0, 1.0], [-106, -8.6, 4.4, 0, 1.0], [-92, 1.0, 3.0, 0, 1.0], [-87, 4.2, 5.0, 0, 1.0], [-82, 6.0, 4.6, 1, 1.0]]      # a staff, its foot on the ground, held ahead of you ("in reality it would be more forward"); side on its top leans on ahead, clear of the face
+const UPRIGHT := [[-74, 8.6, 4.4, 1, 1.0], [-94, -3.2, 7.0, 1, 1.0], [-93, -3.4, 7.0, 1, 1.0], [-99, -5.6, 5.4, 0, 1.0], [-106, -8.6, 4.4, 0, 1.0], [-92, 1.0, 3.0, 0, 1.0], [-87, 4.2, 4.0, 0, 1.0], [-82, 5.6, 4.4, 1, 1.0]]      # a staff, its foot on the ground, held ahead of you ("in reality it would be more forward"); side on its top leans on ahead, clear of the face
+const FOOT := [0.0, 1.8, 1.8, 0.4, 0.0, -1.8, -1.2, -0.2]             # and where its foot stands: ahead of yours, so nearer to us or farther off
 const GUARD := [[-58, 3.4, 1.0, 1, 1.0], [-122, -1.2, 1.4, 1, 0.9], [-132, -1.8, 1.4, 1, 0.8], [-130, -3.0, 1.4, 0, 0.9], [-122, -4.2, 0.6, 0, 1.0], [-62, 2.4, 1.0, 0, 1.0], [-56, 1.8, 1.2, 0, 1.0], [-46, 3.0, 1.2, 1, 0.9]]      # a blade held up on its own side, ready
-const SHIELD_LOW := [[1.8, 5.8, 2.0, 0.4, -1, 1], [1.6, 6.4, 2.4, 0.6, -1, 2], [0.6, 6.4, 2.0, 1.0, 1, 0], [-0.4, 6.6, 0.6, 1.0, 1, 0], [-0.6, 6.6, 0.8, 0.6, 1, 0], [-1.4, 6.6, -1.2, 0.8, 1, 2], [-0.6, 6.2, -2.0, 1.0, -2, 1], [-0.6, 6.0, -1.8, 0.6, -2, 1]]      # the left hand from its shoulder, the middle of the shield from that hand, its place in the drawing order (Player.lz), and what we see of it: its face (0), its back (1), or its face turned three quarters away (2)
+const SHIELD_LOW := [[1.8, 5.8, 2.0, 0.4, -1, 1], [3.2, 5.8, 1.4, 0.6, -1, 2], [1.4, 6.6, 1.2, 1.0, 1, 0], [-2.2, 6.4, 0.4, 1.0, 1, 0], [-0.6, 6.6, 0.8, 0.6, 1, 0], [-3.0, 5.0, -0.4, 0.8, 1, 2], [-1.4, 6.4, -1.2, 1.0, -2, 1], [-1.4, 6.2, -1.2, 0.6, -2, 1]]      # the left hand from its shoulder, the middle of the shield from that hand, its place in the drawing order (Player.lz), and what we see of it: its face (0), its back (1), or its face turned three quarters away (2)
 const FACES := [0.0, PI / 2, -PI / 2, PI / 4, -PI / 4]                # which way each side of a sheet looks, facing right
 
 static func way(v: int, lefty: bool) -> int: return ([4, 2, 6, 3, 5] if lefty else [0, 2, 6, 1, 7])[v]      # the row of a table
@@ -189,7 +190,7 @@ static func _staff(p: Player, r: Dictionary, row: int, side: float, base: Vector
 		if row == 1 and float(r.long) > 0.70 and not third: r.front = c[2] and p.side_v == 1      # (on its way over it passes behind your head, not across your face)
 		return
 	var plant := absf(stride) * 1.2 if moving else 0.0
-	r.main = stand + swing(p.side_v, stride) * 0.6 + Vector2(0, -plant); r.w = c[0]; r.front = c[2]; r.arm = c[2]; r.slide = -3.4 - float((c[1] as Vector2).y)      # (its foot is on the ground, however high the hand has it)
+	r.main = stand + swing(p.side_v, stride) * 0.6 + Vector2(0, -plant); r.w = c[0]; r.front = c[2]; r.arm = c[2]; r.slide = -3.4 - float((c[1] as Vector2).y) + float(FOOT[way(p.side_v, p.lefty)]); r.hung = row != 0      # (its foot is on the ground, however high the hand has it)
 	if row == 0: r.arm = true; r.arm2 = false; r.w = float(c[0]) + 0.05 * side * stride      # (the near arm and the far one: `of` turns that round for facing left)
 	if ready and row == 0: r.main = stand + Vector2(0.4 * side, -0.6 - plant); r.w = up + 0.20 * side; r.slide = -4.0
 	r["free"] = p.state == Player.MOVE and not hurt_(p)
@@ -221,7 +222,7 @@ static func _wand(p: Player, r: Dictionary, row: int, side: float, base: Vector2
 		elif row == 1: r.off = so + Vector2(-0.4 * out_o if p.side_v == 1 or p.lefty else 4.6, 5.0); r.tome = 4; r.tome_at = (r.off as Vector2) + Vector2(0, -1.6); r.arm2 = true; r.tome_front = true
 		else: r.off = so + Vector2(1.8 * out_o, 3.6); r.tome = 5; r.tome_at = (r.off as Vector2) + Vector2(0.6 * out_o, -2.0); r.arm2 = false; r.tome_front = false
 	else:                                                             # shut, under the arm
-		r.off = rest_o + (Vector2(1.4 * side, -1.2) if row == 0 else Vector2(0.4 * out_o, -0.6)); r.tome = 0 if row == 0 else 3; r.tome_at = (r.off as Vector2) + (Vector2(0.6 * side, -1.6) if row == 0 else Vector2(0.6 * out_o, 0.6)); r.tome_front = row == 1 or p.lefty; r.arm2 = r.tome_front if row != 0 else false
+		r.off = rest_o + (Vector2(1.4 * side, -1.2) if row == 0 else Vector2(0.4 * out_o, -0.6)); r.tome = 0 if row == 0 else 3; r.tome_at = (r.off as Vector2) + (Vector2(0.6 * side, -1.6) if row == 0 else Vector2((2.6 if p.side_v == 3 and not p.lefty else 0.6) * out_o, 0.6)); r.tome_front = (row == 1 and p.side_v != 3) or p.lefty; r.arm2 = r.tome_front if row != 0 else false
 
 static func _knives(p: Player, r: Dictionary, row: int, side: float, base: Vector2, sm: Vector2, so: Vector2, a: Vector2, ang: float, atk: bool, drawn: bool, wind: float, charging: bool, chg: float, shake: float, chest: Vector2, out_m: float, out_o: float, stride: float) -> void:
 	## 1.13.0: a knife in each hand, and both at work. One hand cuts right across, from wide on its own side to past the other shoulder, while the other is
@@ -235,7 +236,7 @@ static func _knives(p: Player, r: Dictionary, row: int, side: float, base: Vecto
 			if row == 0: H[i] = s + Vector2((6.4 if i == 1 else 3.6) * side, 3.6 + (0.0 if i == 1 else 0.8)); G2[i] = ang - side * (0.55 if i == 1 else 0.30)
 			else: H[i] = s + at_far(a, 4.4) + Vector2(1.6 * o, 3.4 if row == 1 else 2.4); G2[i] = ang - (0.55 if row == 1 else -0.55) * o * 1.0
 		else:
-			var c := held(CARRY, p.side_v, p.lefty, i == 1); H[i] = s + (c[1] as Vector2) + swing(p.side_v, -sw) * 0.9; G2[i] = c[0]; low[i] = c[2]
+			var c := held(CARRY, p.side_v, p.lefty, i == 1); H[i] = s + (c[1] as Vector2) + swing(p.side_v, -sw) * 0.9; G2[i] = float(c[0]) + ((0.2 if c[2] else -0.2) if p.side_v == 3 else 0.0); low[i] = c[2]      # (coming at a slant, the two spread a little, or they lie in one line like one long blade)
 	if charging:                                                         # coiled to spring: both drawn back and low, the points trailing
 		var q := _ease(chg * 1.3)
 		for i in 2:
@@ -271,7 +272,7 @@ static func _knives(p: Player, r: Dictionary, row: int, side: float, base: Vecto
 	if row == 0: r.front = true; r.arm = true; r.front2 = atk and not drawn and (p.combo % 2 == 0) or p.state == Player.STANCE; r.arm2 = r.front2
 	elif row == 1: r.front = true; r.front2 = true
 	else: var show: bool = atk or p.state == Player.STANCE; r.front = false; r.front2 = false; r.arm = false; r.arm2 = false; if show and sin(ang) > -0.3: r.front = true; r.front2 = true
-	if row != 0 and not ready and p.state == Player.MOVE: r.front = low[0]; r.arm = low[0]; r.front2 = low[1]; r.arm2 = low[1]
+	if row != 0 and not ready and p.state == Player.MOVE: r.front = low[0]; r.arm = low[0]; r.front2 = low[1]; r.arm2 = low[1]; r.hung = true
 
 static func _fangs(p: Player, r: Dictionary, row: int, side: float, sm: Vector2, so: Vector2, a: Vector2, ang: float, drawn: bool, wind: float, rec: float) -> void:
 	## Both daggers at once: driven straight out side by side; or, in a leap, both raised and driven down.

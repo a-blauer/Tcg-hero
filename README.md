@@ -4,6 +4,16 @@ You have inherited a card shop in the city of Inkhaven, and there is a door by t
 from it, print them, and sell them. Go down layer by layer, twelve of them, each stranger than the one above. Grow a garden for paper and ink, build machines that dig for you, and find out how far
 your grandmother got. Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
+**Changes in 2.0.1: Damaged cards lie face up, and staff work a shift.**
+
+- **Damaged cards lie face up** on the Restoration Table, caked in dirt that hides all of them. (They used to lie face down, so all you ever cleaned was the back.) The dirt breaks off in clods as you wipe, the picture comes through, and that is how you find out which card you have. Its bends, tears and faded spots are on the real card. "Now worth" shows what that card is worth.
+- **You can stop halfway through a card.** If you or a worker leaves in the middle, everything done so far stays done, and whoever comes next carries on from there. A card you left waits for you as long as there are other damaged cards for your staff.
+- **Four essence teach a card, whatever its rarity.** It used to take 2 for an Uncommon and 1 for a Rare or better. The study Steady Hands still takes one off.
+- **Staff work from noon to 8.** They come in at the front door at noon and go home at 8. In those eight hours they get as much done as they used to in a whole day. Whoever is at the counter stays until the last customer has been served.
+- **Arms and weapons look right when you stand and walk.** Arms hang at your sides instead of over your body. Turned a little to one side, your near arm is ahead of you. Every weapon is in its hand, from all eight sides. Walking into something no longer bends your arm.
+- **You can move the view freely in the Build screen** while you preview paint, signs and anything else on the front of your shop.
+- **Sounds:** pouring sounds like a liquid now, not like scraping. A good piece, a great piece and a perfect step sound happier. A restored relic no longer has a second sound at the end.
+
 **Changes in 2.0.0: The game goes underground.**
 
 - **Everything is under your shop now.** The land north of the town is gone. Its twelve places lie under your floor instead, one below the other: the Topsoil, the Rootwood, the Amber Barrows, the Drowned Shore, the Black Fen, the Glowcap Deep, the Broken Steppe, the Buried City, the Bone Fields, the Fire Below, the Crystal Halls and the Frozen Deep. And there is a bottom.
@@ -75,7 +85,7 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 
 ## How the game works
 
-- **Essence.** Five kinds: Common, Uncommon, Rare, Epic and Mythic. At the Essence Altar it teaches you new cards: 4 Common essence for a new Common card, 2 Uncommon for a new Uncommon, and 1 for anything rarer. It is always a card you don't know yet, from the layers you have been to. About one in four is a spell or utility card. The deeper the layer, the more often enemies drop essence.
+- **Essence.** Five kinds: Common, Uncommon, Rare, Epic and Mythic. At the Essence Altar it teaches you new cards: 4 essence of one rarity for a new card of that rarity. It is always a card you don't know yet, from the layers you have been to. About one in four is a spell or utility card. The deeper the layer, the more often enemies drop essence.
 - **Printing.** Once you know a card, you can print it as often as you like. It takes paper and ink, and no essence. The press shows what each card sells for and how often somebody comes in who would buy it.
 - **Making a card.** Four stations: paper (from fiber), ink (four colors, from plants and minerals), print, cut. Work any station yourself (F): each is a short job done with the mouse, and a streak of good work pays extra. Or hire staff to run it. Better models turn out more. Poor work shows on the card, and lowers its price.
 - **Selling.** The shop is open from 2 pm to 8 pm. Customers pick from your Display Cases and bring the card to the counter. Serve them, or hire a clerk. Everyone comes in with a budget: most have a little, a few have a lot. So cheap cards sell quickly, and expensive ones wait for somebody who can afford them. A better-known shop draws more people, and richer ones. Selling many copies of a card lowers what the next one fetches; the market recovers.
@@ -131,7 +141,7 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 - **Orders and lots:** a Mail-order Desk takes bulk orders by blimp. An Auction Block sells one lot a night.
 - **Events:** host a tournament night at the Play Tables.
 - **Premises:** a Window Display and a better sign (shop screen, Grow) bring more people in. A Cellar ages cards. The loft (shop screen, Grow) is a third room, and there is a floor upstairs with four bedrooms.
-- **Staff:** each is paid every morning, from 10 gold a day. Days at work make them ready for a promotion, from Apprentice up to Master. It doubles their wage and gives an upgrade you choose. Someone you don't need for now can go on leave.
+- **Staff:** they work from noon to 8 and are paid every morning, from 10 gold a day each. Days at work make them ready for a promotion, from Apprentice up to Master. It doubles their wage and gives an upgrade you choose. Someone you don't need for now can go on leave.
 - **The rival:** Vellum & Vane, east of the square, races you for the week's takings. Win four weeks and you can buy them out.
 - **Your own sets:** at a Typesetter's Desk, name a set, choose six creatures and send it to the printer. Launch day fills the shop.
 

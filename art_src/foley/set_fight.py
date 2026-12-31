@@ -117,8 +117,8 @@ def lose(r, k):
     return cut(room(lay((tap(0), 0.0, 0.5), (tap(1), 0.22, 0.45), (note('cello_pluck', 57, 1.0, 0.9), 0.46, 0.8), (note('cello_pluck', 55, 1.0, 0.9), 0.80, 0.8), (note('cello_pluck', 50, 1.8, 1.6), 1.18, 1.0), (note('thumb_low', 62, 1.4, 1.0), 1.19, 0.25), (big(1), 1.18, 0.5)), wet=0.13, t60=0.45), 2.4, 1.0)
 @snd('tame_ok', 1)
 def tame_ok(r, k):
-    """A relic brought back: a gong a long way down, a bowed bar over it, and the answer."""
-    g = lp(rec('gong_mf', 0.0, 2.4), 1200); return cut(room(lay((soft(die(g, 2.2, 0.3), 4), 0.0, 1.0), (swell(note('bowed_vibes', 69, 1.6), 0.5, 1.5, 1.2), 0.05, 0.42), (tap(0), 0.62, 0.35), (tap(1), 0.74, 0.4), (tines(69, 1.3, 1.1), 0.86, 0.6), (tines(76, 1.3, 1.1), 0.87, 0.55), (strum([76, 69, 64, 57], 0.03), 0.86, 0.55)), wet=0.16, t60=0.6), 2.5, 1.0)
+    """A relic brought back: a gong a long way down, and a bowed bar over it. (2.0.1: and nothing after it: "remove the secondary sound that plays at the end".)"""
+    g = lp(rec('gong_mf', 0.0, 2.4), 1200); return cut(room(lay((soft(die(g, 2.2, 0.3), 4), 0.0, 1.0), (swell(note('bowed_vibes', 69, 1.6), 0.5, 1.5, 1.2), 0.05, 0.42)), wet=0.16, t60=0.6), 2.0, 0.9)
 @snd('tame_fail', 2)
 def tame_fail(r, k):
     """It got away: two dull knocks, and something running off."""

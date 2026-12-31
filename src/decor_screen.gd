@@ -3,7 +3,7 @@ extends Control
 ## 0.93.0: the Decorate screen, on B in the shop. The shop stays in view, with a band along the top (what you are dressing, the shop's
 ## appeal as you go, Undo and Done) and a tray along the bottom (the pieces, a row of kinds to pick from, and a card about the one under
 ## the mouse). Pick a piece to place it, as many as you like; click one in the shop to move, turn, paint, flip or put it away; drag one to
-## move it. The view pans with WASD, the arrow keys or the middle mouse button, and the mouse wheel steps it in and out.
+## move it. The view pans with WASD, the arrow keys, the middle mouse button or by dragging the floor, and the mouse wheel steps it in and out.
 
 const TOP_H := 26.0
 const FOLD_W := 0.0                      # 1.21.0: what is left of the list when it is folded away: only its tab
@@ -81,15 +81,24 @@ func close() -> void:
 # ------------------------------------------------------------------ the view
 func _camera_open() -> void:
 	var cam: Camera2D = world.cam; keep_zoom = cam.zoom; keep_limits = [cam.limit_left, cam.limit_top, cam.limit_right, cam.limit_bottom]
+	_measure(); zoom = cam.zoom.x; _apply_zoom(zoom); has_view = true
+func _measure() -> void:
+	## How far the view may go: the shop, and the street in front of it.
 	var r: Rect2i = world.up_bounds() if floor_up else world.shop_bounds()
 	var px := Rect2(Vector2(r.position) * DB.TILE, Vector2(r.size) * DB.TILE)
 	if not floor_up:
 		var sr: Rect2i = town.street_rect(); px = px.merge(Rect2(Vector2(sr.position) * DB.TILE, Vector2(sr.size) * DB.TILE)).grow_individual(0, 0, 0, 10)
 		px = px.merge(Rect2(px.position.x, float(world.shop_top() * DB.TILE), 1, 1))
 	bounds = px.grow_individual(24, 30, 24, 18)
-	zoom = cam.zoom.x; _apply_zoom(zoom)
+var has_view := false                    # this screen moves the camera just now
+func hold_view() -> void:
+	## 2.0.1: The shop is drawn again while this screen has the view (a color tried on, the window resized): the view stays where you have it, and moves as freely as before.
+	## (World._limits held it to the walls of the shop from the first preview on: "im not able to freely move the camera when previewing", and the front you were painting was out of sight.)
+	_measure(); var st := zoom_steps(); var z := float(st[0])
+	for s in st: if absf(float(s) - zoom) < absf(z - zoom): z = float(s)
+	_apply_zoom(z)
 func _camera_close() -> void:
-	var cam: Camera2D = world.cam; cam.position = Vector2.ZERO; cam.zoom = keep_zoom
+	has_view = false; var cam: Camera2D = world.cam; cam.position = Vector2.ZERO; cam.zoom = keep_zoom
 	if keep_limits.size() == 4: cam.limit_left = keep_limits[0]; cam.limit_top = keep_limits[1]; cam.limit_right = keep_limits[2]; cam.limit_bottom = keep_limits[3]
 	world._limits()
 func side_w() -> float: return FOLD_W if folded else StationShelf.W
@@ -124,7 +133,14 @@ func step_zoom(dir: int) -> void:
 	i = clampi(i + dir, 0, st.size() - 1)
 	if absf(float(st[i]) - zoom) > 0.001: _apply_zoom(float(st[i])); Sfx.play("ui_click", 0.8 + 0.1 * i)
 func look_at_px(p: Vector2) -> void:
-	world.cam.position = p - Vector2(side_w() / 2.0 / zoom, 0) - world.player.position; _clamp_view()      # in the middle of what the list leaves open
+	var o := open_part(); world.cam.position = p - (o.get_center() - Vector2(320, 180)) / zoom - world.player.position; _clamp_view()      # in the middle of what the list, the band and the card leave open
+func open_part() -> Rect2:
+	## What is left of the screen to see the shop in.
+	var low := 338.0 if try_bar == null else try_bar.position.y - 2.0; return Rect2(side_w(), TOP_H, 640.0 - side_w(), low - TOP_H)
+func show_px(r: Rect2) -> void:
+	## 2.0.1: Moves the view to a part of the shop, unless a good part of it is in sight already: wherever you have moved the view yourself, it stays.
+	var o := open_part(); var at: Vector2 = world.player.position + world.cam.position; var seen := Rect2(at + (o.position - Vector2(320, 180)) / zoom, o.size / zoom)
+	if seen.intersection(r).get_area() < 0.5 * minf(r.size.x, seen.size.x) * minf(r.size.y, seen.size.y): look_at_px(Vector2(clampf(at.x, r.position.x, r.end.x) if r.size.x > seen.size.x else r.get_center().x, r.get_center().y))
 
 # ------------------------------------------------------------------ the band along the top
 func _build_top() -> void:
@@ -189,6 +205,7 @@ func try_on(part: String, id: String) -> void:
 	if DecorShelf.real(part) == id: drop_try(); return                 # what is there already: back to it
 	Decor.trying = {"part": part, "id": id, "room": room_id if part in ["wall", "floor"] else ""}; Sfx.play("ui_click", 1.1); _repaint(); _fill_try(); _redraw_tiles()
 	if part in ["wall", "floor"]: _look_room()
+	else: _look_front()
 func drop_try() -> void:
 	if Decor.trying.is_empty(): return
 	Decor.trying = {}; _repaint(); _fill_try(); _redraw_tiles()
@@ -218,7 +235,11 @@ func _rooms() -> Array:
 	return ["front", "back", "loft"] if world.has_loft() else ["front", "back"]
 func _look_room() -> void:
 	var r: Rect2i = {"front": world.shop_rect(), "back": world.back_rect(), "up": world.up_rect()}.get(room_id, world.loft_rect() if world.has_loft() else world.back_rect())
-	if (room_id == "up") == floor_up: look_at_px(Vector2(r.get_center()) * DB.TILE)
+	if (room_id == "up") == floor_up: show_px(Rect2(Vector2(r.position) * DB.TILE, Vector2(r.size) * DB.TILE))
+func _look_front() -> void:
+	## The front wall, its windows and awning, and the sidewalk before it.
+	if floor_up: return
+	var r: Rect2i = world.shop_rect(); show_px(Rect2(Vector2(r.position.x, r.end.y - 2) * DB.TILE, Vector2(r.size.x, 4) * DB.TILE))
 
 func decor_ids() -> Array:
 	## The pieces the tab and its filters show: those you can place first, then by appeal.
@@ -387,7 +408,7 @@ func handle(e: InputEvent) -> void:
 		if not e.pressed:
 			if e.button_index == MOUSE_BUTTON_LEFT:
 				if dragging and town.placing != "" and not town.moving.is_empty(): town.try_place()
-				dragging = false; press_at = Vector2.INF
+				dragging = false; press_at = Vector2.INF; pan_from = Vector2.INF
 			return
 		match e.button_index:
 			MOUSE_BUTTON_LEFT:
@@ -395,7 +416,7 @@ func handle(e: InputEvent) -> void:
 				elif town.placing != "": town.try_place(); _after_place()
 				else:
 					var b: Dictionary = town.piece_at(town.get_global_mouse_position())
-					if b.is_empty(): deselect()
+					if b.is_empty(): deselect(); pan_from = e.position      # 2.0.1: the floor can be dragged too, to move the view
 					else:
 						if sel.is_empty() or int(sel.uid) != int(b.uid): select(b)
 						press_at = e.position

@@ -141,7 +141,8 @@ static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
 	## 0.88.0: restoring one worn card by hand, on that very card: clean it, flatten it, mend it and touch up its picture.
 	var id := int(c.uid); var cost := G.restore_cost()
 	var find := func() -> Dictionary: return G.card_any(id)          # 0.90.0: one of yours, or a customer's left for repair
-	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": c}, "extra_of": cost,
+	var keep := func(p: float, h: Dictionary) -> void: _keep(find.call(), p, h)      # 2.0.1: what is done to it stays done, if you leave (HalfDone)
+	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": c, "keep": keep}, "extra_of": cost,
 		"note": "Good work saves gel and paper. Great work also makes the card grade 8 or better.", "gives": "How the card turns out", "tiers": [{"s": "Restored"}, {"s": "Saves materials", "more": "The card is restored, and you save some of the gel and paper."}, {"s": "Mint condition", "more": "The card comes out in mint condition, and you save even more gel and paper."}],
 		"can": func() -> bool: var o: Dictionary = find.call(); return o.get("worn", false) and Loads.can(st, cost),
 		"why": func() -> String: var o: Dictionary = find.call(); return "That card is already restored." if not o.get("worn", false) else "Each card needs 1 gel and 1 paper.",
@@ -156,21 +157,27 @@ static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
 			var ro := G.repair_of(o)                                    # 0.90.0: a customer's card is theirs
 			return ("%s's %s" % [String(ro.name), G.inst_name(o)] if not ro.is_empty() else G.inst_name(o)) + (", restored to mint condition" if grade >= 2 else ", restored") + ("" if back.is_empty() else ". Saved %s" % words(back))}
 
+static func _keep(c: Dictionary, p: float, h: Dictionary) -> void:
+	if c.is_empty(): return
+	if p <= 0.0 and HalfDone.of(c) <= 0.0 and float(h.get("hold", 0.0)) <= 0.0: c.erase("half")      # looked at, and put down again
+	elif p <= 0.0 and HalfDone.of(c) <= 0.0: c["half"] = {"p": 0.0, "by": "", "hold": h.hold}
+	else: HalfDone.put(c, p, "you", h)
 static func restore_old(st: Dictionary) -> Dictionary:
-	## A damaged card out of the ground. What it is has been decided here, and nothing says so until it is done and turns over (WorkRestore).
-	var cost := G.restore_cost(); var real := Foil.old(); var card := {"uid": -20 - G.rng.randi() % 9999, "real": real, "sp": real.sp, "v": 0, "worn": true, "mods": [], "lvl": 1}
-	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": card}, "extra_of": cost,
-		"note": "You will see what it is once it is clean. Great work makes it grade 8 or better.", "gives": "How the card turns out", "tiers": [{"s": "Restored"}, {"s": "Saves materials", "more": "The card is restored, and you save some of the gel and paper."}, {"s": "Mint condition", "more": "The card comes out in mint condition, and you save even more gel and paper."}],
+	## A damaged card out of the ground. What it is has been settled (Foil.next_old), and nothing says so until its dirt is off (WorkRestore).
+	var cost := G.restore_cost(); var real := HalfDone.yours_next(); var card := real.duplicate(true); card.merge({"uid": -20 - int(real.no), "old": true, "worn": true}, true)
+	var keep := func(p: float, h: Dictionary) -> void: _keep(real, p, h)
+	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": card, "keep": keep}, "extra_of": cost,
+		"note": "Whatever is under the dirt is yours. Great work makes it grade 8 or better.", "gives": "How the card turns out", "tiers": [{"s": "Restored"}, {"s": "Saves materials", "more": "The card is restored, and you save some of the gel and paper."}, {"s": "Mint condition", "more": "The card comes out in mint condition, and you save even more gel and paper."}],
 		"can": func() -> bool: return G.count("old_card") > 0 and Loads.can(st, cost),
 		"why": func() -> String: return "You have no damaged cards in stock." if G.count("old_card") <= 0 else "Each card needs 1 gel and 1 paper.",
 		"make": func(grade: int) -> String:
 			var got := G.restore_old(st, grade, real)
 			if got.is_empty(): return ""
-			card.erase("worn"); var back := {}
+			card.erase("worn"); card["mint"] = got.mint; var back := {}
 			for k in cost:
 				var share := float(cost[k]) * float(DB.CRAFT_BACK[grade]) * 2.0; var n := int(floor(share)) + (1 if randf() < share - floor(share) else 0)
 				if n > 0: back[k] = n; G.add(String(k), n)
-			return "%s, worth %s gold" % [G.inst_name(got), Coin.s(G.card_value(got))] + ("" if back.is_empty() else ". Saved %s" % words(back))}
+			return "%s, worth %s gold" % [Foil.called(got), Coin.s(G.card_value(got))] + ("" if back.is_empty() else ". Saved %s" % words(back))}
 
 static func grade_up(st: Dictionary) -> Array:
 	## 0.95.0: what each grade of work gives at the press and the knife: the machine's own quality, or better.

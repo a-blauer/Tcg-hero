@@ -1587,7 +1587,8 @@ func _physics_process(dt: float) -> void:
 	if not Net.client(): Net.air_on(Net.SHOP)                          # 1.9.0: the shop's trade is seen and heard by whoever is in the shop, and its news by everyone
 	if sim_t >= 0.25:
 		if not Net.client():                                            # the shop's trade is the host's to run
-			if G.work_hours(): G.sim_buildings(sim_t, 0)                  # the staff work from 6 in the morning until the shop closes
+			G.closing = not customers.is_empty() and not G.shop_hours() and G.hour() >= DB.SHOP_CLOSE      # (whoever is still in the shop at 8 is seen out by the clerk)
+			if G.run_hours() or G.closing: G.sim_buildings(sim_t, 0)      # the staff work from noon to 8; a machine that needs nobody runs from 6
 			G.flag("")
 		sim_t = 0.0; _watch(); _lots_tick(); _mail_mark(); _load_marks()
 		if guide == null or not is_instance_valid(guide): guide = Guide.new(world); world.ents.add_child(guide)
@@ -2192,8 +2193,10 @@ func _spawn_folk() -> void:
 		var hc := hall_center(); s.position = Vector2((hc.x + randf_range(-3, 3)) * T, (hc.y + 1.5 + randf_range(0, 2)) * T); world.ents.add_child(s)
 		var sp0 := staff_spot(_post_of(h))
 		if sp0 != Vector2.ZERO and world.player != null and world.player.position.distance_to(sp0) > 60.0: s.position = sp0      # already at work when you walk in; a new hire walks over from the door
-		folk.append({"n": s, "h": h, "goal": s.position, "wait": 0.0, "t": randf() * 4.0, "at": "?"})
+		s.visible = Crew.here(h)
+		folk.append({"n": s, "h": h, "goal": s.position, "wait": 0.0, "t": randf() * 4.0, "at": "?", "seen": float(G.state.time)})
 
+func hall_center_px() -> Vector2: var c := hall_center(); return Vector2(c.x * T, (c.y + 2.0) * T)
 func _post_of(h: Dictionary) -> String:
 	## Where someone works as a place to stand: their post, or (0.88.0) for Card Production the machine they are at, as "m<uid>"; "" while they wait for work.
 	var post := String(h.get("post", ""))
@@ -2284,10 +2287,21 @@ func _folk_tick(dt: float) -> void:
 	if folk.size() != G.state.crew.size(): _spawn_folk()
 	for f in folk:
 		var s: Sprite2D = f.n; f.t += dt; var post := _post_of(f.h); var spot := staff_spot(post)      # 0.88.0: on Card Production, the machine they are at now
-		if post.begins_with("gather") or not Crew.paid(f.h):                                # 0.73.0: out gathering: not in the shop at all; 1.19.0: nor when they were not paid today
-			s.visible = false; f.at = post; continue
-		elif not s.visible:                                                                 # back from gathering: in at the staff door
-			s.visible = true; var sd0: Vector2i = world.staff_door(); s.position = Vector2((sd0.x + 1) * T, (sd0.y + World.WALL_ROWS + 0.6) * T); f.erase("path")
+		var unseen: bool = float(G.state.time) - float(f.get("seen", -1e9)) > 20.0; f["seen"] = float(G.state.time)      # nobody was in the shop to see them come or go
+		if not Crew.here(f.h):                                                              # 1.19.0: not paid today; 2.0.1: or not their shift: they walk out at the front door
+			if not s.visible or unseen or not Crew.paid(f.h): s.visible = false; f.at = ""; f.erase("off"); f.erase("path"); continue
+			if not f.has("off"): f["off"] = randf_range(0.0, 2.5); if f.has("box"): (f.box as Node).queue_free(); f.erase("box")
+			f.off = float(f.off) - dt; if float(f.off) > 0.0: s.frame = Looks.at(Looks.side_of(s.frame), int(f.t * 2.0) % 2); continue
+			var out: Vector2 = door() - Vector2(0, 1.2 * T)
+			if s.position.distance_to(out) < 9.0 or float(f.off) < -40.0: s.visible = false; f.at = ""; f.erase("off"); f.erase("path"); continue
+			post = "off"; spot = Vector2.ZERO; f.at = post; if not f.has("far") and (f.goal as Vector2).distance_to(out) > 1.0: f.goal = out
+		elif not s.visible or f.has("off"):                                                 # in at the front door as their shift begins, one after the other
+			f.erase("off"); f.erase("path"); f.erase("far"); f.at = "?"; f.wait = 0.0
+			if unseen: s.visible = true; s.position = spot if spot != Vector2.ZERO else hall_center_px(); f.erase("in")      # (at work when you walk in)
+			elif not s.visible:
+				if not f.has("in"): f["in"] = folk.find(f) * 1.8 + randf_range(0.0, 0.6)
+				f["in"] = float(f["in"]) - dt; if float(f["in"]) > 0.0: continue
+				f.erase("in"); s.visible = true; s.position = door() - Vector2(0, 1.2 * T); f.goal = s.position
 		_up_mark(f)
 		if post != String(f.at): f.at = post; f.wait = 0.0                                  # given a new post: go there now
 		var working: bool = post != "" and spot != Vector2.ZERO

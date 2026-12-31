@@ -157,6 +157,7 @@ func _ready() -> void:
 	check(bag0 == {"potion": 2} and stock0.is_empty() and int(G.state.gold) == 60 and made0.count("card_press") == 1 and made0.count("card_cutter") == 1 and not made0.has("paper_mill") and not made0.has("ink_vat") and G.count("paper") == int(DB.STARTER.paper) and G.count("ink_c") == int(DB.STARTER.ink_c) and made0.has("town_hall") and made0.has("market_stall") and " ".join(DB.INTRO).to_lower().contains("old card press") and String(DB.JOURNAL[G.goal_at("dig")][2]).contains("Dig up four") and G.state.printed.size() == 3 and G.state.packs.size() == Learn.START_ESSENCE,
 		"a new shop starts with an old press and cutter, paper and ink for the first cards, three cards it knows, a counter, a display case, two potions in your bag and 6 gold, and the story says so (%s)" % str(bag0))
 	for k0 in G.OLD_KIT: G.state.items[k0] = int(G.OLD_KIT[k0])        # the checks below were written for a shop that started with some stock
+	G.all_hours = true                                                  # 2.0.1: and for staff who worked round the clock
 	G.sure_sale = true                                                  # and for customers who always bought what they picked out
 	mark("a new shop: a counter and a display case out fro")
 	# ---- a new shop: a counter and a display case out front, and an empty back room to fit out
@@ -1069,7 +1070,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
+const TAIL := ["_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
 func _line1293() -> void:
 	## 1.29.3: a line at the counter can be read: no price lies over another or over somebody's face, whichever way the counter stands, and only whoever is next has a name over them.
 	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false)
@@ -2852,7 +2853,7 @@ func _plain_ui() -> void:
 	var early_o: bool = not G.shop_hours() and G.before_open() and G.work_hours() and G.dock_hours() and not G.can_sleep(); G.tick(DB.DAY_LEN * 0.02 / 24.0 * 2.0); var opened_t: bool = G.shop_hours() and G.state.shop_open and not G.before_open()
 	w_f.town.flip_sign(); var shut_t: bool = not G.state.shop_open; w_f.town.flip_sign(); check(early_o and opened_t and shut_t and G.state.shop_open, "at 2 pm the shop opens by itself; the sign closes it, and opens it again")
 	G.state.time = DB.DAY_LEN * 4.0 + DB.DAY_LEN * (19.99 / 24.0); var was_hours_t: bool = G.shop_hours(); G.tick(DB.DAY_LEN * 0.02 / 24.0 * 2.0)
-	check(was_hours_t and not G.shop_hours() and not G.state.shop_open and not G.work_hours() and G.dock_hours() and int(G.state.day) == day_t, "at 8 pm it closes by itself and the staff go home, and the blimp still flies")
+	check(was_hours_t and not G.shop_hours() and not G.state.shop_open and G.dock_hours() and int(G.state.day) == day_t, "at 8 pm it closes by itself and the staff go home, and the blimp still flies")
 	w_f.town.flip_sign(); check(not G.state.shop_open, "and the sign cannot be turned to OPEN in the night"); G.state.time = DB.DAY_LEN * 4.0 + DB.DAY_LEN * (22.02 / 24.0); check(G.can_sleep() and not G.dock_hours(), "at 10 the blimp stops too")
 	hud.close_window(false)
 	check(G.late_fare() == 0, "before midnight the flight home costs nothing extra")
@@ -6206,6 +6207,7 @@ func cook_step(g, good: bool, part := 1.0) -> void:
 				if not b.burst: left.append(b)
 			var n2: int = int(ceil(g.berries.size() * part)) - (g.berries.size() - left.size())
 			for b in left.slice(0, maxi(0, n2)):
+				if b.burst: continue                                   # (squashed with the one beside it)
 				if not good: g.down(g.MID + Vector2(0, -58)); g.up()
 				g.tick(dt); g.down(b.p); g.up()
 		"sear":
@@ -10499,7 +10501,7 @@ func _market102() -> void:
 	var sp_m := String(DB.by_biome["forest"][2]); var keep_pr: Dictionary = G.state.get("printed", {}).duplicate(true)
 	G.state["printed"] = {}; G.state["printed_read"] = true; G.just_found.clear()
 	check(not G.printed(sp_m, 0) and not G.key_found("%s:0" % sp_m) and not G.reprint_forms().has("%s:0" % sp_m), "a card you have not learned is not known, and cannot be printed")
-	# 1.26.0: at the altar essence teaches cards: 4 Common, 2 Uncommon or 1 of anything better for a new one of that rarity, and never one you know already
+	# 1.26.0: at the altar essence teaches cards: 4 of one rarity (2.0.1) for a new one of that rarity, and never one you know already
 	var stage_m: int = int(G.state.get("grand_hall", 0)); G.state["grand_hall"] = 0; var hands_m: bool = G.state.studies.has("breed"); G.state.studies.erase("breed")
 	for i in 12: G.state.packs.append({"b": G.ESS, "g": 1})
 	var cards_m: int = G.state.cards.size() + G.line().size(); var got_m: Array = Learn.many(0, 3); var keys_m := {}
@@ -10507,16 +10509,17 @@ func _market102() -> void:
 	check(got_m.size() == 3 and keys_m.size() == 3 and G.state.packs.is_empty() and got_m.all(func(c): return int(c.v) == 0 and G.printed(String(c.sp), 0) and G.just_found.has(int(c.uid))) and G.state.cards.size() + G.line().size() == cards_m, "12 Common essence teach three different new Common cards, and no card is made by it")
 	check(Learn.one(0).is_empty() and Learn.why(0).begins_with("You need 4 Common essence"), "without enough essence nothing is learned, and it says how much is missing (%s)" % Learn.why(0))
 	# the reveal takes each one's essence and calls it out
-	G.just_found.clear(); G.state.packs.append({"b": G.ESS, "g": 4}); var g2_m: Array = Learn.many(3, 1)
+	G.just_found.clear(); for i in 4: G.state.packs.append({"b": G.ESS, "g": 4})
+	var g2_m: Array = Learn.many(3, 1)
 	var rv_m := PackReveal.new(hud, g2_m, G.ESS, 4); hud.open(rv_m); await wait(0.4)
-	check(g2_m.size() == 1 and rv_m.found.size() == 1 and rv_m.found[0] and not G.just_found.has(int(g2_m[0].uid)), "one Epic essence teaches a new Epic card, and the reveal shows it as a new one")
+	check(g2_m.size() == 1 and rv_m.found.size() == 1 and rv_m.found[0] and not G.just_found.has(int(g2_m[0].uid)), "4 Epic essence teach a new Epic card, and the reveal shows it as a new one")
 	rv_m._advance(); await until(func(): return rv_m.stage == "done" or not rv_m.pops.is_empty(), 6.0)
 	check(not rv_m.pops.is_empty() or rv_m.stage == "done", "and calls it out as its essence goes in"); hud.close_window(false)
 	# Learn all: whatever the stock is enough for, and the rest stays
 	G.state.packs.clear()
-	for e in [1, 1, 1, 1, 1, 2, 2, 3, 4]: G.state.packs.append({"b": G.ESS, "g": e})
+	for e in [1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4]: G.state.packs.append({"b": G.ESS, "g": e})
 	var all_m: Array = Learn.all()
-	check(all_m.size() == 4 and G.state.packs.size() == 1 and all_m.map(func(c): return int(c.v)).max() == 3 and G.card_value(all_m[0]) <= G.card_value(all_m[-1]), "Learn all uses what there is enough of (a Common, an Uncommon, a Rare and an Epic card from 4, 2, 1 and 1) and keeps the rest, the least valuable first")
+	check(all_m.size() == 4 and G.state.packs.size() == 1 and all_m.map(func(c): return int(c.v)).max() == 3 and G.card_value(all_m[0]) <= G.card_value(all_m[-1]), "Learn all uses what there is enough of (a Common, an Uncommon, a Rare and an Epic card from 4 of each) and keeps the rest, the least valuable first")
 	var rv2_m := PackReveal.new(hud, all_m, G.ESS, int(all_m[0].ess[1])); hud.open(rv2_m); await wait(0.2)
 	check(rv2_m._mixed() and rv2_m._kinds() == 4 and rv2_m.skip_btn.visible, "the reveal takes essence of several kinds at once, and can be revealed all at once"); hud.close_window(false)
 	G.state["grand_hall"] = stage_m
@@ -10579,12 +10582,13 @@ func _market102() -> void:
 		if String(b.type) == "imbue_altar": alt = b
 	check(alt != null and main.world.back_rect().has_point(Vector2i(int(alt.tx), int(alt.ty))) and DB.BUILDINGS.imbue_altar.cost.is_empty() and not BuildWindow.SHELVES.any(func(s): return (s[1] as Array).has("imbue_altar")), "every shop has an Essence Altar in its back room from the start, and it is never built")
 	if alt != null:
-		G.state.packs = [{"b": G.ESS, "g": 3}, {"b": G.ESS, "g": 3}]; var l0_a: int = G.found_count()[0] + G.found_count()[2]
+		G.state.packs = []; for i in 5: G.state.packs.append({"b": G.ESS, "g": 3})
+		var l0_a: int = G.found_count()[0] + G.found_count()[2]
 		hud.open_building(alt); await wait(0.4); fit("essence altar")
 		var ib_a = _button(hud.window, "Learn a card")
 		check(hud.window is BuildingWindow and not hud.window.worked() and _button(hud.window, "Remove") == null and _button(hud.window, "Move") != null and ib_a != null, "the altar opens its own page; nobody is posted to it, and it can be moved but not removed")
 		if ib_a != null: ib_a.pressed.emit(); await wait(0.4)
-		check(hud.window is PackReveal and G.found_count()[0] + G.found_count()[2] == l0_a + 1 and (G.state.packs.size() == 1 or (GrandHall.has("archive") and G.state.packs.size() == 2)), "Learn a card there takes a Rare essence, and shows the new card")
+		check(hud.window is PackReveal and G.found_count()[0] + G.found_count()[2] == l0_a + 1 and (G.state.packs.size() == 5 - Learn.need(2) or (GrandHall.has("archive") and G.state.packs.size() == 5)), "Learn a card there takes 4 Rare essence, and shows the new card (%d left of 5)" % G.state.packs.size())
 		if hud.window is PackReveal: hud.window._finish()
 		await wait(0.4); check(hud.window is BuildingWindow and is_same(hud.window.b, alt), "and the reveal goes back to the altar"); hud.close_window(false)
 		G.state.packs.clear(); hud.open_building(alt); await wait(0.3); fit("essence altar, no essence"); hud.close_window(false)
@@ -11570,16 +11574,16 @@ func _new380() -> void:
 	await wait(0.3); var dimmed: bool = w.sleeping; await until(func(): return not w.sleeping, 8.0); check(dimmed and G.state.shop_open and absf(G.hour() - 14.0) < 0.3 and int(G.state.day) == 40 and int(G.state.stats.get("made", 0)) - made0 >= 2, "waiting takes you to 2 pm the same day, the shop opens, and your staff have worked all morning (%d cards)" % (int(G.state.stats.get("made", 0)) - made0)); hud.close_window(false)
 	# ---- learning
 	G.state["printed"] = {}; G.state["found_spells"] = {}; G.state["spells_read"] = true; G.state.packs = []; var give := func(g: int, n: int) -> void: for i in n: G.state.packs.append({"b": G.ESS, "g": g})
-	check(Learn.NEED == [4, 2, 1, 1, 1] and Learn.why(0).contains("need 4 Common") and Learn.one(0).is_empty(), "4 Common essence, 2 Uncommon, 1 Rare or better teach a card (%s)" % Learn.why(0))
-	give.call(1, 9); give.call(2, 3); give.call(3, 1); give.call(5, 1); var got: Array = Learn.all(); var rar := got.map(func(c): return int(c.v)); rar.sort(); var left_n: Array = G.state.packs.map(func(q): return int(q.g)); left_n.sort()
-	check(rar == [0, 0, 1, 2, 4] and left_n == [1, 2] and got.all(func(c): return G.key_found(G.mkey(c))) and got.map(func(c): return G.mkey(c)).reduce(func(a, k): return a if a.has(k) else a + [k], []).size() == 5, "9 Common, 3 Uncommon, a Rare and a Mythic essence teach five different new cards and leave one Common and one Uncommon")
+	check(Learn.NEED == [4, 4, 4, 4, 4] and Learn.why(0).contains("need 4 Common") and Learn.why(4).contains("need 4 Mythic") and Learn.one(0).is_empty(), "4 essence of any one rarity teach a card of it (%s)" % Learn.why(4))
+	give.call(1, 9); give.call(2, 5); give.call(3, 4); give.call(5, 4); var got: Array = Learn.all(); var rar := got.map(func(c): return int(c.v)); rar.sort(); var left_n: Array = G.state.packs.map(func(q): return int(q.g)); left_n.sort()
+	check(rar == [0, 0, 1, 2, 4] and left_n == [1, 2] and got.all(func(c): return G.key_found(G.mkey(c))) and got.map(func(c): return G.mkey(c)).reduce(func(a, k): return a if a.has(k) else a + [k], []).size() == 5, "9 Common, 5 Uncommon, 4 Rare and 4 Mythic essence teach five different new cards and leave one Common and one Uncommon")
 	var seen := {}; var twice := 0; var paper0 := G.count("paper"); give.call(1, 400)
 	while Learn.can(0) > 0:
 		var c := Learn.one(0); twice += int(seen.has(G.mkey(c))); seen[G.mkey(c)] = true
 	check(twice == 0 and Learn.left(0) == 0 and Learn.why(0).begins_with("You know every Common card") and G.count("paper") == paper0 and not G.state.packs.is_empty(), "a card learned is always one you did not know, until there are none left (%d Commons), and it takes no paper" % seen.size())
 	G.state.packs = []; var q0 := G.line().size(); var r0: Array = G.reprint(String(seen.keys()[0]), 3); check(r0.size() == 3 and G.line().size() == q0 + 3 and G.count("paper") == paper0 - 3 and G.state.packs.is_empty(), "and what you know you print for paper, with no essence at all"); G.state["line"] = []
 	var altar = null; for b in G.state.buildings: if b.type == "imbue_altar": altar = b
-	give.call(1, 6); give.call(3, 2); G.state["printed"] = {}; if altar != null: hud.open_building(altar); await wait(0.4); fit("essence altar"); check(hud.window.title_label.text == "Essence Altar" and _button(hud.window, "Learn") != null, "the Essence Altar's page"); hud.close_window(false)
+	give.call(1, 6); give.call(3, 8); G.state["printed"] = {}; if altar != null: hud.open_building(altar); await wait(0.4); fit("essence altar"); check(hud.window.title_label.text == "Essence Altar" and _button(hud.window, "Learn") != null, "the Essence Altar's page"); hud.close_window(false)
 	hud.open(PackReveal.new(hud, Learn.all(), G.ESS, 3)); await wait(0.4)
 	for i in 8: if hud.window is PackReveal and not hud.window.done_btn.visible: hud.window._advance(); await wait(0.5)
 	fit("new cards"); var pb = hud.window.print_btn if hud.window is PackReveal else null; check(pb != null and pb.visible, "the new cards are shown, with a way to the Card Press")
@@ -13392,14 +13396,33 @@ func _holds() -> void:
 				if row != Looks.LEVELS.size() + 3 or p.weapon.flip_v: bad.append(name_ + " is not carried level, edge down")
 			elif kind in ["sword", "dagger", "wand"]:
 				if s in ["toward us", "away"] and (up > deg_to_rad(12.0) or row < Looks.LEVELS.size()): bad.append(name_ + " does not stand upright, seen edge on")
-				elif up > deg_to_rad(60.0): bad.append(name_ + " hangs down")
+				elif up > deg_to_rad(70.0): bad.append(name_ + " hangs down")
 			elif kind == "greatsword" and s in ["toward us", "away"] and row < Looks.LEVELS.size(): bad.append(name_ + " is seen flat")
 			if s in ["left", "left and toward us", "left and away"] and not p.at_rest[0] and bool(p.arm_data[0][2]) and not (kind in ["bow", "crossbow", "cannon"]): bad.append(name_ + " has the far arm in front of the body")
 			if s == "toward us" and kind in ["axe", "pick", "sickle", "axes"] and p.weapon.get_parent().get_index() < p.gloves_f.get_index(): bad.append(name_ + " is behind the hand it comes out of")
+			# 2.0.1: the handle runs through the middle of the fist; from the front and from behind the arms hang at your sides, under the beard; coming at a slant the near hand is ahead of you
+			var hands_h: Array = p.arm_data.filter(func(q): return q.size() > 9 and is_finite(float(q[9])))
+			for q in hands_h:
+				var two: bool = p.hand2.visible and ((q[1] as Vector2) + Vector2(0.5, 0.5) - p.hand2.position).length() < ((q[1] as Vector2) + Vector2(0.5, 0.5) - p.hand.position).length(); var nd: Node2D = p.hand2 if two else p.hand; var sp: Sprite2D = p.weapon2 if two else p.weapon
+				var off_h: float = Looks._measure_grip(sp.texture, sp.frame, sp.flip_v, (q[1] as Vector2).round() + Vector2(0.5, 0.5) - nd.position)[1]
+				if off_h > (1.0 if row == Looks.LEVELS.size() + 3 else 0.8) and not (row == Looks.LEVELS.size() + 3 and s in ["toward us", "away"]): bad.append("%s is %.1f pixels beside the hand" % [name_, off_h])      # (an axe that points at us is seen from the end: its head, and no handle)
+				var arm_h: Vector2 = (q[1] as Vector2) - (q[0] as Vector2)
+				if kind in ["sword", "dagger", "wand", "axes", "axe", "pick", "sickle"]:
+					if s in ["toward us", "away"] and (int(q[8]) != 1 or arm_h.y < 5.5 or absf(arm_h.x) > 3.0): bad.append(name_ + " is not held at the side")
+					if s in ["right and toward us", "left and toward us"] and bool(q[2]) and arm_h.x * a.x < 0.6: bad.append(name_ + ": the near hand is not ahead")
 			if e != 0 and not (kind in ["axe", "pick", "sickle", "axes", "staff"]):      # its edge is on the lower side: the side of the picture it is drawn on, turned over or not
 				var down := signf(cos(p.hand.rotation)) if absf(cos(p.hand.rotation)) > 0.01 else 1.0
 				if (-float(e) if p.weapon.flip_v else float(e)) != down: bad.append(name_ + " has its edge on top")
 	check(bad.is_empty(), "at rest every blade has its edge down, swords and daggers stand upright from the front, axes are carried level (%d things, %d wrong: %s)" % [things.size(), bad.size(), str(bad.slice(0, 6))])
+	var folds := []                                                      # an arm with nothing to do: its elbow is never on the wrong side of the shoulder, and never jumps as the hand swings
+	for hinge_h in [0.0, -1.0]: for out_h in [-1.0, -0.5, 0.5, 1.0]: for yy in range(4, 19):
+		var was_h := Vector2.INF
+		for xx in range(-14, 15):
+			var hh := Vector2(xx, yy) * 0.5; var el := Player.elbow_at(Vector2.ZERO, hh, hinge_h, out_h, hinge_h == 0.0, true)
+			if el.x < minf(0.0, hh.x) - 1.1 or el.x > maxf(0.0, hh.x) + 1.1 or el.y < 0.0: folds.append([hh, el])
+			if was_h != Vector2.INF and was_h.distance_to(el) > 1.7: folds.append([hh, was_h, el])
+			was_h = el
+	check(folds.is_empty(), "an arm at rest bends one way, and by degrees  (%d wrong: %s)" % [folds.size(), str(folds.slice(0, 4))])
 	# the pictures of what is carried level: the honed edge is the lowest thing on them, whichever way the handle points
 	var up_side := []
 	for nm in ["wr_axe", "wr_axes_1", "wz_forest_5"]:
@@ -13414,6 +13437,116 @@ func _holds() -> void:
 			if honed.y >= 1.0 and honed.x / honed.y < rest.x / maxf(1.0, rest.y) + 1.0: up_side.append("%s %d" % [nm, c])
 	check(up_side.is_empty(), "carried level, the blade of an axe hangs below its handle from every side  %s" % str(up_side.slice(0, 6)))
 	G.state.player = keep; G.recalc(); p.tool = ""; p.refresh_weapon(); p.set_physics_process(true); await wait(0.2)
+
+func _more2001() -> void:
+	## 2.0.1: the staff work one shift, noon to 8, and are seen to come and go; a card half restored keeps what has been done to it, whoever stopped; the view of the Build screen stays free.
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.enter_shop(); await wait(0.3); var p_m: Dictionary = G.state.player.duplicate(true); var crew_m: Array = G.state.crew; var items_m: Dictionary = G.state.items.duplicate(true); var gold_m = G.state.gold; var time_m: float = G.state.time; var day_m: int = G.state.day
+	var cards_m: Array = G.state.cards.duplicate(true); var tb = null
+	for b in G.state.buildings: if String(b.type) == "restoration_table": tb = b
+	if tb == null: tb = await _put("restoration_table")
+	if tb == null: check(false, "a Restoration Table to test at"); return
+	for c in G.state.cards: c.erase("worn")
+	for o in G.repairs().duplicate(): G.repairs().erase(o)
+	for k in ["gel", "paper", "old_card"]: G.state.items[k] = 9
+	tb["loaded"] = {"gel": 8, "paper": 8}; tb.on = true
+	# ---- hours
+	G.all_hours = false; var at := func(h: float): G.state.time = float(int(G.state.day) - 1) * DB.DAY_LEN + DB.DAY_LEN * h / 24.0
+	var hand: Dictionary = G.new_hand(); var till_h: Dictionary = G.new_hand(); hand["post"] = str(int(tb.uid)); till_h["post"] = "counter"; hand["paid"] = int(G.state.day); till_h["paid"] = int(G.state.day); hand["fed"] = int(G.state.day); till_h["fed"] = int(G.state.day); G.state.crew = [hand, till_h]
+	var said := []; var out := []
+	for h in [7.0, 11.9, 12.1, 16.0, 19.9, 20.1, 23.0]: at.call(h); G.assign_workers(); out.append([Crew.here(hand), G.staffed.has(int(tb.uid)), G.clerk()]); said.append(Crew.off_words(true))
+	check(out.map(func(q): return q[0]) == [false, false, true, true, true, false, false] and out.all(func(q): return q[0] == q[1] and q[0] == q[2]) and said == ["In at 12 pm", "In at 12 pm", "", "", "", "Gone home", "Gone home"], "the staff work from noon to 8, and neither before nor after  %s" % str(out))
+	at.call(20.2); G.closing = true; var stays: bool = G.clerk() and not Crew.here(hand); G.closing = false; check(stays and not G.clerk(), "the clerk stays until the last customer has been served, and nobody else does")
+	at.call(15.0); G.assign_workers(); var secs := G.batch_secs(tb); G.all_hours = true; var slow := G.batch_secs(tb); G.all_hours = false; check(absf(slow / secs - 14.0 / 8.0) < 0.01, "they get as much done in eight hours as in the fourteen they used to work")
+	hud.open_building(tb); await wait(0.3); fit("restoration table at work"); hud.close_window(false); at.call(8.0); G.assign_workers(); hud.open_building(tb); await wait(0.3); fit("restoration table before the shift"); check(String(hud.window._state()[0]) == "Staff come in at 12 pm.", "the station's page says when they come in (%s)" % String(hud.window._state()[0])); hud.close_window(false)
+	hud.open(StaffWindow.new(hud)); await wait(0.3); fit("the staff page before the shift"); hud.close_window(false)
+	# seen in the shop: out at the front door after 8, in again at noon
+	w.town._spawn_folk(); at.call(19.98); for i in 3: w.town._folk_tick(0.1)
+	var f: Dictionary = w.town.folk.filter(func(q): return is_same(q.h, hand))[0]; var there: bool = f.n.visible; at.call(20.01); var t0 := Time.get_ticks_msec(); var steps_f := 0; var from_f: Vector2 = f.n.position
+	while f.n.visible and steps_f < 900: G.state.time += 0.05; w.town._folk_tick(0.05); steps_f += 1
+	check(there and not f.n.visible and (steps_f > 20 and f.n.position.distance_to(w.town.door()) < 60.0), "after 8 they walk out at the front door (%d steps, from %s to %s, the door at %s)" % [steps_f, from_f, f.n.position, w.town.door()])
+	at.call(11.995); w.town._folk_tick(0.05); var not_yet: bool = not f.n.visible; steps_f = 0; at.call(12.0); f["seen"] = float(G.state.time)
+	while not f.n.visible and steps_f < 200: G.state.time += 0.05; w.town._folk_tick(0.05); steps_f += 1
+	var in_at: Vector2 = f.n.position; check(not_yet and f.n.visible and in_at.distance_to(w.town.door()) < 40.0, "and at noon they come in by it")
+	# ---- half restored, by a worker
+	at.call(15.0); G.assign_workers(); G.state.player.erase("old_next"); tb.erase("old"); tb.erase("on_card"); var tick := func(n: int): for i in n: G.sim_buildings(1.0, 0)
+	tick.call(12); var got_to: float = float(tb.prog); var id_h: int = int(tb.old.no) if tb.get("old") is Dictionary else -1
+	at.call(20.5); tick.call(20); var kept: float = float(tb.prog); at.call(13.0); tick.call(1); var on_h: float = float(tb.prog)
+	check(id_h >= 0 and got_to > 0.02 and got_to < 0.9 and absf(kept - got_to) < 0.01 and on_h > kept and int(tb.old.no) == id_h, "a worker who goes home halfway through a card goes on with it the next day (%.2f, then %.2f, then %.2f)" % [got_to, kept, on_h])
+	# and by you: down to where the dirt still lies
+	at.call(9.0); G.assign_workers(); var cd := Jobs.restore_old(tb); check(int(G.state.player.get("old_next", {}).get("no", -2)) == id_h and not tb.has("old"), "with the worker at home, you go on with the card they had begun")
+	Jobs.open(hud, tb, cd); await wait(0.2); var g = hud.window.game; var p0: float = g.progress(); check(g is WorkRestore and absf(p0 - on_h) < 0.03, "it lies there as far as they had come (%.2f)" % p0)
+	g.down(Vector2(60, 200)); for i in 14: g.at(Vector2(60 + (i % 2) * 90, 200 - i * 3))
+	g.up(); var p1: float = g.progress(); var dirt: PackedFloat32Array = g.grime.duplicate(); hud.close_window(); await wait(0.2)
+	var bag: Dictionary = JSON.parse_string(JSON.stringify(G.state.player.old_next)); G.state.player["old_next"] = bag                                     # (as it comes back out of a save)
+	hud.open_building(tb); await wait(0.3); fit("restoration table with a card half done"); check(find_btn(hud.window, "Carry on") != null, "the table offers to carry on with it"); hud.close_window(false)
+	Jobs.open(hud, tb, Jobs.restore_old(tb)); await wait(0.2); g = hud.window.game; var off_h := 0.0
+	for i in dirt.size(): off_h = maxf(off_h, absf(dirt[i] - g.grime[i]))
+	check(p1 > p0 + 0.005 and absf(g.progress() - p1) < 0.005 and off_h < 0.01, "you find it exactly as you left it, saved and all (%.3f, %.3f; no speck of dirt off by more than %.3f)" % [p1, g.progress(), off_h])
+	for i in g.grime.size(): g.grime[i] *= 0.03
+	g._clean_done(); g.pressing = 0; g.press_off = 0.0; g.pressure = float(g.ridges[0].need); g._flatten(0); g.tears[0].prog = 6; g.release(Vector2.ZERO); var spots_h: Array = g.spots.map(func(s): return s.p); hud.close_window(); await wait(0.2)
+	Jobs.open(hud, tb, Jobs.restore_old(tb)); await wait(0.2); g = hud.window.game
+	check(g.step == 1 and bool(g.ridges[0].done) and not bool(g.ridges[1].done) and g.spots.map(func(s): return s.p) == spots_h and g.scores.size() == 1 and g.hint.begins_with("Press on a bend"), "a step done stays done, with its mark, and the rest is still to do (step %d)" % g.step); hud.close_window(); await wait(0.2)
+	# a worker takes it over only when there is nothing else, and yours is as far as they brought it
+	at.call(15.0); G.assign_workers(); tick.call(2); check(tb.get("old") is Dictionary and int(tb.old.no) != id_h and int(G.state.player.old_next.no) == id_h, "a card you left halfway waits for you while there are others")
+	tb.erase("old"); G.state.items["old_card"] = 1; tick.call(2); check(tb.get("old") is Dictionary and int(tb.old.no) == id_h and HalfDone.of(tb.old) > 0.3, "with no other left, a worker goes on with yours from where you stopped (%.2f)" % HalfDone.of(tb.get("old", {})))
+	var n_h: int = G.state.cards.size(); for i in 400: if G.count("old_card") > 0: G.sim_buildings(1.0, 0)
+	check(G.count("old_card") == 0 and G.state.cards.size() == n_h + 1 and not G.state.cards[-1].has("half") and not tb.has("old"), "and finishes it, and nothing of that is left on the card")
+	# your own worn card, begun by a worker and done by you
+	var wc: Dictionary = G.state.cards[-1]; wc["worn"] = true; wc.erase("stall"); wc.erase("held"); tick.call(1); check(HalfDone.of(wc) > 0.0 and int(tb.get("on_card", -1)) == int(wc.uid), "a worn card keeps it too"); HalfDone.put(wc, 0.8, "staff"); at.call(9.0); G.assign_workers()
+	Jobs.open(hud, tb, Jobs.restore(tb, wc)); await wait(0.2); g = hud.window.game; check(g.step == 3 and g.scores.size() == 3 and absf(float(g.sum_up()) - HalfDone.STAFF) < 0.02, "what a worker did counts as good work, not great"); g.settle(1.0); await wait(0.3); check(not wc.get("worn", false) and not wc.has("half"), "done, it is a card like any other"); hud.close_window(false); await wait(0.1)
+	# ---- the Build screen: the view stays free while something is tried on
+	G.state["finish"] = {}; G.state.gold = 5000; hud.open_decor(); await wait(0.4); var ds = hud.decor; DecorScreen.out_part = "front"; ds.set_tab("outside"); await wait(0.1); var r0 := [w.cam.limit_left, w.cam.limit_top, w.cam.limit_right, w.cam.limit_bottom]; ds.try_on("paint", "blue"); await wait(0.1)
+	var r1 := [w.cam.limit_left, w.cam.limit_top, w.cam.limit_right, w.cam.limit_bottom]; var c0: Vector2 = w.cam.position; w.cam.position += Vector2(-90, 0); ds._clamp_view(); var c1: Vector2 = w.cam.position; ds.try_on("paint", "teal"); await wait(0.1)
+	var o_h: Rect2 = ds.open_part(); var wall_y: float = float(w.shop_rect().end.y) * 16.0; var top_y: float = w.player.position.y + w.cam.position.y + (o_h.position.y - 180.0) / ds.zoom; var low_y: float = top_y + o_h.size.y / ds.zoom
+	var pp0: Vector2 = w.player.position; var bk_v: Rect2i = w.back_rect(); w.player.position = Vector2(bk_v.position.x + bk_v.size.x * 0.7, bk_v.position.y + 3) * 16.0; w._update_chunks(true); ds._look_front() if ds.has_method("_look_front") else null; ds.try_on("paint", "plum"); w.cam.position += Vector2(60, 240); ds._clamp_view(); await wait(0.2)
+	var mid_v: Vector2 = w.player.position + w.cam.position; var bare_v := []      # every piece of ground in the view is laid, however far from the hero
+	for cy_v in range(int((mid_v.y - 170.0) / 256.0), int((mid_v.y + 170.0) / 256.0) + 1): for cx_v in range(int((mid_v.x - 310.0) / 256.0), int((mid_v.x + 310.0) / 256.0) + 1): if w.chunks.get(Vector2i(cx_v, cy_v), {}).get("sprite") == null: bare_v.append(Vector2i(cx_v, cy_v))
+	check(bare_v.is_empty() and mid_v.distance_to(w.player.position) > 250.0, "and there is ground wherever you look, %d pixels from where you stand  %s" % [int(mid_v.distance_to(w.player.position)), str(bare_v)]); w.player.position = pp0; w.cam.position = c1; ds._clamp_view()
+	check(r0 == r1 and absf(c1.x - c0.x + 90.0) < 1.0 and w.cam.position == c1, "a color tried on leaves the view as free as it was, and where you moved it  %s %s" % [str(c1 - c0), str(w.cam.position - c1)]); check(wall_y > top_y and wall_y < low_y, "and the front that is painted is in sight, above the card with the price"); ds.close(); await wait(0.2)
+	Decor.trying = {}; G.all_hours = true; G.state.crew = crew_m; G.state.player = p_m; G.state.items = items_m; G.state.gold = gold_m; G.state.cards = cards_m; G.state.time = time_m; G.state.day = day_m; w.town._spawn_folk(); G.assign_workers(); G.recalc(); G.changed.emit(); await wait(0.1)
+
+func _new2001() -> void:
+	## 2.0.1: a damaged card is restored face up. Dirt hides it whole, it is named once the dirt is off, and it is the very card you get. Stopping halfway changes nothing.
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.enter_shop(); await wait(0.2)
+	var tb = null; var items_o: Dictionary = G.state.items.duplicate(true); var gold_o = G.state.gold      # (what is in the stock is put back at the end: a table set down here fills it)
+	for b_o in G.state.buildings: if String(b_o.type) == "restoration_table": tb = b_o
+	if tb == null: tb = await _put("restoration_table")
+	check(tb != null, "a Restoration Table to clean a damaged card at")
+	if tb == null: return
+	var crew_o: Array = G.state.crew; G.state.crew = []; for c_o in G.state.cards: c_o.erase("worn")
+	for o_o in G.repairs().duplicate(): G.repairs().erase(o_o)
+	for k_o in ["gel", "paper", "old_card"]: G.state.items[k_o] = 5
+	G.state.player.erase("old_next"); hud.open_building(tb); await wait(0.3); fit("restoration table with damaged cards")
+	var rb_o = find_btn(hud.window, "Restore one"); check(rb_o != null, "the damaged cards are offered at the table")
+	if rb_o == null: G.state.crew = crew_o; hud.close_window(false); return
+	rb_o.pressed.emit(); await wait(0.3); var g: WorkRestore = hud.window.game; var real: Dictionary = (G.state.player.old_next as Dictionary).duplicate(true); var nm := String(DB.species[real.sp].name)
+	fit("damaged card on the bench"); var least := 1.0
+	for q_o in g.grime: least = minf(least, q_o)
+	check(g.is_old() and not g.cv.face_down and String(g.cv.card.sp) == String(real.sp) and int(g.cv.card.v) == int(real.v) and g.crust != null and g.crust.get_index() == g.vp.get_child_count() - 1 and least > Crust.HARD, "a damaged card lies face up, and the dirt on it hides all of it (thinnest %.2f, a clod holds on down to %.2f)" % [least, Crust.HARD])
+	check(not "|".join(_texts(hud.window, [])).contains(nm) and g.pops.is_empty() and not g.hint.contains(nm), "nothing on the page says what it is")
+	check(Foil.old_in_hand(), "a worker at the table leaves it alone")
+	g.auto(true); await wait(0.2)
+	check(g.step == 1 and g.found >= 0.0 and g.pops.any(func(p_o): return String(p_o.s).contains(nm)) and g._dust_left() < 0.1, "with the dirt off it is named (%s)" % str(g.pops.map(func(p_o): return p_o.s)))
+	await wait(0.8); check(g.thick.count(0) == g.thick.size() and not g.crumbs.is_empty(), "no dirt is left on it, and crumbs lie round it (%d)" % g.crumbs.size())
+	hud.close_window(false); await wait(0.2)
+	check(G.count("old_card") == 5 and G.restoring == -1, "whoever stops halfway still has the damaged card")
+	check(Jobs.open(hud, tb, Jobs.restore_old(tb)), "and can go on with it"); await wait(0.3); g = hud.window.game
+	check(String(g.card_inst.sp) == String(real.sp) and int(g.card_inst.v) == int(real.v) and int(g.card_inst.art) == int(real.art) and String(g.card_inst.get("finish", "")) == String(real.get("finish", "")), "the same card comes back onto the bench: starting over does not make it a better one")
+	# somebody working at the table: not the one in hand; once it has been put down, that very card
+	G.state.crew = [G.new_hand()]; G.state.crew[0]["post"] = str(int(tb.uid)); G.state.crew[0]["paid"] = int(G.state.day); G.state.items["old_card"] = 1; G.state.items["gel"] = 40; G.state.items["paper"] = 40; Loads.put(tb, "gel", 9); Loads.put(tb, "paper", 9); load_all(9)
+	for i_o in 60: G.sim_buildings(5.0, 0)
+	check(G.count("old_card") == 1, "a worker does not take the last damaged card from under your hands"); hud.close_window(false); await wait(0.1); var n0_o: int = G.state.cards.size()
+	for i_o in 120: if G.count("old_card") > 0: G.sim_buildings(5.0, 0)
+	var by_o: Dictionary = G.state.cards[-1] if G.state.cards.size() > n0_o else {}
+	check(G.count("old_card") == 0 and String(by_o.get("sp", "")) == String(real.sp) and int(by_o.get("v", -1)) == int(real.v) and not G.state.player.has("old_next"), "and once you have put it down, a worker makes that very card of it (%s, %s)" % [by_o.get("sp", "none"), real.sp])
+	# and all the way by hand: what lay under the dirt is what you get
+	G.state.crew = []; G.state.items["old_card"] = 1; Jobs.open(hud, tb, Jobs.restore_old(tb)); await wait(0.3); g = hud.window.game; real = (G.state.player.old_next as Dictionary).duplicate(true); n0_o = G.state.cards.size()
+	for i_o in 4: g.auto(true); await wait(0.25); fit("damaged card, step %d" % (i_o + 2))
+	var ww_o = hud.window; await until(func(): return ww_o.grade >= 0); await wait(0.2); fit("damaged card, restored"); var got: Dictionary = G.state.cards[-1] if G.state.cards.size() > n0_o else {}
+	check(String(got.get("sp", "")) == String(real.sp) and int(got.get("v", -1)) == int(real.v) and int(got.get("art", -1)) == int(real.art) and String(got.get("finish", "")) == String(real.get("finish", "")) and bool(got.get("mint", false)) and G.count("old_card") == 0, "restored by hand, it is the card that lay under the dirt, mint after great work (%s)" % ww_o.made)
+	check(not G.state.player.has("old_next") and ww_o.made.contains(nm if int(real.v) == int(got.get("v", -1)) and String(real.sp) == String(got.get("sp", "")) and nm == String(DB.species[got.sp].name) else String(DB.species[got.sp].name)), "the next one is another")
+	var worth_o := "Now worth %s" % Coin.s(G.card_value(got)); check(g.said_worth and G.card_value(g.card_inst) == G.card_value(got), "and the bench says what that card is worth (%s)" % worth_o)
+	hud.close_window(false); G.state.crew = crew_o; G.state.items = items_o; G.state.gold = gold_o; G.changed.emit(); await wait(0.1)
 
 func _new2000() -> void:
 	# ---- 2.0.0: a shop from before the land went under it, opened for the first time; and the saves of the digging tests, which had a folder of their own

@@ -15,7 +15,8 @@ try: import set_dig                         # (only in the digging game; read fi
 except ImportError: set_dig = None
 kit.FAMILY.update({'chimes': 'sus_*_r01_main', 'glock': 'glock_medium_*', 'glock_soft': 'glock_soft_*', 'concert': 'KSHarp_*_mf1', 'marimba': 'Marimba_hit_Outrigger_*_med_*', 'vibes': 'Vibes_hard_*_v2_*', 'kalimba': kit.FAMILY['thumb'], 'bowed': kit.FAMILY['bowed_vibes']}); kit.TRUE |= {'chimes', 'glock', 'glock_soft', 'concert', 'marimba', 'vibes', 'kalimba', 'bowed'}
 PICK = {'cave_in': 'C', 'chest': 'B', 'pickup': 'C', 'burst': 'A', 'ray': 'A', 'blink': 'A', 'coin': 'C', 'pack_tear': 'A', 'confirm': 'C', 'reward': 'A',      # what he chose on the sound board, 2026-12-30 (and the caves: A)
-        'c_hurt': 'D', 'level_up': 'D'}      # sent back: of the new ones, the one I would take, until he has chosen
+        'c_hurt': 'D', 'level_up': 'D',      # sent back: of the new ones, the one I would take, until he has chosen
+        'pour': 'A', 'beat_perfect': 'A', 'work_good': 'A', 'work_great': 'A'}      # 2.0.1: and these four
 OPT = {}
 def opt(name, letter, says, takes=1):
     def f(fn): OPT.setdefault(name, {})[letter] = (says, fn, takes); return fn
@@ -240,6 +241,67 @@ def lvl_f(r, k):
     P = [(48, _all([48, 55, 60, 64, 67, 72, 76, 84], e, 0.40, 127), 1.0), (45, _all([60, 72, 79, 84], e, 0.1, 120), 0.8), (0, _all([36, 48, 60, 67, 72, 76, 84], e, 0.6, 118), 0.8), (9, _all([96, 103], e, 0.5, 106), 0.4)]
     tb = place((rec('Tamb1_Hit_v1_rr1_Mid', 0, 0.3), 0.205, 0.5), (rec('Tamb1_Hit_v1_rr1_Mid', 0, 0.3), e, 1.0))
     return cut(lay((tilt(orch(P, 1.5, 0.16, 0.9), 0.0, 3.5, 200, 2200), 0.0, 1.0), (b, 0.0, 0.8), (tb, 0.0, 0.16), (crash(e, 0.8)[0], e, 0.2)), 1.15, 0.45)
+
+# ------------------------------------------------------------------ 2.0.1: four more he marked: "Pouring sound: sounds too much like scraping or grinding" (it was a tap running: all hiss). "Good
+# piece and great piece dont sound positive enough- dont make it too overbearing though". "Perfect step doesnt sound positive enough either" (they were fourths and fifths, which are neither glad nor
+# sad). "Relic restored- remove the secondary sound that plays at the end" (set_fight.py). So: liquid is bubbles, not hiss; and good work is told in the key and on the instruments of what he chose
+# before (wood, harp and small bells, C major), with the third in it, which is what makes a chord glad.
+def glug(r, n, up, t60=0.13):
+    """One bubble of air going up into a bottle as something runs out of it."""
+    nm, a, d = [('bubble_01', 0.070, 0.20), ('bubble_01', 0.165, 0.16), ('bubble_02', 0.128, 0.20), ('bubble_01', 0.300, 0.18)][n % 4]
+    return die(pitch(bit(nm, a, d, 0.003, 0.05), up), t60, 0.012)
+def thread(r, k, d, lo=300, hi=1100):
+    """What runs under it: running water, only the round part of it."""
+    return under(hp(bit('water', [0.5, 2.6, 4.2][k % 3], d, 0.06, 0.2), lo, 3), hi, 3)
+@opt('pour', 'A', 'It glugs out of the bottle, higher as the jar fills', 3)
+def pour_a(r, k):
+    L = []; t = 0.02
+    for i in range(9): L.append((glug(r, i * 3 + k, -6 + 1.1 * i + r.uniform(-0.6, 0.6)), t, (0.55 + 0.45 * np.sin(np.pi * (i + 0.8) / 9.6)) * r.uniform(0.85, 1.0))); t += r.uniform(0.080, 0.106)
+    return cut(room(lay((place(*L), 0.0, 1.0), (thread(r, k, 0.9, 400, 2200), 0.0, 0.24)), wet=0.06), 1.0, 0.25)
+@opt('pour', 'B', 'Four slow glugs, round and deep', 3)
+def pour_b(r, k):
+    L = []; t = 0.02
+    for i in range(4): L += [(glug(r, 2, -9 + 2.4 * i + r.uniform(-0.5, 0.5), 0.20), t, 1.0 - 0.1 * i), (glug(r, i + k, -3 + 2.2 * i, 0.10), t + 0.07, 0.45)]; t += r.uniform(0.185, 0.215)
+    return cut(room(lay((place(*L), 0.0, 1.0), (thread(r, k, 0.8, 200, 700), 0.0, 0.16)), wet=0.07), 0.95, 0.22)
+@opt('pour', 'C', 'A thin quick stream of drops into a cup', 3)
+def pour_c(r, k):
+    L = [(glug(r, int(r.integers(4)), 4 + 9.0 * t + r.uniform(-3, 3), 0.055), 0.02 + t * 0.8, r.uniform(0.4, 1.0)) for t in np.sort(r.random(26))]
+    return cut(room(lay((place(*L), 0.0, 1.0), (thread(r, k, 0.85, 500, 1900), 0.0, 0.26)), wet=0.08), 0.95, 0.22)
+
+@opt('beat_perfect', 'A', 'Wood and a small bell: tk-ting', 3)
+def perf_a(r, k):
+    return cut(room(lay((die(note('marimba', 79, 0.4), 0.10), 0.0, 0.62), (die(note('marimba', 84, 0.5), 0.26), 0.065, 1.0), (die(note('glock_soft', 88, 0.8), 0.55), 0.066, 0.50), (die(note('glock_soft', 91, 0.8), 0.5), 0.068, 0.30 + 0.06 * k)), 0.012, 0.10, 0.3, 5, 5200), 0.55, 0.28)
+@opt('beat_perfect', 'B', 'Two strings of a harp, close and bright', 3)
+def perf_b(r, k):
+    return cut(room(lay((die(note('concert', 72, 0.7), 0.35), 0.0, 0.8), (die(note('concert', 76, 0.8), 0.45), 0.055, 1.0), (die(note('glock_soft', 88, 0.7), 0.4), 0.056, 0.24 + 0.05 * k), (die(hp(rec('wood_click_mp'), 1200), 0.02), 0.0, 0.2)), 0.014, 0.12, 0.35, 5, 5000), 0.6, 0.3)
+@opt('beat_perfect', 'C', 'One warm chord on wood', 3)
+def perf_c(r, k):
+    return cut(room(lay((die(note('marimba', 72, 0.6), 0.30), 0.0, 0.9), (die(note('marimba', 76, 0.6), 0.30), 0.008, 0.9), (die(note('marimba', 84, 0.6), 0.26), 0.016, 0.8), (die(note('glock_soft', 96, 0.5), 0.3), 0.018, 0.16 + 0.05 * k)), 0.012, 0.10, 0.25, 5, 4800), 0.5, 0.26)
+
+def harp_chord(keys, gap=0.012, t60=1.0): return place(*[(die(note('concert', m, t60 * 1.5), t60, 0.02), i * gap, 1.0 - 0.06 * i) for i, m in enumerate(keys)])
+@opt('work_good', 'A', 'Tk-tah: wood, and a small harp chord', 2)
+def good_a(r, k):
+    return cut(room(lay((die(note('marimba', 79, 0.4), 0.12), 0.0, 0.55), (harp_chord([60, 67, 72, 76]), 0.12, 1.0), (die(note('marimba', 84, 0.5), 0.24), 0.12, 0.6), (die(note('glock_soft', 88, 0.9), 0.6), 0.125, 0.40 + 0.06 * k), (die(note('glock_soft', 91, 0.9), 0.5), 0.14, 0.22)), 0.016, 0.12, 0.4, 5, 5200), 0.95, 0.45)
+@opt('work_good', 'B', 'Three warm notes on wood', 2)
+def good_b(r, k):
+    return cut(room(lay((die(note('marimba', 72, 0.5), 0.20), 0.0, 0.8), (die(note('marimba', 76, 0.5), 0.20), 0.10, 0.85), (die(note('marimba', 79, 0.6), 0.34), 0.20, 1.0), (die(note('marimba', 72, 0.6), 0.34), 0.202, 0.7), (die(note('glock_soft', 91, 0.8), 0.5), 0.205, 0.16 + 0.05 * k)), 0.014, 0.10, 0.3, 5, 4800), 0.75, 0.32)
+@opt('work_good', 'C', 'A thumb piano: two together, then a third', 2)
+def good_c(r, k):
+    return cut(room(lay((note('kalimba', 72, 0.9, 0.6), 0.0, 0.8), (note('kalimba', 76, 0.9, 0.6), 0.006, 0.8), (note('kalimba', 79, 1.0, 0.8), 0.14, 1.0), (die(note('concert', 60, 1.0), 0.8), 0.14, 0.5), (die(note('glock_soft', 88, 0.7), 0.4), 0.142, 0.12 + 0.05 * k)), 0.016, 0.12, 0.35, 5, 5000), 0.9, 0.4)
+
+@opt('work_great', 'A', 'Tk-tk-tah: the same, with everybody in it', 2)
+def great_a(r, k):
+    e = 0.20; L = [(die(note('marimba', 79, 0.4), 0.10), 0.0, 0.5), (die(note('marimba', 79, 0.4), 0.10), 0.10, 0.6), (harp_chord([48, 55, 60, 64, 67, 72, 76, 84], 0.014, 1.4), e, 1.0), (die(note('marimba', 84, 0.6), 0.3), e, 0.55), (die(note('marimba', 88, 0.6), 0.3), e + 0.01, 0.45)]
+    L += [(die(note('glock_soft', 91, 1.1), 0.9), e + 0.004, 0.46), (die(note('glock_soft', 96, 1.1), 0.9), e + 0.12, 0.38 + 0.05 * k), (die(rec('Tamb1_Hit_v1_rr1_Mid', 0, 0.3), 0.16), e, 0.10), (drum('HDrumL_Hit_v2_rr%d_Sum' % (1 + k), 0, 0.4, 500), e, 0.30)]
+    return cut(room(lay(*L), 0.024, 0.14, 0.6, 5, 5200), 1.45, 0.7)
+@opt('work_great', 'B', 'Harp and plucked strings: a little hurrah', 2)
+def great_b(r, k):
+    e = 0.21; st = orch([(45, [(67, 0.0, 0.08, 100), (67, 0.105, 0.08, 104)] + _all([48, 60, 64, 67, 72, 76], e, 0.1, 116), 1.0), (48, _all([60, 64, 67, 72], e, 0.34, 92), 0.5)], 1.4, 0.14, 0.9)
+    return cut(lay((st, 0.0, 1.0), (harp_chord([60, 67, 72, 76, 79], 0.012, 1.1), e, 0.55), (die(note('glock_soft', 88, 1.0), 0.8), e, 0.26), (die(note('glock_soft', 91, 1.0), 0.8), e + 0.10, 0.18 + 0.04 * k)), 1.2, 0.5)
+@opt('work_great', 'C', 'Wood running up into a bright chord', 2)
+def great_c(r, k):
+    e = 0.24; L = [(die(note('marimba', m, 0.4), 0.14), t, g) for m, t, g in [(72, 0.0, 0.6), (76, 0.08, 0.68), (79, 0.16, 0.76)]] + [(die(note('marimba', m, 0.7), 0.42), e, g) for m, g in [(84, 1.0), (76, 0.7), (72, 0.7)]]
+    return cut(room(lay(*L, (harp_chord([48, 60, 67], 0.01, 1.1), e, 0.6), (die(note('glock_soft', 96, 1.0), 0.8), e + 0.004, 0.26 + 0.04 * k), (die(rec('Tamb1_Hit_v1_rr1_Mid', 0, 0.3), 0.16), e, 0.08)), 0.02, 0.12, 0.5, 5, 5000), 1.25, 0.55)
 
 # ------------------------------------------------------------------ what the game has
 def _take(name):

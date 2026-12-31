@@ -21,6 +21,7 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - People: anime style, large heads, two clear eyes, calm faces; men's eyes for men and women's for women; no beard on a woman, no girl's hair on a man; clothes in one piece. Creatures are one whole body, never separate shapes, and turn to face you.
 - Card art and the look of cards do not change. A deck gives nothing in a fight. How rare a copy is changes its looks and its price, never a match. No flavor text on cards.
 - No ring round a boss, few rings of shots, and nothing may trap the hero. Every blow is seen coming: `CUE` is 0.42 s and nothing shortens it. Health of the easy card players is not lowered.
+- A damaged card is restored face up: dirt hides it, and wiping it off is how you find out what it is. He noticed at once when only its back was cleaned: work by hand must be done to the thing itself.
 - Nothing in the ground grows back. Whatever looks like a tree, a rock or a plant can be gathered. Resources are scarce and set into the rock.
 - Sounds are made from recordings of real things, bright and short; no synthesizer, no rising chimes, nothing muffled, no long horns.
 - Gold from fighting stays small: the shop is where money is made. Few pop-ups. No hands or arms at the stations. Story is on hold, and so is the look of the bosses until he has played them.
@@ -39,14 +40,15 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 ## Weapons and hands
 - `src/hold_pose.gd`: how a thing is held with nothing going on, a table with a row for each way he faces (E SE S SW W NW N NE): `[angle, hand from the shoulder, in front, length seen, how seen]`. How seen: 0 its flat, 1 edge on, 2 carried by a level handle (then the angle is the way the handle points across the ground). `CARRY` blades and wands, `CARRY_LOW` axes and tools, `SHOULDERED` great weapons, `UPRIGHT` staffs.
 - The strips in `assets/actors/w[rz]_*.png` have a column for each of 32 angles and rows for these (`Looks.LEVELS`, `Looks.row_of`), all written by `art_src/art401_turned.py`: run it after drawing any weapon. `Arsenal.EDGE` says which side of the picture an edge is on; in a swing it leads, at rest it is the lower side (`Player.edge_over`).
+- At rest: `Player.draw_arms` and `elbow_at` (the upper arm hangs), `Looks.aim_held` (the handle runs through the fist). Pictures of any weapon from eight sides, standing, walking and in a blow: `dev_tools/holds`.
 - Swings, charged attacks and shots: `src/player.gd` (`_animate`), `src/arms.gd`, `src/arms_more.gd`, `src/hero_shot.gd`. What a blow or shot touches is asked of `HurtShape`, nothing else. After changing numbers: `--peek --only=bench220`; after changing how things hit: `dev_tools/aim.gd` (0% for enemies, 1% for bosses).
 - Enemies' weapons are part of their sheets: `art_src/art400_folk.py` (`hold`, `held_line`: the edge is on the side `E`).
 
 ## Where the rest is
 - Creatures and bosses: `art_src/art400_*.py` draw them, `src/clay.gd` reads them; whatever wants a picture asks `Clay.pic`. Bosses: `src/boss_book.gd` lists them, `src/boss_fight.gd` is the engine, `src/fights_*.gd` the fights.
 - People: `art_src/art400_people.py` (small), `art_src/art360_faces.py` (up close), `src/looks.gd` (what can be chosen).
-- The shop: `src/town.gd` (fixtures, customers), `src/buyers.gd` (who buys), `src/crew.gd` (staff), `src/desk_*.gd` (pages), `src/work_*.gd` (work by hand), `src/ranks.gd` and `src/plans.gd` (what is unlocked), `src/grand_hall.gd`.
-- The card game: `src/ring.gd` and `data/ring_cards.json` (written by `dev_tools/ring_cards.py`). Read `docs/card_rules.md` first, and run the balance checks it names after.
+- The shop: `src/town.gd` (fixtures, customers), `src/buyers.gd` (who buys), `src/crew.gd` (staff: they work noon to 8, ask `Crew.here`), `src/half_done.gd` (a card half restored), `src/desk_*.gd` (pages), `src/work_*.gd` (work by hand), `src/ranks.gd` and `src/plans.gd` (what is unlocked), `src/grand_hall.gd`.
+- The card game: `src/ring.gd` and `data/ring_cards.json` (written by `dev_tools/ring_cards.py`). Read `docs/card_rules.md` first, and run the balance checks it names after. He balances cards himself on the artifact "TCG Hero card balance" (`dev_tools/cardboard`).
 - Sound: `art_src/foley` (`kit.py` says how; `mix.py` holds how loud each sound is; `set_again.py` what he chose). I cannot hear: he listens on the artifact "TCG Hero sound board" (`dev_tools/soundboard`), and his marks are in its database.
 - Playing together: `src/net_meet.gd` (finding), `src/net_link.gd` (the line, encrypted), `src/net.gd`, `src/net_show.gd`. Whatever one player sees or hears, everyone there must. Check every value that comes from another game where it arrives.
 - The film: `dev_tools/film`. The title, the opening and the lift share one picture of the ground cut open (`src/cut_view.gd`).

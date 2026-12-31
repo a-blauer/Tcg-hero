@@ -17,6 +17,9 @@ const DAY_LEN := 1800.0       # seconds for the whole 24 hours. The waking day, 
 const DAY_START := 6.0        # the hour a day begins: you wake, the staff come in, the blimp flies
 const SHOP_OPEN := 14.0       # 1.26.0: customers come from 2 to 8 in the afternoon (seven and a half minutes). The rest of the day is for getting ready
 const SHOP_CLOSE := 20.0
+const SHIFT_FROM := 12.0      # 2.0.1: the staff work one shift, noon to 8, and go home after it ("Their shifts should be from 12 to 8")
+const SHIFT_TO := 20.0
+const SHIFT_PACE := 1.75      # and get as much done in those eight hours as they did in the fourteen they used to work
 const NIGHT := 22.0           # the hour the blimp dock shuts, and a tournament at your own tables has to be over
 const BED_FROM := 20.0        # the earliest you can turn in
 const PASS_OUT := 2.0         # still up at this hour, you fall asleep where you stand
@@ -705,7 +708,7 @@ const TRADERS := {"meadow": ["Hesper Vane", "New faces and new cards. Have a sea
 const MENTOR := {
 	"What should I do next?": "",
 	"Where do cards come from?": "Pick a card you know at the Card Press, print it, and cut it at the Card Cutter. Each one takes a sheet of paper and some ink. You can print a card you know as often as you like. Staff on Card Production can do it for you.",
-	"How do I learn new cards?": "Essence glows in the ground under your shop. Dig it up and take it to the Essence Altar in your back room. 4 Common essence teach you a new Common card, 2 Uncommon essence teach you an Uncommon, and 1 Rare or better essence teaches you a card that rare. It's always a card you don't know yet, from a layer you have been to.",
+	"How do I learn new cards?": "Essence glows in the ground under your shop. Dig it up and take it to the Essence Altar in your back room. 4 essence of one rarity teach you a new card of that rarity: 4 Common for a Common card, 4 Rare for a Rare one. It's always a card you don't know yet, from a layer you have been to.",
 	"Where do I find better essence?": "The ground has Common and Uncommon essence in it. Rare essence and better is in crystals, in the chests of camps, and with leaders and bosses. The farther down you go, the more of it there is, and every new layer adds its creatures to the cards you can learn.",
 	"What about the creatures themselves?": "Some of them have essence on them, but digging finds more. Beat a whole camp and its big chest unlocks.",
 	"How is the shop laid out?": "The front room has the counter, the display cases and anything customers use. The back room (through the Staff door) has your stations and stock. The build menu shows where each fixture goes.",
@@ -747,7 +750,7 @@ const STUDIES := [
 	["pockets", "Deep Pockets", "+10 bag slots and +200 stock.", 1800, 3], ["feet", "Fleet Feet", "+8% move speed.", 2200, 3],
 	["hide", "Thick Hide", "+25 max health.", 3000, 4], ["edge", "Keen Edge", "+10% attack.", 3600, 4],
 	["bargain", "Hard Bargain", "Customers and traders pay 8% more for your cards.", 4500, 4], ["lines", "Tracker's Eye", "Essence has a 20% chance to be one rarity higher.", 5500, 4],
-	["wind", "Second Wind", "You can dash one more time in a row.", 8000, 5], ["breed", "Steady Hands", "Learning a Common or Uncommon card takes 1 less essence.", 10000, 5],
+	["wind", "Second Wind", "You can dash one more time in a row.", 8000, 5], ["breed", "Steady Hands", "Learning a card takes 1 less essence.", 10000, 5],
 	["slot", "Ring Expert", "You start every Ring match with 2 more health.", 16000, 5], ["printer", "Master Printer", "Staff at the Card Press print twice as fast.", 30000, 6],
 ]
 const ATTACK_TEXT := {

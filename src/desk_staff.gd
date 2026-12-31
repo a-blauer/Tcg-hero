@@ -6,7 +6,8 @@ class_name DeskStaff
 static func page(win) -> void:
 	var st := Desk.page(win, "staff"); var crew: Array = G.state.crew; var gone: Array = Crew.away(); var room := G.pop_cap(); var n := crew.size(); var pick: Dictionary = win.pick
 	Desk.words(st, "Your staff", Vector2(14, 7), 90, "LightStrong", 16); Desk.words(st, "%d of %d" % [n, room], Vector2(100, 9), 48, "Dim", 13)
-	if n > 0: var fl := UIKit.hbox(2); fl.alignment = BoxContainer.ALIGNMENT_END; fl.add_child(UIKit.icon_label("food", "%d of %d fed" % [G.staff_fed(), G.eaters().size()], "Light" if not G.any_unfed() else "LightWarn")); fl.tooltip_text = "Staff eat one meal a day each. Unfed staff work at half speed. Meals in stock: %d." % G.meals_in_stock(); fl.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.put(st, fl, Vector2(146, 6), Vector2(100, 18))
+	if n > 0 and not G.work_hours(): Desk.words(st, Crew.off_words(true), Vector2(150, 9), 96, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT).tooltip_text = "Your staff work from %s to %s." % [G.clock_text(DB.SHIFT_FROM), G.clock_text(DB.SHIFT_TO)]
+	elif n > 0: var fl := UIKit.hbox(2); fl.alignment = BoxContainer.ALIGNMENT_END; fl.add_child(UIKit.icon_label("food", "%d of %d fed" % [G.staff_fed(), G.eaters().size()], "Light" if not G.any_unfed() else "LightWarn")); fl.tooltip_text = "Staff eat one meal a day each. Unfed staff work at half speed. Meals in stock: %d." % G.meals_in_stock(); fl.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.put(st, fl, Vector2(146, 6), Vector2(100, 18))
 	var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_PASS; var y := 0.0; var at := 0.0
 	for h in crew:
 		if is_same(h, pick): at = y
@@ -41,7 +42,7 @@ static func _hand(win, into: Control, h: Dictionary, y: float, on: bool, away: b
 	var idle: bool = String(h.post) == ""; var out: bool = not away and not Crew.paid(h); var ready: bool = not away and Crew.ready(h)
 	var b := Desk.hot(into, Vector2(0, y), Vector2(230, 40), func(ci):
 		ci.draw_style_box(UIKit.paper_box(Color("fddcb0") if on else (UIKit.PAPER_HI if ci.is_hovered() else (Color("d9cbb0") if away else Color("f3e8cc"))), UIKit.LINE, 0, 0, UIKit.BRASS if on else Color(0, 0, 0, 0)), Rect2(0, 0, 230, 40)), func(): win.pick_one(h), "%s\n%s: %s" % [String(h.name), String(DB.KNACKS[h.knack].name), String(DB.KNACKS[h.knack].desc)])
-	var f: TextureRect = StaffWindow.face(h); f.modulate = Color(0.7, 0.66, 0.7) if away or out else Color.WHITE; Desk.put(b, f, Vector2(5, 4)); Desk.words(b, String(h.name), Vector2(42, 3), 96, "Strong", 15)
+	var f: TextureRect = StaffWindow.face(h); f.modulate = Color(0.7, 0.66, 0.7) if away or out or not G.work_hours() else Color.WHITE; Desk.put(b, f, Vector2(5, 4)); Desk.words(b, String(h.name), Vector2(42, 3), 96, "Strong", 15)
 	var w := UIKit.hbox(0); w.alignment = BoxContainer.ALIGNMENT_END; w.mouse_filter = Control.MOUSE_FILTER_IGNORE; var ch := UIKit.chip("On leave" if away else ("Not paid" if out else ("No job" if idle else G.post_name(String(h.post)))), "" if away else ("Bad" if out else ("Warn" if idle else ""))); ch.mouse_filter = Control.MOUSE_FILTER_IGNORE; w.add_child(ch); Desk.put(b, w, Vector2(130, 2), Vector2(96, 18))
 	Desk.words(b, Crew.title(h), Vector2(42, 21), 58, "Caption", 13); var x := 44.0 + ceilf(minf(58.0, Desk.wide(Crew.title(h), "Caption", 13)))
 	for u in Crew.ups(h): Desk.pic(b, art(String(u)), Vector2(x, 21)); x += 17.0

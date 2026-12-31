@@ -149,11 +149,13 @@ func _state() -> Array:
 		var wk = G.worker_of(b)
 		if G.line_hands().is_empty(): return ["Nobody is on Card Production. Work it by hand.", "warn"]
 		if not G.line_hands().any(func(h): return Crew.paid(h)): return ["Card Production staff were not paid today, so they stayed home.", "warn"]      # 1.19.0
+		if not G.work_hours(): return [Crew.off_words(), "off"]           # 2.0.1
 		if wk == null: return [blocked(), "warn"] if blocked() != "" else ["Card Production staff will come when there is work here.", "off"]
 		if not G.fed(wk): return ["%s has not eaten today and is working at half speed. Put a meal in stock." % String(wk.name), "warn"]
 		return ["%s is %s." % [String(wk.name), G.line_doing(wk)], "good"]
 	var hw = G.hand_at(str(int(b.uid)))
 	if hw != null and not Crew.paid(hw): return ["%s was not paid today and stayed home. Pay wages on the Staff page." % String(hw.name), "warn"]      # 1.19.0
+	if hw != null and not Crew.here(hw): return [Crew.off_words(), "off"]      # 2.0.1
 	if not G.staffed.has(int(b.uid)): return ["No worker assigned. Nothing is being made.", "warn"]
 	if blocked() != "": return [blocked(), "warn"]
 	if not G.fed_at(b): return ["%s has not eaten today and is working at half speed. Put a meal in stock." % String(G.hand_at(str(int(b.uid))).name), "warn"]
@@ -175,7 +177,7 @@ func _flow() -> Array:
 		"restore":
 			var rc := G.restore_cost()
 			for k in rc: ins.append([k, Coin.s(rc[k]) if k == "gold" else "%d" % int(rc[k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k) + Loads.n(b, k) < int(rc[k]), "%d loaded. %d in stock." % [Loads.n(b, k), G.count(k)]])
-			ins.append(["blank_card", "1", "worn card", G.to_restore().is_empty(), "%d waiting." % G.to_restore().size()]); outs = [["deck", "1", "card, like new", false, "%d restored so far." % int(G.state.stats.get("restored", 0))]]
+			var wait_n: int = G.to_restore().size() + G.count("old_card"); ins.append(["blank_card", "1", "worn card", wait_n == 0, "%d waiting." % wait_n]); outs = [["deck", "1", "card, like new", false, "%d restored so far." % int(G.state.stats.get("restored", 0))]]
 		"mail":
 			ins = [["deck", "%d" % G.mail_orders().size(), "orders open", false, "Orders that came with the mail blimp."]]; outs = [["gold", "%d" % int(G.state.stats.get("mail", 0)), "sent so far", false, "Orders pay 40% more than the cards are worth."]]
 		_:
@@ -200,7 +202,7 @@ func _action() -> Array:
 			return ["Work by hand", func(): _by_hand(mk), Loads.can(b, mk[0]), "Work it yourself for as long as you like.\nEach piece uses: %s, from what is loaded and then from the stock.\n%s" % [G.cost_words(hj.uses), "You make: %s.\nStaff make: %s per batch." % [bh, Jobs.words(mk[1])] if bh != "" else "You make: more, the better you do."], ("By hand: " + bh) if bh != "" else "good work makes more"]
 	return []
 
-func _here() -> Variant: var w = G.worker_of(b); return w if Crew.paid(w) else null      # 1.19.0: whoever is really at it today
+func _here() -> Variant: var w = G.worker_of(b); return w if Crew.here(w) else null      # 1.19.0: whoever is really at it now
 func _hero(into: Control = null) -> void:
 	var hp := UIKit.hero(10); (into if into != null else body).add_child(hp[0]); var row: HBoxContainer = hp[1]
 	var pic := StationView.framed(b, Vector2(124, 76)); (pic.get_child(0) as StationView).worker = _here(); pic.tooltip_text = String(d.desc); pic.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(pic)      # 1.18.0: the station in its own corner of the room, and whoever works there

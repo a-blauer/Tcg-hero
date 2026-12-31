@@ -1,8 +1,8 @@
 class_name Learn
-## 1.26.0: what essence is for. At the Essence Altar it teaches you a card: NEED of one rarity (4 Common, 2 Uncommon, 1 of anything better) for a new card of
-## that rarity. It is always a card you do not know yet: a creature from a zone you have been to, or one time in four a spell or utility card. Once you know a card you
+## 1.26.0: what essence is for. At the Essence Altar it teaches you a card: NEED of one rarity for a new card of that rarity (2.0.1: 4 of any of them; it was 4 Common,
+## 2 Uncommon, 1 of anything better). It is always a card you do not know yet: a creature from a zone you have been to, or one time in four a spell or utility card. Once you know a card you
 ## can print it at the Card Press as often as you like, for paper and ink. What is known is G.state.printed and G.state.found_spells, as before.
-const NEED := [4, 2, 1, 1, 1]
+const NEED := [4, 4, 4, 4, 4]
 
 const START := [1, 1, 2]         # the tiers of the three Commons a new shop knows
 const START_ESSENCE := 3         # and what is in its stock: with the first you bring home, enough for a new card

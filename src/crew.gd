@@ -48,7 +48,16 @@ static func bill() -> int:
 	var n := 0
 	for h in G.state.get("crew", []): n += wage(h)
 	return n
-static func paid(h) -> bool: return h != null and int(h.get("paid", -1)) == int(G.state.day)      # and so they are in the shop today
+static func paid(h) -> bool: return h != null and int(h.get("paid", -1)) == int(G.state.day)      # and so they come in today
+static func here(h) -> bool:
+	## 2.0.1: in the shop just now: paid for today, and it is their shift (noon to 8). Whoever minds the counter stays until the last customer has been served.
+	return paid(h) and (G.work_hours() or (G.closing and String(h.get("post", "")) == "counter"))
+static func off_words(short := false) -> String:
+	## Why the staff are not here, out of hours. "" while they are.
+	if G.work_hours(): return ""
+	var from := G.clock_text(DB.SHIFT_FROM).replace(":00", "")
+	if G.hour() >= DB.DAY_START and G.hour() < DB.SHIFT_FROM: return "In at %s" % from if short else "Staff come in at %s." % from
+	return "Gone home" if short else "Staff have gone home. They come in at %s." % from
 static func unpaid() -> Array: return G.state.get("crew", []).filter(func(h): return not paid(h))
 static func owed() -> int:
 	var n := 0
@@ -119,7 +128,7 @@ static func speed(h: Dictionary) -> float:
 	return 1.0 + rooms + QUICKER * (rank(h) - 1) + (0.25 if has(h, "quick") else 0.0) + (0.25 if has(h, "touch") else 0.0) + (0.1 if _other(h, "leader") else 0.0)
 static func clerk() -> Variant:
 	## Whoever is minding the counter now, or null.
-	var h = G.hand_at("counter"); return h if paid(h) else null
+	var h = G.hand_at("counter"); return h if here(h) else null
 static func gain(card := {}) -> float:
 	## What the clerk gets for a card, against its ticket.
 	var h = clerk()
@@ -163,7 +172,7 @@ static func _somewhere() -> String:
 static func helpers(dt: float) -> void:
 	## A Helping hand with nothing to do goes where there is work and nobody to do it, and comes back once that is done (Game.task_step).
 	for h in G.state.get("crew", []):
-		if not has(h, "helper") or not paid(h) or h.has("home"): continue
+		if not has(h, "helper") or not here(h) or h.has("home"): continue
 		var nm := String(h.name)
 		if not idle(h): _idle.erase(nm); continue
 		_idle[nm] = float(_idle.get(nm, 0.0)) + dt

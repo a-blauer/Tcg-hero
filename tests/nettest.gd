@@ -57,7 +57,7 @@ func vat250() -> Dictionary:
 func dk(key: String) -> int: return int(G.state.get("q", {}).get(key, 0))
 
 func _ready() -> void:
-	DoorFade.at_once = true
+	DoorFade.at_once = true; G.all_hours = true                          # (doors at once, and staff who work round the clock)
 	if "--stranger" in OS.get_cmdline_user_args(): await _stranger(); return
 	if "--picture" in OS.get_cmdline_user_args(): await _picture(); return
 	if "--byword" in OS.get_cmdline_user_args(): await _byword(); return
@@ -85,7 +85,7 @@ func _host() -> void:
 	say(jn != null and jn.look_now.get("hair", "") == "curly" and jn.fig != null and jn.fig.get_child_count() >= 2 and jn.tag.text.begins_with("Pip"), "with the hair they chose and their name over their head")
 	var worn_j := []
 	if jn != null and jn.fig != null:
-		for sj in jn.fig.get_children(): worn_j.append(String((sj.texture as Texture2D).resource_path).get_file().get_basename())
+		for sj in jn.fig.get_children(): if sj is Sprite2D: worn_j.append(String((sj.texture as Texture2D).resource_path).get_file().get_basename())
 	say(worn_j.has("hero_bodyf_0_dress") and worn_j.has("hero_hat_straw") and worn_j.has("hero_hair_curly_low"), "and in the build, dress and hat they chose (%s)" % ", ".join(worn_j))
 	G.state.gold += 100; G.state.items["wood"] = int(G.state.items.wood) + 5; G.state.q["host_step"] = 1
 	say(await until(func(): return step("client_step") == 1, 20.0), "the joiner's changes arrive")

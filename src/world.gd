@@ -467,11 +467,13 @@ func _view() -> void:
 	## The game zoom setting changed, or the window did.
 	if cam == null or player == null: return
 	var z := Vector2.ONE * G.view_zoom()
-	if not cam.zoom.is_equal_approx(z): cam.zoom = z; _limits()
+	if hud != null and hud.decor != null and hud.decor.has_view: hud.decor.keep_zoom = z; hud.decor.hold_view()      # (the Build screen has a zoom of its own)
+	elif not cam.zoom.is_equal_approx(z): cam.zoom = z; _limits()
 
 var view_up := false                # the floor of the shop the view is on
 func _limits() -> void:
 	view_up = in_shop() and player != null and upstairs_at(player.position)
+	if hud != null and hud.decor != null and hud.decor.has_view: hud.decor.hold_view(); return      # 2.0.1: the Build screen has the view, and keeps it
 	var r := Rect2i(0, 0, N, OH) if zone.is_empty() else zone.rect as Rect2i      # the overworld is one piece: the view stops only at its edges
 	var vw: float = 320.0 / cam.zoom.x; var vh: float = 180.0 / cam.zoom.y            # half of what the camera shows
 	if in_shop() or in_house() != "":   # a small room sits still in the middle of the screen; a big one scrolls
@@ -1942,18 +1944,19 @@ func _physics_process(dt: float) -> void:
 
 func _update_chunks(force: bool) -> void:
 	if dig != null and dig.away: return                              # (the lift is on its way: one layer is being taken out from under us, and the next is not there yet)
-	var c := Vector2i(int(player.position.x / (T * 16)), int(player.position.y / (T * 16)))
-	var want := {}
-	for y in range(c.y - 2, c.y + 3):
-		for x in range(c.x - 2, c.x + 3):
-			if x < 0 or y < 0 or x >= CW or y >= NH / 16: continue
-			var k := Vector2i(x, y); want[k] = true
-			if not chunks.has(k):
-				chunks[k] = {"sprite": null, "nodes": []}
-				if force: _bake(k)
-				else: bake_queue.append(k)
+	var at := [[Vector2i(player.position / (T * 16.0)), 2]]; var want := {}
+	if hud != null and hud.decor != null and cam != null: at.append([Vector2i((player.position + cam.position) / (T * 16.0)), maxi(2, ceili((320.0 / cam.zoom.x + 24.0) / (T * 16.0)))])      # 2.0.1: in the Build screen you look about without walking there: the ground is laid where you look, too
+	for q in at:
+		for y in range(q[0].y - q[1], q[0].y + q[1] + 1):
+			for x in range(q[0].x - q[1], q[0].x + q[1] + 1):
+				if x < 0 or y < 0 or x >= CW or y >= NH / 16: continue
+				var k := Vector2i(x, y); want[k] = true
+				if not chunks.has(k):
+					chunks[k] = {"sprite": null, "nodes": []}
+					if force: _bake(k)
+					else: bake_queue.append(k)
 	for k in chunks.keys():
-		if not want.has(k) and (abs(k.x - c.x) > 3 or abs(k.y - c.y) > 3): _drop_chunk(k)
+		if not want.has(k) and at.all(func(q): return absi(k.x - q[0].x) > q[1] + 1 or absi(k.y - q[0].y) > q[1] + 1): _drop_chunk(k)
 	if not force and not bake_queue.is_empty(): _bake_seen()           # 0.92.0 round 3
 
 func bake_view() -> void:

@@ -30,7 +30,7 @@ var snare_t := 0.0; var rage_t := 0.0; var ward_hp := 0.0; var thorn_t := 0.0; v
 var look_now := {}
 var worn_now := []
 var hand: Node2D; var weapon: Sprite2D; var hand2: Node2D; var weapon2: Sprite2D; var shield: Sprite2D
-var arms_b: Node2D; var arms_f: Node2D; var gloves_f: Node2D; var lz := [1, -1, -1]
+var arms_b: Node2D; var arms_m: Node2D; var arms_f: Node2D; var gloves_f: Node2D; var lz := [1, -1, -1]
 var arm_data := []; var sleeve_col: Array = []; var glove_col: Array = []      # 0.92.0: [line, shade, mid, light], as Player's
 var wt_now := ""
 var tag: Label
@@ -66,6 +66,7 @@ func take(av: Dictionary) -> void:
 	if fig == null or look_now != av.lk or worn_now != w:
 		if fig != null: fig.queue_free()
 		look_now = (av.lk as Dictionary).duplicate(); worn_now = w.duplicate(); fig = Looks.figure(look_now, worn_now, false); Looks.hang_arms(fig, look_now, worn_now); rig.add_child(fig)
+		arms_m = Node2D.new(); arms_m.name = "arms_m"; arms_m.draw.connect(func(): Player.draw_arms(arms_m, arm_data, true, sleeve_col, glove_col, 3)); fig.add_child(arms_m); fig.move_child(arms_m, 3)      # (over their own arms, under the face, the beard and the hair)
 	var rest: Array = av.get("ar", []) if av.get("ar", []) is Array else []; fig.get_node("armm").visible = rest.size() > 1 and bool(rest[0]); fig.get_node("armo").visible = rest.size() > 1 and bool(rest[1])
 	pose_f = int(av.f); pose_fl = bool(av.fl); Looks.pose(fig, pose_f, pose_fl); fig.position = av.bp; fig.scale = av.bs; fig.visible = true      # (1.28.0: knocked out, they lie where they fell)
 	var wt := String(av.wt)
@@ -73,11 +74,11 @@ func take(av: Dictionary) -> void:
 		wt_now = wt; var rel := wt.trim_prefix("res://assets/").trim_suffix(".png"); Looks.held(weapon, rel); Looks.held(weapon2, rel)
 	hand_to = av.h[0]; hand2_to = av.h2[0]
 	if hand.position.distance_to(hand_to) > 14.0: hand.position = hand_to
-	Looks.aim_held(hand, weapon, float(av.h[1]), bool(av.h[2]), int(av.h[5]) if (av.h as Array).size() > 5 else 0); lz[0] = int(av.h[3]); hand.visible = av.h[4] and not dead
+	Looks.aim_held(hand, weapon, float(av.h[1]), bool(av.h[2]), int(av.h[5]) if (av.h as Array).size() > 5 else 0); lz[0] = int(av.h[3]); hand.visible = av.h[4] and not dead; _nudged(weapon, av.get("wo"))
 	if hand2.position.distance_to(hand2_to) > 14.0: hand2.position = hand2_to
-	Looks.aim_held(hand2, weapon2, float(av.h2[1]), bool(av.h2[2]), int(av.h2[5]) if (av.h2 as Array).size() > 5 else 0); lz[1] = int(av.h2[3]); hand2.visible = av.h2[4] and not dead
+	Looks.aim_held(hand2, weapon2, float(av.h2[1]), bool(av.h2[2]), int(av.h2[5]) if (av.h2 as Array).size() > 5 else 0); lz[1] = int(av.h2[3]); hand2.visible = av.h2[4] and not dead; _nudged(weapon2, av.get("wo2"))
 	shield.position = av.sh[0]; shield.visible = av.sh[1] and not dead; lz[2] = int(av.sh[2]); Player._shield_side(shield, (av.sh as Array).size() > 4 and int(av.sh[4]) == 1, int(av.sh[3]) if (av.sh as Array).size() > 3 else 0, (av.sh as Array).size() > 4 and int(av.sh[4]) == 2); shield.flip_h = (av.sh as Array).size() > 5 and bool(av.sh[5])
-	arm_data = av.arm; sleeve_col = av.sl; glove_col = av.gl; arms_b.visible = not dead; arms_f.visible = not dead; arms_b.queue_redraw(); arms_f.queue_redraw(); gloves_f.visible = not dead; gloves_f.queue_redraw()
+	arm_data = av.arm; sleeve_col = av.sl; glove_col = av.gl; arms_b.visible = not dead; arms_f.visible = not dead; arms_b.queue_redraw(); arms_f.queue_redraw(); gloves_f.visible = not dead; gloves_f.queue_redraw(); arms_m.position = -fig.position; arms_m.visible = not dead; arms_m.queue_redraw()
 	Player.stack(rig, fig, [hand, hand2, shield, arms_b, arms_f, gloves_f], lz)
 	var fxs: Array = av.get("fxs", [])
 	snare_t = float(fxs[4]) if fxs.size() >= 5 else 0.0
@@ -88,6 +89,10 @@ func take(av: Dictionary) -> void:
 	tag.text = "%s  Lv %d" % [label, int(av.lv)] + ("\n" + busy if busy != "" else ""); tag.position.y = -44.0 - (11.0 if busy != "" else 0.0)
 	kn_look = av.get("kn", []); if kn_look.size() >= 7: rig.modulate.a = 1.0 - 0.6 * float(kn_look[3])
 	queue_redraw()
+static func _nudged(s: Sprite2D, to) -> void:
+	## Where the picture of what they hold lies in their hand (Looks.in_fist): as their own game has it, a pixel or two at most from the middle.
+	if s.hframes <= 1: return
+	var c := s.texture.get_width() / s.hframes; var mid := Vector2(-c / 2, -c / 2); s.offset = (to as Vector2).clamp(mid - Vector2.ONE, mid + Vector2.ONE) if to is Vector2 and (to as Vector2).is_finite() else mid
 var glow: ChargeGlow = null; var charge_av: Array = []      # 1.13.0: the attack a friend is charging
 var motes: Array = []              # 1.12.0: the motes going round a friend with a wand
 var kn_look: Array = []; var kn_t := 0.0; var kn_b: Node2D; var kn_f: Node2D; var wind_: RunWind      # what the powers of their gear look like (Knacks.paint)

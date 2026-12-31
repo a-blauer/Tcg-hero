@@ -172,13 +172,11 @@ static func _seal_all() -> void:
 
 const OLD := -77                    # the tray's mark for the damaged cards
 static func _old_thumb(g: Container, n: int, on: bool, cb: Callable) -> void:
-	## A card's back under dirt, with how many there are.
-	var b := Button.new(); b.custom_minimum_size = Vector2(40, 52); b.flat = true; b.tooltip_text = "Damaged cards from under the shop. Nobody can tell what they are until they are restored."; b.pressed.connect(cb); g.add_child(b)
+	## A card caked in dirt, with how many there are.
+	var b := Button.new(); b.custom_minimum_size = Vector2(40, 52); b.flat = true; b.tooltip_text = "Damaged cards from under the shop. Nobody can tell what they are until the dirt is off."; b.pressed.connect(cb); g.add_child(b)
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	b.draw.connect(func():
-		Logo.draw_back(b, Rect2(0, 0, 40, 52), Logo.of(G.state)); b.draw_rect(Rect2(1, 1, 38, 50), Color(0.28, 0.20, 0.13, 0.42))
-		for i in 26: var h := absi(hash([i, 5])); b.draw_rect(Rect2(2 + h % 34, 2 + (h / 37) % 46, 2 + h % 4, 1 + h % 3), Color(0.36, 0.26, 0.17, 0.75))
-		b.draw_colored_polygon(PackedVector2Array([Vector2(26, 52), Vector2(40, 36), Vector2(40, 52)]), Color("3a2016")); b.draw_rect(Rect2(0, 0, 40, 52), Color("ffd76a") if on else UIKit.NIGHT, false, 1.0)
+		b.draw_texture_rect(Crust.small(40, 52, 5), Rect2(0, 0, 40, 52), false); b.draw_rect(Rect2(0, 0, 40, 52), Color("ffd76a") if on else UIKit.NIGHT, false, 1.0)
 		if on: b.draw_rect(Rect2(1, 1, 38, 50), Color("b07a1e"), false, 1.0)
 		var f: Font = DB.fonts["Jersey10-Regular"]; b.draw_string_outline(f, Vector2(0, 32), "x%d" % n, HORIZONTAL_ALIGNMENT_CENTER, 40, 16, 5, UIKit.NIGHT); b.draw_string(f, Vector2(0, 32), "x%d" % n, HORIZONTAL_ALIGNMENT_CENTER, 40, 16, Color("fff4da")))
 
@@ -201,15 +199,17 @@ static func _restore(win, c: Control) -> void:
 		Desk.scroll(c, g, Vector2(x + 14, 21), Vector2(101, 58))
 	var s := Desk.sheet(c, "note", Vector2(0, 94), Vector2(RW - 4, 72)); var why := DeskFront.fix_why(win)
 	if pick_old:
-		Desk.words(s, "%d damaged card%s" % [n_old, "" if n_old == 1 else "s"], Vector2(14, 7), 260, "Title", 17); Desk.words(s, "Too dirty and torn to tell what they are. Restore one to find out.", Vector2(14, 29), 364, "", 14)
-		Desk.key(s, "Restore one", func(): Jobs.open(win.hud, win.b, Jobs.restore_old(win.b)), Vector2(-12, 44), Vector2(92, 21), "GoldButton", why, "Restore it at the bench. Uses 1 gel and 1 paper."); return
+		var far := HalfDone.damaged_best()                               # 2.0.1: one that was left half done, by you or by a worker
+		Desk.words(s, "%d damaged card%s" % [n_old, "" if n_old == 1 else "s"], Vector2(14, 7), 260, "Title", 17); Desk.words(s, "Too dirty and torn to tell what they are. Restore one to find out." if far < 0.01 else "One of them is %d%% done. You go on from there." % maxi(1, int(far * 100.0)), Vector2(14, 29), 364, "", 14)
+		Desk.key(s, "Restore one" if far < 0.01 else "Carry on", func(): Jobs.open(win.hud, win.b, Jobs.restore_old(win.b)), Vector2(-12, 44), Vector2(92, 21), "GoldButton", why, "Restore it at the bench. Uses 1 gel and 1 paper."); return
 	if sel.is_empty() and own.is_empty(): Desk.words(s, "Nothing to restore", Vector2(14, 7), 360, "Title", 17); Desk.words(s, "Dig up damaged cards in the basement, or wait for customers to bring theirs.", Vector2(14, 28), 364, "", 14); Desk.words(s, "Room for %d. The fee is %d%% of what the card is worth restored." % [G.repair_cap(), int(G.REPAIR_SHARE * 100.0)], Vector2(14, 46), 364, "Soft", 13); return
-	if not own.is_empty(): Desk.words(s, String(DB.species[own.sp].name), Vector2(14, 7), 230, "Title", 17); Desk.words(s, "One of your own. Worth %s gold now, %s restored." % [Coin.s(G.card_value(own)), Coin.s(G.full_value(own))], Vector2(14, 29), 364, "", 14); Desk.key(s, "Restore", func(): Jobs.open(win.hud, win.b, Jobs.restore(win.b, own)), Vector2(-12, 44), Vector2(92, 21), "GoldButton", why); return
+	if not own.is_empty(): Desk.words(s, String(DB.species[own.sp].name), Vector2(14, 7), 230, "Title", 17); Desk.words(s, "One of your own. Worth %s gold now, %s restored.%s" % [Coin.s(G.card_value(own)), Coin.s(G.full_value(own)), "" if HalfDone.words(own) == "" else " It is %s." % HalfDone.words(own)], Vector2(14, 29), 364, "", 14); Desk.key(s, "Restore" if HalfDone.words(own) == "" else "Carry on", func(): Jobs.open(win.hud, win.b, Jobs.restore(win.b, own)), Vector2(-12, 44), Vector2(92, 21), "GoldButton", why); return
 	var st := String(sel.stage); var late: bool = st != "sent" and int(sel.due) < int(G.state.day); Desk.person(s, int(sel.look), float(sel.hue), Vector2(12, 8), false, String(sel.get("kind", ""))); Desk.words(s, "%s for %s" % [String(DB.species[sel.card.sp].name), String(sel.name)], Vector2(52, 6), 210, "Title", 17); Desk.words(s, DeskFront.due_words(sel) if st != "sent" else "Mailed", Vector2(264, 9), 112, "Red" if late else "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT)
 	var q := []
 	for g2 in 3: var t := sel.duplicate(); t["grade"] = g2; q.append(Coin.s(G.repair_fee(t)))
 	Desk.words(s, ("Pays %s gold." % q[1] if q[0] == q[2] else "Pays %s gold for good work, %s for mint, %s for rough." % [q[1], q[2], q[0]]) if st == "in" else "They pay %s gold%s." % [Coin.s(G.repair_fee(sel)), " when they come in" if st == "sent" else ""], Vector2(52, 27), 324, "", 14)
-	if st == "in": Desk.key(s, "Restore", func(): Jobs.open(win.hud, win.b, Jobs.restore(win.b, sel.card)), Vector2(-12, 45), Vector2(92, 21), "GoldButton", why, "Restore it at the bench. Uses 1 gel and 1 paper.")
+	if st == "in" and HalfDone.words(sel.card) != "": Desk.words(s, HalfDone.words(sel.card), Vector2(176, 49), 100, "Green", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	if st == "in": Desk.key(s, "Restore" if HalfDone.words(sel.card) == "" else "Carry on", func(): Jobs.open(win.hud, win.b, Jobs.restore(win.b, sel.card)), Vector2(-12, 45), Vector2(92, 21), "GoldButton", why, "Restore it at the bench. Uses 1 gel and 1 paper.")
 	elif st == "done": Desk.key(s, "Mail back", func(): G.mail_repair(sel); Sfx.play("paper", 0.6), Vector2(-12, 45), Vector2(92, 21), "GoldButton", "", "They come in to pay the day after.")
 
 static func _mail(win, c: Control) -> void:

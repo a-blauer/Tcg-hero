@@ -19,7 +19,7 @@ from his own notes; he said yes to the outline. On 2026-12-30 he made it the gam
 - **Building:** lights, floors, walls, beams, bridges, decorations, garden beds with more crops (and trees for wood).
 - To find: camps, chests, secrets, damaged cards, the hand-made places of the old zones (`data/scenes`), a trader, card players by their fires, lost miners, geodes, vaults.
 - Rules he gave: nothing respawns; big layers; first caverns gentle (1 to 3 in them); resources not too many; what lies in the rock is set into it; dug width is the hero's width; R changes tools and weapon;
-  damaged cards hide what they are; packs from the tavern (Fair and up) and the rival's shop; the farm gives basic ink and paper, special materials come from digging; Common and Uncommon essence in the ground, rarer from camps, chests, bosses.
+  damaged cards hide what they are until their dirt is wiped off (they lie face up under it: `src/crust.gd`, `WorkRestore`; which card it is, is settled when it first comes onto the bench, `Foil.next_old`, so starting over never makes it a better one); packs from the tavern (Fair and up) and the rival's shop; the farm gives basic ink and paper, special materials come from digging; Common and Uncommon essence in the ground, rarer from camps, chests, bosses.
 
 ## Files
 `src/dig.gd` (the ground while it is dug, layers, saving), `dig_gen.gd` (how a layer lies), `dig_themes.gd` (everything that differs from layer to layer), `dig_rooms.gd` (what stands in each cavern),

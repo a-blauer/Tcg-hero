@@ -3,7 +3,8 @@ class_name Foil
 ## A pack holds five cards. How good a pack is says which rarities it leans to and how far away its cards come from. What it costs at Vellum & Vane is worked
 ## out from what is in it (price): its cards are worth less than that on average (BACK), so buying packs loses gold in the long run, but now and then there
 ## is a card in one worth many times its price. At the tavern a Fair player or better plays for one, against your buy-in (G.tavern_match).
-## A damaged card shows nothing of what it is until it is restored: what it is, is decided then (old).
+## A damaged card shows nothing of what it is until its dirt comes off at the Restoration Table. What it is, is settled when it first lies on the bench, and
+## stays so (next_old): whoever stops halfway finds the same card there the next time, and cannot try again for a better one.
 ## None of these cards teach you to print them.
 
 const NEAR := ["meadow", "forest", "autumn"]
@@ -76,7 +77,15 @@ static func buy(k: int) -> bool:
 	if why(k) != "": return false
 	if int((G.state.get("foil_sold", {}) as Dictionary).get("day", -1)) != int(G.state.day): G.state["foil_sold"] = {"day": int(G.state.day), "n": {}}
 	G._take(price(k)); G.state.foil_sold.n[str(k)] = int(G.state.foil_sold.n.get(str(k), 0)) + 1; add(k); return true
-static func old() -> Dictionary: return _card(OLD.row, OLD.from, float(OLD.holo))
+static func old() -> Dictionary:
+	var c := _card(OLD.row, OLD.from, float(OLD.holo)); c["art"] = G.rng.randi() % 10000; c["no"] = G.rng.randi() % 9999; return c      # no: which one it is, for its wear and its dirt
+static func next_old() -> Dictionary:
+	## 2.0.1: The damaged card that comes onto this player's bench next.
+	var p: Dictionary = G.state.player; var n = p.get("old_next")
+	if not (n is Dictionary and DB.species.has(String(n.get("sp", ""))) and n.has("no")): n = old(); p["old_next"] = n
+	return n
+static func called(c: Dictionary) -> String: return ("Holo " if String(c.get("finish", "")) == "holo" else "") + G.inst_name(c)
+static func old_in_hand() -> bool: return G.restoring <= -20      # one is on this player's bench now
 
 # ------------------------------------------------------------------ what it is worth
 static var _means := {}

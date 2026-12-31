@@ -24,8 +24,8 @@ KIND = {
     'earth': [7, 18, 27, 28, 15, 4.5, 0.5], 'magic': [4, 15, 29, 30, 17, 4.5, 0.5], 'low': [30, 38, 20, 9, 2.5, 0.5, 0.0], 'own': None }
 SHEET = [      # kind, how loud, which
     # good news and bad
-    ('tune', -17.5, 'win'), ('tune', -18.5, 'lose tame_ok work_great'), ('tune', -19.5, 'infuse work_good'), ('tune', -21.0, 'work_rough heal'), ('low', -20.5, 'tame_fail'),
-    ('tune', -21.5, 'beat_perfect'), ('tune', -22.5, 'beat_good checkout'), ('metal', -22.5, 'bell'), ('paper', -20.0, 'hatch'), ('voice', -20.0, 'horn'), ('weight', -19.0, 'blimp'),
+    ('tune', -17.5, 'win'), ('tune', -18.5, 'lose tame_ok'), ('own', -19.0, 'work_great'), ('tune', -19.5, 'infuse'), ('own', -20.0, 'work_good'), ('tune', -21.0, 'work_rough heal'), ('low', -20.5, 'tame_fail'),
+    ('own', -21.5, 'beat_perfect'), ('tune', -22.5, 'beat_good checkout'), ('metal', -22.5, 'bell'), ('paper', -20.0, 'hatch'), ('voice', -20.0, 'horn'), ('weight', -19.0, 'blimp'),
     # what you do in a fight, and what is done to you
     ('blow', -16.0, 'crit'), ('metal', -16.5, 'parry'), ('blow', -17.0, 'hit hurt'), ('weight', -16.0, 'boom'), ('weight', -17.5, 'thud cannon'), ('wood', -18.0, 'block'), ('weight', -18.5, 'goo'),
     ('magic', -20.0, 'summon'), ('air', -20.5, 'shoot'), ('magic', -21.0, 'ward'), ('air', -22.0, 'swing_heavy'), ('magic', -22.0, 'cast'), ('metal', -22.0, 'glint'),
@@ -43,7 +43,7 @@ SHEET = [      # kind, how loud, which
     ('wood', -22.5, 'chop'), ('stone', -22.5, 'mine rock_hit'), ('wood', -23.0, 'chop_board'), ('paper', -27.0, 'rustle'), ('air', -31.0, 'tool_swing'),
     # the shop and its stations
     ('wood', -20.0, 'build'), ('metal', -20.5, 'anvil till'), ('wood', -21.5, 'press seal place'), ('water', -22.5, 'bellows'), ('wood', -23.0, 'equip'), ('paper', -23.0, 'snip'),
-    ('water', -23.0, 'plop pour'), ('wood', -24.0, 'clack fumble'), ('paper', -24.5, 'card'), ('water', -25.5, 'water'), ('paper', -26.0, 'paper'), ('stone', -27.5, 'grind'), ('metal', -28.5, 'ratchet'), ('wood', -28.5, 'grab'),
+    ('water', -23.0, 'plop'), ('own', -23.0, 'pour'), ('wood', -24.0, 'clack fumble'), ('paper', -24.5, 'card'), ('water', -25.5, 'water'), ('paper', -26.0, 'paper'), ('stone', -27.5, 'grind'), ('metal', -28.5, 'ratchet'), ('wood', -28.5, 'grab'),
     # made again for 1.29.2 (set_again.py), each shaped by hand: a coin is thin and a tear is crisp, so they are not weighed like the rest
     ('own', -17.0, 'level_up'), ('own', -19.0, 'reward chest'), ('own', -21.0, 'burst'), ('own', -22.0, 'ray blink c_hurt'), ('own', -23.0, 'confirm coin'), ('own', -25.0, 'pickup'),
     # the windows

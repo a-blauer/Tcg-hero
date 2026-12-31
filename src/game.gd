@@ -1791,6 +1791,7 @@ func make_card(inst: Dictionary, grade := "living") -> Dictionary:
 	if inst.has("promo"): card["promo"] = String(inst.promo); card["mint"] = true      # 1.1.0: a promo found in the world comes out of its tin mint
 	if inst.has("finish"): card["finish"] = String(inst.finish)
 	if inst.has("trophy"): card["trophy"] = int(inst.trophy); card["mint"] = true      # 1.6.0: the Regional Championship's card
+	if inst.has("no") and inst.has("art"): card["art"] = int(inst.art)      # 2.0.1: a damaged card keeps the picture it was found to have
 	state.cards.append(card); mark_seen(card.sp, card.v); mark_owned(card.sp)
 	if String(DB.species[card.sp].biome) == "boss": mark_printed(String(card.sp), int(card.v))      # 1.0.2: no essence makes a boss's card: having it is discovering it
 	changed.emit(); return card
@@ -2686,11 +2687,12 @@ func go_home(h: Dictionary) -> void:
 func task_words(h: Dictionary) -> String:
 	## What a hand is doing, for a list: their post, and where they go back to if they were sent.
 	if not Crew.paid(h): return "Not paid today, at home"               # 1.19.0
+	if not Crew.here(h): return Crew.off_words(true)                    # 2.0.1
 	var p := String(h.get("post", "")); var s := post_name(p) if p != "" else "Resting"
 	if p == "line": s = "Card Production (%s)" % line_doing(h) if line_machine(h) != null else "Card Production"
 	if h.has("home"): s += ", then back to %s" % (post_name(String(h.home)) if String(h.home) != "" else "resting")
 	return s
-func batch_secs(b: Dictionary) -> float: return float(DB.BUILDINGS[b.type].get("rate", 30.0)) * float(DB.PACE.station) / maxf(0.01, lvl_speed(b) * knack_speed(b) * skill_speed(b) * mood())      # 1.18.0: how long staff take over one batch
+func batch_secs(b: Dictionary) -> float: return float(DB.BUILDINGS[b.type].get("rate", 30.0)) * float(DB.PACE.station) / maxf(0.01, shift_pace() * lvl_speed(b) * knack_speed(b) * skill_speed(b) * mood())      # 1.18.0: how long staff take over one batch
 func station_blocked(b: Dictionary) -> String:
 	## Why a station has nothing coming out, in plain words, or "" if it can work.
 	var d: Dictionary = DB.BUILDINGS[b.type]; var r := Jobs.makes(b); var cap := item_cap()
@@ -2828,11 +2830,11 @@ func line_machine(h: Dictionary) -> Variant:
 	return null
 func line_speed(h: Dictionary, b: Dictionary) -> float:
 	var kind := String(DB.BUILDINGS[b.type].kind)
-	return (1.25 if project("line_shaft") else 1.0) * lvl_speed(b) * ((1.0 + float(DB.KNACKS[h.knack].gain)) if knack_fits(h, kind) else 1.0) * hand_speed(h) * mood() * (1.0 if fed(h) else DB.HUNGRY_PACE) * (1.2 if has_relic("fungal") else 1.0) * (2.0 if kind == "press" and has_study("printer") else 1.0)
+	return shift_pace() * (1.25 if project("line_shaft") else 1.0) * lvl_speed(b) * ((1.0 + float(DB.KNACKS[h.knack].gain)) if knack_fits(h, kind) else 1.0) * hand_speed(h) * mood() * (1.0 if fed(h) else DB.HUNGRY_PACE) * (1.2 if has_relic("fungal") else 1.0) * (2.0 if kind == "press" and has_study("printer") else 1.0)
 func line_step(dt: float) -> void:
 	## A tick of Card Production. A hand keeps at the step they began while it can still be done there; anyone free (or just done) takes the
 	## most pressing step there is a free machine for.
-	var hands := line_hands().filter(func(h): return Crew.paid(h))
+	var hands := line_hands().filter(func(h): return Crew.here(h))
 	if hands.is_empty(): return
 	var taken := {}; var free := []
 	for h in hands:
@@ -2881,6 +2883,7 @@ func line_why() -> String:
 	## Why Card Production has nothing to do, in a few words: "out of fiber". "" when someone is at work.
 	if line_hands().any(func(h): return line_doing(h) != ""): return ""
 	if not line_hands().is_empty() and not line_hands().any(func(h): return Crew.paid(h)): return "not paid today"      # 1.19.0
+	if not line_hands().is_empty() and not work_hours(): return Crew.off_words(true).to_lower()      # 2.0.1
 	var was := by_staff; by_staff = true; var why := _line_why(); by_staff = was; return why
 func _line_why() -> String:
 	if line_cap() == 0: return line_needs()
@@ -3475,7 +3478,7 @@ func full_value(card: Dictionary) -> int:
 	## What a worn card will be worth once it is restored.
 	if not card.get("worn", false): return card_value(card)
 	return int(round(card_value(card) / WORN))
-var restoring := -1             # 0.88.0: the card on your own restoration bench just now, which a worker leaves alone
+var restoring := -1             # 0.88.0: the card on your own restoration bench just now, which a worker leaves alone (2.0.1: -20 and under: a damaged one out of the ground)
 func restore_cost() -> Dictionary: return {"gel": 1, "paper": 1}
 func worn_cards() -> Array:
 	var out: Array = state.cards.filter(func(c): return c.get("worn", false) and card_free(c))
@@ -3484,16 +3487,20 @@ func restore_card(c: Dictionary, grade := 1, table := {}) -> bool:
 	## Restores a card at a Restoration Table, with the gel and paper loaded in it. grade: how well it was done (0 rough, 1 good, 2 great). A customer's card is then ready to mail back; one of yours goes to the Finished Cards bin.
 	if not c.get("worn", false) or not Loads.can(table, restore_cost()): return false
 	var o := repair_of(c)
-	Loads.pay(table, restore_cost()); c.erase("worn"); note("restore"); state.stats["restored"] = int(state.stats.get("restored", 0)) + 1
+	Loads.pay(table, restore_cost()); c.erase("worn"); c.erase("half"); note("restore"); state.stats["restored"] = int(state.stats.get("restored", 0)) + 1
 	if o.is_empty(): c["fresh"] = true
 	else: o["stage"] = "done"; o["grade"] = clampi(grade, 0, 2); c["mint"] = grade >= 2      # 0.90.0
 	changed.emit(); return true
 
 func restore_old(table: Dictionary, grade := 1, real := {}) -> Dictionary:
-	## A damaged card is restored: it is whatever card it was, and yours. (real: what it was found to be; without it, that is decided now.) It does not teach you to print it.
+	## A damaged card is restored: it is whatever card it was, and yours. (real: the one on your bench; without it a worker does the next one, or another while you have that in hand.)
+	## It does not teach you to print it.
 	if count("old_card") < 1 or not Loads.can(table, restore_cost()): return {}
+	if real.is_empty(): real = Foil.old() if Foil.old_in_hand() else Foil.next_old()
+	real = real.duplicate(); real.erase("half")
+	var nx = state.player.get("old_next"); if nx is Dictionary and int(nx.get("no", -1)) == int(real.get("no", -2)): state.player.erase("old_next")
 	Loads.pay(table, restore_cost()); state.items["old_card"] = count("old_card") - 1; note("restore"); state.stats["restored"] = int(state.stats.get("restored", 0)) + 1
-	var c := make_card(real if not real.is_empty() else Foil.old(), "essence"); c["mint"] = grade >= 2; flag("restore"); changed.emit(); return c
+	var c := make_card(real, "essence"); c["mint"] = grade >= 2; flag("restore"); changed.emit(); return c
 
 func mail_orders() -> Array:
 	## Bulk orders that came by blimp: [{uid, who, kind, key, n, due}]. kind "isle" wants cards from one island, "rarity" cards of one rarity.
@@ -4133,7 +4140,7 @@ func ops_tick() -> Array:
 				else: news.append("%s sealed nothing. %s" % [String(l.name), Packs.why(true)])
 	ops()["log"] = news
 	return news
-func dock_hand() -> Variant: var h = hand_at("dock"); return h if Crew.paid(h) else null
+func dock_hand() -> Variant: var h = hand_at("dock"); return h if Crew.here(h) else null
 func crate_fits(c: Dictionary) -> bool:
 	## Whether any of what is in a crate would go into stock now. Cards always do.
 	return String(c.what) == "cards" or count(String(c.what)) < item_cap()
@@ -4403,7 +4410,7 @@ func assign_workers() -> void:
 		if on_line(b): has_line = true
 	_line_posts()                                                    # 0.88.0: anyone still posted to one machine of the line is on Card Production
 	for h in state.crew:
-		var p := String(h.post); var in_shop := Crew.paid(h)            # 1.19.0: whoever was not paid today keeps their post and is not at it
+		var p := String(h.post); var in_shop := Crew.here(h)            # 1.19.0: whoever was not paid today keeps their post and is not at it; 2.0.1: nor out of hours
 		if p == "line":                                              # 0.88.0: the machine they are at right now is the one being worked
 			if not has_line: h["post"] = ""; h.erase("at"); h.erase("job"); continue
 			var m = line_machine(h)
@@ -4508,7 +4515,7 @@ func sim_buildings(dt: float, boost_uid: int) -> void:
 	# (0.81.0: no gathering by staff: see the Gathering Company)
 	Crew.late_pay()                                                  # 1.19.0: whoever stayed home unpaid comes in once there is gold for them
 	assign_workers(); by_staff = true
-	feed_staff()                                                     # 0.76.0: a meal a day each, taken from the stock as soon as there is one
+	if work_hours(): feed_staff()                                    # 0.76.0: a meal a day each, taken from the stock as soon as there is one
 	hungry = eaters().any(func(h): return not fed(h))
 	line_step(dt)                                                    # 0.88.0: Card Production works the vat, the mill, the press and the table itself
 	restock_step(dt)                                                 # 0.88.0: and the clerk puts finished cards out, if you have said to
@@ -4521,7 +4528,7 @@ func sim_buildings(dt: float, boost_uid: int) -> void:
 		var works: bool = staffed.has(id) or boosted or alone; by_staff = not boosted
 		if b.has("topup"): Loads.top_up(b)                              # 1.15.0: kept loaded from the stock, if you said to
 		if on_line(b): works = alone or boosted                          # 0.88.0: a line machine with someone at it was worked in line_step
-		var speed := (0.4 if alone else 1.0) * (1.25 if project("line_shaft") else 1.0) * lvl_speed(b) * knack_speed(b) * skill_speed(b) * mood() * (DB.HUNGRY_PACE if (not boosted and not fed_at(b)) else 1.0) * (4.0 if boosted else 1.0) * (1.2 if has_relic("fungal") else 1.0)
+		var speed := (0.4 if alone else (1.0 if boosted else shift_pace())) * (1.25 if project("line_shaft") else 1.0) * lvl_speed(b) * knack_speed(b) * skill_speed(b) * mood() * (DB.HUNGRY_PACE if (not boosted and not fed_at(b)) else 1.0) * (4.0 if boosted else 1.0) * (1.2 if has_relic("fungal") else 1.0)
 		if d.kind == "press" and has_study("printer"): speed *= 2.0
 		match d.kind:
 			"prod":
@@ -4590,13 +4597,8 @@ func sim_buildings(dt: float, boost_uid: int) -> void:
 					b.prog -= 1.0
 					if cut_next(b).is_empty(): b.prog = 0.0; break
 			"restore":
-				var wc := to_restore().filter(func(c): return int(c.uid) != restoring)      # 0.88.0: not the one being restored by hand; 0.90.0: customers' cards first
-				if not works or (wc.is_empty() and count("old_card") <= 0) or not Loads.can(b, restore_cost()): b.prog = min(float(b.get("prog", 0.0)), 0.0); continue
-				b.prog = float(b.get("prog", 0.0)) + dt * speed / (float(d.rate) * float(DB.PACE.station))
-				if b.prog >= 1.0 and wc.is_empty():                          # nobody's card is waiting: the damaged ones you dug up
-					b.prog = 0.0; var oc := restore_old(b, 1)
-					if not oc.is_empty(): news.emit("A damaged card was restored: %s, worth %s gold." % [inst_name(oc), Coin.s(card_value(oc))], "blank_card")
-				elif b.prog >= 1.0: b.prog = 0.99 if Crew.doubles(worker_of(b)) else 0.0; restore_card(wc[0], 1, b)      # 1.19.0: Big batches: the next is done with it
+				if works: HalfDone.work(b, dt * speed / (float(d.rate) * float(DB.PACE.station)))      # 2.0.1: how far a card has come stays with the card, whoever leaves it
+				else: HalfDone.rest(b)
 			"mail":
 				if not works: continue
 				b.prog = float(b.get("prog", 0.0)) + dt * speed / (float(d.rate) * float(DB.PACE.station))
@@ -4730,7 +4732,11 @@ func clock_text(h := -1.0) -> String:
 	return "%d:%02d %s" % [12 if hh % 12 == 0 else hh % 12, mm, "am" if hh < 12 else "pm"]
 func day_of(t: float) -> int: return int(floor((t - DB.DAY_LEN * DB.DAY_START / 24.0) / DB.DAY_LEN)) + 1      # a day begins at 6 am, not at midnight
 func shop_hours() -> bool: var h := hour(); return h >= DB.SHOP_OPEN and h < DB.SHOP_CLOSE      # 1.26.0: customers come in from 2 to 8
-func work_hours() -> bool: var h := hour(); return h >= DB.DAY_START and h < DB.SHOP_CLOSE      # the staff are at work: they come in at 6 and go home when the shop closes
+var all_hours := false          # the tests of what staff do: they work round the clock, at the pace of old
+func shift_pace() -> float: return 1.0 if all_hours else float(DB.SHIFT_PACE)
+func work_hours() -> bool: var h := hour(); return all_hours or (h >= DB.SHIFT_FROM and h < DB.SHIFT_TO)      # 2.0.1: the staff are at work: one shift, noon to 8 (they came in at 6 and stayed until the shop closed)
+func run_hours() -> bool: var h := hour(); return h >= DB.DAY_START and h < DB.SHOP_CLOSE       # a machine that needs nobody (a feed hopper) runs from 6 until the shop closes
+var closing := false             # 8 o'clock has struck and somebody is still in the shop: the clerk sees them out (Town)
 func dock_hours() -> bool: var h := hour(); return h >= DB.DAY_START and h < DB.NIGHT           # the blimp flies
 func before_open() -> bool: var h := hour(); return h >= DB.DAY_START and h < DB.SHOP_OPEN      # today's customers are still to come
 func after_midnight() -> bool: return hour() < DB.DAY_START
@@ -4765,7 +4771,7 @@ func skip_to(h: float) -> void:
 	var left := (h - hour()) * DB.DAY_LEN / 24.0; at_shop = false
 	while left > 0.0:
 		var s := minf(1.0, left); left -= s; _host_tick(s + (0.01 if left <= 0.0 else 0.0))
-		if work_hours(): sim_buildings(s, 0)
+		if run_hours(): sim_buildings(s, 0)
 
 func sleep(late := false) -> Dictionary:
 	## To bed. The clock jumps to 6 the next morning and the new day begins. Returns what the night cost: {"fare": gold paid to be brought home}.

@@ -443,9 +443,53 @@ static func held(spr: Sprite2D, path: String) -> void:
 	var tex := DB.t(path); spr.texture = tex; var strip: bool = tex.get_width() % WEAPON_ANGLES == 0 and tex.get_width() / WEAPON_ANGLES >= 20 and tex.get_height() % (tex.get_width() / WEAPON_ANGLES) == 0      # 1.12.0: a bow's has rows, one for each step of the draw
 	var cell := tex.get_width() / WEAPON_ANGLES if strip else tex.get_height(); spr.hframes = WEAPON_ANGLES if strip else 1; spr.vframes = tex.get_height() / cell;  spr.centered = false; spr.offset = Vector2(-cell / 2, -cell / 2); spr.flip_v = false; spr.flip_h = false; spr.self_modulate = Color.WHITE
 
-static func aim_held(hand: Node2D, spr: Sprite2D, ang: float, mirror := false, row := 0) -> void:
+static func aim_held(hand: Node2D, spr: Sprite2D, ang: float, mirror := false, row := 0, fist := Vector2.INF) -> void:
 	## Points a held thing: the hand keeps the angle (other code reads it), the picture shows the angle drawn nearest and is never turned.
 	## 0.92.11: mirror shows it turned over along its own length (an axe's edge on the other side of the handle): the picture drawn at the
 	## opposite angle, flipped top to bottom about the grip, is exactly that.
+	## 2.0.1: fist: where the middle of the hand is, from the grip: the picture is moved by a pixel where that is what it takes for its handle to run through it.
 	hand.rotation = ang; spr.rotation = -ang; spr.flip_v = mirror
-	if spr.hframes > 1: spr.frame = clampi(row, 0, spr.vframes - 1) * WEAPON_ANGLES + wframe(-ang if mirror else ang)
+	if spr.hframes > 1:
+		spr.frame = clampi(row, 0, spr.vframes - 1) * WEAPON_ANGLES + wframe(-ang if mirror else ang)
+		var cell := spr.texture.get_width() / WEAPON_ANGLES; spr.offset = Vector2(-cell / 2, -cell / 2) + (in_fist(spr.texture, spr.frame, mirror, fist) if fist.is_finite() else Vector2.ZERO)
+
+static var _strips := {}         # the pictures of the strips measured so far
+static var _nudge := {}          # and how far each is moved
+static func in_fist(tex: Texture2D, frame: int, mirror: bool, fist: Vector2) -> Vector2:
+	## 2.0.1: How far a picture is moved for the handle to run through the middle of the fist on it, in whole pixels. A handle is drawn through the corner between four pixels, a fist is
+	## three pixels wide, and a slanting line goes in steps: between them, most things stood a pixel or two beside the hand ("It looks like my weapons arent even in my hands").
+	if tex == null: return Vector2.ZERO
+	var key := "%d:%d:%d:%d:%d" % [tex.get_instance_id(), frame, int(mirror), roundi(fist.x * 4.0), roundi(fist.y * 4.0)]
+	if not _nudge.has(key): _nudge[key] = _measure_grip(tex, frame, mirror, fist)
+	return _nudge[key][0]
+static func held_way(frame: int, mirror: bool, rows: int) -> Vector2:
+	## Which way the handle runs in a picture of a strip, as it is seen.
+	var a := (frame % WEAPON_ANGLES) * TAU / WEAPON_ANGLES; if mirror: a = -a
+	if rows != 10 and frame / WEAPON_ANGLES == LEVELS.size() + 3:             # carried by a level handle: a is the way it points across the ground (art401_turned.py, level)
+		var s := sin(a); var tip := deg_to_rad((-38.0 if s > 0.0 else 12.0) * s * s); var d := Vector2(cos(a) * cos(tip), 0.5 * s * cos(tip) + sin(tip)); return d.normalized() if d.length() > 0.55 else Vector2(0, 1)
+	return Vector2.from_angle(a)
+static func _measure_grip(tex: Texture2D, frame: int, mirror: bool, fist: Vector2) -> Array:
+	## [how far to move it, how far the handle is from the middle of the fist then].
+	var id := tex.get_instance_id()
+	if not _strips.has(id):
+		var got := tex.get_image()
+		if got != null and got.is_compressed(): got.decompress()
+		_strips[id] = got
+	var im: Image = _strips[id]
+	if im == null or im.is_empty(): return [Vector2.ZERO, 0.0]
+	var S := im.get_width() / WEAPON_ANGLES; var rows := im.get_height() / S; if rows == 10: return [Vector2.ZERO, 0.0]      # (a bow is held by the middle of its stave)
+	var u := held_way(frame, mirror, rows); var n := u.orthogonal(); var at := fist.dot(u); var c := S / 2.0; var x0 := frame % WEAPON_ANGLES * S; var y0 := frame / WEAPON_ANGLES * S; var lo := {}; var hi := {}
+	for y in S:
+		for x in S:
+			var q := Vector2(x + 0.5 - c, (S - 1 - y if mirror else y) + 0.5 - c); var far := q.dot(u) - at; var off := q.dot(n)
+			if far < -3.0 or far > 5.5 or absf(off) > 4.0 or im.get_pixel(x0 + x, y0 + y).a < 0.5: continue
+			var k := floori(far); lo[k] = minf(float(lo.get(k, 99.0)), off); hi[k] = maxf(float(hi.get(k, -99.0)), off)
+	if lo.is_empty(): return [Vector2.ZERO, 0.0]
+	var mid := 0.0
+	for k in lo: mid += (float(lo[k]) + float(hi[k])) * 0.5 / lo.size()
+	var best := Vector2.ZERO; var least := 1e9; var err := 0.0
+	for sy in [-1, 0, 1]:
+		for sx in [-1, 0, 1]:
+			var s := Vector2(sx, sy); var e := absf(mid + s.dot(n) - fist.dot(n)); var w := e + 0.12 * absf(s.dot(u)) + 0.02 * s.length()
+			if w < least: least = w; best = s; err = e
+	return [best, err]
