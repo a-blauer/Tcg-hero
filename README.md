@@ -4,6 +4,11 @@ You have inherited a card shop in the city of Inkhaven, and there is a door by t
 from it, print them, and sell them. Go down layer by layer, twelve of them, each stranger than the one above. Grow a garden for paper and ink, build machines that dig for you, and find out how far
 your grandmother got. Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
+**Changes in 2.2.1: Less to read.**
+
+- **A slot with nothing in it says "Empty"** on the Hero page and on the bar at the bottom, and nothing else.
+- **Your weapon's right-click move has a place of its own on the bar,** with a line between it and your five abilities.
+
 **Changes in 2.2.0: Your abilities come from your armor, and there are no classes.**
 
 - **Every piece of armor has an ability, and you have it while you wear the piece.** Keys 1 to 5 are your helm, chest, gloves, boots and charm. Each place has abilities of its own, and none is on two places: a helm can give you War Cry or Starfall, gloves Firebolt or Chain Hook, a charm a wolf that fights for you.

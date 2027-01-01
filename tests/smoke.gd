@@ -3330,8 +3330,8 @@ func _skills2() -> void:
 	p.hp = G.max_hp(); f1 = fresh.call(Vector2(60, 0)); use.call("firebolt"); check(p.blade_t > 0.0, "Spellblade: using an ability readies your next weapon hit")
 	# the page
 	p.auto_aim = Vector2.ZERO; G.lend([]); G.state.player.level = 5; G.state.player["skills"] = {"edge": 1}; G.state.player["equip"] = {}; G.state.player["gear"] = [Abil.put("head_2", "mark"), Abil.put("charm_1", "wolf")]; for id_s2 in G.state.player.gear.duplicate(): G.equip(id_s2)
-	hud.open_menu("Skills"); await wait(0.35); fit("the Abilities page"); var tx_s2: Array = _texts(hud.window, []); var rows_s2: Array = ["Death Mark", "Spirit Wolf", "Level 3", "Level 1", "Chest: no ability", "Gloves: no ability", "Boots: no ability"]
-	check(rows_s2.all(func(t): return tx_s2.has(t)) and tx_s2.has(Abil.words("mark", 3)) and tx_s2.any(func(t): return String(t).contains("Firebolt") and String(t).contains("Bash")), "the Hero page has a row for each piece of armor: its ability, how strong it is, and what it could be where there is none (missing: %s)" % ", ".join(rows_s2.filter(func(t): return not tx_s2.has(t))))
+	hud.open_menu("Skills"); await wait(0.35); fit("the Abilities page"); var tx_s2: Array = _texts(hud.window, []); var rows_s2: Array = ["Death Mark", "Spirit Wolf", "Level 3", "Level 1"]
+	check(rows_s2.all(func(t): return tx_s2.has(t)) and tx_s2.has(Abil.words("mark", 3)) and tx_s2.count("Empty") == 3 and not tx_s2.any(func(t): return String(t).contains("Firebolt")), "the Hero page has a row for each piece of armor: its ability and how strong it is, and where there is none it just says Empty (missing: %s)" % ", ".join(rows_s2.filter(func(t): return not tx_s2.has(t))))
 	hud.window.skills_view = "passive"; hud.window.rebuild(); await until(func(): return not hud.window.dirty and Engine.get_process_frames() - int(hud.window._built_frame) >= 2, 4.0); fit("the Passives page")
 	for sel_s2 in ["edge", "spellblade", "tonic"]:
 		hud.window.skill_sel = sel_s2; hud.window.rebuild(); await until(func(): return not hud.window.dirty and Engine.get_process_frames() - int(hud.window._built_frame) >= 2, 4.0); fit("the Passives page, " + sel_s2)

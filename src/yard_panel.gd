@@ -5,7 +5,7 @@ extends Control
 const PAGES := [["made", "Weapons"], ["zones", "By zone"], ["skills", "Abilities"], ["talents", "Talents"], ["mods", "Modifiers"], ["yard", "Targets"]]
 const W := 184.0
 const IN := 172.0                    # what fits between its edges
-const HELP := [["WASD", "Move"], ["Left mouse", "Attack. Hold to charge"], ["Right mouse", "The weapon's own move"], ["Space", "Dash. Hold to run"], ["1 to 6", "Abilities"], ["Z and X", "Last or next weapon"], ["Tab", "Hide the panel"]]
+const HELP := [["WASD", "Move"], ["Left mouse", "Attack. Hold to charge"], ["Right mouse", "The weapon's own move"], ["Space", "Dash. Hold to run"], ["1 to 5", "Abilities"], ["Z and X", "Last or next weapon"], ["Tab", "Hide the panel"]]
 var yard: Yard
 var open := true
 var page := "made"

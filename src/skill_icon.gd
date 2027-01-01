@@ -29,7 +29,7 @@ func _draw() -> void:
 	draw_rect(Rect2(1, 1, s - 2, s - 2), c[1])                                # the body
 	draw_rect(Rect2(1, 1, s - 2, 1), c[2]); draw_rect(Rect2(1, 2, 1, s - 3), c[2])      # lit along the top and the left
 	draw_rect(Rect2(2, s - 2, s - 3, 1), c[0]); draw_rect(Rect2(s - 2, 2, 1, s - 4), c[0])      # shaded along the foot and the right
-	if id == "" and place != "": var g: Texture2D = DB.icon("g_%s_1" % place); draw_texture(g, Vector2(floorf((s - g.get_width()) / 2.0), floorf((s - g.get_height()) / 2.0)), Color(0.62, 0.5, 0.42, 0.34))
+	if id == "" and place != "": var g: Texture2D = DB.icon("g_%s_1" % place); draw_texture(g, Vector2(floorf((s - g.get_width()) / 2.0), floorf((s - g.get_height()) / 2.0)), Color(0.78, 0.64, 0.52, 0.55))
 	if id != "":
 		var big: Texture2D = DB.icon24("sk_" + id) if s >= 26 else null
 		var tex: Texture2D = big if big != null else DB.icon("sk_" + id)

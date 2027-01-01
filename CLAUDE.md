@@ -16,7 +16,7 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - Playing together: `tests/nettest.gd` in two runs, `-- --nethost` and `-- --netjoin` (add `--dig`), after touching anything it shares.
 
 ## What the player has asked for (these hold everywhere)
-- Plain, everyday American English in all text. "Hero", not "tamer". No quaint or clipped phrasing. No text cut off; every window fits 640 x 360.
+- Plain, everyday American English in all text. "Hero", not "tamer". No quaint or clipped phrasing. No text cut off; every window fits 640 x 360. As few words as will do: a slot with nothing in it says "Empty".
 - **Everything faces the right way.** Edges down or ahead, never on top; from the front a sword stands upright and thin beside him, an axe is seen head on and covers the hand; the far arm is behind the body; elbows hang. He has reported this kind of mistake many times: look at every weapon on all eight sides after any change (`_holds` checks the rules).
 - People: anime style, large heads, two clear eyes, calm faces; men's eyes for men and women's for women; no beard on a woman, no girl's hair on a man; clothes in one piece. Creatures are one whole body, never separate shapes, and turn to face you.
 - Card art and the look of cards do not change. A deck gives nothing in a fight. How rare a copy is changes its looks and its price, never a match. No flavor text on cards.

@@ -24,7 +24,7 @@ static func _you(win, st: Control) -> void:
 		var b := Button.new(); b.theme_type_variation = "Pocket"; b.focus_mode = Control.FOCUS_NONE; b.toggle_mode = true; b.set_pressed_no_signal(win.gear_sel == sl); b.name = "Peg_" + sl; UIKit.juice(b)
 		b.pressed.connect(func(): win.gear_sel = "" if win.gear_sel == sl else sl; Sfx.play("ui_click", 0.7); win.rebuild()); win.put(b, at + Vector2(3, 3), Vector2(40, 40))
 		var ic := TextureRect.new(); ic.texture = GearUI.icon_tex(String(cur.id)) if not cur.is_empty() else DB.icon24("g_%s_1" % sl); ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(ic); ic.position = Vector2(8, 8); ic.size = Vector2(24, 24)
-		if cur.is_empty(): ic.modulate = Color(0.55, 0.42, 0.36, 0.45); b.tooltip_text = "%s: empty.\nEquip gear from your Bag." % String(GearUI.SLOT_NAME[sl])
+		if cur.is_empty(): ic.modulate = Color(0.55, 0.42, 0.36, 0.45); b.tooltip_text = "Empty"
 		else:
 			b.tooltip_text = "%s\n%s" % [String(cur.name), GearUI.lines(cur)]
 			if String(cur.zone) != "": var bar := ColorRect.new(); bar.color = DB.ZONE_COL[String(cur.zone)]; b.add_child(bar); bar.position = Vector2(6, 33); bar.size = Vector2(28, 2); bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -98,14 +98,12 @@ static func _abilities(win, st: Control) -> void:
 		var pc := PanelContainer.new(); pc.theme_type_variation = "Card"; win.put(pc, Vector2(328, y), Vector2(294, 55)); pc.name = "Row_" + sl
 		var ic := SkillIcon.new().setup(a, 32); ic.key = str(i + 1); ic.place = sl; ic.dim = a != "" and not on; win.put(ic, Vector2(335, y + 5), Vector2(32, 32))
 		if a == "":
-			win.put(UIKit.label("%s: no ability" % String(GearUI.SLOT_NAME[sl]), "Strong"), Vector2(375, y + 2), Vector2(240, 16))
-			var can := UIKit.label(", ".join((Abil.SLOTS[sl] as Array).map(func(q): return String(DB.SKILLS[q].name))) + ".", "Soft", true); can.add_theme_font_size_override("font_size", 13); can.add_theme_constant_override("line_spacing", -3); win.put(can, Vector2(375, y + 19), Vector2(240, 32)); pc.tooltip_text = "The abilities %s can have. Make some at your Crafting Table, or find it." % ARE[sl]; continue
+			win.put(UIKit.label("Empty", "Soft"), Vector2(375, y + 12), Vector2(240, 18)); continue
 		var lv := Abil.level(id); var n := UIKit.label(String(DB.SKILLS[a].name), "Strong"); win.put(n, Vector2(375, y + 2), Vector2(130, 16)); var nw := n.get_theme_font("font").get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, n.get_theme_font_size("font_size")).x
 		var lvl := UIKit.label("Level %d" % lv, "Brass"); lvl.add_theme_font_size_override("font_size", 13); win.put(lvl, Vector2(375 + nw + 7, y + 4), Vector2(60, 14))
 		var cs := UIKit.label(Abil.cost_words(a), "Soft"); cs.add_theme_font_size_override("font_size", 13); cs.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; win.put(cs, Vector2(515, y + 4), Vector2(100, 14)); cs.tooltip_text = "What it costs in mana, and how many seconds until you can use it again."; cs.mouse_filter = Control.MOUSE_FILTER_STOP
 		var ds := UIKit.label(Abil.words(a, lv) if on else G.equip_why(id), "" if on else "Warn", true); ds.add_theme_font_size_override("font_size", 13); ds.add_theme_constant_override("line_spacing", -3); win.put(ds, Vector2(375, y + 19), Vector2(240, 32))
 		var nd := Abil.need_words(id); pc.tooltip_text = "From your %s.%s\nA piece of a higher level has a stronger ability." % [G.gear_name(id), "\nNeeds %s." % nd if nd != "" else ""]
-const ARE := {"head": "a helm", "body": "chest armor", "hands": "gloves", "feet": "boots", "charm": "a charm"}
 
 static func _passives(win, st: Control) -> void:
 	## Everything you can pick at every second level, in the order it opens. Any hero can learn all of it. Click one to read it below.

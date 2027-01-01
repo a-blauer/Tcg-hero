@@ -48,7 +48,7 @@ func _task_text() -> String:
 	var here: String = world.task_here() if world != null else ""
 	return here if here != "" else G.goal_now(world.town.queue.size() if world != null and world.town != null else 0)
 var move_icon: MoveIcon   # the weapon's own move, on the right button
-var skill_icons := []     # the six abilities on the bar
+var skill_icons := []     # the five abilities on the bar
 var rep_lbl: Label; var rep_bar: ProgressBar; var rep_t := 0.0
 var tl_box: Control; var dock_box: Control; var pdock_box: Control
 var belt_off := false               # 1.27.0: the bar is shown as put away (the hero is indoors)
@@ -129,7 +129,8 @@ func _ready() -> void:
 		slots[s[0]] = [ic, n, s[2]]
 	var bsep := ColorRect.new(); bsep.color = Color("411907"); bsep.custom_minimum_size = Vector2(1, 18); bsep.size_flags_vertical = Control.SIZE_SHRINK_CENTER; belt_row.add_child(bsep)
 	var sb := UIKit.hbox(3); belt_row.add_child(sb)                      # the ability bar, beside the belt
-	move_icon = MoveIcon.new(); sb.add_child(move_icon); var gap := Control.new(); gap.custom_minimum_size = Vector2(1, 1); sb.add_child(gap)      # 1.13.1
+	move_icon = MoveIcon.new(); sb.add_child(move_icon); var bsep2: ColorRect = bsep.duplicate(); var gap := MarginContainer.new(); for mg in ["margin_left", "margin_right"]: gap.add_theme_constant_override(mg, 2)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE; gap.add_child(bsep2); sb.add_child(gap)      # 2.2.1: a line between the weapon's own move and the five abilities: the move was taken for a sixth
 	for i in G.BAR:
 		var ic := SkillIcon.new().setup("", 24); ic.key = str(i + 1); ic.place = String(Abil.PLACES[i]); ic.mouse_filter = Control.MOUSE_FILTER_STOP; sb.add_child(ic); skill_icons.append(ic)
 	var pdock := CenterContainer.new(); pdock.position = Vector2(0, 306); pdock.size = Vector2(640, 20); pdock.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(pdock); pdock_box = pdock
@@ -513,7 +514,7 @@ func _process(dt: float) -> void:
 		if ic.id != "":
 			var sd: Dictionary = DB.SKILLS[sid]; ic.cooldown = float(p.skill_cd.get(sid, 0.0)) / float(sd.cd); ic.dim = p.mana < float(sd.mana)
 			ic.tooltip_text = "%s, level %d  (%d mana)\n%s\nFrom your %s." % [String(sd.name), int(G.abil_lv[sid]), int(sd.mana), Abil.words(sid, int(G.abil_lv[sid])), G.gear_name(G.worn(ic.place)) if G.worn(ic.place) != "" else "armor"]
-		else: ic.cooldown = 0.0; ic.dim = false; ic.tooltip_text = "No ability here. It comes with %s." % {"head": "a helm", "body": "chest armor", "hands": "gloves", "feet": "boots", "charm": "a charm"}[ic.place]
+		else: ic.cooldown = 0.0; ic.dim = false; ic.tooltip_text = "Empty"
 		ic.queue_redraw()
 	rep_t -= dt
 	if rep_t <= 0.0:
