@@ -57,7 +57,8 @@ static func swing(v: int, k: float) -> Vector2: return Vector2(cos(FACES[v]) * 1
 ## to the left hip, and is drawn as that is seen from each of the eight sides. SLUNG: how far it leans over (degrees), how high its middle lies, how far behind the middle of you, how far along it
 ## (from its middle toward the top) the grip is, and whether its point is down. What hangs at the belt has TUCKED: the angle, and where the grip is, on your right and on your left.
 ## And how far its top stands off from you, clear of your head (degrees), and how far to your right its middle is.
-const SLUNG := {"sword": [50.0, 13.5, 4.0, 10.5, true, 20.0, 0.6], "greatsword": [46.0, 12.5, 4.0, 8.0, true, 24.0, 0.0], "staff": [34.0, 13.0, 4.4, -5.0, false, 12.0, 0.0], "crossbow": [40.0, 13.0, 4.6, -3.5, false, 14.0, 0.0], "cannon": [38.0, 12.5, 4.6, -4.5, false, 12.0, 0.0], "wand": [24.0, 11.5, 2.0, -3.5, false, 8.0, 5.4]}
+const SLUNG := {"sword": [50.0, 13.5, 4.0, 10.5, true, 20.0, 0.6], "greatsword": [46.0, 12.5, 4.0, 8.0, true, 24.0, 0.0], "staff": [34.0, 13.0, 4.4, -5.0, false, 12.0, 0.0], "crossbow": [40.0, 13.0, 4.6, -3.5, false, 14.0, 0.0], "cannon": [38.0, 12.5, 4.6, -4.5, false, 12.0, 0.0], "wand": [24.0, 11.5, 2.0, -3.5, false, 8.0, 5.4],
+	"axes": [46.0, 12.5, 4.2, -4.0, false, 10.0, 0.0], "dagger": [42.0, 11.0, 4.0, 5.0, true, 10.0, 0.0], "shoes": [10.0, 11.0, 4.2, 4.6, true, 8.0, 2.2]}      # 2.3.0: a pair lies crossed on your back, close to it ("these are placed too far apart. they should be closer and on his back, maybe even crossed on his back"): hatchets with their heads up at your shoulders, knives with their hilts there
 const DEEP := 0.34                    # how much of a step toward us or away is seen as a step down or up
 static func ground(p: Player) -> Array:
 	## Which way is ahead of you and which is your right, on the ground as we look at it (y toward us), from the side you show.
@@ -65,10 +66,10 @@ static func ground(p: Player) -> Array:
 static func spot(p: Player, right: float, ahead: float, up: float, deep := DEEP) -> Vector2:
 	## A place on you, so far to your right, ahead of the middle of you and up, as it is seen: in the picture as it is worked out, facing right.
 	var g := ground(p); var v: Vector2 = (g[1] as Vector2) * right + (g[0] as Vector2) * ahead; return Vector2(v.x * (-1.0 if p.lefty else 1.0), v.y * deep - up)
-static func slung(p: Player, kind: String) -> Array:
-	## [the angle it points, where its grip is from your feet, how much of its length is seen, whether it is on our side of you]
+static func slung(p: Player, kind: String, s := 1.0) -> Array:
+	## [the angle it points, where its grip is from your feet, how much of its length is seen, whether it is on our side of you]. s: -1 for the other of a pair, which leans the other way.
 	var q: Array = SLUNG[kind]; var lean := deg_to_rad(float(q[0])); var K := Looks.scale(); var far := maxf(0.0, -(ground(p)[1] as Vector2).y)      # (far: your right side is the one away from us)
-	var mid := spot(p, float(q[6]), -float(q[2]), float(q[1]) + (3.0 * pow(far, 4.0) if kind == "staff" else 0.0)); var top := spot(p, sin(lean), -sin(deg_to_rad(float(q[5]))), cos(lean), 0.2); var n := top.length(); var t := top / maxf(0.01, n)
+	var mid := spot(p, float(q[6]) * s, -float(q[2]), float(q[1]) + (3.0 * pow(far, 4.0) if kind == "staff" else 0.0)); var top := spot(p, sin(lean) * s, -sin(deg_to_rad(float(q[5]))), cos(lean), 0.2); var n := top.length(); var t := top / maxf(0.01, n)
 	return [(-t if q[4] else t).angle(), (mid + t * float(q[3]) * clampf(n, 0.62, 1.0)) * K, clampf(n, 0.62, 1.0), (ground(p)[0] as Vector2).y < -0.1]
 static func sway(p: Player) -> Vector2:
 	## How far your shoulders are from where they are when you stand still: whatever hangs on you goes with them, half of it a moment late, as a thing with some weight does.
@@ -97,16 +98,15 @@ static func of(p: Player, row: int, side_: float, base_: Vector2, sm_: Vector2, 
 	if r.has("quiver"): r.quiver_at += sway(p)
 	if sheathed:                                                      # in the shop: on your back, your hands free
 		r.main = rest_m; r.off = rest_o; r.arm = row == 1 or row == 0; r.arm2 = row == 1; var sw := sway(p); var g := ground(p); var near: bool = (g[0] as Vector2).y < -0.1
-		if w in SLUNG: var q := slung(p, w); r.w = q[0]; r["loose_at"] = base + (q[1] as Vector2) + sw; r.long = q[2]; r.front = q[3]
+		if w in ["axes", "dagger"]:
+			for k in 2: var q := slung(p, "shoes" if G.zw_hand() == "meadow:5" else w, 1.0 if k == 0 else -1.0); r["w" if k == 0 else "w2"] = q[0]; r["loose_at" if k == 0 else "loose2_at"] = base + (q[1] as Vector2) + sw; r["long" if k == 0 else "long2"] = q[2]; r["front" if k == 0 else "front2"] = q[3]
+			r.shown2 = true; r.by2 = "loose"
+		elif w in SLUNG: var q := slung(p, w); r.w = q[0]; r["loose_at"] = base + (q[1] as Vector2) + sw; r.long = q[2]; r.front = q[3]
 		elif w == "bow":                                                # across your back the other way from the quiver: its top at your left shoulder, its foot at your right hip, its belly out to your left
 			var t := spot(p, -0.70, -0.24, 0.71).normalized(); var b := spot(p, -0.71, 0.0, -0.70); var n := Vector2(-t.y, t.x); n = n if n.dot(b) > 0.0 else -n
 			r.w = n.angle(); r["loose_at"] = base + (spot(p, -1.0, -4.4, 13.0) + n * 1.0) * K + sw; r.by = "off"; r.front = near
 			if row == 0: r.row = 5; r.w = PI / 2; r.loose_at = base + spot(p, 0.0, -5.0, 11.5) * K + sw      # side on we look along it, and it is a line down your back
-		else:                                                          # through the belt behind you, one on each side: hatchets with their heads up, knives crossed, their hilts out to your hands
-			for k in 2:
-				var s1 := 1.0 if k == 0 else -1.0; var ax: bool = w == "axes"; var at := spot(p, s1 * (4.6 if ax else 5.4), -3.6 if ax else -3.2, 5.0 if ax else 10.0) * K; var d := spot(p, s1 * (0.28 if ax else -0.84), 0.0, 1.0 if ax else -0.54)
-				r["loose_at" if k == 0 else "loose2_at"] = base + at + sw; r["w" if k == 0 else "w2"] = d.angle(); r["long" if k == 0 else "long2"] = clampf(d.length(), 0.62, 1.0); r["front" if k == 0 else "front2"] = near or (row == 0 and (g[1] as Vector2).y * s1 > 0.5)
-			r.shown2 = true; r.by2 = "loose"
+		if row == 0 and w in SLUNG: r.how = 1; r.how2 = 1                      # side on we look along your back, and what lies flat on it is seen edge on
 		if w == "wand": r.tome = 0 if row == 0 else 3; r.tome_at = rest_o + Vector2(0.5 * out_o, -0.5) if row != 0 else base + Vector2(-3.4, -8.0) * K + sw; r.tome_front = row != 2; r.arm2 = row != 2
 		return r
 	var a: Vector2 = p.atk_dir if p.state == Player.ATTACK and p.atk_t >= 0.0 else p.aim; if flip: a.x = -a.x

@@ -167,9 +167,9 @@ func _flow() -> Array:
 	match String(d.kind):
 		"press":
 			ins = [["blank_card", "%d" % G.line_at(0).size(), "in the queue", false, "Cards you chose, waiting to be printed."]]
-			outs = [["paper", "%d" % G.line_at(1).size(), "printed", false, "Printed sheets waiting at the Card Cutter."]]
+			outs = [["paper", "%d" % G.line_at(1).size(), "printed", false, "Printed cards waiting at the Card Cutter."]]
 		"cut":
-			ins = [["paper", "%d" % G.line_at(1).size(), "printed sheets", false, "Printed sheets waiting to be cut."]]
+			ins = [["paper", "%d" % G.line_at(1).size(), "printed cards", false, "Printed cards waiting to be cut."]]
 			outs = [["deck", "%d" % int(G.state.stats.get("made", 0)), "cards made", false, "Cards finished so far."]]
 		"seal":
 			var pw := Packs.why(true)
@@ -191,7 +191,7 @@ func _action() -> Array:
 	var mk := makes()
 	match String(d.kind):
 		"press": return ["Print a run by hand", func(): _open_job(print_job()), not G.next_proof(b).is_empty(), "Run the press yourself. Ink the plate, place the sheet and pull the lever. Prints up to %d cards at better quality than staff." % (DB.RUN * G.batch(b)), "up to %d cards, one grade better" % (DB.RUN * G.batch(b))]
-		"cut": return ["Cut a run by hand", func(): _open_job(cut_job()), not G.line_at(1).is_empty(), "Cut the sheets yourself. Cuts up to %d sheets at better quality than staff." % (DB.RUN * G.batch(b)), "up to %d sheets, one grade better" % (DB.RUN * G.batch(b))]
+		"cut": return ["Cut a run by hand", func(): _open_job(cut_job()), not G.line_at(1).is_empty(), "Cut the cards yourself. Cuts up to %d cards at better quality than staff." % (DB.RUN * G.batch(b)), "up to %d cards, one grade better" % (DB.RUN * G.batch(b))]
 		"ink":
 			var pg := G.mill_pick(b)
 			return ["Grind by hand", func(): _open_job(ink_job(pg)), pg != "", "Grind it yourself to get more ink from the same pigment. Uses %s.%s" % [String(DB.ITEMS[pg][0]).to_lower() if pg != "" else "any pigment you have", ("\nBy hand: " + Jobs.by_hand(ink_job(pg)) + ", depending on how well you do.") if pg != "" else ""], Jobs.by_hand(ink_job(pg)) if pg != "" else "good work makes more ink"]

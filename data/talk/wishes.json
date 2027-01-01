@@ -1,0 +1,159 @@
+{
+	"ask": {
+		"plan:bird": [
+			"Do you have a bird card, too? My daughter loves birds.",
+			"I'm also looking for a bird card. It's for a friend who keeps pigeons."
+		],
+		"plan:blob": [
+			"Do you have a slime card, too? My son thinks slimes are funny.",
+			"I'd also like a slime card. Can you show me one?"
+		],
+		"plan:bug": [
+			"Do you have a bug card, too? My nephew collects everything with bugs.",
+			"I'm also looking for a bug card. Can you show me one?"
+		],
+		"plan:shroom": [
+			"Do you have a mushroom or plant card, too? My mother likes to garden.",
+			"I'm also looking for a mushroom or plant card."
+		],
+		"plan:serpent": [
+			"Do you have a snake card, too? My brother wants one.",
+			"I'd also like a snake card, if you have one."
+		],
+		"plan:golem": [
+			"Do you have a golem card, too? I like the big stone ones.",
+			"I'm also looking for a golem card."
+		],
+		"plan:seal": [
+			"Do you have a seal card, too? My niece loves seals.",
+			"I'd also like a seal card, if you have one."
+		],
+		"plan:frog": [
+			"Do you have a toad card, too? I think they're cute.",
+			"I'm also looking for a toad card."
+		],
+		"plan:crab": [
+			"Do you have a crab card, too? It's for my uncle. He goes fishing a lot.",
+			"I'd also like a crab card, if you have one."
+		],
+		"zone": [
+			"Do you have a card from {place}, too?",
+			"I'd also like a card from {place}. I collect those.",
+			"A friend of mine wants a card from {place}. Do you have one?"
+		],
+		"el": [
+			"My deck is mostly {el}. Do you have another {el} card?",
+			"I'm also looking for {short}. Can you show me one?"
+		],
+		"rare": [
+			"Do you have something special, too? Rare or better.",
+			"I'd also like a Rare card or better. What do you have?"
+		],
+		"epic": [
+			"I'd like one more card. It should be Epic or better.",
+			"Do you have another Epic card, or something even better?"
+		],
+		"cheap": [
+			"I have {most} left. Do you have a card for that?",
+			"Do you have a card for {most} or less, too? It's a small present."
+		],
+		"spell": [
+			"I also need a spell card for my deck. Do you have one?",
+			"Do you have a spell card, too?"
+		],
+		"low": [
+			"My deck is too slow. Do you have a creature that costs 2 or less?",
+			"I also need a creature for my first turns. One that costs 2 or less."
+		],
+		"high": [
+			"My deck needs something big. Do you have a creature that costs 5 or more?"
+		],
+		"strong": [
+			"I also need a creature that hits hard. 5 attack or more.",
+			"Do you have a creature with 5 attack or more?"
+		],
+		"tough": [
+			"I also need a creature that can take a few hits. 6 health or more.",
+			"Do you have a creature with 6 health or more?"
+		],
+		"kw": [
+			"I also need a creature with {kw}. Do you have one?",
+			"Do you have a creature with {kw}? My deck could use one."
+		],
+		"holo": [
+			"Do you have a holo card, too? I love how they shine.",
+			"I'd also like a holo card, if you have one."
+		],
+		"kid": [
+			"Do you have {short}, too? I want one!",
+			"My friend has {short}. I want one, too!",
+			"Can you show me {short}?"
+		],
+		"kid:cheap": [
+			"I have {most} left. Is there a card for that?",
+			"Can you show me a card for {most} or less?"
+		]
+	},
+	"not": {
+		"creature": [
+			"That's a creature. I'm looking for a spell card."
+		],
+		"spell": [
+			"That's a spell card. I'm looking for {short}."
+		],
+		"plan": [
+			"It's nice, but it isn't {short}.",
+			"That isn't {short}, is it?"
+		],
+		"zone": [
+			"It's nice, but it's from {from}.",
+			"That one is from {from}, isn't it?"
+		],
+		"el": [
+			"That's a good card, but I need {short}."
+		],
+		"rare": [
+			"That one isn't Rare.",
+			"That's a nice card, but it isn't Rare."
+		],
+		"epic": [
+			"That one isn't Epic.",
+			"That's a nice card, but it isn't Epic."
+		],
+		"cheap": [
+			"That one costs more than {most}."
+		],
+		"low": [
+			"That one costs {cost}. I need one that costs 2 or less."
+		],
+		"high": [
+			"That one only costs {cost}. I need one that costs 5 or more."
+		],
+		"strong": [
+			"That one only has {atk} attack. I need 5 or more."
+		],
+		"tough": [
+			"That one only has {hp} health. I need 6 or more."
+		],
+		"kw": [
+			"That one doesn't have {kw}."
+		],
+		"holo": [
+			"That one isn't a holo."
+		],
+		"again": [
+			"Do you have another one?",
+			"Could you show me another one?"
+		],
+		"end": [
+			"That's okay. I'll just take these.",
+			"Never mind, then.",
+			"That's all right. Maybe next time."
+		],
+		"end1": [
+			"That's okay. I'll just take this one.",
+			"Never mind, then.",
+			"That's all right. Maybe next time."
+		]
+	}
+}

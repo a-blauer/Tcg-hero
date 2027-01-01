@@ -172,7 +172,7 @@ static func _held(win):
 				if int(q.c.uid) == int(win.proof_sel): e = q
 			if e == null: return null
 			var cv := CardView.new(); cv.show_card(e.c); face = cv; var first: bool = e.get("first", false)
-			acts.append(["Put back in line" if first else "Print it first", func(): G.proof_first(e); win.rebuild(), "Button" if first else "GoldButton", false, "Return it to its place in line." if first else "Print it on the next sheet."])
+			acts.append(["Put back in line" if first else "Print it first", func(): G.proof_first(e); win.rebuild(), "Button" if first else "GoldButton", false, "Return it to its place in line." if first else "Print it next."])
 			note = "Number %d of %d in line" % [G.proofs().find(e) + 1, G.proofs().size()]; acts.append(["Deck", func(): win.proof_sel = 0; win.rebuild(), "Small", false, "Close this card and look at your deck."])
 		_:
 			var id := String(win.sel_spell)

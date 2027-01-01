@@ -125,9 +125,9 @@ def scene(sheet, name, music, amb, events, secs=40.0, seed=1):
 if __name__ == '__main__':
     sheet, vols = build()
     if '--scenes' in sys.argv:
-        scene(sheet, 'a fight in the open', 'music_day', 'amb_field', [('swing1', 14, 0.5), ('swing3', 6, 0.9), ('hit', 16, 0.8), ('crit', 3, 0.8), ('hurt', 3, 0.8), ('c_die', 5, 0.6), ('cry_growl', 6, 0.45), ('dash', 6, 0.6), ('step', 60, 0.35), ('pickup', 5, 0.5), ('thud', 3, 0.5), ('telegraph', 8, 0.35)])
+        scene(sheet, 'a fight in the open', 'music_topsoil', 'amb_field', [('swing1', 14, 0.5), ('swing3', 6, 0.9), ('hit', 16, 0.8), ('crit', 3, 0.8), ('hurt', 3, 0.8), ('c_die', 5, 0.6), ('cry_growl', 6, 0.45), ('dash', 6, 0.6), ('step', 60, 0.35), ('pickup', 5, 0.5), ('thud', 3, 0.5), ('telegraph', 8, 0.35)])
         scene(sheet, 'the boss', 'music_boss', 'amb_cave', [('swing1', 16, 0.5), ('swing_heavy', 6, 0.9), ('hit', 18, 0.8), ('crit', 4, 0.8), ('hurt', 5, 0.8), ('boom', 4, 0.7), ('thud', 8, 0.6), ('dash', 10, 0.6), ('block', 4, 0.8), ('parry', 1, 0.9), ('step', 50, 0.35), ('heal', 1, 1.0), ('telegraph', 10, 0.35)])
         scene(sheet, 'working the card press', 'music_town', '', [('grab', 8, 0.4), ('paper', 10, 0.5), ('ratchet', 40, 0.25), ('press', 4, 0.5), ('card', 6, 0.5), ('snip', 4, 0.8), ('clack', 5, 0.5), ('work_good', 2, 0.6), ('work_great', 1, 0.6), ('ui_click', 6, 1.0), ('fumble', 2, 0.4)])
         scene(sheet, 'minding the shop', 'music_town', '', [('bell', 3, 0.5), ('till', 3, 0.9), ('ui_click', 14, 1.0), ('ui_open', 4, 0.6), ('ui_close', 3, 0.5), ('place', 3, 1.0), ('coin', 2, 1.0), ('step', 40, 0.35), ('reward', 1, 0.6), ('confirm', 2, 0.6)])
         scene(sheet, 'music alone (town)', 'music_town', '', [])
-        scene(sheet, 'music alone (day)', 'music_day', 'amb_field', [])
+        scene(sheet, 'music alone (day)', 'music_topsoil', 'amb_field', [])

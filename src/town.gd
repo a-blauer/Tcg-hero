@@ -686,12 +686,12 @@ func gossip_line(i: int, from: Vector2) -> String:
 	var f: Dictionary = walkers[i]; if life != null: life.talked_to(f, from)
 	var want: Array = G.town(String(G.state.start_biome)).wanted; var lines := [
 		"The Exchange is paying extra for %s cards today." % (String(DB.species[want[0]].name) if not want.is_empty() else "rare"),
-		"Bram at Hammer & Tongs says an upgraded blade is worth two new ones.",
-		"%s is at the Gilded Hand today. Good luck beating them." % String(G.tavern_tables().reduce(func(a, b): return b if int(b.tier) > int(a.tier) else a).name),      # 0.88.0: the strongest player sitting there today
-		"The Guild has new jobs on its board this morning.",
-		"Mirin only brews a few potions a day, so go early.",
-		"I stopped by %s. %s" % [G.state.town_name, "It was closed in the middle of the afternoon." if G.shop_hours() and not G.state.get("shop_open", false) else ("The display cases were empty, though." if not G.state.cards.any(func(c): return c.get("stall", false)) else "I might go back and buy something.")],
-		"My floor shook last night. Were you digging?", "It's a lovely day.", "My nephew wants a holo. All the kids do."]
+		"Bram at Hammer & Tongs can upgrade your weapon.",
+		"%s is playing at the Gilded Hand today. That's a hard one to beat." % String(G.tavern_tables().reduce(func(a, b): return b if int(b.tier) > int(a.tier) else a).name),      # 0.88.0: the strongest player sitting there today
+		"The Guild has new jobs on its board every morning.",
+		"Mirin only makes a few potions a day. Go early if you need some.",
+		"I stopped by %s. %s" % [G.state.town_name, "It was closed in the middle of the afternoon." if G.shop_hours() and not G.state.get("shop_open", false) else ("The display cases were empty, though." if not G.state.cards.any(func(c): return c.get("stall", false)) else "I saw a card I liked. I'll go back tomorrow.")],
+		"Are you the one who digs under the shop? I can hear it from my house.", "I hope the rain stops soon." if String(world.weather) == "rain" else "It's nice out today, isn't it?", "My nephew wants a holo card for his birthday."]
 	f.said = int(f.said) + 1; return "%s: %s" % [String(f.name), lines[(i * 5 + int(G.state.day) * 3 + int(f.said) - 1) % lines.size()]]
 
 # ------------------------------------------------------------------ customers
@@ -819,43 +819,28 @@ func carrying(c: Dictionary) -> String:
 	return G.goods_words(goods)
 func racks() -> Array: return G.state.buildings.filter(func(b): return b.type == "goods_rack")
 
-func counter_names(c: Dictionary) -> void:
-	## The three names to pick among when a regular you know comes to the counter: theirs and two that are not, in an order that stays put.
-	var who: Dictionary = c.get("who", {})
-	if who.is_empty() or not who.get("known", false) or c.get("greeted", false) or c.has("names"): return
-	var opts: Array = [String(who.name)] + G.decoys(who, 2); c["crossed"] = String(opts[1]) if G.perk("good_memory") > 0.0 else ""; opts.shuffle(); c["names"] = opts
 func counter_ready(c: Dictionary) -> void:
-	## Everything the counter needs to know about this customer, worked out once: what they would pay, their patience, the names to greet them by.
-	if c.has("card"): G.haggle_setup(c)
-	counter_names(c)
-	if not c.has("line"): c["line"] = People.opening(c)               # 2.1.0: what they say as they come up, in their own way of talking
-func counter_do(c: Dictionary, what: String, n := 0, text := "") -> void:
+	## Everything the counter needs to know about this customer, worked out once: what they would pay, their patience, what else they would like, and what they say as they come up.
+	if c.has("card"): G.haggle_setup(c); Wish.give(c)
+	if not c.has("line"):
+		var knew: bool = c.get("who", {}).get("known", false); c["line"] = People.opening(c)      # 2.1.0: in their own way of talking
+		if not knew and c.get("who", {}).get("known", false): bubble(c)      # 2.3.0: and they have just told you their name
+func counter_do(c: Dictionary, what: String, n := 0, _text := "") -> void:
 	## One thing said or asked at the counter. It happens in the game that owns the customer: a joiner's game sends it here (see Net.sale_).
-	##   "name": ask a stranger their name.  "greet": greet a regular as `text`.  "chat": pass the time of day.  "ask": name a price of n for all they carry.
-	var who: Dictionary = c.get("who", {}); var kind := String(c.get("kind", "browser"))
+	##   "chat": make small talk.  "ask": name a price of n for all they carry.  "show": show them one of the five cards on the tray, by its number (Wish).
+	var who: Dictionary = c.get("who", {})
 	match what:
-		"name":
-			if who.is_empty() or who.get("known", false) or c.get("greeted", false): return
-			People.named(who); who["known"] = true; c["greeted"] = true; G.loyal_add(who, "ask"); G.prof_gain("charisma", 3); c["said"] = People.say(who, "name"); bubble(c)
-		"greet":
-			if who.is_empty() or c.get("greeted", false): return
-			c["greeted"] = true
-			if text == String(who.name): G.loyal_add(who, "name"); G.prof_gain("charisma", 10); c["said"] = People.say(who, "met")
-			else: G.loyal_add(who, "wrong"); c["said"] = People.say(who, "wrong")
 		"chat":
 			if who.is_empty() or c.get("chatted", false): return
 			c["chatted"] = true; G.loyal_add(who, "chat"); G.prof_gain("charisma", 6); var talk := People.chat(c, self); c["said"] = String(talk.say)
 			if talk.has("gift"): G.add(String(talk.gift[0]), int(talk.gift[1])); Sfx.play("reward", 0.7); G.toast.emit("%s gave you %s." % [String(who.name), DB.n(int(talk.gift[1]), String(DB.ITEMS[talk.gift[0]][0]).to_lower())], String(talk.gift[0]))
+		"show":
+			var said := Wish.show(c, n)
+			if said == "": return
+			c["said"] = said; c.wish["shown"] = int(c.wish.get("shown", 0)) + 1; var right := int(c.wish.get("done", 0)) == 1; Sfx.play("coin" if right else "ui_close", 0.6); bubble(c)
 		"ask":
 			if not c.has("card"): return
-			var out := G.haggle_ask(c, n)
-			if String(out.res) == "gone":                                 # 2.1.2: asked for far too much, and they put it back
-				who["soured"] = true; G.today()["lost"] = int(G.today().lost) + 1; G.add_rep(-1); last_gone = "%s left. That was far more than they wanted to pay." % G.who_name(who, kind); G.toast.emit(last_gone, "house"); walk_out(c, "gone"); return
-			c["said"] = People.say(who, String(out.res), {"price": "%s gold%s" % [Coin.s(int(out.price)), G.lot_words(c)]}); c["last"] = String(out.res); bubble(c)
-			if String(out.res) == "far": who["soured"] = true             # they will think of it next time
-
-func haggle_chance(c: Dictionary) -> float:
-	return clampf(0.45 + (0.2 if c.get("exact", false) else 0.0) + (0.15 if G.has_study("bargain") else 0.0) + min(0.15, G.prosperity() / 400.0), 0.1, 0.9)
+			var out := G.haggle_ask(c, n); c["said"] = People.say(who, String(out.res), {"price": "%s gold%s" % [Coin.s(int(out.price)), G.lot_words(c)]}); bubble(c)
 
 func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 	## The sale itself: the card leaves the case for good, the gold lands, and the customer goes home pleased. 1.27.0: served by hand, everything goes for the one
@@ -878,7 +863,7 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 			if not om.is_empty(): var op := Coin.q(int(om.price) * G.counter_gain(om.card)); G.ring_up(om.card, op, kd, false, false); price += op; remark(c, "And this one too.")
 		G.case_refill()
 	else: price = 0
-	People.bought(c, fair)                                            # 2.1.0: and what they went home with
+	People.bought(c)                                            # 2.1.0: and what they went home with
 	if c.has("who"):                                                  # they remember how it went: served by you, and at the price they first offered, counts for most
 		G.loyal_add(c.who, "sale" if by_player else "clerk")
 		if by_player and fair: G.loyal_add(c.who, "fair")
@@ -890,7 +875,7 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 	if by_player and who == "": G.toast.emit("Sold: %s for %s gold." % [what, Coin.s(price)], "gold")
 	elif who != "": G.toast.emit("%s sold %s for %s gold." % [who, what, Coin.s(price)], "gold"); last_sale = "Sold: %s for %s gold." % [what, Coin.s(price)]
 
-var last_sale := ""; var last_gone := ""
+var last_sale := ""
 func walk_out(c: Dictionary, text: String) -> void:
 	if c.get("remote", false): Net.sale_.rpc_id(1, "out", int(c.cid), 0, text); return
 	if not queue.has(c): return
@@ -1032,7 +1017,7 @@ func _customer_tick(dt: float) -> void:
 					var want: String = c.get("want", ""); var kind: String = String(c.get("kind", "browser")); var pd: Dictionary = DB.PATRONS[kind]
 					if c.get("goods_only", false):                        # at the rack: one to three things, then the counter
 						var purse_g: int = int(c.get("purse", -1)); var gl := G.pick_goods(kind, true, -1, purse_g)
-						if gl.is_empty(): remark(c, "none" if G.goods_stock().is_empty() else "dear", {"want": "card goods"}); G.today()["lost"] = int(G.today().lost) + 1; c.state = "out"; c.goal = door(); continue
+						if gl.is_empty(): remark(c, "none" if G.goods_stock().is_empty() else "dear", {"want": "some sleeves"}); G.today()["lost"] = int(G.today().lost) + 1; c.state = "out"; c.goal = door(); continue
 						if randf() > float(DB.BUY_GOODS) and not G.sure_sale: _just_looking(c); continue
 						var gw: float = float(pd.wait) * G.rank_patience() * G.appeal_patience() * (float(DB.SNACK_WAIT) if c.get("fed", false) else 1.0)
 						c["goods"] = gl; c["price"] = 0; c["exact"] = false; c["patience"] = gw; c["wait0"] = gw
@@ -1127,6 +1112,7 @@ func _to_bin(c: Dictionary, kind: String) -> bool:
 	c.state = "bin"; c.goal = front_pos(bins[randi() % bins.size()], 0.6); c["wait"] = 1.2; c.age = 0.0; c.stuck = 0.0; return true
 func _join_line(c: Dictionary) -> void:
 	## To the counter. (0.90.0: the Snack Bar comes first now, on the way in: see _snack_first.)
+	if c.has("card"): G.haggle_setup(c)                                # 2.3.0: (what they will offer is what hangs over their head)
 	c.state = "queue"; queue.append(c); bubble(c)
 var snack_roll := -1.0              # the tests set this to decide whether a customer stops for a snack (0 always, 1 never); the game rolls
 func _snack_first(c: Dictionary) -> void:

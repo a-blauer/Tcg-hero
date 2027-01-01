@@ -68,8 +68,6 @@ const PACE := {"xp": 0.5, "customer_base": 26.0, "customer_floor": 2.6, "custome
 	"essence_foe": 0.2, "essence_leader": 0.4, "essence_creature": 0.0, "essence_study": 0.03, "essence_relic": 0.04, "essence_dry": 0.012, "essence_fed": 0.0, "essence_delve": 0.2, "band_pay": 0.67, "delve_hp": 0.8, "delve_loot": 0.5,      # halved in 0.26.0: eight minutes on the first island gave 28
 	"loot_foe": 0.3, "loot_creature": 0.45, "paper_ink": 0.25}
 
-## 1.8.0: the tune of each zone by day (art_src/gen_music.py writes them all; every one has the Theme in it).
-const ZONE_MUSIC := {"meadow": "day", "forest": "woods", "autumn": "woods", "coast": "sea", "swamp": "mire", "fungal": "mire", "steppe": "day_warm", "desert": "day_warm", "barrens": "waste", "volcanic": "waste", "crystal": "day_cold", "tundra": "day_cold"}
 ## 1.8.0: what a zone's creatures are worth, over and above their kind and level. Which rare kinds happen to live where had made
 ## some zones' cards cheaper than those of the zone before: with these, a Common is worth more in every zone than in the last.
 const ZONE_PRICE := {"meadow": 1.0, "forest": 0.85, "autumn": 1.0, "coast": 0.95, "swamp": 1.3, "fungal": 0.93, "steppe": 0.78, "desert": 1.47, "barrens": 1.12, "volcanic": 0.76, "crystal": 0.98, "tundra": 1.5}
@@ -478,7 +476,7 @@ const BOSS_ADDS := {"boss_desert": "sand_skink", "boss_tundra": "snow_hare", "bo
 const CRY := {"quad": "cry_growl", "humanoid": "cry_growl", "biped": "cry_growl", "bird": "cry_chirp", "serpent": "cry_hiss", "blob": "cry_bloop", "bug": "cry_chirp", "crab": "cry_hiss", "floater": "cry_squeak", "frog": "cry_bloop", "golem": "cry_rumble", "shroom": "cry_squeak", "seal": "cry_growl"}
 ## What a hand is naturally good at. "at" is the kind of post where it counts; "gain" is how much.
 const KNACKS := {
-	"people": {"name": "Friendly", "at": "counter", "gain": 0.10, "desc": "When working the counter, customers pay 10% more."},
+	"people": {"name": "Friendly", "at": "counter", "gain": 0.06, "desc": "Gets 6% more for every card at the counter."},
 	"maker": {"name": "Careful maker", "at": "prod", "gain": 0.30, "desc": "Works 30% faster at vats, mills, card cutters and benches."},
 	"printer": {"name": "Printer's eye", "at": "press", "gain": 0.30, "desc": "Runs a card press 30% faster."},
 	"bench": {"name": "Recipe expert", "at": "recipe", "gain": 0.30, "desc": "Works 30% faster at any station that uses recipes."},
@@ -497,21 +495,21 @@ const REP_RANKS := [
 	[680, "Busy shop", "Customers wait 50% longer before they give up."],
 	[1080, "Respected shop", "Travelers start visiting and want cards from one layer. +1 special order."],
 	[1600, "Town favorite", "20% more customers."],
-	[2250, "Collectors' favorite", "Patrons start visiting. They want the best cards and pay 50% more."],
+	[2250, "Collectors' favorite", "Patrons start visiting. They want Epic cards and better."],
 	[3050, "Known far and wide", "Every card sells for 5% more."],
 	[4000, "Famous shop", "+1 special order."],
 	[5100, "Grand card shop", "25% more customers."],
 	[6400, "Legendary shop", "Every card sells for 10% more. This is the top rank."]]
 const REP_WAS := [0, 30, 100, 220, 400, 650, 980, 1400, 1950, 2650, 3500, 4600]      # 1.21.0: what each rank asked for before: an older save keeps its rank, and how far along it is to the next (G._reps330)
-## Who comes through the door. rank: the reputation rank they first appear at; w: how common; pay: what they offer against a card's worth;
+## Who comes through the door. rank: the reputation rank they first appear at; w: how common;
 ## wait: seconds of patience at the counter; rep: reputation for serving them; say: what they say if nothing in the cases suits.
 const PATRONS := {
-	"browser": {"name": "Browser", "rank": 1, "w": 50, "pay": 1.0, "wait": 45.0, "rep": 1, "wants": "any card they like"},
-	"kid": {"name": "Youngster", "rank": 1, "w": 22, "pay": 1.0, "wait": 32.0, "rep": 1, "wants": "a cheap common card"},
-	"player": {"name": "Card player", "rank": 3, "w": 22, "pay": 1.15, "wait": 45.0, "rep": 2, "wants": "a good card for their deck"},
-	"collector": {"name": "Collector", "rank": 4, "w": 16, "pay": 1.3, "wait": 60.0, "rep": 3, "wants": "a Rare card or better, or any holo or graded card"},
-	"tourist": {"name": "Traveler", "rank": 6, "w": 14, "pay": 1.2, "wait": 40.0, "rep": 2, "wants": "a card from one layer"},
-	"patron": {"name": "Patron", "rank": 8, "w": 7, "pay": 1.5, "wait": 30.0, "rep": 6, "wants": "an Epic card or better"}}
+	"browser": {"name": "Browser", "rank": 1, "w": 50, "wait": 45.0, "rep": 1, "wants": "any card they like"},
+	"kid": {"name": "Youngster", "rank": 1, "w": 22, "wait": 32.0, "rep": 1, "wants": "a cheap common card"},
+	"player": {"name": "Card player", "rank": 3, "w": 22, "wait": 45.0, "rep": 2, "wants": "a good card for their deck"},
+	"collector": {"name": "Collector", "rank": 4, "w": 16, "wait": 60.0, "rep": 3, "wants": "a Rare card or better, or any holo or graded card"},
+	"tourist": {"name": "Traveler", "rank": 6, "w": 14, "wait": 40.0, "rep": 2, "wants": "a card from one layer"},
+	"patron": {"name": "Patron", "rank": 8, "w": 7, "wait": 30.0, "rep": 6, "wants": "an Epic card or better"}}
 ## Professions: what you get better at by doing it yourself. [name, icon, how it is learned, the bench it belongs to].
 const PROFS := {"paper": ["Papermaking", "paper", "Make sheets by hand at the Paper Vat.", "sheet"], "ink": ["Ink grinding", "ink_k", "Grind pigment by hand at the Ink Mill.", "stir"],
 	"print": ["Printing", "blank_card", "Print sheets by hand at the Card Press.", "press"], "cut": ["Cutting", "deck", "Cut cards by hand at the Card Cutter.", "cut"],
@@ -559,13 +557,13 @@ const PROF_PERKS := {
 	"sharp_blade": ["cut", 0, "Sharp blade", "Cards you cut by hand are a quarter grade better.", 0.25], "steady_knife": ["cut", 0, "Steady knife", "Cutting is 15% more forgiving.", 0.15],
 	"offcuts": ["cut", 1, "Offcuts", "When you cut by hand, one run in four gives back a sheet of paper.", 0.25], "clean_edge": ["cut", 1, "Clean edge", "Cards your staff cut are a quarter grade better.", 0.25],
 	"warm_welcome": ["charisma", 0, "Warm welcome", "Customers are 5% more likely to buy.", 0.05], "read_room": ["charisma", 0, "Read the room", "You see roughly how far a customer would go.", 1.0],
-	"patient_ear": ["charisma", 1, "Patience", "Customers will listen to one more counter-offer.", 1.0], "good_memory": ["charisma", 1, "Good memory", "When you greet a regular, one wrong name is removed.", 1.0],
+	"patient_ear": ["charisma", 1, "Patience", "Customers will listen to one more counter-offer.", 1.0], "good_memory": ["charisma", 1, "Second try", "If a card you show doesn't suit a customer, you can show one more.", 1.0],
 	# mastery (level 10): the two best of each trade
 	"master_felt": ["paper", 2, "Master's felt", "Great work at the paper bench makes one more sheet per batch.", 1.0], "full_vat": ["paper", 2, "Full vat", "Every batch you make by hand gives one more sheet.", 1.0],
 	"master_sieve": ["ink", 2, "Master's sieve", "Great grinding makes one more ink from each pigment.", 1.0], "rich_stone": ["ink", 2, "Fine millstone", "All pigment makes two more ink.", 2.0],
 	"master_eye": ["print", 2, "Master's eye", "Cards you print by hand are half a grade better.", 0.5], "lean_ink": ["print", 2, "Lean ink", "Printing a card takes 20% less ink.", 0.2],
 	"master_blade": ["cut", 2, "Master's blade", "Cards you cut by hand are half a grade better.", 0.5], "spare_sheet": ["cut", 2, "Spare sheet", "When you cut by hand, one run in two gives back a sheet of paper.", 0.5],
-	"silver_tongue": ["charisma", 2, "Silver tongue", "Customers will go 10% higher when you haggle.", 0.1], "house_favorite": ["charisma", 2, "House favorite", "Customers are 8% more likely to buy.", 0.08]}
+	"silver_tongue": ["charisma", 2, "Silver tongue", "Customers go closer to the full price when you haggle.", 0.15], "house_favorite": ["charisma", 2, "House favorite", "Customers are 8% more likely to buy.", 0.08]}
 const BENCH_PROF := {"sheet": "paper", "stir": "ink", "press": "print", "cut": "cut"}
 ## Regulars: the people who come into the shop have names, and remember how they were treated.
 ## 1.21.0: everyday names, a woman's for a woman and a man's for a man (Looks.fem says which a picture is). They used to be Odalys, Tolliver and Ysolde, given to anyone.
@@ -587,7 +585,7 @@ const REGULAR_CAP := 220              # how many townsfolk are kept track of at 
 const RETURN_CHANCE := 0.33           # how often the next customer is someone who has been in before, once there are plenty of them (G.visitor)
 const RETURN_DAYS := [3, 2]           # 1.21.0: days before someone comes in again: a stranger, and someone who likes the shop (three hearts)
 const STRANGER_WEIGHT := 0.15         # among those, how likely one you never spoke to is to be the one: the people who come back are mostly the ones you got to know
-const LOYAL := {"sale": 6, "clerk": 2, "name": 8, "ask": 4, "chat": 5, "fair": 2, "wrong": -3, "greedy": -4, "left": -8, "heart": 20}
+const LOYAL := {"sale": 6, "clerk": 2, "back": 4, "chat": 5, "show": 8, "fair": 2, "left": -8, "heart": 20}
 ## Not everyone who comes in buys. How likely each kind is to take what they picked up to the counter, before anything else is counted.
 const BUY_CHANCE := {"browser": 0.55, "kid": 0.65, "player": 0.7, "collector": 0.75, "tourist": 0.7, "patron": 0.85}
 const BUY_EXACT := 0.2             # added when the case holds exactly what they came in asking for
@@ -612,15 +610,15 @@ const ORDER_WAS := ["Mrs. Quill", "Young Tobias", "The Harbormaster", "Dame Ashb
 ## "at" is the house's top-left tile, counted from the middle of the city.
 const SHOPS := {
 	"market": {"name": "Hesper's Stall", "what": "Seeds, materials", "keeper": "Hesper Vane", "hello": "Seeds, paper, hides, potions. And I buy whatever you dig up.", "house": "npc_stall2_market", "at": [-13, 6], "actor": "actors/keeper_market", "hue": -1.0},
-	"bakery": {"name": "Crumb & Kettle", "what": "Bakery", "keeper": "Nell Harrow", "hello": "Hungry staff work slowly. So do heroes.", "house": "city2_bakery", "at": [-25, 5], "actor": "actors/keeper_bakery", "hue": -1.0},
-	"apoth": {"name": "The Green Bottle", "what": "Apothecary", "keeper": "Mirin Vale", "hello": "Red potions heal you. Drink one before it is too late.", "house": "city2_apoth", "at": [18, 5], "actor": "actors/keeper_apoth", "hue": -1.0},
-	"smith": {"name": "Hammer & Tongs", "what": "Smith", "keeper": "Bram Ironhand", "hello": "Five new pieces every morning. I upgrade weapons too.", "house": "city2_smith", "at": [18, -5], "actor": "actors/keeper_smith", "hue": -1.0},
-	"outfit": {"name": "Needle & Rivet", "what": "Outfitter", "keeper": "Odette Marl", "hello": "New pieces every morning.", "house": "city2_outfit", "at": [24, 5], "actor": "actors/keeper_outfit", "hue": -1.0},
-	"exchange": {"name": "Collectors' Exchange", "what": "Card dealer", "keeper": "Lumen Arkwright", "hello": "I sell the cards your customers want. What you do with them is up to you.", "house": "city2_exchange", "at": [8, -10], "actor": "actors/keeper_exchange", "hue": -1.0},
-	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everyone in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/keeper_tavern", "hue": -1.0},
-	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/keeper_guild", "hue": -1.0},
-	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Still in business? Good. I like having competition.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/keeper_rival", "hue": -1.0},
-	"stable": {"name": "Stride & Sole", "what": "Running soles", "keeper": "Tobin Reed", "hello": "The gate is shut, so nobody travels. Good soles still make you faster.", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/keeper_stable", "hue": -1.0}
+	"bakery": {"name": "Crumb & Kettle", "what": "Bakery", "keeper": "Nell Harrow", "hello": "Staff work slower when they're hungry. I have fresh meals every day.", "house": "city2_bakery", "at": [-25, 5], "actor": "actors/keeper_bakery", "hue": -1.0},
+	"apoth": {"name": "The Green Bottle", "what": "Apothecary", "keeper": "Mirin Vale", "hello": "Red potions heal you. I can only make a few a day.", "house": "city2_apoth", "at": [18, 5], "actor": "actors/keeper_apoth", "hue": -1.0},
+	"smith": {"name": "Hammer & Tongs", "what": "Smith", "keeper": "Bram Ironhand", "hello": "I get five new pieces every morning. I also upgrade weapons.", "house": "city2_smith", "at": [18, -5], "actor": "actors/keeper_smith", "hue": -1.0},
+	"outfit": {"name": "Needle & Rivet", "what": "Outfitter", "keeper": "Odette Marl", "hello": "I get new pieces every morning.", "house": "city2_outfit", "at": [24, 5], "actor": "actors/keeper_outfit", "hue": -1.0},
+	"exchange": {"name": "Collectors' Exchange", "what": "Card dealer", "keeper": "Lumen Arkwright", "hello": "I have different cards every day. Take a look.", "house": "city2_exchange", "at": [8, -10], "actor": "actors/keeper_exchange", "hue": -1.0},
+	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everybody in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/keeper_tavern", "hue": -1.0},
+	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "The jobs are on the board. We pay you when they're done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/keeper_guild", "hue": -1.0},
+	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Hello. How is business? Mine is very good, thank you.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/keeper_rival", "hue": -1.0},
+	"stable": {"name": "Stride & Sole", "what": "Running soles", "keeper": "Tobin Reed", "hello": "Good soles make you faster. Do you want to try a pair?", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/keeper_stable", "hue": -1.0}
 	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "The Regional Championship is every tenth day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/keeper_arena", "hue": -1.0}}
 const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable", "arena"]
 ## 1.2.0: the tournaments at the Champions' Hall (1.6.0: now only the last; the rest are held at card shops). Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final
@@ -653,12 +651,12 @@ const TOUR_M := ["Paul Hale", "Dan Reeve", "Jack Tanner", "Sam Hollis", "Marcus 
 const TOUR_LOOKS := {"Lady Ashgrove": "master_ashgrove", "Corvane of the Dunes": "master_corvane", "Maelis, the Champion": "master_maelis"}      # 1.21.0: the masters of the Ring look like nobody else
 ## The regulars at the Gilded Hand, weakest first: beat all six for Card sharp. [name, the island their deck comes from, skill, prize in gold, what they say]. 0.88.0: they sit at the tables on some days (TAVERN_PLAYERS); the prize column is no longer paid: the pot is.
 const REGULARS := [
-	["Jory the Pot-boy", "meadow", 0.2, 60, "I only just learned this game. Go easy."],
-	["Petra Quickfingers", "forest", 0.35, 140, "The loser buys the first round."],
-	["Garrick of the Docks", "coast", 0.5, 300, "I have beaten blimp captains with this deck."],
-	["Sister Isolde", "tundra", 0.65, 600, "You need patience to win at the Ring. Have a seat."],
+	["Jory the Pot-boy", "meadow", 0.2, 60, "I only learned this game last week. Go easy on me."],
+	["Petra Quickfingers", "forest", 0.35, 140, "Loser buys the drinks. Do we have a deal?"],
+	["Garrick of the Docks", "coast", 0.5, 300, "I just finished work. I have time for a game."],
+	["Sister Isolde", "tundra", 0.65, 600, "You need patience to win at this game. Have a seat."],
 	["Corwin Blackglass", "crystal", 0.8, 1200, "Nobody has beaten me in three years."],
-	["The Gilded Hand", "volcanic", 1.0, 2500, "This tavern is named after me. Let's play."]]
+	["The Gilded Hand", "volcanic", 1.0, 2500, "They named this tavern after me. Let's see what you can do."]]
 ## 0.88.0: who plays at the Gilded Hand's tables: [name, the zone their deck comes from, skill, tier]. Five of them sit down each day (see
 ## G.tavern_tables). The tier is written over their heads, and it is how they really play: Easy players carry a deck from the first zones
 ## and make mistakes, Fair ones the middle zones, Tough ones the north and seldom slip, and Masters build their decks (RING_MASTERS).
@@ -669,20 +667,20 @@ const TAVERN_PLAYERS := [
 	["Corwin Blackglass", "crystal", 1.0, 3], ["The Gilded Hand", "volcanic", 1.0, 3]]
 ## 1.25.0: each of them has a face and a figure of their own (art92_people.py FINE, art360_named.py), and something to say as you sit down: [sheet, before the first game, once you have beaten them].
 const TAVERN_FACES := {
-	"Jory the Pot-boy": ["player_jory", "I only just learned this game. Go easy.", "Again? I should be washing cups."],
-	"Petra Quickfingers": ["player_petra", "The loser buys the first round.", "I let you win that one. Probably."],
-	"Wyn Applecart": ["player_wyn", "Good harvest this year. Want to play for some of it?", "My uncle says I play too fast. Let's go again."],
-	"Tamsin Reed": ["player_tamsin", "My brother Tobin taught me. I beat him now.", "I practiced since last time. Really!"],
-	"Garrick of the Docks": ["player_garrick", "I have beaten blimp captains with this deck.", "Nobody at the docks believes you beat me."],
-	"Brenna Mossfoot": ["player_brenna", "Mind the frog. He looks at people's cards.", "The frog says you cheated. I told him to hush."],
-	"Fenn Undercap": ["player_fenn", "Oh. Hello. Have I been here all day?", "You again. Or is it still the same day?"],
-	"Hale the Drover": ["player_hale", "Six days on the road. I could use a game.", "You play like somebody who sleeps indoors."],
-	"Sister Isolde": ["player_isolde", "You need patience to win at the Ring. Have a seat.", "You were patient last time. Let's see about today."],
-	"Dunstan Sandmere": ["player_dunstan", "In the desert we play until sunrise.", "I went over our last game all night."],
-	"Rurik Ashfist": ["player_rurik", "Sit. Shuffle. No talking.", "You hit hard. I like that. Sit."],
-	"Maeve of the Barrens": ["player_maeve", "I saw you coming with my bad eye.", "I know how this one ends. Do you?"],
-	"Corwin Blackglass": ["player_corwin", "Nobody has beaten me in three years.", "One loss in three years. It won't happen twice."],
-	"The Gilded Hand": ["player_gilded", "This tavern is named after me. Let's play.", "You have seen me lose. Few people have."]}
+	"Jory the Pot-boy": ["player_jory", "I only learned this game last week. Go easy on me.", "Do you want to play again? I have some time left."],
+	"Petra Quickfingers": ["player_petra", "Loser buys the drinks. Do we have a deal?", "You beat me last time. I want to win my money back."],
+	"Wyn Applecart": ["player_wyn", "I'm in town for the day. Do you want to play?", "Hello again! I want to see if I can beat you this time."],
+	"Tamsin Reed": ["player_tamsin", "My brother taught me how to play. I'm better than him now.", "I've been practicing since our last game."],
+	"Garrick of the Docks": ["player_garrick", "I just finished work. I have time for a game.", "Nobody at the docks believes that you beat me."],
+	"Brenna Mossfoot": ["player_brenna", "Don't mind the frog. He just likes to watch.", "Good to see you. Are you ready for another game?"],
+	"Fenn Undercap": ["player_fenn", "Hello. Do you want to play? I was hoping somebody would come.", "Hello again! I was hoping you'd come back."],
+	"Hale the Drover": ["player_hale", "I've been on the road for six days. I could use a game.", "I thought about our last game the whole way here."],
+	"Sister Isolde": ["player_isolde", "You need patience to win at this game. Have a seat.", "You played well last time. Let's see if you can do it again."],
+	"Dunstan Sandmere": ["player_dunstan", "Where I come from, people play until sunrise. Have a seat.", "I've changed my deck since our last game."],
+	"Rurik Ashfist": ["player_rurik", "Sit down and shuffle. I don't talk much when I play.", "You're a good player. Sit down."],
+	"Maeve of the Barrens": ["player_maeve", "I don't lose very often. Are you sure you want to play?", "I know how you play now. It won't be as easy this time."],
+	"Corwin Blackglass": ["player_corwin", "Nobody has beaten me in three years.", "You're the first one to beat me in three years. Again?"],
+	"The Gilded Hand": ["player_gilded", "They named this tavern after me. Let's see what you can do.", "Not many people have beaten me. Let's play again."]}
 ## 1.29.0: how well the Easy players really play (Ring.ai_turn's skill; below 0 they misjudge more than at random and often stop after one card), and the one in your very first game.
 ## The player lost to them again and again. Since every card is worth what it costs (1.27.0) a poor deck is hardly poorer than a good one, so only how they play can make them easy;
 ## they keep their full health, as the player asked. Simulated: a careless beginner wins about 82% of these games, an ordinary player 90% (it was 56% and 66%); the first game 89% and 95%.
@@ -705,15 +703,15 @@ const COUNTER_GOODS := {"apoth": [["potion", 28, 8]], "bakery": [["food", 30, 6]
 
 const FOLK_W := ["Abby", "Bridget", "Cassie", "Christine", "Connie", "Debra", "Dorothy", "Evelyn", "Georgia", "Jackie", "Jasmine", "Josie", "Kayla", "Kendra", "Lena", "Lindsay", "Maggie", "Marie", "Paige", "Penny", "Rita", "Sadie", "Sylvia", "Tess", "Tracy", "Vera", "Yvonne"]      # your staff, and the people in the street
 const FOLK_M := ["Andy", "Brett", "Cody", "Curtis", "Darren", "Dominic", "Felix", "Gabe", "Gavin", "Hank", "Hugo", "Hunter", "Jared", "Jesse", "Kurt", "Lance", "Lewis", "Marvin", "Miles", "Mitch", "Norman", "Pete", "Randy", "Reggie", "Rob", "Seth", "Shane", "Spencer", "Stan", "Todd", "Trevor", "Vince", "Wade", "Wes"]
-const FOLK_LINES := ["Nice morning.", "The press has been running all day.", "My cousin swears she saw a Gilded one near the water.", "We need more carpet. My feet hurt.", "A customer asked for a stag card. We had none.", "I hear digging under the floor at night. That's you, right?",
-	"We're not out of food. Not yet, anyway.", "I remember when this place was just a stall.", "People came in asking for your cards by name.", "I wouldn't go underground without potions."]
+const FOLK_LINES := ["Everything is fine here. How are you?", "People really like the cards.", "I'm on my feet all day, but I like this job.", "I'm learning a lot here.", "I hear you digging under the floor sometimes.", "Let me know if you need anything.",
+	"Be careful when you go down there.", "I like working here.", "Take some potions with you when you go down.", "I told my family about the shop. They want to come and see it."]
 const TRADERS := {"meadow": ["Hesper Vane", "New faces and new cards. Have a seat."], "forest": ["Old Thrum", "Watch your step. What did you bring me?"], "desert": ["Sahir of the Well", "Let's get out of the sun first. Then we'll talk business."],
 	"tundra": ["Inga Coldhand", "Close the door, it's freezing. Now, let's see those cards."], "swamp": ["Mother Reed", "Wipe your feet. Not that it helps much around here."], "volcanic": ["Cinder Jack", "Hot enough for you? Let's trade."],
 	"crystal": ["Lumen Arkwright", "Everything here is sharp, including the prices."], "coast": ["Captain Dory", "Good to see you. Let's trade."], "autumn": ["Rowan Pike", "It's always harvest season in Russetford."],
 	"fungal": ["Pip Undercap", "Don't lick anything. Want to see some cards?"], "steppe": ["Tarn Windreader", "There's a storm coming tonight, so let's be quick."], "barrens": ["Bonesetter Lyle", "Everything here is for sale."]}
 const MENTOR := {
 	"What should I do next?": "",
-	"Where do cards come from?": "Pick a card you know at the Card Press, print it, and cut it at the Card Cutter. Each one takes a sheet of paper and some ink. You can print a card you know as often as you like. Staff on Card Production can do it for you.",
+	"Where do cards come from?": "Pick a card you know at the Card Press, print it, and cut it at the Card Cutter. Each one takes 1 paper and some ink. You can print a card you know as often as you like. Staff on Card Production can do it for you.",
 	"How do I learn new cards?": "Essence glows in the ground under your shop. Dig it up and take it to the Essence Altar in your back room. 4 essence of one rarity teach you a new card of that rarity: 4 Common for a Common card, 4 Rare for a Rare one. It's always a card you don't know yet, from a layer you have been to.",
 	"Where do I find better essence?": "The ground has Common and Uncommon essence in it. Rare essence and better is in crystals, in the chests of camps, and with leaders and bosses. The farther down you go, the more of it there is, and every new layer adds its creatures to the cards you can learn.",
 	"What about the creatures themselves?": "Some of them have essence on them, but digging finds more. Beat a whole camp and its big chest unlocks.",
@@ -721,7 +719,7 @@ const MENTOR := {
 	"How do I unlock stations?": "Raise your shop's rank. Selling cards, filling special orders and finishing the day's goals all earn reputation, and every rank unlocks new stations and better machines for good. The Grow page of the shop menu (H) lists them. Bosses teach you weapons, armor and tools.",
 	"How do I get staff to make things?": "Assign someone to a station on the Staff page of the shop menu (H). Then open the station and choose Load to put materials in from your stock. You decide how much. They use only what you load, and the rest of your stock is left alone. You can work any station by hand without loading it.",
 	"What do staff cost?": "Everyone on your staff is paid each working day, from the shop's gold first and then from your purse. Anyone you can't pay stays home until you can. Days at work make them ready for a promotion, which raises their wage and gives an upgrade you choose. You can have three people on staff at a time. If you don't need someone, put them on leave. They cost nothing and keep all they have learned.",
-	"How does the shop sell?": "The shop is open from 2 pm to 8 pm, Monday to Friday. Customers bring cards from your cases to the counter. Serve them or hire a clerk (H, then Staff). A better shop brings in more customers.",
+	"How does the shop sell?": "The shop is open from 2 pm to 8 pm, Monday to Friday. Customers bring cards from your cases to the counter. Serve them or hire a clerk (H, then Staff). Their first offer is low, so ask for more.",
 	"Why don't my expensive cards sell?": "Every customer comes in with a budget. Most have a little to spend, and only a few can afford a Rare or better, so those cards wait longer for a buyer. Keep some cheap cards out for everyone else. A better-known shop draws customers with more money.",
 	"How do I fight well?": "Enemies draw back, then flash red right before they hit. When you see the flash, dash, step back, or block to parry. If they miss, they lose their balance for a moment, so hit them then. If the ground has a line around it, something is about to land there. Heavy attacks interrupt enemies and break shields. The last hit of a combo is heavy, and so is an attack right after a dash. You can also charge one: hold the attack button and let go when your weapon flashes. The right button does something different with almost every weapon. It takes mana, and a few seconds to come back. A zone weapon's charged attack takes mana too. Landing hits gives mana back.",
 	"How do I gain levels?": "Fight enemies, find new places, serve customers, work the stations well, and play cards.",
@@ -755,7 +753,7 @@ const STUDIES := [
 	["press", "Fine Presswork", "Cards you print are worth 10% more.", 4000, 3], ["patter", "Sales Pitch", "Clerks sell 50% faster.", 5000, 3],
 	["pockets", "Deep Pockets", "+10 bag slots and +200 stock.", 6000, 3], ["feet", "Fleet Feet", "+8% move speed.", 7500, 3],
 	["hide", "Thick Hide", "+25 max health.", 12000, 4], ["edge", "Keen Edge", "+10% attack.", 15000, 4],
-	["bargain", "Hard Bargain", "Customers and traders pay 8% more for your cards.", 18000, 4], ["lines", "Tracker's Eye", "Essence has a 20% chance to be one rarity higher.", 22000, 4],
+	["bargain", "Hard Bargain", "Your cards are worth 8% more.", 18000, 4], ["lines", "Tracker's Eye", "Essence has a 20% chance to be one rarity higher.", 22000, 4],
 	["wind", "Second Wind", "You can dash one more time in a row.", 40000, 5], ["breed", "Steady Hands", "Learning a card takes 1 less essence.", 50000, 5],
 	["slot", "Ring Expert", "You start every Ring match with 2 more health.", 70000, 5], ["printer", "Master Printer", "Staff at the Card Press print twice as fast.", 150000, 6],
 ]
@@ -805,7 +803,7 @@ const ITEMS := {
 	"gel": ["Gel", "Slime residue. Used for potions, sleeves and restoring worn cards."], "dust": ["Glimmer Dust", "Fine powder left behind by strange creatures."], "scale": ["Scale", "Tough serpent scales."],
 	"gilt_leaf": ["Gilt Leaf", "Gold leaf from glowing veins in the upper layers. Used for signs and the best fixtures."], "prism_glass": ["Prism Glass", "Rainbow glass from glowing veins in the wet layers."],
 	"moonsilver": ["Moonsilver", "Pale, shining metal from glowing veins in the dry layers."], "starglass": ["Starglass", "Dark glass full of lights, from glowing veins in the deepest layers."],
-	"paper": ["Paper", "Made from fiber. Every card is printed on a sheet of it."], "ink": ["Old ink", "Leftover ink from before inks came in four colors."], "blank_card": ["Blank Card", "Ready to become a card."],
+	"paper": ["Paper", "Made from fiber. Every card takes 1 paper."], "ink": ["Old ink", "Leftover ink from before inks came in four colors."], "blank_card": ["Blank Card", "Ready to become a card."],
 	"woad": ["Woad leaf", "A blue-flowered plant. Grinds into 3 cyan ink."], "azurite": ["Azurite", "Blue-banded rock. Grinds into 5 cyan ink."], "lapis": ["Lapis", "Deep blue stone flecked with gold. Grinds into 9 cyan ink."],
 	"madder": ["Madder root", "A shrub with red roots. Grinds into 5 magenta ink."], "carmine": ["Carmine shell", "Crimson shells from wet rocks. Grinds into 9 magenta ink."],
 	"marigold": ["Marigold", "Orange flowers. Grinds into 3 yellow ink."], "sulphur": ["Sulfur", "Yellow crust from rocks. Grinds into 5 yellow ink."], "saffron": ["Saffron", "Purple flowers with red threads. Grinds into 9 yellow ink."],
@@ -1013,7 +1011,7 @@ var BUILDINGS := {
 	"storehouse": {"name": "Stock Shelves", "desc": "+150 of each material in stock.", "cost": {"wood": 40, "stone": 20}, "hall": 1, "kind": "store"},
 	"grading_desk": {"name": "Grading Desk", "desc": "Grades a card from 6 to 10. A 10 is worth 2.5 times as much. A 6 is worth less.", "cost": {"wood": 80, "mithril": 10, "moonsilver": 8, "gold": 18000}, "hall": 1, "kind": "grade"},
 	"master_press": {"name": "Master Press", "desc": "A grand old press, kept as a display piece.", "cost": {"wood": 200, "adamant": 20, "starglass": 10, "gold": 120000}, "hall": 1, "kind": "master"},
-	"card_cutter": {"name": "Card Cutter", "desc": "Cuts printed sheets into cards, ready in the Finished Cards bin.", "cost": {"wood": 15, "stone": 5}, "hall": 1, "kind": "cut", "rate": 8.0},
+	"card_cutter": {"name": "Card Cutter", "desc": "Cuts printed cards apart, ready for the Finished Cards bin.", "cost": {"wood": 15, "stone": 5}, "hall": 1, "kind": "cut", "rate": 8.0},
 	"paper_mill": {"name": "Paper Vat", "desc": "Turns fiber into paper. The first step of every card.", "cost": {"wood": 15, "stone": 5}, "hall": 1, "kind": "paper", "rate": 9.0},
 	"ink_vat": {"name": "Ink Mill", "desc": "Grinds pigments into cyan, magenta, yellow and black ink.", "cost": {"stone": 15, "wood": 5}, "hall": 1, "kind": "ink", "rate": 7.0},
 	"goods_rack": {"name": "Goods Rack", "desc": "Sells sleeves, binders, playmats and packs along with your cards.", "cost": {"wood": 40, "ingot": 2}, "hall": 1, "kind": "rack", "rate": 45.0, "appeal": 3},
@@ -1147,7 +1145,7 @@ const JOURNAL_180 := {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 6, 7: 8, 8: 9, 9: 1
 const STARTER := {"paper": 12, "ink_c": 30, "ink_m": 30, "ink_y": 30, "ink_k": 30}      # what is in the stock of a new shop (1.29.0: ink for some thirty cards: it was eight of each)
 const JOURNAL := [
 	["print", "Print your first cards", "Your grandmother left you three cards to print. Choose them at the Card Press."],
-	["card", "Cut them out", "A printed sheet still has to be cut. Take it to the Card Cutter, also in the back room."],
+	["card", "Cut them out", "Printed cards still have to be cut. Take them to the Card Cutter, also in the back room."],
 	["store", "Put them in storage", "Your cards are in the Finished Cards bin in the back room. Send them to storage."],
 	["case", "Fill the Display Case", "Customers buy what they can see. Put your cards in the Display Case out front."],
 	["below", "Look in the basement", "Your grandmother never said how far down the Basement goes. The door is by the counter."],

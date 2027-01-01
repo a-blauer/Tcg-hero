@@ -190,9 +190,15 @@ func _make_room() -> void:
 			var id := "bed" if nm == "beds" else (String(all[k]) if nm == "put" else String(DigBuild.FLOORS.find_key(int(all[k])))); var c: Dictionary = DigBuild.kind_of(id).get("cost", {})
 			for m in c: G.add(String(m), int(c[m]))
 			all.erase(k)
+static func few(what: Variant) -> bool: return posmod(hash([int(G.state.seed), what, "few"]), 3) == 0      # one in three, always the same ones
+static func few_cards(g: DigGen, l: int) -> void:
+	## 2.3.0 ("Damaged cards are found too often in zones"): a layer had about 140 of them: 35 in the rock, 15 lying about and 90 in its chests. One in three of those in the rock and of those
+	## lying about is left (and all in the rock near the landing, there are three or four), and only some chests hold one (DigLife.open_chest): about 35 in all. Nothing that DigGen draws lots for changes.
+	var st_ = g.stuff
+	for i in st_.size(): if int(st_[i]) == DigGen.CARD and Vector2(i % W - DigGen.MID.x, i / W - DigGen.MID.y).length() > 40.0 and not few([l, i]): g.stuff[i] = 0
 func prepare(l: int) -> void:
 	## Works out a layer: how it lies, what stands in it, what has been done there, and its map and its shade. Touches nothing of the world, so that it can be done aside while the lift is on its way (DigLift).
-	lv = l; th = DigThemes.of(l); gen = DigGen.new().make(int(G.state.seed), l); known = PackedByteArray(); known.resize(256); known.fill(0); known[0] = 1; bits = PackedByteArray(); hurt = {}; fill = {}; dug = 0; loose = {}; map = null; map_dirty = false; depth = PackedByteArray()
+	lv = l; th = DigThemes.of(l); gen = DigGen.new().make(int(G.state.seed), l); few_cards(gen, l); known = PackedByteArray(); known.resize(256); known.fill(0); known[0] = 1; bits = PackedByteArray(); hurt = {}; fill = {}; dug = 0; loose = {}; map = null; map_dirty = false; depth = PackedByteArray()
 	for id in st().caves: if int(id) <= gen.caves.size(): gen.caves[int(id) - 1].known = true
 	for c in gen.caves: known[int(c.id)] = 1 if c.known else 0
 	DigRooms.furnish(self); under = gen.floor_.duplicate(); _recall(); danger = DigDanger.new(); danger.lay(self)
@@ -422,7 +428,7 @@ func _process(dt: float) -> void:
 	if not saying.is_empty(): Net.dug(lv, saying); saying = []
 	if mark != null and mark.get_parent() == null and w.lighting != null: w.lighting.halo_layer.add_child(mark); shadow_in(w.lighting)
 	for q in shades: if is_instance_valid(q): q.visible = on()
-	below = on(); mach.idle(dt)
+	below = on(); mach.idle(dt); if not below: mach.tick_away(dt)
 	if on() and not away: _find_near(dt); life.tick(dt); build.tick(dt); danger.tick(dt); mach.tick(dt); rails.tick(dt); was_on = true
 	elif was_on and not away: was_on = false; build.close(); rails.clear(); life.clear(); danger.stop(); mach.hide_all()              # (up the ladder, knocked out, or off to bed)
 	# Test 3: only now the map and the light, after everything that can change them this frame: a piece of the ground is drawn again once, in this very frame. It was

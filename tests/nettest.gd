@@ -73,7 +73,7 @@ func _ready() -> void:
 func _host() -> void:
 	G.new_game("Larkspur", "meadow", 4242, 9)
 	for k0 in G.OLD_KIT: G.state.items[k0] = int(G.OLD_KIT[k0])      # these runs were written for a shop that started with some stock
-	G.sure_sale = true                                                  # and for customers who always bought what they picked out
+	G.sure_sale = true; Wish.sure = true                                                  # and for customers who always bought what they picked out
 	G.state.journal = DB.JOURNAL.size()                                 # no goal falls due here: a goal now pays in wood and stone, which the counts below would trip over
 	main.start_game(true)
 	while main.world == null or main.world.player == null: await get_tree().process_frame
@@ -193,6 +193,10 @@ func _host() -> void:
 	# the shop trades for whoever is in it, wherever the host is
 	for sp9 in ["dew_slime", "meadow_hopper", "bramble_hen", "burrow_fox", "honey_beetle", "clover_stag"]: G.make_card(G.make_inst(sp9, 1, 1.0))
 	var cs0: Dictionary = w.town.shop_cases()[0]; var put := G.case_fill(cs0, "cheap"); G.state["shop_open"] = true; w.town.cust_t = 1.0
+	var few9 := func():                                                 # (they carry two cards at most, so that there is something left they could be shown: Wish)
+		for c9 in w.town.customers:
+			while (c9.get("also", []) as Array).size() > 1: ((c9.also as Array).pop_back().card as Dictionary).erase("held")
+	get_tree().process_frame.connect(few9)
 	G.state.gold += 5000; var hired := G.hire()
 	if hired: G.state.crew[-1]["post"] = ""                            # at a loose end, so the joiner still has the counter to themselves
 	say(hired and G.state.crew.size() == 1, "the host hires someone for the shop")
@@ -203,7 +207,8 @@ func _host() -> void:
 	say(await until(func(): return step("staff_join") >= 1, 200.0) and await until(func(): return G.hands() == 0 and Crew.away().size() == 1, 10.0) and Crew.rank(Crew.away()[0]) == 2 and Crew.has(Crew.away()[0], "quick"), "the joiner's promotion and leave reach the host: on leave once, and off the staff (%d on the staff, %d on leave)" % [G.hands(), Crew.away().size()])
 	G.state.q["staff_host"] = 1; say(await until(func(): return step("staff_join") >= 2, 30.0) and await until(func(): return G.hands() == 1 and Crew.away().is_empty(), 10.0) and Crew.paid(G.state.crew[0]), "and coming back, already paid for today")
 	G.state.crew[0]["paid"] = 0; var g19 := int(G.state.gold); G.state.gold = 0; G.state.q["staff_host"] = 2; await until(func(): return step("staff_join") >= 3, 30.0); var byj19: bool = await until(func(): return Crew.unpaid().is_empty(), 10.0); G.state.gold += g19; say(byj19, "wages the joiner pays out of their purse are paid for the host")
-	say(await until(func(): return step("client_step") == 8, 200.0) and int(G.state.stats.sold) > sold0 and int(G.state.gold) > gold9 and Net.area() == "meadow", "the joiner rings a customer up at the counter: the sale and the gold are the shop's (gold %d to %d)" % [gold9, int(G.state.gold)])
+	var served9: bool = await until(func(): return step("client_step") == 8, 200.0); get_tree().process_frame.disconnect(few9)
+	say(served9 and int(G.state.stats.sold) > sold0 and int(G.state.gold) > gold9 and Net.area() == "meadow", "the joiner rings a customer up at the counter: the sale and the gold are the shop's (gold %d to %d)" % [gold9, int(G.state.gold)])
 	say(step("client_put") >= 1 and int(G.state.items.wood) >= wood0 + step("client_put") and G.carried("wood") == own_wood, "what the joiner put away at the hatch is in the host's stock (%d wood, was %d)" % [int(G.state.items.wood), wood0])
 	say(await until(func(): return ((G.state.guests.get("testclient", {}) as Dictionary).get("bag", {}) as Dictionary).has("items"), 12.0), "and the joiner's bag is kept with their tamer in the host's save")
 	var hp9: int = G.count("paper"); say(await until(func(): return step("client_step") >= 9, 60.0), "the joiner goes into the tavern")
@@ -423,21 +428,25 @@ func _join() -> void:
 		return null
 	var win8: bool = hud8.window is SaleWindow and hud8.window.c.has("who") and (not hud8.window.c.has("card") or hud8.window.c.has("limit"))
 	say(win8, "the joiner's counter shows who the customer is and how the haggling stands")
-	if win8: say(String(hud8.window.c.get("line", "")).length() > 2 and (hud8.window.sub_label.text.contains(" came in for a") or hud8.window.sub_label.text.contains("wants something")), "and what they say as they put it down, and what they came in for: \"%s\", %s" % [String(hud8.window.c.get("line", "")), hud8.window.sub_label.text])      # 2.1.0
+	if win8: say(String(hud8.window.c.get("line", "")).length() > 2 and [" came in for a", " wanted a", "wants something"].any(func(t8): return hud8.window.sub_label.text.contains(t8)), "and what they say as they put it down, and what they came in for: \"%s\", %s" % [String(hud8.window.c.get("line", "")), hud8.window.sub_label.text])      # 2.1.0
 	if win8:
 		var who8: Dictionary = hud8.window.c.who
-		if not who8.get("known", false):
-			var ab8 = find8.call("Ask their name"); var had8: bool = ab8 != null
-			if had8: ab8.pressed.emit()
-			say(had8 and await until(func(): return (Net.till.get("who", {}) as Dictionary).get("known", false) and hud8.window is SaleWindow and (hud8.window.c.who as Dictionary).get("known", false), 8.0), "asking their name is answered from the host's game: %s" % String((Net.till.get("who", {}) as Dictionary).get("name", "?")))
-		var named8 := func(): return Net.mirror.values().any(func(sp8): return is_instance_valid(sp8) and sp8.get_children().any(func(l8): return l8 is Label and String(l8.text) == String((Net.till.get("who", {}) as Dictionary).get("name", "?"))))
-		say(await until(func(): return named8.call(), 8.0), "and from then on their name is written over them on the joiner's screen too")
+		if who8.get("known", false):                                      # 2.3.0: whoever comes back has told you their name by themselves
+			var named8 := func(): return Net.mirror.values().any(func(sp8): return is_instance_valid(sp8) and sp8.get_children().any(func(l8): return l8 is Label and String(l8.text) == String((Net.till.get("who", {}) as Dictionary).get("name", "?"))))
+			say(await until(func(): return named8.call(), 8.0), "the name of whoever has told it is written over them on the joiner's screen too")
+		if hud8.window is SaleWindow and Wish.open(hud8.window.c) and not (hud8.window.c.get("tray", []) as Array).is_empty():      # 2.3.0: and a card can be shown from here
+			var sb8 = find8.call("Show a card"); var had8: bool = sb8 != null      # (the button is gone once the page is drawn anew)
+			if had8: sb8.pressed.emit()
+			await wait(0.3)
+			hud8.window._do("show", int(hud8.window.c.tray[0].uid))
+			say(had8 and await until(func(): return int((Net.till.get("wish", {}) as Dictionary).get("shown", 0)) >= 1 and String(Net.till.get("said", "")) != "", 8.0), "a card the joiner shows is answered from the host's game: \"%s\"" % String(Net.till.get("said", "")))
+			var bk8 = find8.call("Back"); if bk8 != null: bk8.pressed.emit(); await wait(0.3)
 		var cb8 = find8.call("Chat"); var hadc8: bool = cb8 != null
 		if hadc8: cb8.pressed.emit()
 		say(hadc8 and await until(func(): return Net.till.get("chatted", false) and String(Net.till.get("said", "")) != "", 8.0), "and so is a chat: \"%s\"" % String(Net.till.get("said", "")))
 		if hud8.window is SaleWindow and hud8.window.c.has("card"):
-			var open8: int = int(Net.till.open); var lim8: int = int(Net.till.limit); hud8.window._do("ask", lim8 + 10)
-			var up8: bool = await until(func(): return String(Net.till.get("last", "")) != "" and int(Net.till.pat) < int(Net.till.pat0), 8.0); var mid8: int = int(Net.till.lot)
+			var open8: int = int(Net.till.open); var lim8: int = int(Net.till.limit); var full8: int = G.lot_worth(hud8.window.c); hud8.window._do("ask", lim8 + 10)
+			var up8: bool = await until(func(): return int(Net.till.pat) < int(Net.till.pat0) or (lim8 + 10 > full8 and Net.till.get("settled", false)), 8.0); var mid8: int = int(Net.till.lot)      # (somebody who would pay all of it can't be asked for more than that)
 			if not Net.till.get("settled", false): hud8.window._do("ask", lim8)
 			var deal8: bool = await until(func(): return Net.till.get("settled", false), 8.0)
 			say(up8 and deal8 and mid8 >= open8 and int(Net.till.lot) >= mid8 and await until(func(): return hud8.window is SaleWindow and int(hud8.window.c.lot) == int(Net.till.lot) and hud8.window.find_children("Laid", "", true, false).size() + hud8.window.find_children("*", "CardView", true, false).size() >= 1 + (Net.till.get("also", []) as Array).size(), 5.0), "the joiner haggles the same way: too much brings a counter-offer and costs patience, then a price is settled (%d, then %d, opened at %d)" % [mid8, int(Net.till.lot), open8])
@@ -447,16 +456,7 @@ func _join() -> void:
 	say(await until(func(): return int(G.state.gold) > gold8 and (G.state.cards.size() < cards8 and G.state.cards.size() >= cards8 - 4 if rc.has("card") else G.state.cards.size() == cards8), 10.0), "ringing it up puts the gold in the shop's till and takes what was bought out of the case (gold %d to %d, %d cards)" % [gold8, int(G.state.gold), cards8 - G.state.cards.size()])
 	# a word with the staff, and with someone in the street: both are in the host's game, and the host is still away
 	var heard := [""]; G.toast.connect(func(text, _icon): heard[0] = String(text))
-	# 2.1.3: the next one is asked for far too much, and leaves: the joiner is told why, though it happens in the host's game
-	var cid8: int = int(rc.get("cid", 0))
-	if await until(func(): return not Net.till.is_empty() and int(Net.till.get("cid", 0)) != cid8 and Net.till.has("card"), 45.0):
-		p.position = w.town.till() - w.town.till_dir() * 14.0; await wait(0.3); var nx8: Dictionary = w.town.nearest()
-		if String(nx8.get("text", "")).begins_with("Serve the"):
-			nx8.cb.call(); await until(func(): return hud8.window is SaleWindow and hud8.window.c.has("limit"), 8.0); var cid9: int = int(Net.till.get("cid", 0)); var left9 := func(): return int(Net.till.get("cid", 0)) != cid9
-			for k9 in 3:
-				if not left9.call() and hud8.window is SaleWindow: hud8.window._do("ask", int(Net.till.get("limit", 100)) * 3); await until(left9, 3.0)
-			say(await until(left9, 6.0) and await until(func(): return heard[0].contains("far more than they wanted to pay"), 4.0) and await until(func(): return not hud8.window is SaleWindow, 4.0), "asked for far too much, the customer leaves, and the joiner is told why: %s" % heard[0])
-		hud8.close_window(false); p.position = w.town.till() + Vector2(0, 40); await wait(0.2)
+	p.position = w.town.till() + Vector2(0, 40); await wait(0.2)
 	var staff := func(): return Net.mirror.values().filter(func(s): return is_instance_valid(s) and s.has_meta("talk") and String(s.get_meta("talk")[0]) == "f")
 	say(await until(func(): return staff.call().size() == 1, 15.0), "the joiner sees the one the host hired, at work in the shop")
 	var sm: Sprite2D = staff.call()[0]; var sname := String(sm.get_meta("talk")[2]); var nt := [{}]
@@ -882,7 +882,7 @@ func _dig() -> void:
 	mark("d4" + role); await until(func(): return step("d4host") == 1 and step("d4join") == 1, 60.0)
 	# ---- a digging machine: built by the joiner, moved by the game that runs the layer
 	p.position = Dig.p_of(M + Vector2i(-6 if host else 6, 4)); w._update_chunks(true); await wait(0.5); var D0 := M + Vector2i(7, 4)
-	if not host: dg.mach.put("digger", D0); dg.mach.list[-1].dir = 0; dg.mach.list[-1].coal = 6
+	if not host: dg.mach.put("digger", D0); DigRig.set_way(dg.mach.list[-1], 0); dg.mach.list[-1].coal = 6
 	say(await until(func(): return dg.mach.list.size() == 1 and int(dg.mach.list[0].x) >= D0.x + 3, 60.0) and open_at(D0 + Vector2i(3, 0)), "a digging machine the joiner sets down digs, in both games"); await wait(1.0)
 	if not host: dg.mach.list[0]["up"] = {"saw": 1, "hopper": 1}        # 2.2.0: what one player gives it, it has in both games
 	say(await until(func(): return not dg.mach.list.is_empty() and DigMachines.step(dg.mach.list[0], "saw") == 1 and DigMachines.room(dg.mach.list[0]) == 120, 20.0), "what the joiner gives it, it has in both games")

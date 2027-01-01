@@ -78,35 +78,32 @@ func _go(l: int) -> void:
 	var hh = hud; hh.close_window(false); var r := Ride.new(); r.hud = hh; r.to = l; hh.add_child(r)
 
 class Ride extends Control:
-	## The way down, or up, on the ground cut open (CutView): the cage goes by one layer after another. The layer you are going to is worked out on the side while it lasts; the cage waits for it.
-	var hud; var to := 0; var from := 0; var t := 0.0; var job := -1; var at := 0.0; var speed := 0.0; var stage := 0; var v: CutView; var nm: Label
+	## The way down, or up, on the ground cut open (CutView), and over before you know it (2.3.0: "going down to lift takes too long- we should make the descending lift screen very brief"): about a
+	## second from one layer to any other, however far apart they are. The layer you are going to is worked out on the side meanwhile; only if that takes longer does the cage wait for it.
+	const DARK := 0.12; const WAY := 0.7; const LIGHT := 0.22      # how long it takes to come up, to get there, and to go away again
+	var hud; var to := 0; var from := 0; var t := 0.0; var job := -1; var at := 0.0; var stage := 0; var v: CutView; var nm: Label
 	func _ready() -> void:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); process_mode = Node.PROCESS_MODE_ALWAYS; mouse_filter = Control.MOUSE_FILTER_STOP; theme = DB.theme; from = Dig.lv; modulate.a = 0.0; get_tree().paused = not Net.on; hud.world.player.hands_off = true; Sfx.play("ratchet", 0.9); z_index = 10
 		v = CutView.new(); v.day = 0.0 if G.is_night() else 1.0; v.king = not bool(G.state.get("ended", false)); add_child(v); v.ride(CutView.hero()); at = CutView.stop_at(from); _place()
-		nm = UIKit.label("", "TitleLight"); nm.add_theme_font_size_override("font_size", 30); nm.add_theme_color_override("font_color", Color("ffe6a8")); nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nm.position = Vector2(0, 306); nm.size = Vector2(640, 36); var bd := Control.new(); bd.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(bd); bd.draw.connect(func(): for y in 14: bd.draw_rect(Rect2(0, 360 - (y + 1) * 5, 640, 5), Color(0.03, 0.02, 0.06, 0.8 * (1.0 - y / 14.0)))); nm.add_theme_constant_override("outline_size", 6); add_child(nm); _name()
+		nm = UIKit.label(DigThemes.name_of(to), "TitleLight"); nm.add_theme_font_size_override("font_size", 30); nm.add_theme_color_override("font_color", Color("ffe6a8")); nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nm.position = Vector2(0, 306); nm.size = Vector2(640, 36); var bd := Control.new(); bd.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(bd); bd.draw.connect(func(): for y in 14: bd.draw_rect(Rect2(0, 360 - (y + 1) * 5, 640, 5), Color(0.03, 0.02, 0.06, 0.8 * (1.0 - y / 14.0)))); nm.add_theme_constant_override("outline_size", 6); add_child(nm)
 	func _place() -> void: v.cage = at + (sin(t * 21.0) * 0.45 if stage == 1 else 0.0); v.cam = clampf(at - 206.0, 0.0, float(CutView.info().h) - 360.0)
-	func _name() -> void:
-		var l := 0
-		for q in DigThemes.LAST + 1: if absf(CutView.stop_at(q) - at) < absf(CutView.stop_at(l) - at): l = q
-		nm.text = DigThemes.name_of(l)
 	func _process(dt: float) -> void:
-		t += dt
+		t += minf(dt, 0.1)
 		if stage == 0:
-			modulate.a = minf(1.0, t / 0.35)
-			if t >= 0.4:
-				stage = 1; var dg: Dig = hud.world.dig; dg.leave(); Dig.st_of(to); dg.away = true
+			modulate.a = minf(1.0, t / DARK)
+			if t >= DARK:
+				stage = 1; t = 0.0; modulate.a = 1.0; var dg: Dig = hud.world.dig; dg.leave(); Dig.st_of(to); dg.away = true
 				if Net.on: dg.prepare(to); job = -2                       # (playing together the save is shared, and may change at any moment: so it is done in one go, in the dark at the start of the way)
 				else: job = WorkerThreadPool.add_task(dg.prepare.bind(to), true)
 		elif stage == 1:
-			var goal := CutView.stop_at(to); var way := signf(goal - at); var top := clampf(absf(goal - CutView.stop_at(from)) / 2.0, 120.0, 420.0); speed = minf(speed + dt * 300.0, minf(top, maxf(22.0, absf(goal - at) * 2.6))); at = move_toward(at, goal - way * 20.0 if not _ready_() else goal, speed * dt)
-			if int(t * 5.0) != int((t - dt) * 5.0): Sfx.play("ratchet", 0.25)
-			if _ready_() and absf(goal - at) < 0.6 and t > 1.5:
+			var goal := CutView.stop_at(to); var k := clampf(t / WAY, 0.0, 1.0); at = lerpf(CutView.stop_at(from), goal, k * k * (3.0 - 2.0 * k) * (1.0 if _ready_() else 0.97))
+			if k >= 1.0 and _ready_():
 				if job >= 0: WorkerThreadPool.wait_for_task_completion(job)
 				at = goal; stage = 2; t = 0.0; Sfx.play("thud", 0.7); var dg: Dig = hud.world.dig; dg.settle(); dg.away = false; dg.arrive(); hud.world.player.hands_off = false
 		else:
-			modulate.a = 1.0 - clampf((t - 0.35) / 0.4, 0.0, 1.0)
-			if t > 0.8: get_tree().paused = false; queue_free(); return
-		_place(); _name()
+			modulate.a = 1.0 - clampf(t / LIGHT, 0.0, 1.0)
+			if t > LIGHT: get_tree().paused = false; queue_free(); return
+		_place()
 	func _input(e: InputEvent) -> void:
 		if not e is InputEventMouseMotion: get_viewport().set_input_as_handled()      # (nothing else can be done on the way)
 	func _ready_() -> bool: return job == -2 or (job >= 0 and WorkerThreadPool.is_task_completed(job))

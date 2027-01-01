@@ -567,14 +567,13 @@ func _process(dt: float) -> void:
 	if not get_tree().paused:
 		save_t += dt
 		if save_t > 90.0: save_t = 0.0; world.store_player(); G.save_game()
-	var shop: bool = world.in_shop() or world.in_house() != ""; var under: bool = not world.zone.is_empty() and not shop; var in_town: bool = shop or world.town.near_hall(p.position)
-	var isle: String = world.isle_at(p.position) if world.zone.is_empty() else ""; var b: String = world.biome_at(p.position)
-	var music := "music_night" if G.is_night() else "music_" + String(DB.ZONE_MUSIC.get(isle, "day"))      # 1.8.0: a tune for each part of the land
+	var shop: bool = world.in_shop() or world.in_house() != ""; var under: bool = not world.zone.is_empty() and not shop; var b: String = world.biome_at(p.position)
+	var music := "music_night" if G.is_night() else "music_town"
 	if window is RingWindow or world.in_house() == "arena": music = "music_ring"
 	elif boss_box.visible: music = "music_" + BossBook.tune(String(world.boss.inst.get("tag", "")) if world.boss != null and is_instance_valid(world.boss) else "")
 	elif under and world.dig != null and world.dig.on(): music = world.dig.tune(p.position)      # quiet to dig by; darker far out, and near whoever lives there
-	elif under: music = "music_delve" if String(world.zone.get("kind", "")) == "delve" else "music_dungeon"
-	elif in_town: music = "music_town"
+	elif under: music = "music_bottom" if String(world.zone.get("kind", "")) == "delve" else "music_far_1"
+	elif world.in_shop() and not G.is_night(): music = "music_open" if G.state.shop_open else "music_shop"      # 2.3.0: one song to work by, and another for when the doors are open
 	Sfx.music(music)
 	var wet: bool = world.weather == "rain" and not under
 	Sfx.ambience("" if shop else (String(world.dig.th.get("air", "amb_cave")) if world.dig != null and world.dig.on() else "amb_cave") if under else ("amb_rain" if wet else ("amb_night" if G.is_night() else ("amb_coast" if b == "coast" else ("amb_forest" if b in ["forest", "swamp", "fungal", "autumn"] else "amb_field")))))

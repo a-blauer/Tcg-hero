@@ -2,7 +2,7 @@
     python3 build.py      then publish index.html, sounds.json, pictures.png, city.png and audio/ (new-*.wav, new-*.mp3 and music_*.mp3 first, old-* in a second call: 64 MB a call)
 list.py names every sound in plain words. The player's marks are in the artifact's database: marks/<name>, settings/balance."""
 import sys,os,json,re,subprocess,wave,math,numpy as np
-sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from list import S,AMB,MUS
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from list import S,AMB,MUS; import glob
 from PIL import Image
 ROOT=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')); NEW=ROOT+'/assets/audio/'; OUT='/tmp/snd/site/'; OLD='/tmp/snd/old/'
 os.makedirs(OUT+'audio',exist_ok=True); os.makedirs(OLD,exist_ok=True)
@@ -74,7 +74,14 @@ for sec,title,L in S:
     names=[k for k,_,_ in L]; n=pack(sec,names,NEW,MN,'new'); o=pack(sec,names,OLD,MO,'old'); out['sections'].append({'id':sec,'title':title,'sounds':[{'k':k,'n':lab,'p':pic(p),'new':n[k],'old':o.get(k)} for k,lab,p in L]})
 for k,lab,p in AMB:
     d=mp3(NEW+k+'.ogg',OUT+'audio/new-%s.mp3'%k,True); d2=mp3(OLD+k+'.ogg',OUT+'audio/old-%s.mp3'%k,True); out['amb'].append({'k':k,'n':lab,'p':pic(p),'new':[d,MN['amb'][k]],'old':[d2,MO['amb'].get(k,-12)]})
-for k,lab,p in MUS: d=mp3(NEW+k+'.ogg',OUT+'audio/%s.mp3'%k,True); out['music'].append({'k':k,'n':lab,'p':pic(p),'new':[d,MN['music'][k]],'old':[d,MO['music'].get(k,-14.0)]})
+# the songs: three to five minutes each, so they are played as they come in, never loaded whole; at says where their parts begin. (Their marks from before are about the old songs: since.)
+LONG=json.load(open(ROOT+'/data/songs.json')); SONGS='2027-01-01T22:30:00Z'; out['since']={k:SONGS for _,L in MUS for k,_,_ in L}
+def song(k):
+    dst=OUT+'audio/%s.mp3'%k; src=NEW+k+'.ogg'
+    if not os.path.exists(dst) or os.path.getmtime(dst)<os.path.getmtime(src): subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-c:a','libmp3lame','-b:a','112k','-joint_stereo','1',dst],check=True)
+for title,L in MUS: out['music'].append({'title':title,'songs':[(song(k),{'k':k,'n':lab,'p':pic(p),'long':round(LONG[k]['long'],1),'at':LONG[k]['at'],'g':MN['music'][k]})[1] for k,lab,p in L]})
+for f in glob.glob(OUT+'audio/music_*.mp3'):
+    if os.path.basename(f)[:-4] not in out['since']: os.remove(f)
 W=16; H=(len(cells)+W-1)//W; at=Image.new('RGBA',(W*48,H*48),(0,0,0,0))
 for i,c in enumerate(cells): at.paste(c,(i%W*48,i//W*48))
 at.save(OUT+'pictures.png'); out['cells']=[W,H]; open(OUT+'sounds.json','w').write(json.dumps(out,separators=(',',':'))); print(len(cells),'pictures',at.size,os.path.getsize(OUT+'sounds.json'),'bytes');

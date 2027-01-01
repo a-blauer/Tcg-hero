@@ -14,7 +14,7 @@ const LATE := 17.0                             # nobody comes in after this for 
 const IDLE := 6.0                              # seconds with nothing to do before a Helping hand looks for work elsewhere
 const AT := {"counter": "At the counter", "station": "At a station", "any": "At any job"}
 const UPS := [
-	[{"id": "seller", "at": "counter", "name": "Good talker", "desc": "Customers pay 10% more."},
+	[{"id": "seller", "at": "counter", "name": "Good talker", "desc": "Gets 6% more for every card."},
 		{"id": "quick", "at": "station", "name": "Fast hands", "desc": "Works 25% faster."},
 		{"id": "frugal", "at": "any", "name": "Small appetite", "desc": "Never needs a meal."}],
 	[{"id": "showman", "at": "counter", "name": "Showman", "desc": "10% more customers come in."},
@@ -23,7 +23,7 @@ const UPS := [
 	[{"id": "upsell", "at": "counter", "name": "Upseller", "desc": "1 customer in 5 buys another card."},
 		{"id": "double", "at": "station", "name": "Big batches", "desc": "1 batch in 5 makes double."},
 		{"id": "helper", "at": "any", "name": "Helping hand", "desc": "With nothing to do, works at an empty station."}],
-	[{"id": "friend", "at": "counter", "name": "Collectors' friend", "desc": "Rare and better cards sell for 15% more."},
+	[{"id": "friend", "at": "counter", "name": "Collectors' friend", "desc": "Sells Rare and better cards at the full price."},
 		{"id": "touch", "at": "station", "name": "Master's touch", "desc": "Works 25% faster. Cards come out one quality better."},
 		{"id": "leader", "at": "any", "name": "Team leader", "desc": "Everyone else works 10% faster."}]]
 const ONE := {"mentor": "Only one Mentor counts.", "leader": "Only one Team leader counts."}      # more of the same on the staff add nothing
@@ -133,11 +133,12 @@ static func speed(h: Dictionary) -> float:
 static func clerk() -> Variant:
 	## Whoever is minding the counter now, or null.
 	var h = G.hand_at("counter"); return h if here(h) else null
+const CLERK_GETS := 0.88                        # of what a card is worth, whoever minds the counter gets this much by themselves
 static func gain(card := {}) -> float:
-	## What the clerk gets for a card, against its ticket.
+	## What the clerk gets for a card, against what it is worth: some of the way on their own, all of it with the right knack or upgrade, and never more (2.3.0).
 	var h = clerk()
-	if h == null: return 1.0
-	return 1.0 + (float(DB.KNACKS[h.knack].gain) if G.knack_fits(h, "counter") else 0.0) + (0.1 if has(h, "seller") else 0.0) + (0.15 if has(h, "friend") and int(card.get("v", 0)) >= 2 else 0.0)
+	if h == null: return CLERK_GETS
+	return minf(1.0, CLERK_GETS + (float(DB.KNACKS[h.knack].gain) if G.knack_fits(h, "counter") else 0.0) + (0.06 if has(h, "seller") else 0.0) + (1.0 if has(h, "friend") and int(card.get("v", 0)) >= 2 else 0.0))
 static func one_more() -> bool: return has(clerk(), "upsell") and randf() < 0.2
 static func crowd() -> float: return 0.1 if has(clerk(), "showman") else 0.0
 static func thrift(h) -> bool: return has(h, "thrifty") and G.rng.randf() < 0.25

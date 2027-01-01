@@ -63,6 +63,7 @@ func marks() -> Array:
 	for m in Dig.st().get("mach", []):                               # 2.1.3: your machines, and which of them have stopped ("if it stopped there should be a symbol next to it like it needs attention")
 		var k := String(m.k); if not DigMachines.WAITS.has(k): continue
 		var no := String(DigMachines.WAITS[k].get(String(m.get("stop", "")), "")) if k != "helper" else ""; out.append([Vector2(float(m.x) + 0.5, float(m.y) + 0.5), k, "m_" + k if k != "helper" else "", String(DigBuild.kind_of(k).name) + (": " + no if no != "" else ""), no != ""])
+	for q in Dig.st().get("found", []): out.append([Vector2(float(q[0]) + 0.5, float(q[1]) + 0.5), "hole" if String(q[2]) == "cave" else "hard", "", "A cavern your digging machine found" if String(q[2]) == "cave" else "Rock your digging machine can't cut"])      # 2.3.0
 	if Dig.st().has("flag"): var fl: Array = Dig.st().flag; out.append([Vector2(float(fl[0]), float(fl[1])), "flag", "m_goal", "Your flag"])
 	return out
 

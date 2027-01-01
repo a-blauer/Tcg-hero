@@ -96,7 +96,7 @@ static func print_run(st: Dictionary) -> Dictionary:
 			for i in cap:
 				if G.print_next(st, [0.0, 0.5, 1.0][grade] + G.perk("sharp_eye") + G.perk("master_eye")).is_empty(): break
 				n += 1
-			return ("%d printed sheet%s, ready to cut" % [n, "" if n == 1 else "s"]) if n > 0 else ""}
+			return ("%d printed card%s, ready to cut" % [n, "" if n == 1 else "s"]) if n > 0 else ""}
 
 static func cut_run(st: Dictionary) -> Dictionary:
 	var cards := []; var cap: int = DB.RUN * G.batch(st); var done := []      # 1.24.0: `done`: the cards themselves, for the ticket to show
@@ -240,7 +240,7 @@ static func why_not(job: Dictionary, st := {}) -> String:
 	if job.is_empty(): return "This station cannot be worked by hand."
 	if job.has("none"): return String(job.none)
 	if job.has("can") and job.has("why") and not bool(job.can.call()): return String(job.why.call())      # 0.88.0: a job that says why for itself
-	if job.has("can"): return "" if bool(job.can.call()) else {"press": G.short_words(job.get("st", {})) if job.has("st") else "Nothing is ready to print. Choose a card first, and check your ink.", "cut": "There are no printed sheets to cut.", "crimp": "You do not have enough spare cards to fill a pack."}.get(String(job.game), "Nothing to work on.")
+	if job.has("can"): return "" if bool(job.can.call()) else {"press": G.short_words(job.get("st", {})) if job.has("st") else "Nothing is ready to print. Choose a card first, and check your ink.", "cut": "There are no printed cards to cut.", "crimp": "You do not have enough spare cards to fill a pack."}.get(String(job.game), "Nothing to work on.")
 	return "" if Loads.can(st, job.uses) else "You need %s." % G.cost_words(job.uses)
 static func open(hud, st: Dictionary, job: Dictionary) -> bool:
 	## Steps up to the bench with this job, if it can be done. Says why not otherwise.

@@ -2,7 +2,7 @@ class_name DigTrade
 extends GameWindow
 ## Somebody who trades far down in the ground (DigThings): six things a day that are hard to come by upstairs, for gold. The page is painted (art_src/art542_wagon.py).
 var who := ""; var nm := ""; var key := ""
-const SAYS := ["Not many come this far down. Have a look.", "Everything I have, I carried down here myself.", "Watch your step on the way back, all right?"]
+const SAYS := ["Hello! I don't see many people down here. Take a look.", "I carried all of this down here myself. Take your time.", "Good to see somebody. Do you need anything?"]
 func cover() -> String: return "green"
 func _init(h, sheet := "trader", name_ := "", id := "") -> void: hud = h; who = sheet; nm = name_; key = id; frame(nm, 609, 330); rebuild()
 static func layer_stuff() -> Array:

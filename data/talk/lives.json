@@ -1,651 +1,996 @@
 [
-{"id": "mail", "ages": "o", "v": ["talker", "grump", "gentle", "blunt"], "is": "Retired mail carrier", "says": [
- "I carried the mail in this town for forty years. I still wake up at five.",
- "I know every dog on the square. They've forgiven me.",
- "There's one letter I never delivered. The house was gone. I still have it.",
- "I opened the letter last night. It's a birthday card. Forty years late.",
- "I found her! The lady from the letter. She lives above the bakery.",
- "She cried, then she laughed. We're having tea on Sunday.",
- "We play cards now, she and I. She cheats. I let her."],
- "gift": ["old_card", 1, "I found this in my old mailbag. It's too dirty to read. You'll know what to do with it."]},
-{"id": "lamps", "ages": "ym", "v": ["dreamer", "blunt", "shy", "lucky"], "is": "Lamplighter", "like": "el:fire", "says": [
- "I light the lamps on the square. Forty-one of them. Then I'm the only one awake.",
- "I can see into your attic from the top of my ladder. You should close that window.",
- "One lamp goes out every night at two. Only that one. By the fountain.",
- "I sat and watched the lamp by the fountain. It's moths. A whole family of them.",
- "I built a little roof for the moths. The captain thinks the lamp is broken. Don't tell.",
- "Somebody leaves a cup of hot tea at the foot of my ladder now. Every night.",
- "It was one of the bakers. Their day starts when my night ends. We watched the sun come up."]},
-{"id": "baker", "ages": "y", "v": ["sunny", "rusher", "worrier", "forgetful"], "is": "Works at Crumb & Kettle", "says": [
- "I start work at three in the morning. If I fall asleep in here, just roll me outside.",
- "Nell says my bread has personality. I don't think it was a compliment.",
- "I baked a loaf shaped like a slime. It sold first. Nell didn't say a word.",
- "Slime bread every Thursday now! It was my idea, and it's on the sign!",
- "Somebody from Vellum & Vane bought ten of my slime loaves. I charged them double.",
- "Nell is letting me run the bakery for a whole morning. Me! Alone! With the oven!",
- "I only burned one thing, and it was my sleeve. I think I'm a baker now."],
- "gift": ["food", 3, "These came out lopsided, so we can't sell them. They taste great. Take them down with you."]},
-{"id": "clock", "ages": "mo", "v": ["expert", "worrier", "grump", "blunt"], "is": "Looks after the tower clock", "says": [
- "I look after the tower clock. It's nine seconds slow. I'm the only one who minds.",
- "There's a gear in there that does nothing. But if I take it out, the clock stops.",
- "I found initials on that gear. And a date. It's older than the clock.",
- "They're my grandmother's initials. She never told anybody she built it.",
- "I put up a small sign with her name. High up, where only birds can read it.",
- "The mayor saw my sign. He's having a bigger one made.",
- "The clock is still nine seconds slow. I left it that way. It's how she made it."]},
-{"id": "fisher", "ages": "mo", "v": ["grump", "blunt", "joker", "lucky"], "is": "Fishes off the docks", "like": "el:water", "says": [
- "I fish off the docks. Mostly I sit off the docks.",
- "There's a big one out there. Green. He looks right at me and swims off.",
- "I named him Gerald. He took my good hook and my sandwich.",
- "I had Gerald on the line today! For one whole minute! My hands are still shaking.",
- "I caught him. He's huge. He looked at me. I looked at him.",
- "I let him go. Don't tell anyone. What would I do tomorrow?",
- "Gerald brought a friend today. I brought two sandwiches."],
- "gift": ["shell", 3, "These keep ending up in my boat. They're no use to me, but you'd know what to do with them."]},
-{"id": "nurse", "ages": "ym", "v": ["blunt", "rusher", "sunny", "joker"], "is": "Night nurse", "says": [
- "I work nights at the infirmary. Cards are what I do instead of sleeping.",
- "I keep a few cards in my apron. You'd be amazed how fast a child stops crying.",
- "There's an old man in bed nine. He never talks. I left a card on his blanket.",
- "Bed nine talked! He said, 'That's not how you hold it.' He used to play!",
- "We play every night now, bed nine and I. He never lets me win. I love it.",
- "Bed nine went home today. He left me his deck. I'm not crying. I'm tired.",
- "He came back! Not sick. Just to play. He brought his own chair."],
- "gift": ["potion", 2, "From the infirmary. We had extra. I've seen what you look like when you come back up."]},
-{"id": "teacher", "ages": "mo", "v": ["expert", "gentle", "joker", "worrier"], "is": "Schoolteacher", "says": [
- "I teach twenty-two children. If I'm staring at the wall, that's my rest.",
- "I took eleven cards away in class last week. They're good ones. I looked.",
- "I used a card to teach fractions. Suddenly everybody can do fractions.",
- "The head of the school says cards don't belong in class. We'll see about that.",
- "The whole class passed the test. All of them. Even the twins.",
- "The head of the school asked me, very quietly, where to get one of those cards.",
- "We have a card club now. He's the worst player in it. He never misses a day."]},
-{"id": "carpenter", "ages": "m", "v": ["blunt", "grump", "sunny", "talker"], "is": "Carpenter", "says": [
- "I built half the tables on this street. The wobbly ones are somebody else's.",
- "Your counter is good work. Whoever made it cared. Look underneath sometime.",
- "I'm building a cradle. Don't say anything. It's a surprise.",
- "My daughter's having a baby. I've sanded that cradle nine times.",
- "It's a girl! Tiny! She held my thumb and wouldn't let go!",
- "She sleeps in the cradle. My daughter says it rocks perfectly. I had to go stand outside.",
- "I'm building a tiny table now. With a tiny drawer. For cards."],
- "gift": ["wood", 20, "Good oak. I had some left over. Use it for something that lasts."]},
-{"id": "roof", "ages": "o", "v": ["gentle", "forgetful", "talker"], "is": "Grows tomatoes on the roof", "like": "el:nature", "says": [
- "I grow tomatoes on my roof. The pigeons think they're theirs.",
- "I named the fat pigeon Mayor. He inspects everything and does nothing.",
- "The storm took half my pots. The young man next door carried them all back up.",
- "He'd never had a real tomato. He ate four of them, standing up.",
- "He's building me a little glass house for the winter. Out of old windows.",
- "Tomatoes in the winter! I brought some to everyone on my street.",
- "Mayor has a wife now. She does everything, and he takes the credit."],
- "gift": ["pumpkin", 2, "The pumpkins got too big for my roof. The neighbors below are nervous. Please take these."]},
-{"id": "fiddle", "ages": "ym", "v": ["dreamer", "sunny", "joker", "shy"], "is": "Plays the fiddle on the square", "says": [
- "I play the fiddle by the fountain. If you've heard three songs, those are the three.",
- "I'm writing a song about a slime. Not much rhymes with slime. Time. Crime. That's it.",
- "I have the start and the end. In the middle I just hum.",
- "A kid walked past, humming the middle. My middle! It was perfect.",
- "I played the whole song last night. Nobody talked. Old Thrum put down his mug.",
- "They asked for it again! Nobody has ever asked for one of mine again!",
- "You'll hear it tonight, if the wind is right. It's called 'The Slime Is Fine.'"]},
-{"id": "guard", "ages": "ym", "v": ["blunt", "worrier", "boaster", "joker"], "is": "Night guard at the bank", "says": [
- "I guard the bank at night. Nothing ever happens. I've memorized the door.",
- "I play cards against myself on the night shift. I'm losing.",
- "There was a noise last night. I was very brave. It was a cat.",
- "The cat came back. I'm calling him Deputy.",
- "Deputy chased off a man with a crowbar! I yelled 'Stop!' Deputy did the rest.",
- "They gave me a medal. I put it on the cat. It's only fair.",
- "We split my dinner now. He takes the night shift. I take the naps."]},
-{"id": "sews", "sex": "w", "ages": "ym", "v": ["gossip", "sunny", "rusher"], "is": "Sews for Needle & Rivet", "says": [
- "I sew for Odette. Ask me what people keep in their pockets. No, don't.",
- "Somebody ordered a wedding dress and won't say who it's for. I have my guesses.",
- "The dress is for Captain Dory! No, it isn't. I made that up. But imagine.",
- "The bride came in for a fitting. It's the lady who sweeps the square! I cried on the hem.",
- "I sewed a tiny card into the hem, for luck. She doesn't know. Now you do.",
- "What a wedding! She found the card while she was dancing. She held it up and laughed.",
- "Now every bride in town wants one. I'm going to need more cards."],
- "gift": ["cloth", 4, "Leftovers from the shop. Odette won't miss them. Make yourself something warm."]},
-{"id": "miner", "ages": "mo", "v": ["grump", "blunt", "gentle"], "is": "Used to be a miner", "like": "el:earth", "says": [
- "Thirty years in the mines up north. And you dig for fun. Look at your hands.",
- "Always listen to the rock. It groans before it falls. People don't.",
- "We had a bird down there. Everybody thinks it was for the gas. Ours was for the singing.",
- "I still can't sleep without a light on. Don't laugh. You'll get there.",
- "I went down your stairs yesterday. Just three steps. First time in twelve years.",
- "It smelled like home. I stood there a while. I hope you don't mind.",
- "You hold your ceilings up well. I wouldn't say that if it weren't true."],
- "gift": ["ore", 8, "I kept these from my last day. You'll use them. I'd only look at them."]},
-{"id": "actor", "ages": "ym", "v": ["boaster", "dreamer", "joker"], "is": "Actor, looking for a part", "says": [
- "You may know my work. 'Third Guard.' 'Person With Bucket.' 'Tree.'",
- "I'm trying out for the king. A real part! With whole sentences!",
- "I practice on your customers. That one over there thinks I'm a duke.",
- "I got the part! Not the king. The king's horse. The front half.",
- "The front half gets all the applause, you know. I added a little nod.",
- "The king got sick on opening night. Guess who knew all his lines? The horse!",
- "They clapped for a full minute. The back half of the horse cried."]},
-{"id": "inventor", "ages": "ymo", "v": ["sunny", "forgetful", "expert", "worrier"], "is": "Inventor", "like": "el:storm", "says": [
- "I'm building a machine that shuffles cards. So far, it throws them.",
- "Day nine. It shuffles now. It also bites.",
- "It works! It even deals! I put in ten cards, and it dealt me thirteen.",
- "It won't stop. It's shuffling the mail. It's shuffling my socks.",
- "I turned it around, and now it folds laundry. I didn't plan that.",
- "The laundry on Mill Street bought four! I'm not poor! I'm confused, but I'm not poor!",
- "I'm building them a washing machine next. I bet it'll shuffle cards."],
- "gift": ["ingot", 3, "Spare parts. I don't know what they were for. The machine runs better without them."]},
-{"id": "twin", "ages": "y", "v": ["rival", "joker", "blunt", "sunny"], "is": "One half of a pair of twins", "says": [
- "I have a twin. If I'm ever rude to you, that wasn't me.",
- "We have a bet on who you'll recognize first. You're not helping either of us.",
- "My twin bought the card I wanted. We have the same taste. It's awful.",
- "We share one collection. On Mondays it's mine. On Tuesdays it's war.",
- "My twin is moving to the coast. It's fine. It's great. It's fine.",
- "I sent half of the cards along. So there's a reason to visit.",
- "I got a letter today. There was a card in it, and a note. 'It's Monday. Your turn.'"]},
-{"id": "cook", "ages": "m", "v": ["grump", "rusher", "boaster", "joker"], "is": "Cook at the Gilded Hand", "says": [
- "I cook at the Gilded Hand. Never order the stew on a Wednesday.",
- "Card players don't eat. They hold the fork and stare. My good potatoes go cold.",
- "I've got it. Food you can eat with one hand. While you hold your cards.",
- "The hand pie! I call it the Gilded Hand Pie. Thrum says he thought of it.",
- "Eighty pies last night. Eighty! And nobody put their cards down!",
- "Thrum put my name on the menu. In small letters. But it's there.",
- "They come for the pies now. Some of them don't even play."],
- "gift": ["dish1", 2, "I made these for you. They're still warm. Eat before you talk to me."]},
-{"id": "graves", "ages": "mo", "v": ["blunt", "gentle", "lucky"], "is": "Looks after the graveyard", "like": "zone:barrens", "says": [
- "I look after the graveyard. It's peaceful. Nobody complains.",
- "There's a stone with no name on it. I put flowers there. It seems only fair.",
- "Somebody else is leaving flowers at the stone with no name. Yellow ones.",
- "I waited behind the wall. It's a little girl. She said, 'He looked lonely.'",
- "We gave him a name together. Humphrey. She said he looks like a Humphrey.",
- "Her whole class came with flowers. Humphrey has never been so popular.",
- "She asked if he minds the rain. I told her he has the best tree in the place."]},
-{"id": "mule", "ages": "ym", "v": ["rusher", "joker", "talker", "sunny"], "is": "Drives a delivery cart", "like": "plan:quad", "says": [
- "I drive a cart. The mule decides where. I just sit there and agree.",
- "The mule's name is Duchess. She has opinions about hills.",
- "Duchess stopped in front of your shop all by herself today. She does have taste.",
- "Duchess ate a card. Not one of yours. She looked sorry for one second.",
- "I put Duchess in the race at the fair. She sat down at the start. They gave her a ribbon.",
- "She's getting old. We take the flat road now. It's longer. Nobody minds.",
- "I got a second mule, so she can boss somebody around. She's never been happier."]},
-{"id": "books", "ages": "ymo", "v": ["expert", "blunt", "shy", "gentle"], "is": "Librarian", "says": [
- "I run the library. I'm allowed to be loud in here, right? RIGHT?",
- "Someone returned a book after thirty-one years. There was a card in it, for a bookmark.",
- "The card isn't on any list I know. And I know all the lists.",
- "I asked around. An old woman saw the card, turned white and left without a word.",
- "She came back. It was her husband's. He marked his page the day he went to sea.",
- "He only had eleven pages left to read. She read them to me out loud.",
- "The book is back on the shelf. I forgave the fine. Don't tell anyone I can do that."]},
-{"id": "signs", "ages": "ym", "v": ["dreamer", "boaster", "saver", "joker"], "is": "Sign painter", "says": [
- "I paint signs. 'Closed.' 'Open.' 'Fish.' It's not what I dreamed of.",
- "I painted a tiny dragon on the fish sign. Nobody has noticed.",
- "Somebody noticed! A boy asked me the dragon's name. I said Fish.",
- "There's one on every sign I've painted now. Eleven dragons. Go look.",
- "People walk around counting dragons. The baker drew a map!",
- "Somebody asked me to paint a whole wall. A wall! Of dragons! For money!",
- "The wall is done. I hid one fish in it."]},
-{"id": "blimp", "ages": "ymo", "v": ["boaster", "blunt", "dreamer", "joker"], "is": "Flies the mail blimp", "like": "plan:bird", "says": [
- "I fly the mail blimp. From up there, your shop is a matchbox with a line in front of it.",
- "It was so windy today that I delivered the mail to the wrong week.",
- "There's an old woman who waves at me from her field. Every flight. I wave back.",
- "She wasn't there today. The field was empty. I went around twice.",
- "I landed to check on her. It's against the rules. She'd hurt her foot. I made soup.",
- "She's back in her field! She had a big sign: 'SOUP TOO SALTY.'",
- "I took her up with me. She waved at the empty field the whole time."],
- "gift": ["feather", 5, "These get stuck in the ropes. A big bird, whatever it was. I didn't ask."]},
-{"id": "bees", "ages": "mo", "v": ["gentle", "blunt", "sunny", "lucky"], "is": "Beekeeper", "like": "plan:bug", "says": [
- "I keep bees. If you hear humming, please don't swat my hat.",
- "My bees moved into the church bell. Nobody dares to ring it.",
- "It's been a very quiet week. Nobody's mad at me. That's what worries me.",
- "I played them a song with a pot and a spoon, and they followed me home. All of them.",
- "There was honey in the bell. A lot of it. It still rings, but it rings sweet.",
- "Everybody on the square got a jar. The priest got two, for his patience.",
- "One bee went back to the bell. Just the one. I think she likes the view."],
- "gift": ["food", 3, "Honey bread. With honey from the bell. It's the good stuff."]},
-{"id": "spy", "ages": "y", "v": ["worrier", "gossip", "shy", "joker"], "is": "Works at Vellum & Vane", "says": [
- "I work at Vellum & Vane. You didn't see me. This isn't my real hat.",
- "Corvin makes us fold the wrapping paper twice. Twice. With a ruler.",
- "He asked me where I go on my breaks. I said church.",
- "He followed me. He's behind the lamppost. Don't look. Don't look!",
- "He asked me what your shop smells like. I said ink and toast. He wrote it down.",
- "He gave me a raise! He said good spies are expensive. I'm not even a spy!",
- "I left one of your cards on his desk. He kept it. I think he misses having fun."]},
-{"id": "champ", "ages": "o", "kinds": ["player", "browser"], "v": ["boaster", "gentle", "grump", "talker"], "is": "Old card champion", "says": [
- "I won the Regional forty years ago. There's a bean plant in the cup now.",
- "My hands shake these days. I can't shuffle the way I used to.",
- "A kid at the Gilded Hand asked me for advice. I said, 'Lose more.' He wrote it down.",
- "He came back. He'd lost nineteen times. He wasn't even sad. He was taking notes.",
- "I told him the trick I used in the final. I never told anybody that.",
- "He beat me! Fair and square! I've never been so happy to lose in my life.",
- "He asked to see the cup. I washed it first. The beans live in a bucket now."]},
-{"id": "newbie", "ages": "ymo", "kinds": ["player", "browser"], "v": ["shy", "worrier", "sunny", "forgetful"], "is": "Still learning the rules", "says": [
- "I don't really know the rules. I just put down the one that looks angriest.",
- "Somebody explained the rules to me. There are so many. I miss not knowing.",
- "I won! I don't know how! He said 'good game,' and I said 'you're welcome'!",
- "I've lost nine in a row since then. It was easier when I didn't understand it.",
- "I made a deck out of only my favorites. It can't win. I love it.",
- "My favorites deck won! It WON! Against a man with a special glove!",
- "Somebody asked me to explain the rules. Me! I did! I got two of them right!"]},
-{"id": "spouse", "ages": "mo", "v": ["saver", "blunt", "worrier", "gentle"], "is": "Buys cards for somebody else", "says": [
- "These are for my {spouse}. I don't get it. But {they} lights up, so here I am.",
- "My {spouse} tried to teach me to play. I said the big one was cute. That was wrong.",
- "I'm learning the rules in secret. From a book. In the shed.",
- "I beat my {spouse} last night. The look on {their} face! Best night in years.",
- "We play every evening now. The dishes can wait. They've been waiting for a week.",
- "It's our anniversary. Twenty years. I need a card {they} doesn't have yet.",
- "My {spouse} had the same idea. We gave each other the same card."]},
-{"id": "newtown", "ages": "ym", "v": ["shy", "sunny", "worrier", "joker"], "is": "New in town", "says": [
- "I moved here nine days ago. You're the first person who asked my name.",
- "Does the bell always ring at six? I thought it was a fire. I ran outside in a towel.",
- "I found the good bakery. And the bad bench. I think I live here now.",
- "Someone asked ME for directions today. And I knew the answer!",
- "My neighbors invited me to dinner. I brought a card for each of their kids.",
- "There's a new family on my street. They looked lost. So I asked their names.",
- "I'm not new anymore. Somebody complained to me about the new people."]},
-{"id": "farmer", "ages": "mo", "v": ["blunt", "grump", "lucky", "saver"], "is": "Farmer", "like": "el:earth", "says": [
- "I've got forty acres of beets. Ask me about beets. No? Nobody does.",
- "Something's digging under my north field. It's not you, is it? It's very neat.",
- "It's a mole. A big one. I could swear it had a hat on. It can't have had a hat on.",
- "I left a beet by the hole. In the morning it was gone, and there was a button.",
- "We trade now. Beets for buttons. My coat has never looked better.",
- "Best harvest in years. The soil is as loose as cake. I set a row aside for the mole.",
- "I left a tiny pair of glasses by the hole. In the morning there was a note. 'Thanks.'"],
- "gift": ["yam", 4, "From my north field. The mole won't miss them. I asked."]},
-{"id": "maps", "ages": "ymo", "v": ["expert", "dreamer", "worrier"], "is": "Mapmaker", "like": "zone:desert", "says": [
- "I draw maps. This town is easy. What's under it is driving me mad.",
- "Somebody told me there's a whole city down there. Does it have streets? A square?",
- "I'm drawing it from what people say. So far it's a hole with question marks.",
- "The miners say one thing, and the tavern says another. I've drawn four bottoms.",
- "It's finished! I'm sure almost all of it is wrong. But it's beautiful.",
- "It's hanging in the guild. Somebody wrote 'I was here' on the deepest part. Was it you?",
- "I'm starting over. This time I'm asking you first. How many steps to the first cave?"]},
-{"id": "rent", "ages": "m", "v": ["blunt", "worrier", "saver"], "is": "Used to collect rent", "says": [
- "I collect rent. Nobody is ever glad to see me. So hello. This is nice.",
- "An old man paid me in buttons today. I said it was enough.",
- "I've been paying for some of them myself. The ones with kids. It isn't a lot.",
- "My boss counted. He said, 'You're bad at this.' I said, 'I know.'",
- "I quit! I'm going to fix roofs. People are glad to see the roof man.",
- "I fixed my first roof. They made me a pie. A PIE. For doing my job!",
- "I fixed the old man's roof today. He paid me in buttons. I said it was too much."]},
-{"id": "potions", "ages": "y", "v": ["expert", "worrier", "forgetful", "sunny"], "is": "Learning to make potions", "like": "zone:fungal", "says": [
- "I'm learning to make potions with Mirin. I've only turned one thing blue. It was me.",
- "It wears off in a week, Mirin says. She said that last week, too.",
- "I'm allowed to label the bottles now. Mirin checks them. All of them. Twice.",
- "I made a cough syrup that works! It also gives you hiccups. One thing at a time.",
- "No more hiccups! I tested it on myself. And on Mirin. She was very brave.",
- "My syrup has its own shelf! With my name on it! Spelled wrong! I don't care!",
- "I turned something blue again. On purpose, this time. It's a very nice blue."],
- "gift": ["potion", 2, "My own batch. They're safe. Mirin checked them. Twice."]},
-{"id": "sweeper", "sex": "w", "ages": "ym", "v": ["gossip", "blunt", "sunny", "shy"], "is": "Sweeps the square", "says": [
- "I sweep the square. You learn a lot about people from what they drop.",
- "It's mostly crumbs. Some love letters. One tooth. I don't ask.",
- "I found a ring by the fountain. A real one. I've asked everyone. Nobody lost it.",
- "Somebody from the clock tower came about the ring. He went as red as a beet.",
- "He'd bought it to propose to someone. First he lost the ring. Then he lost his nerve.",
- "The someone was me. I said yes. I was still holding the broom.",
- "There was a tiny card sewn into my wedding dress! I'd know your cards anywhere."]},
-{"id": "cats", "ages": "mo", "v": ["forgetful", "sunny", "gentle", "lucky"], "is": "Has a lot of cats", "like": "plan:quad", "says": [
- "I have nine cats. I used to have six. I don't know what happened.",
- "Each one has a favorite card. I'm not joking. They sit on them.",
- "The black one only sits on Rares. He has better taste than my brother.",
- "Ten cats. I counted this morning. One of them might be a raccoon.",
- "It IS a raccoon. He's very polite. He washes the cards.",
- "The raccoon had babies. SHE had babies. So that's fourteen.",
- "I gave two of the little ones to the bakery. Nell says they're better than the last helper."]},
-{"id": "pirate", "ages": "mo", "v": ["boaster", "talker", "joker"], "is": "Says they were a pirate", "like": "zone:coast", "says": [
- "I was a pirate once. Nobody believes me. It was mostly paperwork.",
- "I buried a chest around here. I drew a map. Then I buried the map.",
- "I've dug up half my yard. My neighbor thinks I'm planting trees.",
- "I found the map! It says the chest is under the bakery.",
- "Nell let me dig. She's keeping the hole for her onions. In the chest was a card. One card.",
- "It's a card I drew when I was seven. That was the treasure. I'd forgotten.",
- "It's on my wall now. It's a crab, I think. Or the sun. I was seven."]},
-{"id": "exam", "ages": "y", "v": ["worrier", "forgetful", "rusher", "joker"], "is": "Studying for an exam", "says": [
- "I have an exam in two weeks. I'm not here. I'm at home, studying.",
- "I made flash cards. Then I drew little creatures on them. Now I only look at the creatures.",
- "I fell asleep on my books. I still have chapter nine on my face.",
- "The exam was today. I answered everything. Some of it might even be right.",
- "I passed! By one point! There was a question about frogs! FROGS!",
- "So now I'm a real... what was I studying? It doesn't matter! I passed!",
- "They want me to teach the class. I said I'd need to study for that."]},
-{"id": "knits", "sex": "w", "ages": "o", "v": ["gentle", "talker", "gossip"], "is": "Knits for everyone", "says": [
- "I knit. Give me your hand for a second. Hmm. Medium.",
- "I'm making something for somebody. Don't look at me like that. Look away.",
- "I knitted hats for the statues on the square. The mayor is looking into it.",
- "The mayor asked me to stop. He was wearing the scarf I made him.",
- "Hold still. Good. The sleeves need another inch.",
- "The statues have mittens now. Nobody saw who did it. Everybody knows who did it."],
- "gift": ["cloth", 5, "There. It's done. It's for you. It's cold down there, so don't you dare leave it at home."]},
-{"id": "rats", "ages": "ym", "v": ["blunt", "joker", "lucky", "talker"], "is": "Rat catcher", "says": [
- "I catch rats. You don't have any. I checked. You're welcome.",
- "There's one I can't get. Behind the Gilded Hand. He waves at me.",
- "He ate the cheese and left me a crumb. I think he was being nice.",
- "I've decided he works for me. He keeps the other rats out.",
- "Thrum gave me a bonus for a kitchen without rats. I bought the rat some cheese.",
- "The rat brought me a coin today. I don't know where he got it. I didn't ask.",
- "He has a family now. I told Thrum they're guests."]},
-{"id": "ghosts", "ages": "ym", "v": ["worrier", "expert", "lucky", "boaster"], "is": "Ghost hunter", "like": "el:shadow", "says": [
- "I hunt ghosts. Business is slow. They keep not being there.",
- "Is it cold in this corner? It might be a ghost. It might be the door.",
- "I heard knocking under your floor at night! Three knocks! Oh. That was you.",
- "I knocked on your floor last night, and somebody knocked back. You were asleep. I checked.",
- "We have a system now. One knock is yes. Two is no. It likes card games.",
- "I asked if it was lonely. One knock. So I come by some evenings, and we play.",
- "It's winning. I don't know how. I'm holding its cards for it."]},
-{"id": "juggler", "ages": "ym", "v": ["joker", "sunny", "boaster", "rival"], "is": "Juggles on the square", "says": [
- "I juggle. Three balls, four balls, five balls, doctor.",
- "I wanted to juggle fire. Captain Dory said no. So now I'm trying cards.",
- "Do you know how hard it is to juggle cards? They don't come down. They leave.",
- "I practiced all night. I can do two cards now. Two! It looks like nothing!",
- "I painted some plates to look like cards. Nobody can tell. You can't tell.",
- "Biggest crowd ever last night! Somebody threw a coin so hard it hurt!",
- "A little kid asked me to teach her. She dropped all three. She laughed so hard. Best day."]},
-{"id": "soldier", "ages": "ym", "v": ["blunt", "shy", "worrier"], "is": "Home from the army", "says": [
- "I was a soldier for nine years. Your shop is the first place that feels quiet.",
- "I don't like sudden noises. Your bell is fine. It's a small bell.",
- "We had one deck of cards for forty people. We wore the faces right off.",
- "I'm trying to find the others from my company. I wrote thirty letters.",
- "Eleven of them wrote back. Eleven! Two of them live three streets from here.",
- "We met at the Gilded Hand. I brought a new deck. At first nobody wanted to open it.",
- "We play every Thursday now. They're loud. I don't mind."]},
-{"id": "greetings", "ages": "ym", "v": ["dreamer", "worrier", "joker", "saver"], "is": "Writes greeting cards", "says": [
- "I write greeting cards. 'Get well soon.' That one was me.",
- "I'm stuck on one. It goes 'Sorry your cow...' and then nothing.",
- "'Sorry your cow is in the tree.' It sold out. It's been a strange month.",
- "Somebody wants a card that just says sorry. That's the hardest kind there is.",
- "It took me a week. It says, 'I was wrong, and I miss you.' That's all it says.",
- "They made up! They sent me a picture. They're both holding the cow.",
- "I wrote one for myself this time. I haven't sent it yet. I will."]},
-{"id": "clang", "ages": "mo", "v": ["grump", "talker", "joker", "worrier"], "is": "Lives above the smith", "says": [
- "I live above the smith. Clang. Clang. Clang. I dream in clang.",
- "I asked Bram to hammer more quietly. He bought a smaller hammer. Now it's clink.",
- "Bram is away this week. It's so quiet up there. I can't sleep at all.",
- "He's back. Clang. I slept like a baby. Don't tell him.",
- "I told him. He hammers me a slow one at bedtime now. Clang... clang... clang.",
- "My sister stayed over. She asked how I can live with that noise. I said, 'What noise?'"]},
-{"id": "mayor", "ages": "ym", "v": ["gossip", "rusher", "worrier", "blunt"], "is": "Works for the mayor", "says": [
- "I work for the mayor. He signs things. Then I tell him what they were.",
- "He wants a statue. Of himself. On a horse. He's afraid of horses.",
- "So now it's a statue of him next to a horse. A small horse.",
- "The statue came. They gave the horse the mayor's face. It's the best day of my life.",
- "People leave apples for it. The mayor thinks the apples are for him.",
- "He gave a speech today. The horse got more applause.",
- "He petted a real horse this morning! He says it reminded him of someone."]},
-{"id": "granny", "ages": "o", "v": ["gentle", "talker", "grump"], "is": "Knew your grandmother", "says": [
- "I knew your grandmother. She owed me a rematch. She still does.",
- "She used to come up those stairs covered in dirt, grinning like a thief.",
- "You have her walk, you know. Straight ahead, and into things.",
- "She told me there was light at the bottom. I thought she meant lanterns.",
- "She drew every card at that table by the window. She'd hum. Always the same song.",
- "The last time I saw her, she gave me something and said, 'Hold on to this.' So I did.",
- "She'd be proud of this place. She'd also say it needs a good sweep."],
- "gift": ["old_card", 2, "Here. She told me to hold on to these. I think she meant for you. I'm a little slow."]},
-{"id": "baldhat", "ages": "ymo", "v": ["boaster", "dreamer", "sunny", "saver"], "is": "Hatmaker", "says": [
- "I make hats. A person without a hat is just a head with plans.",
- "You'd look good in green. With a wide brim. Think about it down there.",
- "Somebody ordered a hat for a goat. I didn't ask. I measured the goat.",
- "The goat loves the hat. The goat's owner wants one that matches.",
- "There's a goat parade on Saturday. Nine goats. Nine hats. I haven't slept.",
- "The parade was a triumph. One goat ate his hat. He said it was delicious. With his eyes."]},
-{"id": "stairs", "ages": "ym", "v": ["saver", "rival", "rusher"], "is": "Carries packages for a living", "says": [
- "I carry packages. Third floor, fourth floor, fifth floor. My legs are like stone.",
- "There's a lady on the sixth floor who orders one potato a day. One.",
- "I asked her why. She said the climb looked good on me.",
- "She's ninety-one, and she used to run races. She's been training me. With potatoes.",
- "I signed up for the race around the walls. She made me a number. It's a potato.",
- "I came in third! She was at the finish line. She came down all six floors.",
- "She wants second place next year. She ordered two potatoes."]},
-{"id": "deaf", "ages": "mo", "v": ["blunt", "joker", "gentle"], "is": "Rings the church bell", "says": [
- "I ring the church bell. Speak up, will you?",
- "Eight o'clock is my favorite. You really get into a rhythm.",
- "I rang nine at eight o'clock last week. The whole town was early for work.",
- "Bees moved into my bell. I've had the week off. I don't know what to do with my arms.",
- "The bell sounds sweeter since the bees. I can't hear it. I can feel it in my feet.",
- "A little girl put her hand on the bell while I rang it. She said, 'It's purring.' It is."]},
-{"id": "c_one", "kinds": ["collector"], "ages": "ymo", "v": ["blunt", "expert", "lucky", "shy"], "is": "Owns 214 copies of one card", "says": [
- "I collect one card. Just the one. I have 214 of them.",
- "People ask me why. I ask them why they have different ones.",
- "They're not the same. Look closely. Number 88 is smiling.",
- "I met someone who collects the same card. We didn't talk. We just nodded.",
- "She has 215. I'm fine. I'm completely fine.",
- "We counted together last night. Four hundred and twenty-nine. They look good on one shelf.",
- "She found number 430 and gave it to me. It's smiling, too."]},
-{"id": "c_last", "kinds": ["collector"], "ages": "ymo", "v": ["worrier", "expert", "rival", "dreamer"], "is": "One card away from a full set", "says": [
- "I need one more card to finish my set. I've needed it for six years.",
- "I dream about the empty spot in my binder. It has a voice.",
- "A man in the next town has it. He wants my horse. I like my horse.",
- "I went to see him. He's old. He doesn't want the horse. He wants somebody to talk to.",
- "I go every week now. He makes terrible coffee. I've stopped asking about the card.",
- "He gave it to me today. I looked at the full page for a while. Then I started a new one.",
- "He's looking for a card for me now. He says it gives him something to do."]},
-{"id": "c_back", "kinds": ["collector"], "ages": "mo", "v": ["blunt", "saver", "gentle", "grump"], "is": "Buying back an old collection", "says": [
- "I sold my whole collection once, for rent. I'm buying it back. One card at a time.",
- "I know where most of them went. Some people won't sell. I understand that.",
- "A man gave me one back today. He wouldn't take money. He'd been keeping it for me.",
- "There's one left to find. My first card. It has a bite mark in it. The bite is mine.",
- "I found it! Bite mark and all! It was in a box of junk for two gold!",
- "That's all of them. I'm never selling again. Not for rent. Not for anything.",
- "I let my granddaughter hold the first one. She bit it."]},
-{"id": "c_locks", "kinds": ["collector"], "ages": "ym", "v": ["worrier", "boaster", "expert", "lucky"], "is": "Keeps cards behind six locks", "says": [
- "There are six locks on my collection. Nobody gets in. I've lost two of the keys.",
- "I bought a guard dog. He licked the locksmith.",
- "I can't get in. My own cards. I looked at them through the keyhole for an hour.",
- "The locksmith opened all six in a minute. She said the window was open, anyway.",
- "I took off the locks. All of them. I left the door open last night. I barely slept.",
- "Nobody took anything. But my neighbor came in, and we looked at the cards until midnight.",
- "I sold the locks and bought a second chair."]},
-{"id": "c_museum", "kinds": ["collector"], "ages": "ymo", "v": ["expert", "shy", "sunny", "worrier"], "is": "Buys for the town museum", "says": [
- "I buy for the town museum. We have a pot, a spoon and nine of your cards.",
- "Twice as many visitors this week. Four.",
- "A school came. Thirty children. One of them licked the pot.",
- "They all wanted to see the cards. Nobody asked about the spoon. Poor spoon.",
- "We're opening a second room. It has a door and everything.",
- "There was a line outside the museum today! I went and stood in it, just to see.",
- "I put the spoon next to the cards. Everybody loves the spoon now."]},
-{"id": "c_aunt", "kinds": ["collector"], "ages": "ym", "v": ["dreamer", "blunt", "shy", "sunny"], "is": "Got nine boxes from an aunt", "says": [
- "My aunt left me nine boxes of cards. I thought they were junk. Then I looked.",
- "There's a year written on every box. She bought one card a week. For fifty years.",
- "One year is missing. Nobody in the family will say why.",
- "There was a letter in the last box. That was the year she couldn't see.",
- "She still put the money aside that year, every week. It's in an envelope: 'For later.'",
- "So I'm buying her the missing year. One card a week. I read them out loud.",
- "Box ten is full. I wrote the year on it. My handwriting looks like hers."]},
-{"id": "c_brother", "kinds": ["collector"], "ages": "ymo", "v": ["rival", "boaster", "blunt", "grump"], "is": "Has a brother who collects, too", "says": [
- "My brother collects, too. He has 611 cards. I have 610. Don't sell to him.",
- "612! I walked to his house just to say the number.",
- "He bought three more. He sent me a note. It just says '614.'",
- "My brother's sick. It's nothing bad. I sat with him. We put all our cards on one table.",
- "We found eleven I gave him when we were kids. He'd written my name on the back.",
- "We stopped counting. It's 1,240 together. I know. I said we stopped counting.",
- "He's better now. He came in here before me, didn't he? I can tell. I can tell!"]},
-{"id": "c_grades", "kinds": ["collector"], "sex": "m", "ages": "ym", "v": ["expert", "blunt", "boaster"], "is": "Gives everything a grade", "says": [
- "I give everything a grade. Breakfast was a seven.",
- "Your counter: eight. Your door: five. You: I'm still thinking.",
- "My sister asked what grade I'd give her. That was a long dinner.",
- "I met someone who's a nine. I've never given anybody a nine.",
- "She asked what grade she is. I said nine. She said, 'What's missing?' Nothing was missing.",
- "We're getting married. I told her she's a ten. I've never rounded up before.",
- "The wedding was a six. It rained, and the cake fell over. Best day of my life."]},
-{"id": "c_dog", "kinds": ["collector"], "ages": "ymo", "v": ["gentle", "blunt", "sunny", "joker"], "is": "Collects cards that look like a dog", "like": "plan:quad", "says": [
- "I collect the ones that look like my dog. It's harder than you'd think.",
- "That one has his ears. That one has his eyes. Nobody has his breath.",
- "He's learned to point at the ones he likes. I think he was pointing at my sandwich.",
- "He's old now. He sleeps on the binder. I turn the pages around him.",
- "I had a card made with him on it. He looked at it, and he wagged his tail.",
- "He has a little bed next to the display case now. He guards them from the cat.",
- "The cat sleeps there, too. He lets her. He's gone soft."]},
-{"id": "t_walk", "kinds": ["tourist"], "ages": "ym", "v": ["dreamer", "sunny", "forgetful", "blunt"], "is": "Walking around the world", "says": [
- "I'm walking around the world. I've been lost since the second week.",
- "I've used up nine pairs of shoes. I write a name on each pair. These are Kevin.",
- "I came back! I meant to go east. I went east for two weeks, and here you are.",
- "I might stay a while. Don't tell my shoes.",
- "I left again, and I missed the bread here. So I turned around. That's a first."]},
-{"id": "t_spoons", "kinds": ["tourist"], "ages": "mo", "v": ["talker", "joker", "saver", "grump"], "is": "Sells spoons door to door", "says": [
- "I sell spoons. Everybody already has spoons. It's a hard life.",
- "Eleven doors today. One man said he only eats sandwiches.",
- "I sold one! To a museum! They said it's to keep the other spoon company.",
- "I put a little creature on the handle, like on your cards. I'm sold out. I'm out of spoons!",
- "I'm thinking about forks. My wife says to slow down."]},
-{"id": "t_honey", "kinds": ["tourist"], "ages": "y", "v": ["sunny", "joker", "worrier"], "is": "On a honeymoon", "says": [
- "We're on our honeymoon! My {spouse} is asleep at the inn. We walked up a mountain by mistake.",
- "We're picking one card in every town. We argue about it, and then we both like the same one.",
- "We were going to leave on Tuesday. That was three Tuesdays ago.",
- "We looked at a little house by the wall today. Just looked. It has a blue door.",
- "We bought the house! I guess we live here now! Do you deliver?"]},
-{"id": "t_sister", "kinds": ["tourist"], "ages": "ym", "v": ["blunt", "worrier", "shy"], "is": "Looking for a sister", "says": [
- "I'm looking for my sister. She left ten years ago. She loved cards, so I ask in card shops.",
- "Somebody here remembered her laugh. You can't mistake it. It sounds like a goose.",
- "She was here! She bought a card in this shop, back when it was your grandmother's.",
- "I found her. She runs an inn, two towns over. She named it after our dog.",
- "She laughed so loud the geese answered. We're both coming next time."]},
-{"id": "t_guide", "kinds": ["tourist"], "ages": "ymo", "v": ["expert", "grump", "boaster", "gossip"], "is": "Writes travel guides", "says": [
- "I write travel guides. Your town gets three stars. The soup cost you one.",
- "I'm writing a page about your shop. Don't be nervous. Are you nervous? Good.",
- "Four stars. Somebody fixed the soup. There's a new pie, too.",
- "The book is out! You're on page twelve. Right after the bench. It's a good bench.",
- "A lady came here because of my book. She said I was right about the bench."]},
-{"id": "t_hole", "kinds": ["tourist"], "ages": "ymo", "v": ["sunny", "talker", "worrier", "joker"], "is": "Came to see the hole", "says": [
- "Is this the shop with the hole? People two towns over talk about the hole.",
- "I told everybody back home it's real. They didn't believe me. So I'm back for proof.",
- "There's a song about your hole now. It's not a good song. It's very long.",
- "I brought my uncle. He's outside, looking at the ground. He says he can feel it.",
- "We're starting a club back home. We meet on Mondays, and we look down."]},
-{"id": "t_towns", "kinds": ["tourist"], "ages": "ymo", "v": ["saver", "expert", "sunny", "rival"], "is": "Buys one card in every town", "says": [
- "One card from every town. That's my rule. This is town number forty-six.",
- "My bag weighs more than I do. It's mostly cards. And one very nice rock.",
- "I broke my rule. This is my second card from here. Don't tell the other towns.",
- "I laid all the cards out in order. It looks like a map. A map of nice days.",
- "I have a favorite town now. I'm not supposed to. It's this one."]},
-{"id": "t_sun", "kinds": ["tourist"], "ages": "mo", "v": ["grump", "lucky", "gentle"], "is": "Follows the good weather", "says": [
- "I go where the sun goes. It's faster than I am.",
- "It rained on me in eleven towns. I'm starting to think it's me.",
- "It's sunny here, and I'm here. Both! At once! Quick, somebody write it down!",
- "I don't check the sky anymore. I check the bakery window. It's always sunny in there."]},
-{"id": "p_hill", "kinds": ["patron"], "ages": "mo", "v": ["p_bored", "p_grand", "p_cold"], "is": "Owns the big house on the hill", "says": [
- "I own the house on the hill. You can see it from everywhere. That's the problem with it.",
- "I found a room in my house yesterday. I'd never been in it. It had a piano.",
- "I had someone teach me one song. I play it every evening. It's a very short song.",
- "Somebody stood at my gate and listened. When I stopped, they clapped.",
- "I left the gate open last night. Nine people came. Somebody brought a cake.",
- "They come every week now. The house is loud. I can't believe I'm saying this, but I like it."]},
-{"id": "p_bank", "kinds": ["patron"], "ages": "mo", "v": ["p_cold", "p_warm", "p_bored"], "is": "Runs the bank", "says": [
- "I run the bank. I know what everybody has. I know what you have. Keep going.",
- "Our night guard has asked for a second dinner. He says it's for a deputy.",
- "I went to meet this deputy. It's a cat.",
- "I've put the cat on staff. He's the only one who has never been late.",
- "A young couple asked for a loan today. For a house with a blue door. I said yes at once."]},
-{"id": "p_opera", "kinds": ["patron"], "sex": "w", "ages": "ymo", "v": ["p_grand", "p_warm"], "is": "Used to sing at the opera", "says": [
- "I sang at the opera for years. I broke eleven windows. On purpose, twice.",
- "I haven't sung since the winter my voice left. It just walked out. No note.",
- "I hummed today. In the bath. The cat looked impressed.",
- "Somebody plays the fiddle on the square. I stood at the back. My foot was tapping.",
- "I sang with him last night! One verse! A window cracked at the bakery. I paid for it gladly."]},
-{"id": "p_wizard", "kinds": ["patron"], "sex": "m", "ages": "o", "v": ["p_grand", "p_bored", "p_warm"], "is": "Not a wizard", "like": "el:crystal", "says": [
- "I'm not a wizard. People see the hat and assume. It's just a hat.",
- "It rained when I sneezed. That's a coincidence. Rain happens.",
- "Somebody asked me to turn his boss into a frog. I said I don't do that. I don't.",
- "There's a frog in that man's office. He's a good boss, they say. Very calm.",
- "All right. I may be a bit of a wizard. Keep it between us and the frog."]},
-{"id": "p_ships", "kinds": ["patron"], "ages": "mo", "v": ["p_cold", "p_warm", "p_grand"], "is": "Owns three ships", "like": "zone:coast", "says": [
- "I own three ships. Two are on time. The third is always somewhere.",
- "My third ship was seen near an island that isn't on the map. The captain waved.",
- "No news of the ship. I go down to the docks every morning. For the air, of course.",
- "A bottle washed up. There was a note in it. 'All fine. Found an island. Send cards.'",
- "The ship is back! With parrots! They already say 'Your turn!' I don't ask questions."]},
-{"id": "p_judge", "kinds": ["patron"], "ages": "mo", "v": ["p_cold", "p_bored", "p_warm"], "is": "Judge", "says": [
- "I'm a judge. People lie to me all day. Cards don't.",
- "Two brothers came before me about a cow. It was in a tree at the time.",
- "I ruled that the cow decides. She walked to a third man. He was very surprised.",
- "The brothers sent me a card. It said they were sorry. There was a cow on it.",
- "I keep that card on my bench. When people shout, I point at the cow."]},
-{"id": "p_garden", "kinds": ["patron"], "sex": "w", "ages": "ymo", "v": ["p_warm", "p_grand", "p_cold"], "is": "Grows prize roses", "like": "el:nature", "says": [
- "I grow roses. I've come in second at the flower show nine times. Nine.",
- "First place always goes to the same person. Nobody has ever met them. They mail the roses.",
- "I went to the address. It's a tiny house. There's a boy, maybe ten. And four hundred roses.",
- "He showed me how he does it. He sings to them. Badly. That's the secret.",
- "We entered together this year. First place! He sang on the stage. It was awful. I cried."]},
-{"id": "k_hero", "kinds": ["kid"], "v": ["k_bouncy", "k_boss", "k_trader"], "is": "Wants to be a hero", "says": [
- "I'm going to dig like you! I started in the yard. My dad fell in.",
- "I made a sword! It's a spoon. It's a big spoon.",
- "I guarded our stairs all night. Nothing got past me. I was asleep, but nothing got past me.",
- "I saved a snail today. It was in the road. It didn't say thank you. Heroes don't mind.",
- "My mom made me a cape! It was a curtain. Now everybody can see into our kitchen.",
- "When you go down there, are you scared? ...Me, too. I go anyway. Like you."]},
-{"id": "k_lizard", "kinds": ["kid"], "v": ["k_trader", "k_brain", "k_shy"], "is": "Has a lizard named Steve", "says": [
- "I have a lizard. His name is Steve. He's in my pocket. Don't tell anyone.",
- "Steve got out in school. The teacher stood on her desk. She's fast.",
- "Steve only eats bugs that move. So I make the bugs move. It's a whole job.",
- "Steve's tail came off! It's okay! It grows back! I kept the old one. Want to see?",
- "The new tail is here! It's a different color. He looks fancy.",
- "My teacher asked how Steve is. She drew him on the board. With the fancy tail."]},
-{"id": "k_stand", "kinds": ["kid"], "v": ["k_boss", "k_trader", "k_brain"], "is": "Runs a lemonade stand", "says": [
- "I sell lemonade. I'm out of lemons, so now it's mostly 'ade.'",
- "A man bought six cups. I asked if he was thirsty. He said, 'No, I'm your grandpa.'",
- "I hired my brother. He drank everything. I fired my brother.",
- "I have a second stand now. My brother runs it. He's the competition. It's a long story.",
- "We put the stands together. Now there's lemonade AND cookies. Business is wild.",
- "I made enough for my mom's birthday present. She cried. It's a good cry. I checked."]},
-{"id": "k_new", "kinds": ["kid"], "v": ["k_shy", "k_brain"], "is": "New at school", "says": [
- "I'm new at school. I eat lunch by the wall.",
- "There's another kid by the wall now. We don't talk. But it's a different quiet.",
- "I put a card on the wall between us. The other kid put one down, too.",
- "We played! I don't know who won. We didn't know the rules. We made some.",
- "There are five of us by the wall now. We need a bigger wall.",
- "A new kid came today. I went over. I said, 'Do you like cards?'"]},
-{"id": "k_sister", "kinds": ["kid"], "v": ["k_bouncy", "k_boss", "k_shy"], "is": "Just got a baby sister", "says": [
- "I'm getting a baby sister. I asked for a dog.",
- "She's here. She's red, and she yells. I looked for the button. There isn't one.",
- "She held my finger. She's really strong. She might be okay.",
- "I read her the names on my cards. She stopped crying at the third one. The third one!",
- "She laughed! At ME! I did a face! I've done it a hundred times now!",
- "I'm saving her a card for when she's big. You can't have it. It's hers."]},
-{"id": "k_dark", "kinds": ["kid"], "v": ["k_shy", "k_brain"], "is": "Doesn't like the dark", "says": [
- "There's something under my bed. I haven't looked. You go into the dark all the time. How?",
- "You take a lantern? I have a candle. Mom says no candle in bed.",
- "I looked. With my eyes almost closed. It was a sock.",
- "I named the dark. It's called Bob. It's hard to be scared of Bob.",
- "I went to the bathroom at night by myself. I said, 'Hi, Bob.'",
- "My friend slept over and got scared. So I introduced him to Bob."]},
-{"id": "k_fort", "kinds": ["kid"], "v": ["k_boss", "k_bouncy", "k_trader"], "is": "Building a fort", "says": [
- "I'm building a fort behind the bakery. It has one wall. It's a start.",
- "The fort has two walls now, and a password. The password is 'bread.' Oh no.",
- "We were attacked! By a pigeon! We held the wall!",
- "New password. I'm not telling you. It's not 'toast.'",
- "It rained, and the fort fell down. All of it. It took a month to build.",
- "Everybody came to help build it again. Even the pigeon. It has a roof now!"]},
-{"id": "k_news", "kinds": ["kid"], "v": ["k_brain", "k_boss", "k_trader"], "is": "Writes a newspaper", "says": [
- "I write a newspaper. It has one page and one reader. It's my grandma.",
- "Today's news: 'Cat Seen on Wall.' I'm looking for a bigger story.",
- "Can I ask you some questions? Question one: what's down there? Question two: is it slimy?",
- "Big news! 'Card Shop Has Basement!' I sold four copies! FOUR!",
- "Corvin Vane asked me to write about his shop. I did. 'Man Folds Paper Twice.'",
- "My paper has nine readers now. One is the mayor. He's on page one. It's about the horse."]},
-{"id": "k_detective", "kinds": ["kid"], "v": ["k_brain", "k_trader", "k_shy"], "is": "Detective", "says": [
- "I'm a detective. Somebody has been stealing cookies in my house. I have a suspect.",
- "It's not my brother. He has an alibi. He was stealing the jam.",
- "There were crumbs on the windowsill. And one feather. The case is getting big.",
- "It was a crow! He has a whole pile in the tree. Cookies, a button and a tiny spoon!",
- "I climbed up and gave him a card for the spoon. He took the deal.",
- "He knocks on my window now. He brings me clues. We're partners."]},
-{"id": "k_dragon", "kinds": ["kid"], "v": ["k_shy", "k_bouncy", "k_boss"], "is": "Has a dragon nobody can see", "like": "el:fire", "says": [
- "This is my dragon. You can't see him. He's standing on your foot.",
- "He's sorry about your foot. He's still growing.",
- "He doesn't like broccoli, either. So we both don't have to eat it. That's the rule.",
- "My friend can see him, too! She said he's green. He IS green! How did she know?",
- "He's smaller today. He sleeps more. Mom says that happens.",
- "He lives with a kid down the street now. She needed him more. He still waves."]},
-{"id": "k_tooth", "kinds": ["kid"], "v": ["k_bouncy", "k_trader", "k_boss"], "is": "Losing teeth", "says": [
- "This tooth is loose! Look! Look! It goes all the way back!",
- "I tied it to the door. Nobody would close the door. They're all scared.",
- "It came out in an apple! I ate the apple, anyway. Not the tooth.",
- "I got a whole coin for it! I have nineteen more teeth. I'm going to be so rich.",
- "Grandpa doesn't have any teeth. I asked what he spent it all on. He laughed so hard.",
- "I whistled through the hole, and three dogs came!"]},
-{"id": "k_song", "kinds": ["kid"], "v": ["k_shy", "k_bouncy", "k_brain"], "is": "Always humming", "says": [
- "Mmm-mm-mmm. Oh. I was humming. I do that.",
- "Somebody plays the fiddle by the fountain. The song had a hole in it. So I hummed the hole.",
- "They're playing my part now! My part! I didn't know I had a part!",
- "I got to hold the fiddle. It sounds like a cat when I do it. A sad cat.",
- "I'm learning a song. It's called 'The Slime Is Fine.' My whole family knows it now.",
- "We played it together on the square! I only messed up twice! Nobody knew but us!"]},
-{"id": "k_race", "kinds": ["kid"], "v": ["k_bouncy", "k_boss", "k_trader"], "is": "The fastest kid on the square", "says": [
- "I'm the fastest kid on the square. I raced a dog. The dog cheated.",
- "There's a girl on Mill Street who says she's faster. Ha! ...Is she? Did you see her run?",
- "I lost. By one step. I'm not talking about it. One step!",
- "I asked her how she does it. She said she runs to school because she's always late.",
- "We race to school together now. We're early. The teacher thinks we're sick.",
- "We tied! We TIED! We're both the fastest! The dog came in third!"]}
+	{
+		"id": "mail",
+		"is": "Retired mail carrier",
+		"says": [
+			"I delivered the mail here for forty years. Now I finally have time for a hobby.",
+			"I still wake up at five every morning. I don't need to, but I do.",
+			"I miss talking to people on my route. That's one reason I like coming here.",
+			"I taught my grandson how to play cards last week. He beat me in his third game.",
+			"My old coworkers and I meet for cards every Thursday now. It was my idea."
+		],
+		"ages": "o",
+		"gift": [
+			"old_card",
+			1,
+			"I found this old card in my mailbag. It's in bad shape, but maybe you can do something with it."
+		]
+	},
+	{
+		"id": "lamps",
+		"is": "Lamplighter",
+		"says": [
+			"I light the street lamps. My workday starts when everybody else goes home.",
+			"I sleep until noon, so this is my morning.",
+			"It's nice out there at night. There's hardly anybody on the street.",
+			"They want to buy new lamps for the square. I hope they'll still need me.",
+			"They kept me! I'm in charge of the new lamps now."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "baker",
+		"is": "Works at Crumb & Kettle",
+		"says": [
+			"I work at Crumb & Kettle. I start at three in the morning.",
+			"Nell is a good boss, but you can't be late. Not even one minute.",
+			"I'm allowed to bake my own bread now. I've been practicing at home.",
+			"My raisin bread sold out yesterday. I was so proud.",
+			"Nell asked me if I want to run the bakery someday. I said yes right away."
+		],
+		"ages": "y",
+		"gift": [
+			"food",
+			3,
+			"We made too much today. These are for you."
+		]
+	},
+	{
+		"id": "nurse",
+		"is": "Night nurse",
+		"says": [
+			"I work nights at the infirmary. Looking at cards helps me relax.",
+			"Last night was quiet, for once. I even got to sit down.",
+			"I play cards with the patients sometimes. It takes their mind off things.",
+			"One of my patients went home today, after six weeks. I was so happy for her.",
+			"I switched to the day shift. I don't know what to do with my evenings yet."
+		],
+		"ages": "ym",
+		"gift": [
+			"potion",
+			2,
+			"I always keep a few of these at home. Take them with you when you go down there."
+		]
+	},
+	{
+		"id": "teacher",
+		"is": "Schoolteacher",
+		"says": [
+			"I teach at the school. My students talk about your cards all day.",
+			"I took away eleven cards in class this week. They get them back on Friday.",
+			"We used cards in math class today. Everybody paid attention, for once.",
+			"I started a card club after school. Twenty kids signed up.",
+			"Our card club played against another school yesterday, and we won."
+		],
+		"ages": "mo"
+	},
+	{
+		"id": "carpenter",
+		"is": "Carpenter",
+		"says": [
+			"I'm a carpenter. I built half of the shelves in this town.",
+			"I hurt my hand last month, so I can't work much. That's why I have time for cards.",
+			"It's strange to sit at home all day. I'm not used to it.",
+			"My hand is better. I went back to work on Monday.",
+			"I'm teaching my daughter how to build a table. She learns fast."
+		],
+		"ages": "mo",
+		"gift": [
+			"wood",
+			20,
+			"We had some wood left over from a job. You can have it."
+		]
+	},
+	{
+		"id": "garden",
+		"is": "Has a vegetable garden",
+		"says": [
+			"I have a small garden behind the house. Mostly tomatoes.",
+			"Something keeps eating my lettuce. I think it's a rabbit.",
+			"I saw the rabbit in my garden this morning. I couldn't be mad at it.",
+			"My tomatoes are finally ripe. I have more than I can eat.",
+			"My pumpkin won second prize at the fair. I didn't expect that at all."
+		],
+		"ages": "o",
+		"gift": [
+			"pumpkin",
+			2,
+			"These are from my garden. I have far too many."
+		]
+	},
+	{
+		"id": "fiddle",
+		"is": "Plays music on the square",
+		"says": [
+			"I play the fiddle on the square. Maybe you've heard me.",
+			"When the weather is bad, nobody stops to listen.",
+			"I wrote a new song. I'm a little nervous about playing it.",
+			"People clapped for my new song yesterday. That felt good.",
+			"I'm going to play at the Gilded Hand on Saturday. It's my first real show."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "guard",
+		"is": "Night guard at the bank",
+		"says": [
+			"I guard the bank at night. Nothing ever happens, and that's how I like it.",
+			"I read the rules of the card game at work. Now I want to try it.",
+			"I practice shuffling at night. It passes the time.",
+			"I played my first real game last week. I lost, but it was close.",
+			"I won a game! My coworker didn't believe me."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "sews",
+		"is": "Sews for Needle & Rivet",
+		"says": [
+			"I sew for Odette at Needle & Rivet. Most of what's in the window is my work.",
+			"We have so many orders right now. I haven't had a day off in two weeks.",
+			"I'm making a coat for myself. It's nice to do something for me for once.",
+			"My coat is finished. I got three compliments on the way here.",
+			"Odette is letting me design something for the shop. I'm really excited."
+		],
+		"ages": "ym",
+		"sex": "w",
+		"gift": [
+			"cloth",
+			4,
+			"These are left over from work. Can you use them?"
+		]
+	},
+	{
+		"id": "miner",
+		"is": "Used to be a miner",
+		"says": [
+			"I was a miner for twenty years. My back still hurts.",
+			"Be careful down there. Always bring a second lamp.",
+			"I miss the people I worked with. I don't miss the dust.",
+			"I ran into an old friend from the mine yesterday. We talked until midnight.",
+			"My son wants to be a miner, too. I told him to ask you what it's like."
+		],
+		"ages": "mo",
+		"gift": [
+			"ore",
+			8,
+			"I still had some of this in my shed. I don't need it anymore."
+		]
+	},
+	{
+		"id": "actor",
+		"is": "Actor",
+		"says": [
+			"I'm an actor. I don't have a job right now, so I'm watching my money.",
+			"I tried out for a play this morning. I think it went all right.",
+			"They still haven't told me if I got the part. The waiting is the worst.",
+			"I got the part! It's a small one, but I have four lines.",
+			"The first show went well. My parents came to see it."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "inventor",
+		"is": "Builds machines",
+		"says": [
+			"I build small machines at home. Most of them don't work.",
+			"I'm trying to build a machine that shuffles cards.",
+			"My shuffling machine works, but it bends the corners. I need softer rollers.",
+			"I put new rollers in my machine. It didn't bend a single card.",
+			"The Gilded Hand bought my shuffling machine. I still can't believe it."
+		],
+		"ages": "ymo",
+		"gift": [
+			"ingot",
+			3,
+			"I ordered too many of these for my machine. Take some."
+		]
+	},
+	{
+		"id": "twin",
+		"is": "Has a twin",
+		"says": [
+			"I have a twin. If you see me twice in one day, that's why.",
+			"We share everything, even our cards. We fight about it a lot.",
+			"We bought a second binder, so now we each have our own.",
+			"My twin is moving out next month. That's going to be strange.",
+			"I helped my twin move yesterday. It's only two streets away, so it's fine."
+		],
+		"ages": "y"
+	},
+	{
+		"id": "cook",
+		"is": "Cook at the Gilded Hand",
+		"says": [
+			"I cook at the Gilded Hand. Have you tried the stew?",
+			"It gets loud in the kitchen. I like how quiet it is in here.",
+			"I'm working on a new soup. It still needs something.",
+			"The new soup is on the menu now. Old Thrum had two bowls.",
+			"Somebody came back three days in a row for my soup. That made my week."
+		],
+		"ages": "ym",
+		"gift": [
+			"dish1",
+			2,
+			"I made too much today. You should eat something, too."
+		]
+	},
+	{
+		"id": "books",
+		"is": "Librarian",
+		"says": [
+			"I work at the library. You should come by if you like to read.",
+			"People leave all kinds of things in books. Last week I found a card.",
+			"Nobody has asked about the card I found. I put a note on the door.",
+			"The owner of that card came in today. She'd been looking for it for a year.",
+			"I set up a shelf with books about cards. You gave me the idea."
+		],
+		"ages": "ymo"
+	},
+	{
+		"id": "mule",
+		"is": "Drives a delivery cart",
+		"says": [
+			"I deliver packages with a mule and a cart. The mule is called Biscuit.",
+			"Biscuit doesn't like hills. Some days we're very slow.",
+			"Biscuit needed new shoes. They cost more than mine.",
+			"Biscuit was sick this week, but she's eating again.",
+			"I bought a second mule. Biscuit doesn't like him yet."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "signs",
+		"is": "Sign painter",
+		"says": [
+			"I paint signs. The new one at the bakery is mine.",
+			"I spelled a word wrong on a sign last week. I had to start over.",
+			"Work is slow right now, so I have time to look at cards.",
+			"I got a big job. I'm painting all the street signs in town.",
+			"I finished the last street sign today. Now I'm going to sleep for two days."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "bees",
+		"is": "Beekeeper",
+		"says": [
+			"I keep bees just outside of town. I have six hives.",
+			"We had a good year for honey. I don't know where to put it all.",
+			"One of my hives is empty. The bees just left.",
+			"I found my missing bees. They were in my neighbor's chimney.",
+			"Hesper sells my honey at the market now. People really like it."
+		],
+		"ages": "mo"
+	},
+	{
+		"id": "spy",
+		"is": "Works at Vellum & Vane",
+		"says": [
+			"Please don't tell anybody, but I work at Vellum & Vane.",
+			"I get a discount over there, but your cards are nicer.",
+			"Corvin asked me where I buy my cards. I changed the subject.",
+			"Corvin found out that I shop here. He wasn't angry. He asked what you charge.",
+			"I'm thinking about looking for a new job. It isn't much fun over there."
+		],
+		"ages": "y"
+	},
+	{
+		"id": "champ",
+		"is": "Old card champion",
+		"says": [
+			"I used to play in tournaments. I was pretty good.",
+			"I won the Regional Championship once. That was a long time ago.",
+			"People play much faster now. I need more time to think.",
+			"I played a few games at the Gilded Hand. I won more than I lost.",
+			"I signed up for the Championship again. I don't have to win. I just want to play."
+		],
+		"ages": "o",
+		"kinds": [
+			"player",
+			"browser"
+		],
+		"gift": [
+			"old_card",
+			1,
+			"This was in my deck when I won the Championship. You'll know how to restore it."
+		]
+	},
+	{
+		"id": "newbie",
+		"is": "Still learning the game",
+		"says": [
+			"I'm still learning how to play. There are a lot of rules.",
+			"I always play my best cards too early. Then I have nothing left.",
+			"I won my first game yesterday. I was so surprised.",
+			"I made my own deck. I think it has too many big creatures.",
+			"I've won three games in a row now. I think I'm getting better."
+		],
+		"ages": "ymo",
+		"kinds": [
+			"player",
+			"browser"
+		]
+	},
+	{
+		"id": "spouse",
+		"is": "Buys cards for somebody else",
+		"says": [
+			"The cards aren't for me. My {spouse} collects them.",
+			"I never know which card to buy. I just take one that looks nice.",
+			"My {spouse} loved the last card. I got lucky.",
+			"We play together in the evenings now. I didn't think I'd enjoy it.",
+			"I bought a card for myself this time. Please don't tell my {spouse}."
+		],
+		"ages": "mo"
+	},
+	{
+		"id": "newtown",
+		"is": "New in town",
+		"says": [
+			"I just moved here. I don't know many people yet.",
+			"I got lost on my way here. All the streets look the same to me.",
+			"My neighbor invited me to dinner. People are friendly here.",
+			"I found a job at the market. I start next week.",
+			"I don't get lost anymore. I even gave somebody directions today."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "farmer",
+		"is": "Farmer",
+		"says": [
+			"I have a farm half an hour from here. I come into town once or twice a week.",
+			"I was up at four today. There's always something to do on a farm.",
+			"One of my cows had a calf last night. I didn't get any sleep.",
+			"The calf is doing well. My kids named it after one of your cards.",
+			"We had a good harvest. I can finally buy myself something nice."
+		],
+		"ages": "mo",
+		"gift": [
+			"yam",
+			4,
+			"These are from my farm. We have plenty."
+		]
+	},
+	{
+		"id": "maps",
+		"is": "Draws maps",
+		"says": [
+			"I draw maps. I'd love to know what it looks like under your shop.",
+			"I'm working on a new map of the town. I've been walking around all week.",
+			"I forgot a whole street on my map. Now I have to do it again.",
+			"The new map of the town is done. They hung it up at the Guild.",
+			"Do you have a map of your mine? I'd like to see it someday."
+		],
+		"ages": "ymo"
+	},
+	{
+		"id": "potions",
+		"is": "Learning to make potions",
+		"says": [
+			"I'm learning how to make potions from Mirin at the Green Bottle.",
+			"I burned my first three potions. Mirin says that happens to everybody.",
+			"I made my first potion that works! It tastes terrible, though.",
+			"I'm allowed to help customers now. I still get nervous.",
+			"Mirin took a day off, and I ran the shop alone. Nothing went wrong."
+		],
+		"ages": "y",
+		"gift": [
+			"potion",
+			2,
+			"I made these myself. They work, I promise."
+		]
+	},
+	{
+		"id": "cats",
+		"is": "Has a lot of cats",
+		"says": [
+			"I have five cats. They like to sit on my cards.",
+			"One of my cats had kittens. Now I have nine.",
+			"I'm looking for good homes for the kittens. You don't want one, do you?",
+			"I found homes for three of the kittens. They're with nice families.",
+			"I only have one kitten left. I think I'm going to keep her."
+		],
+		"ages": "mo"
+	},
+	{
+		"id": "exam",
+		"is": "Studying for an exam",
+		"says": [
+			"I have a big exam soon. I should be studying right now.",
+			"I buy one card for every chapter I finish. It helps.",
+			"The exam is next week. I can't sleep.",
+			"The exam is over! Now I have to wait for the results.",
+			"I passed the exam! I came straight here to celebrate."
+		],
+		"ages": "y"
+	},
+	{
+		"id": "knits",
+		"is": "Likes to knit",
+		"says": [
+			"I knit a lot. It keeps my hands busy.",
+			"I'm making a sweater for my grandson. He's growing so fast.",
+			"The sweater is finished, and it's already too small for him.",
+			"My granddaughter wants a sweater, too. So I'm starting over.",
+			"I started a knitting group. We meet on Tuesdays and play cards after."
+		],
+		"ages": "o",
+		"sex": "w",
+		"gift": [
+			"cloth",
+			5,
+			"I had this left over. I'm sure you can use it for something."
+		]
+	},
+	{
+		"id": "soldier",
+		"is": "Home from the army",
+		"says": [
+			"I just got out of the army. It's good to be home.",
+			"We played cards every night in the army. That's where I learned it.",
+			"I'm still looking for work. Do you know anybody who's hiring?",
+			"I found a job at the Guild. I train the new people.",
+			"A friend from the army is visiting me. I'm going to show him your shop."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "greetings",
+		"is": "Writes greeting cards",
+		"says": [
+			"I write greeting cards. Birthdays, weddings, that kind of thing.",
+			"It's hard to find a new way to say happy birthday.",
+			"Somebody bought fifty copies of my wedding card. I was so surprised.",
+			"I'm writing a book in my free time. I have two chapters so far.",
+			"I finished my book! Now I need somebody to print it."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "mayor",
+		"is": "Works at the town hall",
+		"says": [
+			"I work at the town hall. It's mostly paperwork.",
+			"Everybody complains to us about the road. I can't fix it myself.",
+			"They're finally fixing the road by the square.",
+			"I got promoted. It's more paperwork, but the pay is better.",
+			"The mayor asked me where I buy my cards. I told her about you."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "hats",
+		"is": "Makes hats",
+		"says": [
+			"I make hats. I have a small workshop near the square.",
+			"I try to sell one hat a day. Some days I sell none.",
+			"Somebody ordered twelve hats for a wedding. I've been working day and night.",
+			"I finished all twelve hats in time. The bride loved them.",
+			"Since that wedding, everybody wants one of my hats. I had to hire somebody."
+		],
+		"ages": "mo"
+	},
+	{
+		"id": "movers",
+		"is": "Moves furniture",
+		"says": [
+			"I move furniture for a living. My arms are so tired.",
+			"We carried a piano up four floors today. Four!",
+			"I have this week off. I'm not going to lift anything.",
+			"My back hurts. I don't want to do this job forever.",
+			"I'm starting my own moving company. I won't have to carry everything myself."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "parent",
+		"is": "New parent",
+		"says": [
+			"We're having a baby next month. I still have so much to do.",
+			"Our baby came last week. I haven't slept much since then.",
+			"It's a girl. We named her June.",
+			"June laughed for the first time yesterday. I'll never forget it.",
+			"My mother watches June on Tuesdays, so I have an hour to myself."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "runner",
+		"is": "Runs every morning",
+		"says": [
+			"I go running every morning before work. It clears my head.",
+			"I'm training for a race. It's ten miles long.",
+			"I hurt my knee, so I can't run this week.",
+			"My knee is fine again. I ran eight miles yesterday.",
+			"I finished the race! I was almost last, but I finished."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "inn",
+		"is": "Runs a small inn",
+		"says": [
+			"I run a small inn. We have six rooms.",
+			"A lot of my guests are here for the card tournaments.",
+			"Somebody left without paying yesterday. That's the first time in ten years.",
+			"He came back and paid. He had just forgotten.",
+			"We're full every weekend now. That's partly because of your shop."
+		],
+		"ages": "mo"
+	},
+	{
+		"id": "paints",
+		"is": "Paints pictures",
+		"says": [
+			"I paint in my free time. Mostly landscapes.",
+			"I like the art on your cards. I try to learn from it.",
+			"I sold my first painting last week.",
+			"I'm painting the square right now. All those windows take forever.",
+			"My painting of the square is at the Gilded Hand now. Go and have a look."
+		],
+		"ages": "ymo"
+	},
+	{
+		"id": "fisher",
+		"is": "Goes fishing",
+		"says": [
+			"I go fishing every morning. It's very peaceful.",
+			"I didn't catch anything all week. I still like being out there.",
+			"I caught a really big one today. We're having it for dinner.",
+			"I took my nephew fishing. He talked the whole time, so we didn't catch anything.",
+			"I'm teaching the kids on my street how to fish. They're better than I was."
+		],
+		"ages": "mo",
+		"gift": [
+			"shell",
+			3,
+			"I found these by the water. They're pretty, aren't they?"
+		]
+	},
+	{
+		"id": "singer",
+		"is": "Sings in a choir",
+		"says": [
+			"I sing in a choir. We practice twice a week.",
+			"We have a concert coming up. I have to learn six new songs.",
+			"I lost my voice yesterday. I hope it comes back before the concert.",
+			"The concert went really well. People stood up and clapped.",
+			"They asked me to sing alone next time. I've never done that before."
+		],
+		"ages": "ymo"
+	},
+	{
+		"id": "shoes",
+		"is": "Shoemaker",
+		"says": [
+			"I make shoes. Let me know if yours ever need fixing.",
+			"Most people wear out the left shoe first. I don't know why.",
+			"I used to make boots for the Guild. They go through a lot of boots.",
+			"I took on an apprentice. She's very careful, and I like that.",
+			"My apprentice made her first pair today. I couldn't have done it better."
+		],
+		"ages": "mo"
+	},
+	{
+		"id": "glass",
+		"is": "Makes windows",
+		"says": [
+			"I make windows. It's hot work, so I like to cool off in here.",
+			"I broke a big window yesterday. Two days of work, gone.",
+			"I'm making the windows for a new house on the square. There are twenty of them.",
+			"All twenty windows are in. Not one of them broke.",
+			"I made a small window with colored glass for my mother. She loves it."
+		],
+		"ages": "ym"
+	},
+	{
+		"id": "bread",
+		"is": "Going back to school",
+		"says": [
+			"I'm going back to school. I'm the oldest one in the class.",
+			"I have homework again, for the first time in twenty years.",
+			"I got a good grade yesterday. I hung it up in the kitchen.",
+			"My kids help me with my homework. They think it's funny.",
+			"I finished school! My whole family was there."
+		],
+		"ages": "m"
+	},
+	{
+		"id": "c_set",
+		"is": "Collects whole sets",
+		"says": [
+			"I'm trying to get every card from one layer. It's harder than it sounds.",
+			"I've been collecting for eight years. My binders take up a whole shelf.",
+			"I finally found a card I'd been looking for since last year.",
+			"I'm one card away from a full set. I check every shop in town.",
+			"My set is complete! Now I'm starting the next one."
+		],
+		"ages": "ymo",
+		"kinds": [
+			"collector"
+		]
+	},
+	{
+		"id": "c_back",
+		"is": "Buying back an old collection",
+		"says": [
+			"I sold all my cards when I was young. I've always regretted it.",
+			"I'm slowly buying my old collection back.",
+			"I found one of my own old cards at the Exchange. My name was still on the back.",
+			"I have more than half of my old collection again.",
+			"I'm never going to sell my cards again. I've learned my lesson."
+		],
+		"ages": "mo",
+		"kinds": [
+			"collector"
+		]
+	},
+	{
+		"id": "c_safe",
+		"is": "Keeps cards in a safe",
+		"says": [
+			"I keep my best cards in a safe.",
+			"A friend of mine had water in his house. He lost half his cards. That's why I bought the safe.",
+			"I forgot the combination to my safe. It took me two days to remember it.",
+			"I've been thinking. Nobody ever sees my cards if they're in a safe.",
+			"Five of my cards are on display at the library now. People really like them."
+		],
+		"ages": "ym",
+		"kinds": [
+			"collector"
+		]
+	},
+	{
+		"id": "c_aunt",
+		"is": "Inherited a collection",
+		"says": [
+			"My aunt left me her card collection. Nine boxes. That's how I started.",
+			"I'm still going through my aunt's boxes. I'm on number four.",
+			"My aunt wrote down where she got every single card. I love reading it.",
+			"I finished sorting all nine boxes. It took me half a year.",
+			"I'm adding my own cards to my aunt's collection now. I think she'd like that."
+		],
+		"ages": "ym",
+		"kinds": [
+			"collector"
+		],
+		"gift": [
+			"old_card",
+			2,
+			"These two were in my aunt's boxes. They're damaged, but you know how to fix that."
+		]
+	},
+	{
+		"id": "c_brother",
+		"is": "Collects with a brother",
+		"says": [
+			"My brother collects, too. We show each other our binders every month.",
+			"My brother found a card that I want. He won't trade it.",
+			"I found a card that my brother wants. Now we can trade.",
+			"We decided to put our collections together.",
+			"My brother and I have more than six hundred cards together now."
+		],
+		"ages": "ymo",
+		"kinds": [
+			"collector"
+		]
+	},
+	{
+		"id": "c_late",
+		"is": "Started collecting late",
+		"says": [
+			"I only started collecting last year. I wish I'd started sooner.",
+			"My friends don't understand why I like cards. I don't mind.",
+			"I bought a proper binder. My cards used to be in a shoe box.",
+			"I went to a meeting for collectors. Everybody was very nice.",
+			"I have my first Epic now. I look at it every evening."
+		],
+		"ages": "mo",
+		"kinds": [
+			"collector"
+		]
+	},
+	{
+		"id": "t_walk",
+		"is": "Traveling on foot",
+		"says": [
+			"I'm traveling on foot. I've been on the road for three months.",
+			"Inkhaven is the nicest town I've seen so far.",
+			"My boots fell apart. I'm staying here until the new ones are ready.",
+			"I wanted to leave last week, but I like it here.",
+			"I've decided to stay for a while. I rented a room."
+		],
+		"ages": "ym",
+		"kinds": [
+			"tourist"
+		]
+	},
+	{
+		"id": "t_guide",
+		"is": "Writes travel guides",
+		"says": [
+			"I write travel guides. I'm working on one about this area.",
+			"Your shop is going to be in my book.",
+			"I've eaten everywhere in town for my book. I liked the bakery best.",
+			"I sent the first half of my book to the printer.",
+			"My book is out. I said that everybody should visit your shop."
+		],
+		"ages": "ymo",
+		"kinds": [
+			"tourist"
+		]
+	},
+	{
+		"id": "t_towns",
+		"is": "Buys a card in every town",
+		"says": [
+			"I buy a card in every town I visit.",
+			"This is my twentieth town.",
+			"At home, my cards hang on one wall, in the order I bought them.",
+			"I usually buy only one card, but I like your shop.",
+			"I'm on my way home. I wanted to stop here one more time."
+		],
+		"ages": "ymo",
+		"kinds": [
+			"tourist"
+		]
+	},
+	{
+		"id": "t_work",
+		"is": "Travels for work",
+		"says": [
+			"I travel for work. I sell kitchen knives.",
+			"I'm in a different town every week. I always look for a card shop.",
+			"People here like to cook, so business is good.",
+			"I miss my family when I'm away. I always bring my kids a card.",
+			"I found work closer to home. I'll still come by, though."
+		],
+		"ages": "mo",
+		"kinds": [
+			"tourist"
+		]
+	},
+	{
+		"id": "t_family",
+		"is": "Visiting family",
+		"says": [
+			"I'm visiting my sister. She lives here.",
+			"I only wanted to stay for a week. It's been a month now.",
+			"My sister and I hadn't seen each other in ten years.",
+			"My sister wants me to move here. I'm thinking about it.",
+			"I'm moving here! I found a small house near the square."
+		],
+		"ages": "ymo",
+		"kinds": [
+			"tourist"
+		]
+	},
+	{
+		"id": "p_hill",
+		"is": "Owns the house on the hill",
+		"says": [
+			"I live in the big house on the hill. It's much too big for one person.",
+			"I'm turning one of my rooms into a card room.",
+			"The card room is finished. I put my best cards on the wall.",
+			"I had guests last week. They spent the whole evening in the card room.",
+			"I'm opening my card room to visitors on Sundays. More people should see it."
+		],
+		"ages": "mo",
+		"kinds": [
+			"patron"
+		]
+	},
+	{
+		"id": "p_bank",
+		"is": "Runs the bank",
+		"says": [
+			"I run the bank. I look at numbers all day, so this is a nice change.",
+			"My father collected cards. He always said they keep their value.",
+			"I never sell my cards, even at a good price. I like them too much.",
+			"I showed my best card to the people at the bank. Two of them collect now.",
+			"You run a good business. I notice these things."
+		],
+		"ages": "mo",
+		"kinds": [
+			"patron"
+		]
+	},
+	{
+		"id": "p_ships",
+		"is": "Owns three ships",
+		"says": [
+			"I own three ships. Two of them are at sea right now.",
+			"One of my ships is a week late. I'm a little worried.",
+			"The ship came back safely. There had been a storm.",
+			"My crews play cards at sea now. I bought every ship a deck.",
+			"I bought a fourth ship. I'm going to name it after a card."
+		],
+		"ages": "mo",
+		"kinds": [
+			"patron"
+		]
+	},
+	{
+		"id": "p_opera",
+		"is": "Used to be a singer",
+		"says": [
+			"I used to sing at the opera. I don't miss the late nights.",
+			"I give singing lessons now. I have two students.",
+			"One of my students sang on the square last week. I almost cried.",
+			"A friend asked me to sing at her birthday. I said I'd think about it.",
+			"I sang at my friend's birthday. I had forgotten how much I love it."
+		],
+		"ages": "ymo",
+		"sex": "w",
+		"kinds": [
+			"patron"
+		]
+	},
+	{
+		"id": "p_judge",
+		"is": "Judge",
+		"says": [
+			"I'm a judge. It's a serious job, so I like to do something fun after work.",
+			"I had a long case this week. I'm glad it's over.",
+			"People at the court play cards at lunch now. I got them started.",
+			"I'm going to retire next year. I'll have more time for my collection.",
+			"They found somebody good to take over for me. Now I can really retire."
+		],
+		"ages": "mo",
+		"kinds": [
+			"patron"
+		]
+	},
+	{
+		"id": "k_hero",
+		"is": "Wants to be a hero",
+		"says": [
+			"I want to be a hero when I grow up. Like you!",
+			"I practice with a wooden sword every day.",
+			"I fell down and hurt my knee, but I didn't cry.",
+			"The Guild says I'm too young. That's not fair!",
+			"I helped my neighbor carry her groceries. My mom says heroes do that, too."
+		],
+		"kinds": [
+			"kid"
+		]
+	},
+	{
+		"id": "k_lizard",
+		"is": "Has a lizard",
+		"says": [
+			"I have a lizard. His name is Steve.",
+			"Steve likes to sit in the sun.",
+			"Steve got out yesterday! We found him behind the stove.",
+			"I drew a card with Steve on it. He's really strong.",
+			"Steve is getting big. We had to buy him a new tank."
+		],
+		"kinds": [
+			"kid"
+		]
+	},
+	{
+		"id": "k_stand",
+		"is": "Has a lemonade stand",
+		"says": [
+			"I have a lemonade stand. That's how I get money for cards.",
+			"I sold nine cups of lemonade yesterday!",
+			"Nobody bought any lemonade today. I'll try again tomorrow.",
+			"My friend helps me with the lemonade now. We share the money.",
+			"I made enough money for a really good card!"
+		],
+		"kinds": [
+			"kid"
+		]
+	},
+	{
+		"id": "k_new",
+		"is": "New at school",
+		"says": [
+			"I'm new at my school. I don't know anybody yet.",
+			"A boy at school asked me if I play cards. I said yes!",
+			"We play cards every day at recess now.",
+			"I have three friends now!",
+			"My friends are coming to my birthday party."
+		],
+		"kinds": [
+			"kid"
+		]
+	},
+	{
+		"id": "k_sister",
+		"is": "Has a baby sister",
+		"says": [
+			"I have a baby sister now. She cries a lot.",
+			"My baby sister can't do anything yet. She just sleeps.",
+			"My sister smiled at me today!",
+			"My sister tried to eat one of my cards.",
+			"When my sister is older, I'm going to teach her how to play."
+		],
+		"kinds": [
+			"kid"
+		]
+	},
+	{
+		"id": "k_fort",
+		"is": "Building a fort",
+		"says": [
+			"We're building a fort behind our house.",
+			"We need more blankets for our fort, but my mom said no.",
+			"My dad gave us some old boards. Now our fort has a roof!",
+			"We play cards in our fort after school.",
+			"We slept in our fort last night. I wasn't scared at all."
+		],
+		"kinds": [
+			"kid"
+		]
+	},
+	{
+		"id": "k_news",
+		"is": "Makes a newspaper",
+		"says": [
+			"I make a newspaper at school. It has two pages.",
+			"I want to write about your shop in my newspaper.",
+			"I wrote about your shop. Everybody in my class read it!",
+			"My teacher hung my newspaper on the wall.",
+			"I'm making a new one. It's about what's under the ground."
+		],
+		"kinds": [
+			"kid"
+		]
+	},
+	{
+		"id": "k_tooth",
+		"is": "Losing teeth",
+		"says": [
+			"I have a loose tooth. Do you want to see?",
+			"My tooth fell out at lunch!",
+			"I got money for my tooth, so I can buy a card.",
+			"I have another loose tooth now.",
+			"My new tooth is coming in. I can feel it!"
+		],
+		"kinds": [
+			"kid"
+		]
+	},
+	{
+		"id": "k_race",
+		"is": "Fast runner",
+		"says": [
+			"I'm the fastest runner in my class.",
+			"There's a race at school next week. I'm practicing for it.",
+			"I came in second in the race. The winner is older than me.",
+			"I raced my dad, and I won!",
+			"Next year I'm going to win the big race."
+		],
+		"kinds": [
+			"kid"
+		]
+	},
+	{
+		"id": "k_deck",
+		"is": "Making a first deck",
+		"says": [
+			"I'm making my first deck. I have eleven cards so far.",
+			"My brother says my deck is bad. But I like it.",
+			"I need twenty-five cards for my deck. That's a lot!",
+			"My deck is finished! I have all twenty-five!",
+			"I beat my brother with my deck! He was so mad."
+		],
+		"kinds": [
+			"kid"
+		]
+	}
 ]

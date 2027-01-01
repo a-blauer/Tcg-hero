@@ -71,8 +71,8 @@ static func _paper(win, c: Control) -> void:
 		for k in tall: var dx := float([0, 1, 2, 1, 0, 2, 1][k % 7]); var y := 103.0 - k * 2; ci.draw_rect(Rect2(6 + dx, y, 88, 3), UIKit.NIGHT); ci.draw_rect(Rect2(7 + dx, y, 86, 2), Color("d1c5ad") if k % 2 else Color("f3e8cc"))
 		var ty := 103.0 - tall * 2; ci.draw_colored_polygon(PackedVector2Array([Vector2(7, ty + 2), Vector2(21, ty - 11), Vector2(100, ty - 11), Vector2(94, ty + 2)]), Color("fbf1df")); ci.draw_polyline(PackedVector2Array([Vector2(7, ty + 2), Vector2(21, ty - 11), Vector2(100, ty - 11), Vector2(94, ty + 2), Vector2(7, ty + 2)]), UIKit.NIGHT, 1.0), "%s of paper in stock. It holds up to %d." % [DB.n(n, "sheet"), cap])
 	var s := Desk.sheet(c, "note", Vector2(116, 2), Vector2(272, 112)); Desk.words(s, "%d sheet%s of paper" % [n, "" if n == 1 else "s"] if n > 0 else "No paper left", Vector2(14, 7), 180, "Title", 18); Desk.words(s, "of %d" % cap, Vector2(196, 11), 62, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(s, Vector2(14, 30), 244)
-	Desk.text(s, "Enough to print %d card%s. Each one takes a sheet." % [n, "" if n == 1 else "s"] if n > 0 else "Every card you print takes a sheet.", Vector2(14, 34), 244, "", 14, 2)
-	Desk.icon(s, "fiber", Vector2(13, 67)); Desk.words(s, "%d fiber makes %d more. %d for each sheet." % [fib, fib / use, use] if fib >= use else "You have no fiber to spare. %d makes a sheet." % use, Vector2(33, 68), 226, "" if fib >= use else "Red", 14); Desk.words(s, "Tall grass and reeds give fiber." if fib < use else "Staff make about %s an hour." % _hourly(b, 1), Vector2(14, 88), 244, "Soft", 13)
+	Desk.text(s, "Enough to print %d card%s. Each one takes 1 paper." % [n, "" if n == 1 else "s"] if n > 0 else "Every card you print takes 1 paper.", Vector2(14, 34), 244, "", 14, 2)
+	Desk.icon(s, "fiber", Vector2(13, 67)); Desk.words(s, "%d fiber makes %d more. %d for each." % [fib, fib / use, use] if fib >= use else "You have no fiber to spare. %d makes 1 paper." % use, Vector2(33, 68), 226, "" if fib >= use else "Red", 14); Desk.words(s, "Tall grass and reeds give fiber." if fib < use else "Staff make about %s an hour." % _hourly(b, 1), Vector2(14, 88), 244, "Soft", 13)
 	outcomes(c, Vector2(2, 124), 386, "paper", 1, Jobs.hand(b, win.makes()))
 static func _hourly(b: Dictionary, n: int) -> String:
 	## How much staff make in an hour of the game's clock: one batch of n at the pace they work.
@@ -101,10 +101,10 @@ static func quality(into: Control, at: Vector2, w: float, t: int, staff := "Staf
 		c.tooltip_text = "%s cards sell for %d%% of the usual price.%s" % [String(DB.QUALITY[q]), pc, " This is what staff make here." if on else (" Great work by hand can reach this." if up else "")]; c.mouse_filter = Control.MOUSE_FILTER_STOP
 static func _cut(win, c: Control) -> void:
 	## The green cutting mat with the printed sheets on it, in the order they are cut; under it, what each grade of work is worth.
-	var es: Array = G.line_at(1); Desk.pic(c, Desk.tex("cutmat"), Vector2(0, 0)); Desk.words(c, "Printed sheets waiting to be cut" if not es.is_empty() else "Printed sheets come here from the Card Press", Vector2(12, 4), 300, "LightStrong", 14); Desk.words(c, str(es.size()), Vector2(320, 4), 58, "LightStrong", 14, HORIZONTAL_ALIGNMENT_RIGHT)
+	var es: Array = G.line_at(1); Desk.pic(c, Desk.tex("cutmat"), Vector2(0, 0)); Desk.words(c, "Printed cards waiting to be cut" if not es.is_empty() else "Printed cards come here from the Card Press", Vector2(12, 4), 300, "LightStrong", 14); Desk.words(c, str(es.size()), Vector2(320, 4), 58, "LightStrong", 14, HORIZONTAL_ALIGNMENT_RIGHT)
 	var row := UIKit.hbox(6)
 	for e in es: Desk.thumb(row, e.c, "", Callable())
-	for k in range(es.size(), 8): Desk.hole(row, "Printed sheets from the Card Press wait here.")
+	for k in range(es.size(), 8): Desk.hole(row, "Printed cards from the Card Press wait here.")
 	var sc := ScrollContainer.new(); sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.add_child(row); Desk.put(c, sc, Vector2(14, 25), Vector2(364, 60))
 	Desk.box(c, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0, Color(0, 0, 0, 0)), Vector2(2, 97), Vector2(387, 17)); Desk.words(c, "Printing and cutting count for half of a card's quality each", Vector2(8, 97), 375, "Strong", 13, HORIZONTAL_ALIGNMENT_CENTER); quality(c, Vector2(2, 116), 388, G.tier(win.b))
 

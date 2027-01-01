@@ -1,26 +1,28 @@
 class_name People
-## 2.1.0: who the customers are. Everybody who comes in has a way of talking (data/talk/voices_*.json: a voice has its own words for coming in, for a card they want, for a price
-## that is too high, for being remembered) and something they are fond of. The ones you know by name also have a life (data/talk/lives.json), which they tell you a piece of at a
-## time when you chat, more of it the better they like the shop; no two people you know have the same one. What is going on just now, and what they bought last, comes
-## into it as well (data/talk/when.json). ("Customer dialogue is very bland and we need way more responses, catered to the person.")
-## Somebody (G.regulars()): {id, name, kind, look, hue, visits, loyal, known, talked, day, ...} and since 2.1.0: v (their voice), life, beat (how much of it they have told), taste,
-## got (the last card they bought), got_day, sad (they found nothing last time), sore (you asked far too much last time), mended (you restored a card for them), gave (they gave you something).
-## In a line, {name} is their own name, {card} the card in their hand, {last} the one they bought last, {want} what they came in for, {taste} what they are fond of, {price} a price.
+## 2.1.0: who the customers are, and what they say. 2.3.0: all of it written new ("NPC dialogue is weird and doesnt seem natural. It seems random and inhuman, frequently not making sense"):
+## everyday speech, and every line is an answer to what is going on. Everybody has a way of talking (data/talk/voices.json), which holds their words for each occasion, and something they like.
+## When they chat they tell you about themselves, a piece at a time (data/talk/lives.json; no two people have the same life), or say something about what is going on just now
+## (data/talk/when.json). What they would buy besides, and why a card you show them isn't it, is in data/talk/wishes.json (see Wish).
+## Rules for a line: a normal person would say it at a shop counter; it makes sense by itself; no jokes out of nowhere, no stories nobody asked for.
+## Somebody (G.regulars()): {id, name, kind, look, hue, visits, loyal, known, talked, day, ...}, v (their voice), life, beat (how much of it they have told), taste, got (the last card
+## they bought), got_day, sad (they found nothing last time), mended (you restored a card for them), gave (they gave you something). known: you know their name, which they
+## tell you by themselves the second time you serve them.
+## In a line, {name} is their own name, {card} the card in their hand, {last} the one they bought last, {want} what they came in for, {taste} what they like, {price} a price.
 
 const AGES := {"collector": "yyomyymy", "patron": "oooymyom",      # how old each picture is: young, middle-aged, old. In the order of DB.COLLECTORS and DB.FINE_FOLK
 	"town": "yyooyyyoyymy" + "mommyoymymyy" + "myymmoyymmom" + "ymyyoyoyoyyo" + "ymymymymymoy"}      # and of DB.TOWNSFOLK
-const OCCASIONS := ["hi", "hi2", "look", "dear", "none", "wait", "bye", "browse", "take", "many", "goods", "exact", "name", "met", "wrong", "like", "chat", "deal", "close", "mid", "far", "final", "gone", "nosale", "drop", "fixed", "late"]      # what every voice has words for
-const RARE := ["Commons", "Uncommons", "Rares", "Epics", "Mythics"]
+const OCCASIONS := ["hi", "hi2", "browse", "look", "dear", "none", "wait", "bye", "take_hi", "take_mid", "take_lo", "many_hi", "many_mid", "many_lo", "goods", "exact", "name", "like", "chat", "deal", "close", "mid", "final", "nosale", "drop", "fixed", "late", "suits"]      # what every voice has words for (_hi, _mid, _lo: keen on it, interested, lukewarm)
+const RARE := ["Common cards", "Uncommon cards", "Rare cards", "Epic cards", "Mythic cards"]
 const PLANS := {"quad": "animal cards", "bird": "bird cards", "blob": "slime cards", "bug": "bug cards", "shroom": "mushroom and plant cards", "serpent": "snake cards", "golem": "golem cards", "seal": "seal cards", "frog": "toad cards", "crab": "crab cards"}      # the kinds of creature somebody can be fond of (Species.plan)
-const HEARTS := [0, 0, 1, 1, 2, 2, 3]      # how many hearts before they tell you each piece of their story
+const HEARTS := [0, 0, 1, 2, 3]         # how many hearts before they tell you each piece of their story
 const GIFT_AT := 4                       # hearts before they bring you something
 
-static var _voices := {}; static var _lives := {}; static var _order := []; static var _when := {}
+static var _voices := {}; static var _lives := {}; static var _order := []; static var _when := {}; static var _wishes := {}
 static var _recent := []                 # the last lines said, so that nobody says what somebody has just said
 static func _read(f: String) -> Variant: return JSON.parse_string(FileAccess.get_file_as_string("res://data/talk/%s.json" % f))
 static func _load() -> void:
 	if not _voices.is_empty(): return
-	for f in ["voices_a", "voices_b", "voices_c"]: _voices.merge(_read(f))
+	_voices = _read("voices"); _wishes = _read("wishes")
 	for l in _read("lives"): _lives[String(l.id)] = l; _order.append(String(l.id))
 	_when = _read("when")
 static func voices() -> Dictionary: _load(); return _voices
@@ -39,19 +41,12 @@ static func _life_fits(id: String, who: Dictionary) -> bool:
 	if not (l.get("kinds", ["browser", "player"]) as Array).has(kind) or (sex != "" and (sex == "w") != fem(who)): return false
 	return kind == "kid" or String(l.get("ages", "ymo")).contains(age(kind, int(who.get("look", 0))))
 static func settle(who: Dictionary) -> void:
-	## Gives somebody their voice, their life and what they are fond of, once and for good.
+	## Gives somebody their way of talking and what they like, once and for good. (Somebody from before 2.3.0 talks differently now, and starts again with what they tell you about themselves.)
 	if who.is_empty() or (voices().has(String(who.get("v", ""))) and who.has("taste")): return
 	var r := RandomNumberGenerator.new(); r.seed = hash([int(G.state.get("seed", 0)), int(who.get("id", 0)), "who"]); var kind := String(who.get("kind", "browser")); var how_old := age(kind, int(who.get("look", 0)))
-	if not voices().has(String(who.get("v", ""))):
-		var taken := _taken(who); var free: Array = _order.filter(func(id): return not taken.has(id) and _life_fits(id, who))
-		if free.is_empty(): var pool: Array = voices().keys().filter(func(v): return _voice_fits(String(v), kind, how_old)); who["v"] = String(pool[r.randi() % pool.size()]); who["life"] = ""
-		else:
-			var id := String(free[r.randi() % free.size()]); var vs: Array = (_lives[id].v as Array).filter(func(v): return _voice_fits(String(v), kind, how_old))
-			if vs.is_empty(): vs = _lives[id].v
-			who["life"] = id; who["v"] = String(vs[r.randi() % vs.size()])
-	var l := life(who)
-	if l.has("like"): who["taste"] = String(l.like)
-	elif int(who.get("talked", 0)) > 0 and DB.BIOME.has(String(who.get("likes", ""))): who["taste"] = "zone:" + String(who.likes)      # (an older save: they have told you already)
+	if not voices().has(String(who.get("v", ""))): var pool: Array = voices().keys().filter(func(v): return _voice_fits(String(v), kind, how_old)); who["v"] = String(pool[r.randi() % pool.size()]); who["life"] = ""; who["beat"] = 0; for k in ["sore", "soured"]: who.erase(k)
+	if who.has("taste"): return
+	if int(who.get("talked", 0)) > 0 and DB.BIOME.has(String(who.get("likes", ""))): who["taste"] = "zone:" + String(who.likes)      # (an older save: they have told you already)
 	else: who["taste"] = _taste(r, kind, String(who.get("isle", "")))
 static func _taste(r: RandomNumberGenerator, kind: String, isle: String) -> String:
 	## Something there are cards of in the layers you have seen, and now and then in the next one down.
@@ -62,21 +57,14 @@ static func _taste(r: RandomNumberGenerator, kind: String, isle: String) -> Stri
 	var pool: Array = []; for b in seen: pool.append_array(DB.by_biome.get(String(b), []))
 	if pool.is_empty(): return "zone:" + String(seen[0])
 	var s: Dictionary = DB.species[pool[r.randi() % pool.size()]]; return ("plan:" + String(s.plan)) if x < 0.75 and PLANS.has(String(s.plan)) else ("el:" + String(s.element))
-static func _taken(but: Dictionary) -> Dictionary:
-	## The lives of everybody you know by name, and of whoever is in the shop.
-	var out := {}
-	for r in G.regulars(): if not is_same(r, but) and (r.get("known", false) or int(r.get("in", 0)) != 0) and String(r.get("life", "")) != "": out[String(r.life)] = true
-	return out
-static func named(who: Dictionary) -> void:
-	## You have just learned their name: from now on this life is theirs alone. If somebody you know has it already, they get another, in the same voice if there is one.
-	settle(who)
-	if String(who.get("life", "")) == "" or not _taken(who).has(String(who.life)): return
-	var taken := _taken(who); var free: Array = _order.filter(func(id): return not taken.has(id) and _life_fits(id, who)); var same: Array = free.filter(func(id): return (_lives[id].v as Array).has(String(who.v)))
-	if free.is_empty(): who["life"] = ""; return
-	who["life"] = String((same if not same.is_empty() else free)[int(who.get("id", 0)) % (same.size() if not same.is_empty() else free.size())]); who["beat"] = 0
-	if same.is_empty(): var vs: Array = _lives[who.life].v; who["v"] = String(vs[int(who.get("id", 0)) % vs.size()])
-	if _lives[who.life].has("like"): who["taste"] = String(_lives[who.life].like)
-static func voice(who: Dictionary) -> Dictionary: settle(who); return voices().get(String(who.get("v", "")), voices().sunny)
+static func _alive(who: Dictionary) -> bool:
+	## They start to tell you about themselves: from now on this life is theirs alone. false if everybody who would fit has been told already.
+	if lives().has(String(who.get("life", ""))): return true
+	var taken := {}
+	for r in G.regulars(): if not is_same(r, who) and String(r.get("life", "")) != "": taken[String(r.life)] = true
+	var free: Array = _order.filter(func(id): return not taken.has(id) and _life_fits(id, who)); if free.is_empty(): return false
+	who["life"] = String(free[posmod(hash([int(G.state.get("seed", 0)), int(who.get("id", 0)), "life"]), free.size())]); who["beat"] = 0; return true
+static func voice(who: Dictionary) -> Dictionary: settle(who); return voices().get(String(who.get("v", "")), voices().friendly)
 static func life(who: Dictionary) -> Dictionary: return lives().get(String(who.get("life", "")), {})
 static func told(who: Dictionary) -> Array:
 	## What they have told you of their life so far.
@@ -95,7 +83,7 @@ static func taste_words(taste: String) -> String:
 		"el": return "%s cards" % String(DB.ELEMENT.get(v, "Nature"))
 	return "cards from %s" % String(DB.BIOME[v].name) if DB.BIOME.has(v) else "cards"
 static func want_words(c: Dictionary) -> String:
-	## What somebody in the shop came in for: "Rares", "holo cards", "cards from the Rootwood".
+	## What somebody in the shop came in for: "Rare cards", "holo cards", "cards from the Rootwood".
 	if String(c.get("want", "")) != "": return {"holo": "holo cards", "graded": "graded cards"}.get(String(c.want), "good cards")
 	if String(c.get("kind", "")) == "tourist" and DB.BIOME.has(String(c.get("isle", ""))): return "cards from %s" % String(DB.BIOME[c.isle].name)
 	return String(RARE[clampi(int(c.get("came", 0)), 0, 4)])
@@ -105,6 +93,12 @@ static func one_words(c: Dictionary) -> String:
 	if String(c.get("want", "")) != "": return {"holo": "a holo card", "graded": "a graded card"}.get(String(c.want), "a good card")
 	if String(c.get("kind", "")) == "tourist" and DB.BIOME.has(String(c.get("isle", ""))): return "a card from %s" % String(DB.BIOME[c.isle].name)
 	return ["a Common card", "an Uncommon card", "a Rare card", "an Epic card", "a Mythic card"][clampi(int(c.get("came", 0)), 0, 4)]
+static func came_for(c: Dictionary, other: String) -> String:
+	## Under the title at the counter: what they came in for; and where the card they put down isn't that, it says so (four plain cards under "came in for a holo card" made no sense).
+	var kind := String(c.get("kind", "browser")); var who := G.who_name(c.get("who", {}), kind); var v := int(c.get("came", -1)); var want := String(c.get("want", ""))
+	if v < 0 and want == "": return "%s came in for %s" % [who, other]
+	var got: bool = G.card_is(c.card, want) if want != "" else (kind == "tourist" and DB.BIOME.has(String(c.get("isle", "")))) or Buyers.rarity(c.card, kind) == clampi(v, 0, 4)
+	return ("%s came in for %s" if got else "%s wanted %s, but picked something else") % [who, one_words(c)]
 
 # ------------------------------------------------------------------ what they say
 static func fill(line: String, who: Dictionary, more := {}) -> String:
@@ -118,9 +112,11 @@ static func fill(line: String, who: Dictionary, more := {}) -> String:
 		elif ch in [".", "!", "?"] and (i + 1 >= out.length() or out[i + 1] in [" ", "'"]): up = i < 1 or out[i - 1] != "." or ch != "."      # (not after three dots)
 	return out
 static func pick(lines: Array) -> String:
-	## One of these, not one that was heard lately if it can be helped.
+	## One of these that has not been heard lately; or else the one it is longest ago.
 	if lines.is_empty(): return ""
-	var fresh: Array = lines.filter(func(l): return not _recent.has(l)); var l := String((fresh if not fresh.is_empty() else lines)[randi() % (fresh.size() if not fresh.is_empty() else lines.size())])
+	var fresh: Array = lines.filter(func(l): return not _recent.has(l)); var l := ""
+	if not fresh.is_empty(): l = String(fresh[randi() % fresh.size()])
+	else: l = String(lines.reduce(func(a, b): return a if _recent.find(a) <= _recent.find(b) else b))
 	_recent.erase(l); _recent.append(l)
 	if _recent.size() > 160: _recent = _recent.slice(40)
 	return l
@@ -134,7 +130,6 @@ static func now(c: Dictionary, town, lately := true) -> Array:
 		for l in (moments()[id] as Dictionary).get(k, []): out.append([String(l), more])
 	if lately and String(who.get("got", "")) != "" and int(who.get("got_day", 0)) < int(G.state.day): for i in 3: add.call("got_" + (kind if moments().has("got_" + kind) else "browser"))      # (three times as likely as the rest)
 	if who.get("sad", false): add.call("miss")
-	if who.get("sore", false): add.call("squeezed")
 	if int(G.state.day) - int(who.get("mended", -99)) in range(1, 13): add.call("fixed")
 	if int(who.get("visits", 0)) > 1 and int(who.get("away", 0)) >= 9: add.call("long")
 	if w != null and String(w.weather) == "rain": add.call("rain"); add.call("rain")
@@ -156,41 +151,56 @@ static func now(c: Dictionary, town, lately := true) -> Array:
 	if G.event_on(): add.call("event")
 	return out
 static func chat(c: Dictionary, town) -> Dictionary:
-	## Small talk with whoever is at the counter: {say, gift}. The first time they tell you what they are fond of. After that mostly their own story, a piece a visit, and in
+	## Small talk with whoever is at the counter: {say, gift}. The first time they tell you what they like. After that mostly something about themselves, a piece a visit, and in
 	## between what is going on. gift: [what, how many], from somebody who thinks a lot of you.
 	var who: Dictionary = c.get("who", {}); settle(who); var n := int(who.get("talked", 0)); who["talked"] = n + 1
 	if n == 0: return {"say": say(who, "like")}
-	var l := life(who); var says: Array = l.get("says", []); var beat := int(who.get("beat", 0)); var hs := G.hearts(who)
-	if l.has("gift") and not who.get("gave", false) and hs >= GIFT_AT and beat >= mini(5, says.size() - 1): who["gave"] = true; return {"say": fill(String(l.gift[2]), who), "gift": [String(l.gift[0]), int(l.gift[1])]}
-	if who.get("known", false) and beat < says.size() and hs >= int(HEARTS[mini(beat, HEARTS.size() - 1)]) and randf() < 0.8: who["beat"] = beat + 1; return {"say": fill(String(says[beat]), who)}
+	var beat := int(who.get("beat", 0)); var hs := G.hearts(who)
+	if who.get("known", false) and _alive(who):
+		var l := life(who); var says: Array = l.says
+		if l.has("gift") and not who.get("gave", false) and hs >= GIFT_AT and beat >= says.size() - 1: who["gave"] = true; return {"say": fill(String(l.gift[2]), who), "gift": [String(l.gift[0]), int(l.gift[1])]}
+		if beat < says.size() and hs >= int(HEARTS[mini(beat, HEARTS.size() - 1)]) and randf() < 0.75: who["beat"] = beat + 1; return {"say": fill(String(says[beat]), who)}
 	var L := now(c, town)
 	if not L.is_empty() and randf() < 0.6: var one := pick(L.map(func(q): return q[0])); for q in L: if String(q[0]) == one: return {"say": fill(one, who, q[1])}
 	return {"say": say(who, "chat")}
 static func arrive(who: Dictionary) -> void:
 	## They have come in again: how long it has been, and what they think back to.
 	settle(who); var today := int(G.state.day); who["away"] = today - int(who.get("day", today)); who["in"] = 1; who["visits"] = int(who.get("visits", 0)) + 1; who["day"] = today
-	if who.get("soured", false): who["sore"] = true
-	else: who.erase("sore")
-	who.erase("soured")
 static func let_down(c: Dictionary) -> void:
 	## They go home with nothing, and will think of it next time.
 	var who: Dictionary = c.get("who", {}); if not who.is_empty(): who["sad"] = true
 static func opening(c: Dictionary) -> String:
-	## The first thing they say at the counter.
-	var who: Dictionary = c.get("who", {})
-	if c.has("drop"): return say(who, "drop")
-	if c.has("pickup"): return say(who, "fixed" if G.repair_late(G.repair_by(int(c.pickup))) == 0 else "late")
-	return "I'm here for the tournament." if c.has("entrant") else ask(c)
+	## The first thing they say at the counter. 2.3.0: the second time you serve somebody, they start with their name.
+	var who: Dictionary = c.get("who", {}); var line := ""
+	if c.has("drop"): line = say(who, "drop")
+	elif c.has("pickup"): line = say(who, "fixed" if G.repair_late(G.repair_by(int(c.pickup))) == 0 else "late")
+	else: line = "I'm here for the tournament." if c.has("entrant") else ask(c)
+	if who.is_empty() or who.get("known", false) or int(who.get("visits", 0)) < 2: return line
+	who["known"] = true; G.loyal_add(who, "back"); return say(who, "name") + " " + line
 static func ask(c: Dictionary) -> String:
-	## What they say as they put it all down.
+	## What they say as they put it all down: what they would like, and what they offer for it, the way somebody says it who is keen on it, or isn't.
 	var who: Dictionary = c.get("who", {}); var cards: Array = G.lot_cards(c); var g: int = (c.get("goods", []) as Array).size()
 	if cards.is_empty(): return say(who, "goods")
-	if c.get("fond", false) or (c.get("exact", false) and String(c.get("want", "")) != ""): return say(who, "exact")
-	if cards.size() + g > 1: return say(who, "many")
-	return say(who, "take", {"card": G.inst_name(cards[0]) if cards[0].has("spell") else String(DB.species[cards[0].sp].name)})
-static func bought(c: Dictionary, fair := true) -> void:
-	## They remember what they went home with, and at a fair price they forget how the haggling went.
+	var how := String({"keen": "_hi", "interested": "_mid", "lukewarm": "_lo"}[G.haggle_mood(c)]); var more := {"price": "%s gold" % Coin.s(G.lot_price(c)), "card": card_words(cards[0])}
+	if cards.size() + g > 1: return say(who, "many" + how, more)
+	return say(who, "exact" if how == "_hi" and c.get("exact", false) and (c.get("fond", false) or String(c.get("want", "")) != "") else "take" + how, more)
+static func card_words(card: Dictionary) -> String: return G.inst_name(card) if card.has("spell") else String(DB.species[card.sp].name)
+static func wish(w: Dictionary, c: Dictionary) -> String:
+	## What they would buy besides, as they put it (Wish).
+	_load(); var t := String(w.t); var k := t.get_slice(":", 0); var all: Dictionary = _wishes.ask; var kid := String(c.get("kind", "")) == "kid"
+	return fill(pick(all.get("kid:" + k, all.kid) if kid else all.get(t, all.get(k, []))), c.get("who", {}), _wish_words(w))
+static func _wish_words(w: Dictionary) -> Dictionary:
+	var t := String(w.t); var v := t.get_slice(":", 1) if ":" in t else ""
+	return {"short": Wish.short(w), "most": "%s gold" % Coin.s(int(w.most)), "place": String(DB.BIOME[v].name) if DB.BIOME.has(v) else "", "el": String(DB.ELEMENT.get(v, "")), "kw": String(Ring.KW[v][0]) if Ring.KW.has(v) else ""}
+static func not_it(w: Dictionary, card: Dictionary, who: Dictionary, one := true) -> String:
+	## Why the card you showed them isn't what they meant; and whether they would look at another (the perk), or leave it at what they have. one: they are buying a single card.
+	_load(); var all: Dictionary = _wishes["not"]; var k := String(w.t).get_slice(":", 0); var more := _wish_words(w); var sp: bool = card.has("spell")
+	if not sp: var st := Ring.stats(card); more.merge({"cost": str(int(st.cost)), "atk": str(int(st.atk)), "hp": str(int(st.hp)), "from": String(DB.BIOME[DB.species[card.sp].biome].name)}, true)
+	var why := "creature" if k == "spell" else ("spell" if sp and not k in ["rare", "epic", "cheap", "holo"] else k)
+	return fill(pick(all[why]), who, more) + " " + fill(pick(all["again" if int(w.get("tries", 0)) > 0 else ("end1" if one else "end")]), who, more)
+static func bought(c: Dictionary) -> void:
+	## They remember what they went home with.
 	var who: Dictionary = c.get("who", {})
 	if who.is_empty(): return
-	who.erase("sad"); if fair: who.erase("soured")
+	who.erase("sad")
 	if c.has("card") and not c.card.has("spell") and DB.species.has(String(c.card.get("sp", ""))): who["got"] = String(DB.species[c.card.sp].name); who["got_day"] = int(G.state.day)

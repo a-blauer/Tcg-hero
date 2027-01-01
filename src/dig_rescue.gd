@@ -10,15 +10,15 @@ extends Node
 const WOOD := 10
 const NAMES := {"Old Perrin": "Perrin", "Nettie Cobb": "Nettie", "Digger Joe": "Joe", "Salty Finn": "Finn", "Brother Moss": "Moss", "Wilma Stone": "Wilma", "Red Harlan": "Harlan", "Hattie Marsh": "Hattie"}
 const SAYS := {
-	"ladder": {"ask": ["My ladder broke under me, and I can't get back up. Could you fix it? It takes 10 wood.", "Careful, that ladder is broken. I've been down here all day. 10 wood would fix it.", "I came down, and then the ladder came down. Do you have 10 wood to fix it?"],
-		"wait": ["10 wood should do it. I'm not going anywhere.", "Any wood will do. I need 10 of it.", "Still 10 wood. The ladder didn't fix itself."],
-		"done": ["Better than before! Take these, and I'll mark the chests I saw on your map.", "You fixed it! These are for you. I saw some chests on the way, so I'll mark them for you.", "I can go home! Please take these. And I'll put a few chests on your map."]},
-	"beasts": {"ask": ["Get them away from me first!", "Watch out! They're all around me!", "I can't move while they're here. Please, get rid of them!"], "wait": [],
-		"done": ["Are they gone? Take these, please. I'll mark the chests I saw on your map.", "You beat all of them! These are for you, and I'll mark some chests on your map.", "I thought that was the end of me. Take these, please. I know where some chests are, too."]},
-	"pack": {"ask": ["Something chased me, and I dropped my pack about %d steps %s of here. Can you get it?", "I lost my pack running away, about %d steps %s of here. All my tools are in it.", "My pack is about %d steps %s of here. I threw it at something big. Could you get it?"],
-		"wait": ["My pack is about %d steps %s of here. I marked it on your map.", "Look on your map. It's about %d steps %s of here.", "It's a brown pack with a red blanket, about %d steps %s of here."],
-		"done": ["My pack! Take these, and I'll mark the chests I saw on your map.", "You found it! These are for you. I'll put some chests on your map, too.", "That's the one! Take these for the trouble. I saw some chests, so I'll mark them for you."]}}
-const CALLS := {"ladder": "Hello? Is somebody there?", "beasts": "Help! They've got me cornered!", "pack": "Over here! Can you help me?"}
+	"ladder": {"ask": ["My ladder broke, and I can't get back up. Can you fix it? It takes 10 wood.", "Be careful, that ladder is broken. I've been stuck here all day. 10 wood would fix it.", "The ladder broke while I was climbing down. Do you have 10 wood to fix it?"],
+		"wait": ["I need 10 wood to fix the ladder.", "Any kind of wood will do. It takes 10.", "Did you find some wood? It takes 10."],
+		"done": ["Thank you! Please take this. I'll also mark the chests I saw on your map.", "You fixed it! Take this. I saw some chests on the way here. I'll mark them on your map.", "Now I can go home. Thank you! Please take this, and I'll mark some chests on your map."]},
+	"beasts": {"ask": ["Please help me! Get them away from me!", "Look out! They're all around me!", "I can't get past them. Please help me!"], "wait": [],
+		"done": ["Are they gone? Thank you so much. Take this, and I'll mark the chests I saw on your map.", "You beat all of them! This is for you, and I'll mark some chests on your map.", "I was so scared. Thank you! Take this. I'll mark some chests on your map, too."]},
+	"pack": {"ask": ["Something chased me and I dropped my pack. It's about %d steps %s of here. Can you get it?", "I lost my pack when I ran away. It's about %d steps %s of here. Can you get it?", "I had to leave my pack behind. It's about %d steps %s of here. Can you get it?"],
+		"wait": ["My pack is about %d steps %s of here. I marked it on your map.", "Did you find my pack? It's about %d steps %s of here.", "It's a brown pack with a red blanket, about %d steps %s of here."],
+		"done": ["My pack! Thank you! Take this, and I'll mark the chests I saw on your map.", "You found it! This is for you. I'll mark some chests on your map, too.", "That's my pack! Thank you so much. Take this, and I'll mark some chests on your map."]}}
+const CALLS := {"ladder": "Hello? Is somebody there?", "beasts": "Help! I can't get out of here!", "pack": "Over here! Can you help me?"}
 
 static func kind(cave: int) -> String: return ["ladder", "beasts", "pack"][absi(hash([int(G.state.seed), Dig.lv, cave, "trouble"])) % 3]
 static func name_of(c: Dictionary) -> String:
@@ -78,7 +78,7 @@ static func words(own: DigThings, q: Dictionary) -> String:
 static func use(own: DigThings, q: Dictionary) -> void:
 	var id := String(q.id); var g = q.get("man"); var nm := String(who(id)[0]); var k := kind(int(q.cave)); var st: Dictionary = Dig.st().took
 	if not is_instance_valid(g): return
-	if over(id): Speech.say(g, nm, ["I'm on my way up. Watch where you dig!", "See you upstairs!", "Thank you again!"][int(G.state.day) % 3]); return
+	if over(id): Speech.say(g, nm, ["I'm going home now. Be careful down here!", "I'm on my way up. Thank you!", "Thank you again!"][int(G.state.day) % 3]); return
 	if done(own, q): _thank(own, q); return
 	if k == "beasts": Speech.say(g, nm, line(q, "ask")); return
 	if not told(id): st["h1:" + id] = 1; Sfx.play("ui_open", 0.4); Speech.say(g, nm, line(q, "ask") if k != "pack" else line(q, "ask") % way_words(own.d, int(q.cave))); G.changed.emit(); own.near(); return
@@ -87,7 +87,7 @@ static func use(own: DigThings, q: Dictionary) -> void:
 	Speech.say(g, nm, line(q, "wait") if k != "pack" else line(q, "wait") % way_words(own.d, int(q.cave)))
 static func _thank(own: DigThings, q: Dictionary) -> void:
 	var id := String(q.id); var g: Node2D = q.man; var d := own.d; Dig.st().took[id] = 1; q["just"] = true; Sfx.play("reward", 0.8); G.teach(0.06); G.state.stats["rescued"] = int(G.state.stats.get("rescued", 0)) + 1
-	own.w.drop_item("gold", q.pos + Vector2(0, 14), {"n": 40 + 45 * DigThemes.level(Dig.lv)}); for x in [6, -6]: own.w.drop_item("old_card", q.pos + Vector2(x, 14), {}, true)
+	own.w.drop_item("gold", q.pos + Vector2(0, 14), {"n": 40 + 45 * DigThemes.level(Dig.lv)}); own.w.drop_item("old_card", q.pos + Vector2(6, 14), {}, true)
 	var found_ := 0
 	for c in d.gen.caves:
 		if found_ >= 4 or c.known or not (c.things as Array).any(func(th): return String(th.kind) == "chest"): continue

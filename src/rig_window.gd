@@ -23,13 +23,13 @@ func refresh() -> void:
 
 # ------------------------------------------------------------------ the machine
 func _look(st: Control) -> void:
-	var dir := int(m.dir); var pic := Desk.paint(st, Vector2(22, 12), Vector2(200, 142), func(ci):
+	var dir := int(m.get("way", m.dir)); var pic := Desk.paint(st, Vector2(22, 12), Vector2(200, 142), func(ci):
 		if _gone(): return
 		var on: bool = String(m.stop) == ""; var lk := DigMachines.looks(int(m.dir), int(Time.get_ticks_msec() / 90) % DigThings.RIG_TURNS if on else 0); var c := DigThings.RIG_CELL * 2.0
 		if lk[1]: ci.draw_set_transform(Vector2(200, 0), 0.0, Vector2(-1, 1))
 		ci.draw_texture_rect(DigThings.rig_tex(m.get("up", {}), int(lk[0])), Rect2(100 - c / 2.0, 117 - DigThings.RIG_FOOT * 2.0 + (1 if int(lk[0]) % 2 == 1 else 0), c, c), false); ci.draw_set_transform(Vector2.ZERO))
 	pic.name = "Machine"; pic.clip_contents = true; live.append(func(): if is_instance_valid(pic): pic.queue_redraw())
-	var turn := Desk.key(st, "Turn", func(): if not _gone(): mach.turn(m); rebuild(), Vector2(163, 23), Vector2(50, 18), "Small", "", "It faces %s. It digs straight on, the way it faces." % ["right", "down", "left", "up"][posmod(dir, 4)]); turn.name = "Turn"
+	var turn := Desk.key(st, "Turn", func(): if not _gone(): mach.turn(m); rebuild(), Vector2(163, 23), Vector2(50, 18), "Small", "", "It digs to the %s. It goes round what it can't cut, and takes what it finds to the lift." % ["right", "bottom", "left", "top"][posmod(dir, 4)]); turn.name = "Turn"
 
 func _figures(st: Control) -> void:
 	var held := mach._held(m); var full := DigMachines.room(m); var b := Desk.put(st, Control.new(), Vector2(10, 164), Vector2(224, 136)); b.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -45,8 +45,8 @@ func _figures(st: Control) -> void:
 	for k in kinds.slice(0, 6):
 		var id := String(k).get_slice(":", 0); Desk.icon(b, id, Vector2(x, 49), "%s: %d" % [String(DB.ITEMS[id][0]) if DB.ITEMS.has(id) else id.capitalize(), int(m.hold[k])]); Desk.words(b, str(int(m.hold[k])), Vector2(x + 16, 51), 20, "Light", 12); x += 34.0
 	if kinds.is_empty(): Desk.words(b, "Nothing in it yet", Vector2(10, 51), 200, "Dim", 13)
-	var can: bool = held > 0 or (int(m.coal) < DigMachines.COAL and G.have("coal") > 0) or String(m.stop) == "cave"
-	var go := Desk.key(b, "Empty and refuel" if held > 0 else ("Send it on" if String(m.stop) == "cave" and int(m.coal) > 0 else "Fill with coal"), _serve, Vector2(10, 104), Vector2(128, 22), "GoldButton", "" if can else ("You have no coal." if int(m.coal) < DigMachines.COAL else "It needs nothing."), "Takes everything out, fills it with coal and sends it on  (%s)" % G.key_name("interact")); go.name = "Serve"
+	var can: bool = held > 0 or (int(m.coal) < DigMachines.COAL and G.have("coal") > 0)
+	var go := Desk.key(b, "Empty and refuel" if held > 0 else "Fill with coal", _serve, Vector2(10, 104), Vector2(128, 22), "GoldButton", "" if can else ("You have no coal." if int(m.coal) < DigMachines.COAL else "It needs nothing."), "Takes everything out, fills it with coal and sends it on  (%s)" % G.key_name("interact")); go.name = "Serve"
 	var up := Desk.key(b, "Pick up", func(): if not _gone(): var mm := m; var mc := mach; hud.close_window(); mc.pick_up(mm), Vector2(146, 104), Vector2(68, 22), "", "", "Into your bag, with its upgrades  (%s)" % G.key_name("work")); up.name = "PickUp"
 func _serve() -> void:
 	if _gone(): return

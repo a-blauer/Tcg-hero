@@ -26,6 +26,8 @@ var mix := {"sfx": {}, "level": {}, "music": {}, "amb": {}, "variants": {}, "duc
 var last_at := {}           # sound -> when it last started (ticks, ms)
 var last_take := {}         # sound -> which take was used last, so the same one does not come twice running
 var duck_tw: Tween
+var songs := {}             # data/songs.json: how long every song is and where its parts begin (art_src/music/render.py writes it)
+var stopped := {}           # song -> where it was when it stopped (s), and when that was (ticks, ms)
 var played := {}            # sound -> how many times it has been asked for (the tests read this)
 
 func _ready() -> void:
@@ -40,6 +42,9 @@ func _ready() -> void:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/audio_mix.json"))
 		if d is Dictionary:
 			for k in mix: mix[k] = d.get(k, {})
+	if FileAccess.file_exists("res://data/songs.json"):
+		var sg = JSON.parse_string(FileAccess.get_file_as_string("res://data/songs.json"))
+		if sg is Dictionary: songs = sg
 	for i in 24:                                                      # (1.23.0: 16. A crowd has more to say now)
 		var p := AudioStreamPlayer.new(); p.bus = "SFX"; add_child(p); pool.append(p)
 	music_a = AudioStreamPlayer.new(); music_b = AudioStreamPlayer.new(); music_a.bus = "Music"; music_b.bus = "Music"; add_child(music_a); add_child(music_b)
@@ -99,14 +104,28 @@ func _duck(secs: float) -> void:
 	duck_tw.tween_interval(max(0.1, secs - 0.3))
 	duck_tw.tween_method(func(v: float): AudioServer.set_bus_volume_db(bus, v), -7.0, 0.0, 0.6)
 
+func begins(name: String, now := -1) -> float:
+	## 2.3.0: where a song starts (s). Songs are four or five minutes long, and nobody would hear more than the first of them if they began again with every trip to the shop: a song
+	## goes on where it stopped. Away for a moment, right there; longer, at the start of the part it was in, or of the next one if most of that had been heard. Nothing begins at the
+	## ending, and a fight and the title always begin at the beginning.
+	var s: Dictionary = songs.get(name, {}); var was: Array = stopped.get(name, [])
+	if s.is_empty() or was.is_empty() or name.begins_with("music_boss") or name == "music_title": return 0.0
+	var p := fposmod(float(was[0]), float(s.long)); var parts: Array = s.at; var i := 0
+	if (Time.get_ticks_msec() if now < 0 else now) - int(was[1]) < 20000: return maxf(0.0, p - 1.0)
+	while i + 1 < parts.size() and float(parts[i + 1]) <= p: i += 1
+	var to := float(parts[i + 1]) if i + 1 < parts.size() else float(s.long)
+	if p - float(parts[i]) > (to - float(parts[i])) * 0.5: i += 1
+	return float(parts[i]) if i < parts.size() - 1 else 0.0
+
 func music(name: String) -> void:
 	if name == current: return
+	if current != "" and music_a.playing: stopped[current] = [music_a.get_playback_position(), Time.get_ticks_msec()]
 	current = name
 	var s: AudioStream = load("res://assets/audio/%s.ogg" % name)
 	if s is AudioStreamOggVorbis: s.loop = true
 	if mus_tw != null and mus_tw.is_valid(): mus_tw.kill()      # 1.29.1: with two changes inside a second and a half, the end of the first one stopped the music of the second, and it stayed quiet
 	var old := music_a; music_a = music_b; music_b = old
-	music_a.stream = s; music_a.volume_db = -60.0; music_a.play()
+	music_a.stream = s; music_a.volume_db = -60.0; music_a.play(begins(name))
 	mus_tw = create_tween().set_parallel(true)
 	mus_tw.tween_property(music_a, "volume_db", _mdb(), 1.5)
 	mus_tw.tween_property(old, "volume_db", -60.0, 1.5)

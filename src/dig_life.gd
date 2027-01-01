@@ -74,7 +74,7 @@ func _tell(c: Dictionary) -> void:
 const GLOW := {"coast": Color(0.45, 0.85, 1.0), "swamp": Color(0.72, 0.95, 0.55), "fungal": Color(0.42, 1.0, 0.86), "steppe": Color(1.0, 0.88, 0.6), "desert": Color(1.0, 0.86, 0.55), "barrens": Color(1.0, 0.72, 0.62), "volcanic": Color(1.0, 0.56, 0.32), "crystal": Color(0.78, 0.66, 1.0), "tundra": Color(0.66, 0.86, 1.0)}      # the light of what grows there, where no daylight comes down
 func _none() -> void: pass
 var cards_down := {}             # damaged cards lying about: id -> its pickup
-func _lay_card(p: Dictionary) -> void: d.loose[String(p.id)] = Vector2(int(p.tx) * 16 + 8, int(p.ty) * 16 + 10)
+func _lay_card(p: Dictionary) -> void: if Dig.few(String(p.id)): d.loose[String(p.id)] = Vector2(int(p.tx) * 16 + 8, int(p.ty) * 16 + 10)
 
 # ------------------------------------------------------------------ who lives here
 func tick(dt: float) -> void:
@@ -259,9 +259,9 @@ func open_chest(p: Dictionary, pos: Vector2) -> void:
 	var k := int(p.get("rank", 1)); var lv := d.level_at(pos); var z: String = d.gen.z if Dig.lv < DigThemes.LAST else "tundra"
 	if p.get("cursed", false): _curse(pos, k)
 	var drop := func(id: String, n: int, inst := {}): for q in n: w.drop_item(id, pos + Vector2(randf_range(-12, 12), randf_range(-3, 5)), inst.duplicate(), true)
-	drop.call("gold", 1, {"n": int((12 + 8 * lv) * k * randf_range(0.8, 1.3))}); drop.call("old_card", 1 + int(k >= 2) + int(k >= 4))
+	drop.call("gold", 1, {"n": int((12 + 8 * lv) * k * randf_range(0.8, 1.3))}); var card: bool = randf() < [0.0, 0.2, 0.35, 1.0, 1.0, 1.0][mini(k, 5)]; drop.call("old_card", int(card))
 	var find: Array = ["ingot", "paper", "potion", "coal", "ore", "ink_c", "ink_m", "ink_y", "ink_k", "gel"] if Dig.lv == 0 else (["paper", "potion", "ink_c", "ink_m", "ink_y", "ink_k", "ingot" if Dig.lv < 4 else ("steel" if Dig.lv < 8 else "mithril")] + (DigThemes.STUFF[d.gen.z] as Array).map(func(q): return DigGen.ITEM_OF.get(int(q[0]), "potion")).filter(func(q): return q != "ore"))
-	for q in 1 + k: drop.call(String(find[randi() % find.size()]), randi_range(1, 2))
+	for q in 1 + k + int(not card): drop.call(String(find[randi() % find.size()]), randi_range(1, 2))
 	if randf() < [0.0, 0.10, 0.35, 1.0, 1.0, 1.0][mini(k, 5)]: drop.call("essence", 1 + int(k >= 4), {"b": G.ESS, "g": 3})
 	else: drop.call("essence", 1, {"b": G.ESS, "g": 2})
 	if k >= 4 and randf() < 0.45 + 0.02 * Dig.lv: drop.call("essence", 1, {"b": G.ESS, "g": 4})

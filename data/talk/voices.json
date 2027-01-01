@@ -1,0 +1,1759 @@
+{
+	"friendly": {
+		"word": "Friendly",
+		"ages": "ymo",
+		"hi": [
+			"Hi there!",
+			"Hello! Nice place.",
+			"Hi! Do you mind if I look around?",
+			"Hey, how's it going?"
+		],
+		"hi2": [
+			"Hi again!",
+			"Hey, good to see you.",
+			"Hi! Anything new since last time?",
+			"I'm back. How have you been?"
+		],
+		"browse": [
+			"These look great.",
+			"Oh, I like this one.",
+			"You have some nice cards.",
+			"I haven't seen this one before."
+		],
+		"look": [
+			"Nothing for me today, but thanks!",
+			"I'm going to think about it. See you!",
+			"You have nice cards. I'll be back.",
+			"Not today. Have a good one!"
+		],
+		"dear": [
+			"That's a little more than I can spend.",
+			"It's a nice card, but I can't afford it today."
+		],
+		"none": [
+			"I was hoping to find {want}. Maybe next time.",
+			"No {want} today? That's okay.",
+			"If you get {want}, I'd love to see them."
+		],
+		"wait": [
+			"Sorry, I can't wait any longer. I'll come back.",
+			"I have to get going. Another time!"
+		],
+		"bye": [
+			"Thank you! See you soon.",
+			"Thanks a lot. Have a nice day!",
+			"Great, thanks for your help.",
+			"Thanks! I'll be back."
+		],
+		"take_hi": [
+			"I'd love to buy the {card}. Is {price} okay?",
+			"I'm so glad you have the {card}. Would {price} be okay?",
+			"I've wanted the {card} for a while. Can I have it for {price}?"
+		],
+		"take_mid": [
+			"I like the {card}. Would you take {price} for it?",
+			"I'd like the {card}, please. How about {price}?",
+			"Can I get the {card} for {price}?"
+		],
+		"take_lo": [
+			"I might take the {card}, but I'd only pay {price}.",
+			"The {card} is nice. I'm not sure I need it, though. {price}?",
+			"I could take the {card} for {price}. Otherwise I'll leave it."
+		],
+		"many_hi": [
+			"I'd like all of these. Is {price} okay?",
+			"I found more than I expected! Can I have these for {price}?"
+		],
+		"many_mid": [
+			"Would you take {price} for all of these?",
+			"I'd like these, please. How about {price} together?"
+		],
+		"many_lo": [
+			"I'd take all of these if you can do {price}.",
+			"I don't really need this many, but for {price} I'd take them."
+		],
+		"goods": [
+			"Just this, please.",
+			"Hi! Only this today.",
+			"I'd like to buy this, please."
+		],
+		"exact": [
+			"You have the {card}! That's exactly what I was looking for. Is {price} okay?",
+			"I was hoping you'd have the {card}. Can I have it for {price}?"
+		],
+		"name": [
+			"I'm {name}, by the way.",
+			"Hi, I'm {name}.",
+			"My name is {name}, by the way."
+		],
+		"like": [
+			"I like {taste} the most. If you get any, let me know.",
+			"I'm always looking for {taste}."
+		],
+		"chat": [
+			"How's business?",
+			"I work nearby, so I'll probably stop in a lot.",
+			"My sister got me into cards. Now I have more than she does.",
+			"It's nice to have a card shop in town again.",
+			"Do you print all of these yourself? That's impressive."
+		],
+		"deal": [
+			"{price}? Sure, that's fair.",
+			"Okay, {price}. Deal!",
+			"That works for me. {price}.",
+			"All right, {price} it is."
+		],
+		"close": [
+			"Could we say {price}?",
+			"That's a bit much. How about {price}?",
+			"I could go up to {price}."
+		],
+		"mid": [
+			"Sorry, that's too much for me. I can pay {price}.",
+			"I can't go that high. {price} is what I had in mind.",
+			"Hmm, no. I'd rather stay at {price}."
+		],
+		"final": [
+			"{price} is the most I can pay. Sorry.",
+			"I can't go higher than {price}."
+		],
+		"nosale": [
+			"Oh, okay. No problem.",
+			"That's all right. Maybe another time."
+		],
+		"drop": [
+			"This card got damaged. Could you restore it for me?",
+			"I spilled tea on this one. Can you fix it?"
+		],
+		"fixed": [
+			"It looks like new! Thank you so much.",
+			"Wow, you can't even see the damage. Thank you!"
+		],
+		"late": [
+			"I was starting to wonder, but it looks great. Thank you.",
+			"It took a while, but you did a good job."
+		],
+		"suits": [
+			"Oh, that's perfect! I'll take that one, too.",
+			"Yes, that's just what I meant. I'll take it.",
+			"That's great. Please add it to the rest."
+		]
+	},
+	"quiet": {
+		"word": "Quiet",
+		"ages": "ymo",
+		"hi": [
+			"Hello.",
+			"Hi. I'm just looking.",
+			"Hi.",
+			"Is it okay if I look around?"
+		],
+		"hi2": [
+			"Hi.",
+			"Hello again.",
+			"Hi. It's me."
+		],
+		"browse": [
+			"This one's nice.",
+			"I like these.",
+			"Hm. Interesting."
+		],
+		"look": [
+			"Not today. Thank you.",
+			"I'll think about it.",
+			"I was just looking. Thanks."
+		],
+		"dear": [
+			"That's too expensive for me.",
+			"I can't afford that, sorry."
+		],
+		"none": [
+			"You don't have {want}? Okay.",
+			"I was looking for {want}. Thanks anyway."
+		],
+		"wait": [
+			"I'll come back when it's less busy.",
+			"I have to go. Sorry."
+		],
+		"bye": [
+			"Thank you.",
+			"Thanks. Bye.",
+			"Thank you. Have a nice day."
+		],
+		"take_hi": [
+			"I'd really like the {card}. Is {price} okay?",
+			"The {card}, please. I can pay {price}."
+		],
+		"take_mid": [
+			"I'd like the {card}. Would {price} be okay?",
+			"Can I have the {card} for {price}?"
+		],
+		"take_lo": [
+			"I'd take the {card}, but not for more than {price}.",
+			"Maybe the {card}. I was thinking {price}."
+		],
+		"many_hi": [
+			"I'd like these, please. Is {price} okay?",
+			"All of these, please. I can pay {price}."
+		],
+		"many_mid": [
+			"Would {price} be okay for all of these?",
+			"Can I have these for {price}?"
+		],
+		"many_lo": [
+			"I'd take these for {price}, but not more.",
+			"Would {price} be enough for these? That's what I planned to spend."
+		],
+		"goods": [
+			"This, please.",
+			"Just this one, please."
+		],
+		"exact": [
+			"You have the {card}. I've been looking for it. Is {price} okay?",
+			"That's the one I wanted, the {card}. Can I have it for {price}?"
+		],
+		"name": [
+			"I'm {name}.",
+			"My name is {name}."
+		],
+		"like": [
+			"I like {taste}.",
+			"I mostly collect {taste}."
+		],
+		"chat": [
+			"It's nice and quiet in here. I like that.",
+			"I play with my brother sometimes. He usually wins.",
+			"I don't get out much, but I like coming here.",
+			"I keep my cards in an old tea box."
+		],
+		"deal": [
+			"Okay. {price}.",
+			"{price} is fine.",
+			"All right, {price}."
+		],
+		"close": [
+			"Would {price} be okay?",
+			"Maybe {price}?"
+		],
+		"mid": [
+			"That's too much for me. {price}?",
+			"I can't pay that much. I can do {price}."
+		],
+		"final": [
+			"{price}. I really can't pay more.",
+			"I only have {price} for this."
+		],
+		"nosale": [
+			"Okay. Sorry for asking.",
+			"That's okay."
+		],
+		"drop": [
+			"I dropped this card in a puddle. Can you fix it?",
+			"This one is damaged. Can you do something about it?"
+		],
+		"fixed": [
+			"It looks really good. Thank you.",
+			"You did a great job. Thank you."
+		],
+		"late": [
+			"It took a little longer, but it looks good. Thank you.",
+			"I was wondering when it would be ready. Thank you."
+		],
+		"suits": [
+			"That one's perfect. I'll take it, too.",
+			"Yes, I like that one. I'll take it."
+		]
+	},
+	"chatty": {
+		"word": "Likes to talk",
+		"ages": "mo",
+		"hi": [
+			"Hello! I've been meaning to come in here for weeks.",
+			"Hi! My neighbor told me about your shop.",
+			"Good afternoon! What a nice shop you have.",
+			"Hi there! I was just at the bakery, and then I saw your sign."
+		],
+		"hi2": [
+			"Hello again! I told my {spouse} I'd only be five minutes.",
+			"There you are! I was hoping you'd be here.",
+			"Hi! I was in the neighborhood, so I thought I'd stop by."
+		],
+		"browse": [
+			"Oh, look at this one! My sister would love it.",
+			"You moved things around, didn't you?",
+			"So many cards! I don't know where to start."
+		],
+		"look": [
+			"I'd better not buy anything today, but it was nice to look.",
+			"I only came in to see what's new. Take care!",
+			"I'll talk to my family first. I'll be back!"
+		],
+		"dear": [
+			"Oh, that's more than I expected.",
+			"That's a lot of money for one card, isn't it?"
+		],
+		"none": [
+			"I told my sister you'd have {want}. Oh well.",
+			"No {want}? I'll try again next week, then."
+		],
+		"wait": [
+			"I'd love to stay, but I have to get home and make dinner.",
+			"I really have to go. I'll come back when there's no line."
+		],
+		"bye": [
+			"Thank you so much! It was nice talking to you.",
+			"Thanks! Say hello to everyone for me.",
+			"Thank you! I can't wait to show this at home."
+		],
+		"take_hi": [
+			"I've been telling everyone I wanted the {card}, and here it is! Would {price} be okay?",
+			"I have to have the {card}. I can give you {price} for it."
+		],
+		"take_mid": [
+			"I've been looking at the {card} for ten minutes. Would you take {price}?",
+			"The {card} would look nice on my shelf. How about {price}?"
+		],
+		"take_lo": [
+			"I'm not sure about the {card}. My {spouse} says I have enough cards. {price}, maybe?",
+			"I'd take the {card} for {price}, but I don't want to spend more than that today."
+		],
+		"many_hi": [
+			"I couldn't decide, so I'd like all of them. Is {price} all right?",
+			"These are all so nice. Can I have them for {price}?"
+		],
+		"many_mid": [
+			"I only came in for one, and now look at me. Would you take {price} for all of them?",
+			"How about {price} for all of these together?"
+		],
+		"many_lo": [
+			"I really shouldn't buy this many. Could you do {price} for all of them?",
+			"I'd take them all for {price}. Otherwise I'll have to put some back."
+		],
+		"goods": [
+			"Just this today. My old one is worn out.",
+			"This, please. I've been needing a new one."
+		],
+		"exact": [
+			"You have the {card}! I've asked everywhere for it. Can I have it for {price}?",
+			"There it is, the {card}! I knew you'd have it. Would {price} be okay?"
+		],
+		"name": [
+			"I'm {name}, by the way.",
+			"I never told you my name. I'm {name}."
+		],
+		"like": [
+			"I've always liked {taste}. My grandfather gave me my first one.",
+			"If you ever get more {taste}, tell me. I can't get enough of them."
+		],
+		"chat": [
+			"My daughter moved out last month. The house is so quiet now.",
+			"Have you been to the bakery today? They have fresh rolls.",
+			"My neighbor collects cards, too. We trade on Sundays.",
+			"I used to play cards with my father every evening.",
+			"They're fixing the road by the square. It's so loud."
+		],
+		"deal": [
+			"{price}? Oh, all right. It's worth it.",
+			"Yes, I can do {price}.",
+			"All right, {price}. My {spouse} doesn't need to know."
+		],
+		"close": [
+			"How about we meet at {price}?",
+			"That's a little more than I wanted to spend. {price}?"
+		],
+		"mid": [
+			"Oh, no, that's too much. I was going to spend {price}.",
+			"That's too much for me. I was thinking {price}."
+		],
+		"final": [
+			"I really can't go over {price}. I still have to buy groceries.",
+			"{price}, and that's all I have with me."
+		],
+		"nosale": [
+			"Oh, is that one not for sale? That's too bad.",
+			"That's all right. I'll find something else."
+		],
+		"drop": [
+			"My grandson got jam on this card. Is there anything you can do?",
+			"I found this card in a drawer. It's in bad shape. Could you restore it?"
+		],
+		"fixed": [
+			"Oh, it's beautiful! I thought it was ruined. Thank you!",
+			"It looks just like it used to. Thank you so much!"
+		],
+		"late": [
+			"I thought you'd forgotten about me! But it looks wonderful.",
+			"Well, it took a few extra days, but it's lovely. Thank you."
+		],
+		"suits": [
+			"Oh, yes, that's lovely! I'll take that one, too.",
+			"That's exactly what I had in mind. Put it with the others, please."
+		]
+	},
+	"direct": {
+		"word": "Gets to the point",
+		"ages": "ymo",
+		"hi": [
+			"Afternoon.",
+			"Hi. Just having a look.",
+			"Hello. Are you the owner?"
+		],
+		"hi2": [
+			"Hey. Me again.",
+			"Hi. Did you get anything new?",
+			"Afternoon. Good to see you."
+		],
+		"browse": [
+			"Good selection.",
+			"This one's all right.",
+			"Let's see what you have."
+		],
+		"look": [
+			"Nothing I need right now.",
+			"I'll pass today. Thanks.",
+			"Not what I'm looking for. See you."
+		],
+		"dear": [
+			"Too expensive.",
+			"I'm not paying that much for a card."
+		],
+		"none": [
+			"No {want}? Okay. I'll check back.",
+			"You should stock more {want}."
+		],
+		"wait": [
+			"This is taking too long. I'll come back another day.",
+			"I can't wait around. Sorry."
+		],
+		"bye": [
+			"Thanks.",
+			"Good. See you around.",
+			"Thanks. Take care."
+		],
+		"take_hi": [
+			"I want the {card}. {price}?",
+			"I'll take the {card}. {price} sounds right to me."
+		],
+		"take_mid": [
+			"I'll give you {price} for the {card}.",
+			"The {card}. Would you take {price}?"
+		],
+		"take_lo": [
+			"I don't need the {card}, but I'd take it for {price}.",
+			"{price} for the {card}. That's what it's worth to me."
+		],
+		"many_hi": [
+			"I'll take all of these. {price}?",
+			"All of these. {price} seems fair."
+		],
+		"many_mid": [
+			"{price} for all of them. What do you say?",
+			"I'll take these. Can you do {price}?"
+		],
+		"many_lo": [
+			"I'd take all of them for {price}. Not more.",
+			"{price} for the lot. If not, I'll just take one next time."
+		],
+		"goods": [
+			"Just this.",
+			"I need one of these. Thanks."
+		],
+		"exact": [
+			"That's the one. The {card}. Does {price} work for you?",
+			"The {card}. I've been looking for that. {price}?"
+		],
+		"name": [
+			"I'm {name}.",
+			"My name's {name}."
+		],
+		"like": [
+			"I collect {taste}. That's about it.",
+			"Mostly {taste}. I don't need the rest."
+		],
+		"chat": [
+			"I drive a delivery cart. Long days.",
+			"I don't know much about cards. I just buy what I like.",
+			"You keep a clean shop. I appreciate that.",
+			"I used to buy at Vellum & Vane. Your prices are better."
+		],
+		"deal": [
+			"{price}. Fine.",
+			"Okay. {price}.",
+			"Deal. {price}."
+		],
+		"close": [
+			"{price}. Meet me there.",
+			"I can do {price}."
+		],
+		"mid": [
+			"No. {price}.",
+			"Too much. I'm staying at {price}.",
+			"That's not worth it to me. {price}."
+		],
+		"final": [
+			"{price}. That's my last offer.",
+			"I'm not going over {price}."
+		],
+		"nosale": [
+			"Okay. Your choice.",
+			"All right, then."
+		],
+		"drop": [
+			"This one got wet. Can you fix it?",
+			"Somebody stepped on this. What would it cost to fix it?"
+		],
+		"fixed": [
+			"Good work. Thanks.",
+			"Looks like new. Well done."
+		],
+		"late": [
+			"You're late with this. It does look good, though.",
+			"I expected it sooner. Good work anyway."
+		],
+		"suits": [
+			"That works. I'll take it.",
+			"Good one. Add it to the rest."
+		]
+	},
+	"polite": {
+		"word": "Polite",
+		"ages": "mo",
+		"hi": [
+			"Good afternoon.",
+			"Hello. I hope I'm not disturbing you.",
+			"Good afternoon. May I have a look?"
+		],
+		"hi2": [
+			"Good afternoon. It's nice to see you again.",
+			"Hello again. I hope you're well."
+		],
+		"browse": [
+			"What a lovely card.",
+			"The printing is very good.",
+			"These are very well made."
+		],
+		"look": [
+			"Thank you for letting me look around.",
+			"I won't buy anything today, but thank you.",
+			"I'd like to think about it. Good day."
+		],
+		"dear": [
+			"I'm afraid that's more than I can spend.",
+			"It's a beautiful card, but it's too expensive for me."
+		],
+		"none": [
+			"I was hoping to find {want}. Perhaps another day.",
+			"It's a pity you don't have {want} today."
+		],
+		"wait": [
+			"I'm sorry, but I have to leave now.",
+			"I'm afraid I can't wait any longer."
+		],
+		"bye": [
+			"Thank you very much.",
+			"Thank you. I wish you a pleasant day.",
+			"It was a pleasure. Goodbye."
+		],
+		"take_hi": [
+			"I would very much like the {card}. Would {price} be acceptable?",
+			"I'd be happy to pay {price} for the {card}."
+		],
+		"take_mid": [
+			"I'm interested in the {card}. Would you accept {price}?",
+			"May I have the {card} for {price}?"
+		],
+		"take_lo": [
+			"I'd consider the {card} at {price}, but not for more.",
+			"The {card} is nice, but I can only offer {price}."
+		],
+		"many_hi": [
+			"I'd like to buy all of these. Would {price} be all right?",
+			"These are all very nice. May I offer {price}?"
+		],
+		"many_mid": [
+			"Would you accept {price} for all of these?",
+			"I'd like to offer {price} for these."
+		],
+		"many_lo": [
+			"I could take all of them for {price}, if that's possible.",
+			"I'm afraid I can't offer more than {price} for these."
+		],
+		"goods": [
+			"Only this, please. Thank you.",
+			"I'd like this, please."
+		],
+		"exact": [
+			"I've been looking for the {card} for a long time. Would {price} be all right?",
+			"The {card}! That's the one I hoped to find. May I offer {price}?"
+		],
+		"name": [
+			"My name is {name}, by the way.",
+			"I'm {name}. It's nice to meet you."
+		],
+		"like": [
+			"I'm especially fond of {taste}.",
+			"I have a small collection of {taste}."
+		],
+		"chat": [
+			"I've lived in this town for thirty years.",
+			"My {spouse} and I play cards every Sunday.",
+			"It's nice to see young people playing cards again.",
+			"I take a walk every afternoon, and your shop is right on my way."
+		],
+		"deal": [
+			"{price} is quite all right.",
+			"Very well, {price}.",
+			"I can agree to {price}."
+		],
+		"close": [
+			"Would you consider {price}?",
+			"Perhaps we could agree on {price}."
+		],
+		"mid": [
+			"I'm sorry, that's more than I can pay. I can offer {price}.",
+			"That's a little high for me. I'd prefer {price}."
+		],
+		"final": [
+			"I'm afraid {price} is my final offer.",
+			"I'm sorry, but I can't pay more than {price}."
+		],
+		"nosale": [
+			"I understand. Thank you anyway.",
+			"Of course. Perhaps another time."
+		],
+		"drop": [
+			"This card belonged to my father. It's in poor condition. Could you restore it?",
+			"I'm afraid this card is torn. Could you repair it?"
+		],
+		"fixed": [
+			"You've done beautiful work. Thank you.",
+			"I didn't think it could be saved. Thank you very much."
+		],
+		"late": [
+			"It took a little longer than we agreed, but the work is excellent.",
+			"Thank you for finishing it. I had begun to worry."
+		],
+		"suits": [
+			"That's very nice. I'll take that one as well.",
+			"Yes, that's what I had in mind. I'll take it, please."
+		]
+	},
+	"fan": {
+		"word": "Loves cards",
+		"ages": "ym",
+		"hi": [
+			"Wow, you have a lot of cards!",
+			"Hi! I heard you print your own cards.",
+			"Hey! Do you have any new ones?"
+		],
+		"hi2": [
+			"I came straight here after work. What's new?",
+			"Hi! I've been looking forward to this all day.",
+			"Hey! Did you print anything new?"
+		],
+		"browse": [
+			"Look at the colors on this one!",
+			"I don't have this one yet.",
+			"This one would be great in my deck.",
+			"The art is so good."
+		],
+		"look": [
+			"I have most of these already. I'll check back next week!",
+			"I want to save up for something big. See you!",
+			"I need to check what I have at home first."
+		],
+		"dear": [
+			"I really want it, but I can't afford it yet.",
+			"That's a great card. I have to save up first."
+		],
+		"none": [
+			"No {want}? I was really hoping for one.",
+			"Please get some {want}! I'd buy them right away."
+		],
+		"wait": [
+			"I have to go, sorry. Please keep it for me!",
+			"I'm late already. I'll come back tomorrow!"
+		],
+		"bye": [
+			"Thanks! I can't wait to play with this.",
+			"This is great. Thank you!",
+			"Thanks! I'm putting it in a sleeve right away."
+		],
+		"take_hi": [
+			"The {card}! I need it for my collection. Can I have it for {price}?",
+			"I've never seen the {card} in a shop before. I'll give you {price} for it!"
+		],
+		"take_mid": [
+			"I want to try the {card} in my deck. Would you take {price}?",
+			"The {card} looks good. How about {price}?"
+		],
+		"take_lo": [
+			"I already have a {card}, but I'd take a second one for {price}.",
+			"I'm trying to spend less on cards. {price} for the {card}?"
+		],
+		"many_hi": [
+			"I need all of these! Is {price} okay?",
+			"These would complete a page in my binder. Can I have them for {price}?"
+		],
+		"many_mid": [
+			"Could I get all of these for {price}?",
+			"I'd like to take these. Would {price} work?"
+		],
+		"many_lo": [
+			"I have some of these already, but for {price} I'd take them all.",
+			"My budget is {price} for all of these. Is that okay?"
+		],
+		"goods": [
+			"I need this for my new cards.",
+			"Just this. I go through a lot of sleeves."
+		],
+		"exact": [
+			"No way, you have the {card}! I've been looking for it for months. Is {price} okay?",
+			"The {card}! That's the last one I was missing. Can I have it for {price}?"
+		],
+		"name": [
+			"I'm {name}, by the way!",
+			"Hi, I'm {name}!"
+		],
+		"like": [
+			"My favorites are {taste}. I want to get all of them.",
+			"I'm trying to collect all the {taste}."
+		],
+		"chat": [
+			"I opened three packs last week and got three of the same card.",
+			"I play at the Gilded Hand on Wednesdays. You should come.",
+			"I've been collecting since I was six.",
+			"I rebuilt my deck again last night. It took me four hours.",
+			"Do you ever keep the good ones for yourself?"
+		],
+		"deal": [
+			"{price}? Yes! It's worth it.",
+			"Okay, {price}. I really want it.",
+			"Deal! {price}."
+		],
+		"close": [
+			"Could you do {price}? Then I still have a little left.",
+			"Almost. How about {price}?"
+		],
+		"mid": [
+			"I can't spend that much on one card. {price}?",
+			"I want it, but not for that. I can do {price}."
+		],
+		"final": [
+			"{price} is all I have. I'm sorry.",
+			"I can't go over {price}, even for this one."
+		],
+		"nosale": [
+			"Aw, okay. I understand if you want to keep it.",
+			"Oh. Let me know if you change your mind!"
+		],
+		"drop": [
+			"My favorite card got wet. Please tell me you can fix it.",
+			"My friend bent this one. Can you make it flat again?"
+		],
+		"fixed": [
+			"You saved it! Thank you, thank you!",
+			"It looks better than before! Thank you!"
+		],
+		"late": [
+			"I checked every day! But it looks amazing. Thank you.",
+			"Finally! I missed this card."
+		],
+		"suits": [
+			"Yes! That's a great one. I'm taking it, too.",
+			"Oh, I want that one. Add it to the rest!"
+		]
+	},
+	"careful": {
+		"word": "Careful with money",
+		"ages": "ymo",
+		"hi": [
+			"Hi. What do your cheapest cards cost?",
+			"Hello. I'm only looking for now.",
+			"Hi. Do you ever have a sale?"
+		],
+		"hi2": [
+			"Hi. Any good deals today?",
+			"Hello again. I saved up a little.",
+			"Hi. I have a little money to spend today."
+		],
+		"browse": [
+			"That's a fair price.",
+			"I'd have to think about that one.",
+			"How much is this one?"
+		],
+		"look": [
+			"I'd better not spend anything today.",
+			"I'll wait until after payday.",
+			"I want to compare prices first. Thanks."
+		],
+		"dear": [
+			"That's over my budget.",
+			"I can't justify that price. Sorry."
+		],
+		"none": [
+			"No {want}? Then I'll save my money for now.",
+			"I set money aside for {want}. I'll try again."
+		],
+		"wait": [
+			"I can't wait any longer. Sorry.",
+			"I have to get back to work."
+		],
+		"bye": [
+			"Thank you. That was a good price.",
+			"Thanks. That's it for this month.",
+			"Thank you. I'm happy with it."
+		],
+		"take_hi": [
+			"I saved up for the {card}. I can pay {price}.",
+			"I've thought about it, and I want the {card}. Is {price} okay?"
+		],
+		"take_mid": [
+			"I'd like the {card}, but I have to watch my money. Would you take {price}?",
+			"Could you let me have the {card} for {price}?"
+		],
+		"take_lo": [
+			"I don't want to spend much today. {price} for the {card}?",
+			"The {card} would have to be {price}, or I can't do it."
+		],
+		"many_hi": [
+			"I planned to buy a few today. Is {price} okay for these?",
+			"I saved up for these. I can pay {price}."
+		],
+		"many_mid": [
+			"Is there a discount if I take all of these? I was thinking {price}.",
+			"Could you do {price} for all of them?"
+		],
+		"many_lo": [
+			"I can only take all of them if it's {price}.",
+			"{price} is all I wanted to spend today. Would that be okay for these?"
+		],
+		"goods": [
+			"Just this, please. It'll last me a while.",
+			"Only this. Thank you."
+		],
+		"exact": [
+			"I put money aside for the {card}, and you have it! Is {price} okay?",
+			"The {card} is the one I was saving for. Can I have it for {price}?"
+		],
+		"name": [
+			"I'm {name}, by the way.",
+			"My name's {name}."
+		],
+		"like": [
+			"When I buy cards, I buy {taste}.",
+			"I only collect {taste}. Otherwise it gets too expensive."
+		],
+		"chat": [
+			"I give myself a little money for cards every month.",
+			"Everything gets more expensive. Your prices are all right, though.",
+			"I sold some old cards last month. Now I have room for new ones.",
+			"I have two kids, so I have to be careful with money."
+		],
+		"deal": [
+			"{price}. Okay, that's still within my budget.",
+			"All right, {price}. I can manage that.",
+			"{price}. Fine, but that's it for today."
+		],
+		"close": [
+			"Could we make it {price}?",
+			"If you can do {price}, I'll take it."
+		],
+		"mid": [
+			"That's over my budget. I can pay {price}.",
+			"No, I can't spend that. {price}."
+		],
+		"final": [
+			"I only have {price} for this. That's all.",
+			"{price}. I can't pay more, I'm sorry."
+		],
+		"nosale": [
+			"That's fine. I'll save the money.",
+			"Okay. Thanks anyway."
+		],
+		"drop": [
+			"Is it cheaper to fix this card than to buy a new one?",
+			"This card is torn, but I don't want to throw it away. Can you fix it?"
+		],
+		"fixed": [
+			"That was worth the money. Thank you.",
+			"It looks like new. I'm glad I didn't throw it away."
+		],
+		"late": [
+			"It took longer than you said, but it's good work.",
+			"I thought it would be done sooner. It looks good, though."
+		],
+		"suits": [
+			"I can afford that one. I'll take it, too.",
+			"That's a good one. Okay, I'll take it."
+		]
+	},
+	"expert": {
+		"word": "Knows a lot about cards",
+		"ages": "mo",
+		"hi": [
+			"Good afternoon. I hear your cards are well made.",
+			"Hello. I'd like to see your better cards.",
+			"Hi. I've been collecting for twenty years."
+		],
+		"hi2": [
+			"Hello. What have you printed since last time?",
+			"Good to see you. Do you have anything interesting?"
+		],
+		"browse": [
+			"Good paper. Clean edges.",
+			"The colors are strong on this one.",
+			"This one is hard to find."
+		],
+		"look": [
+			"I already own these. I'll check back.",
+			"Nothing I'm missing today. Nice cards, though.",
+			"I'd like to see a few more Rares next time."
+		],
+		"dear": [
+			"I know what it's worth, but I can't spend that today.",
+			"That's too much for me right now."
+		],
+		"none": [
+			"I'm looking for {want}. You don't have any at the moment.",
+			"Let me know when you print {want}."
+		],
+		"wait": [
+			"I have an appointment. I'll come back another day.",
+			"I'm afraid I have to go."
+		],
+		"bye": [
+			"Thank you. It's a good print.",
+			"Good doing business with you.",
+			"Thanks. This goes straight into the binder."
+		],
+		"take_hi": [
+			"This {card} is in great condition. I'd pay {price}.",
+			"I've been missing the {card}. Is {price} all right?"
+		],
+		"take_mid": [
+			"I'll offer you {price} for the {card}.",
+			"The {card} is a good card. Would you take {price}?"
+		],
+		"take_lo": [
+			"I already have the {card}, but I could use a spare. {price}?",
+			"The {card} isn't hard to find. I'd pay {price}."
+		],
+		"many_hi": [
+			"These would fill some gaps in my collection. {price} for all of them?",
+			"All good prints. I'd pay {price} for these."
+		],
+		"many_mid": [
+			"I can offer {price} for all of these.",
+			"Would you take {price} if I buy all of them?"
+		],
+		"many_lo": [
+			"I have most of these. I'd take the lot for {price}.",
+			"For this many, I'd expect a better price. {price}?"
+		],
+		"goods": [
+			"I need something to protect the new ones.",
+			"Just this, please."
+		],
+		"exact": [
+			"The {card}. I've been looking for a clean copy for a long time. {price}?",
+			"That's the {card} I was missing. Would {price} work for you?"
+		],
+		"name": [
+			"I'm {name}, by the way.",
+			"My name is {name}."
+		],
+		"like": [
+			"I specialize in {taste}.",
+			"My collection is mostly {taste}."
+		],
+		"chat": [
+			"Keep your cards out of the sun. The colors fade.",
+			"A good cut makes a big difference in price.",
+			"I sold a card last year, and I still regret it.",
+			"The Regional Championship is every tenth day. The level is very high.",
+			"Most people don't sleeve their Commons. I think they should."
+		],
+		"deal": [
+			"{price} is a fair price.",
+			"Agreed. {price}.",
+			"I can live with {price}."
+		],
+		"close": [
+			"I'd say {price} is closer to what I want to pay.",
+			"We're not far apart. {price}?"
+		],
+		"mid": [
+			"That's the full price, and I rarely pay that. {price}.",
+			"I know what it sells for. I'll stay at {price}."
+		],
+		"final": [
+			"{price} is my final offer.",
+			"I won't go over {price}."
+		],
+		"nosale": [
+			"I understand. I have a few I'd never sell, either.",
+			"All right. Keep me in mind if you sell it."
+		],
+		"drop": [
+			"This is an old print with water damage. Do you think you can restore it?",
+			"There's a crease across this one. Can you get it out?"
+		],
+		"fixed": [
+			"Excellent work. I can't find the crease.",
+			"That's a professional job. Thank you."
+		],
+		"late": [
+			"It's late, but you didn't rush it. That's what matters.",
+			"You took your time, and it shows. Good work."
+		],
+		"suits": [
+			"Good eye. I'll take that one, too.",
+			"Yes, that's one I'm missing. I'll take it."
+		]
+	},
+	"easy": {
+		"word": "Easygoing",
+		"ages": "ymo",
+		"hi": [
+			"Hey.",
+			"Hi. Nice day, isn't it?",
+			"Hey there. I've never been in here before."
+		],
+		"hi2": [
+			"Hey, I'm back.",
+			"Hi. I had some time, so I thought I'd come by.",
+			"Hey. How's it going?"
+		],
+		"browse": [
+			"Cool.",
+			"This one's funny.",
+			"I like the look of this one."
+		],
+		"look": [
+			"I think I'm good for today. See you.",
+			"I was just passing the time. Thanks!",
+			"Maybe next week."
+		],
+		"dear": [
+			"Wow, okay. That's a bit much for me.",
+			"Nice card, but I don't have that kind of money."
+		],
+		"none": [
+			"No {want}? No worries.",
+			"I'll look for {want} another time."
+		],
+		"wait": [
+			"I'm going to get something to eat. See you later.",
+			"I don't have that much time. Maybe tomorrow."
+		],
+		"bye": [
+			"Thanks! Take it easy.",
+			"Cool, thanks. See you around.",
+			"Thanks. That was easy."
+		],
+		"take_hi": [
+			"I really like the {card}. {price}?",
+			"The {card} is great. I'd pay {price} for it."
+		],
+		"take_mid": [
+			"Could I get the {card} for {price}?",
+			"I'll take the {card}, if {price} is okay."
+		],
+		"take_lo": [
+			"I don't know, maybe the {card}? For {price} I'd say yes.",
+			"The {card} is okay. I'd pay {price}."
+		],
+		"many_hi": [
+			"I like all of these. {price}?",
+			"Let's do all of these. Is {price} good?"
+		],
+		"many_mid": [
+			"Would {price} be okay for these?",
+			"How about {price} for all of them?"
+		],
+		"many_lo": [
+			"For {price} I'd take all of them. Otherwise it's fine.",
+			"I just grabbed a few. {price}?"
+		],
+		"goods": [
+			"Just this, thanks.",
+			"I'll take this one."
+		],
+		"exact": [
+			"Oh nice, you have the {card}. I wanted that one. {price}?",
+			"The {card}! Somebody told me you might have it. Is {price} okay?"
+		],
+		"name": [
+			"I'm {name}, by the way.",
+			"Hey, I'm {name}."
+		],
+		"like": [
+			"I like {taste}. No real reason.",
+			"{taste} are my thing, I guess."
+		],
+		"chat": [
+			"I had the day off, so I slept until noon.",
+			"My friends and I play cards on Friday nights. It's more talking than playing.",
+			"I like walking around town in the afternoon.",
+			"I'm not very good at the game, but it's fun."
+		],
+		"deal": [
+			"{price}? Sure, why not.",
+			"Yeah, {price} is fine.",
+			"Okay, {price}."
+		],
+		"close": [
+			"How about {price}?",
+			"Make it {price}, and we're good."
+		],
+		"mid": [
+			"Nah, that's too much. {price}?",
+			"I'd rather stay around {price}."
+		],
+		"final": [
+			"{price}, and that's it. Sorry.",
+			"I'm not going higher than {price}."
+		],
+		"nosale": [
+			"No problem.",
+			"Okay, that's fine."
+		],
+		"drop": [
+			"I left this in my pocket, and it went through the wash. Can you fix it?",
+			"My dog got hold of this card. Can you do anything?"
+		],
+		"fixed": [
+			"Wow, that looks good. Thanks!",
+			"I didn't think that would work. Thanks!"
+		],
+		"late": [
+			"I kind of forgot about it myself. It looks great, though.",
+			"No worries about the wait. Nice work."
+		],
+		"suits": [
+			"Yeah, that's it. I'll take that one, too.",
+			"Nice, I'll take it."
+		]
+	},
+	"busy": {
+		"word": "Always in a hurry",
+		"ages": "ym",
+		"hi": [
+			"Hi. I only have a few minutes.",
+			"Hello! I'm on my break.",
+			"Hi. I need to be quick today."
+		],
+		"hi2": [
+			"Hi again. I'm in a hurry, as usual.",
+			"Hey. I have ten minutes before I have to be back."
+		],
+		"browse": [
+			"Okay, what do we have here?",
+			"That one's nice.",
+			"Let me see."
+		],
+		"look": [
+			"I don't have time to decide today. I'll be back.",
+			"I have to get back to work. Bye!",
+			"Nothing today. Thanks!"
+		],
+		"dear": [
+			"That's too much. Maybe another time.",
+			"I can't spend that today."
+		],
+		"none": [
+			"No {want}? Okay, I have to run.",
+			"I was hoping for {want}. Next time, then."
+		],
+		"wait": [
+			"I'm sorry, my break is over.",
+			"I can't be late again. I have to go."
+		],
+		"bye": [
+			"Great, thanks! I have to run.",
+			"Thank you! Bye!",
+			"Thanks, that was quick."
+		],
+		"take_hi": [
+			"The {card}, please. {price}? I've wanted it for a while.",
+			"I saw the {card} last time, and I kept thinking about it. {price}?"
+		],
+		"take_mid": [
+			"I'll take the {card}. Is {price} okay?",
+			"The {card} for {price}? I'm in a bit of a hurry."
+		],
+		"take_lo": [
+			"I saw the {card} just now. I'd pay {price}, no more.",
+			"If it's {price}, I'll take the {card}. Otherwise I have to go."
+		],
+		"many_hi": [
+			"All of these, please. {price}?",
+			"I want all of these. Does {price} work?"
+		],
+		"many_mid": [
+			"Can I have all of these for {price}?",
+			"{price} for everything? I don't have much time."
+		],
+		"many_lo": [
+			"I'd take them all for {price}. I can't spend more right now.",
+			"{price} for all of them, or I'll come back another day."
+		],
+		"goods": [
+			"Just this, please.",
+			"This one, please. I have to get back."
+		],
+		"exact": [
+			"You have the {card}! That saves me a lot of time. {price}?",
+			"The {card}! That's what I came for. Is {price} okay?"
+		],
+		"name": [
+			"I'm {name}, by the way.",
+			"Hi, I'm {name}."
+		],
+		"like": [
+			"I like {taste}. I grab one whenever I can.",
+			"If you have {taste}, I'm interested."
+		],
+		"chat": [
+			"I work at the infirmary. It's been a long week.",
+			"I have three deliveries left today.",
+			"I have a day off next week. Finally.",
+			"I used to have time to play. Now I just collect."
+		],
+		"deal": [
+			"{price}. Okay, done.",
+			"Sure, {price}.",
+			"{price} is fine. Thanks."
+		],
+		"close": [
+			"Can we do {price}?",
+			"{price}, and I'll take it right now."
+		],
+		"mid": [
+			"That's too much. {price}?",
+			"No, I have to stay at {price}."
+		],
+		"final": [
+			"{price}. I really have to go.",
+			"That's it, {price}. I can't do more."
+		],
+		"nosale": [
+			"Okay. I have to go anyway.",
+			"No problem. Bye!"
+		],
+		"drop": [
+			"I need this card fixed. Can I leave it with you?",
+			"This got bent in my bag. Can you fix it by next week?"
+		],
+		"fixed": [
+			"That looks great. Thank you!",
+			"Perfect. Thanks for taking care of it."
+		],
+		"late": [
+			"I needed this last week, but it looks good. Thanks.",
+			"Better late than never. Thank you."
+		],
+		"suits": [
+			"Yes, that one. Add it, please.",
+			"Good idea. I'll take that one, too."
+		]
+	},
+	"kid": {
+		"word": "Excited",
+		"ages": "",
+		"kind": "kid",
+		"hi": [
+			"Hi! Can I look around?",
+			"Hi! You have so many cards!",
+			"Hello! I have my own money today."
+		],
+		"hi2": [
+			"Hi, it's me again!",
+			"I came right after school!",
+			"Hi! Do you have new ones?"
+		],
+		"browse": [
+			"This one looks so cool!",
+			"I want this one!",
+			"Look how big that one is!"
+		],
+		"look": [
+			"I don't have enough money today. Bye!",
+			"I have to ask my mom first.",
+			"I only wanted to look. Bye!"
+		],
+		"dear": [
+			"I don't have that much money.",
+			"That one costs too much for me."
+		],
+		"none": [
+			"There's nothing for me today. Bye!",
+			"I'll come back when you have more cards."
+		],
+		"wait": [
+			"I have to go home now. My mom is waiting.",
+			"I have to be home for dinner. Bye!"
+		],
+		"bye": [
+			"Thank you! I'm going to show my friends!",
+			"Thanks! Bye!",
+			"Yay! Thank you!"
+		],
+		"take_hi": [
+			"I want the {card} so much! Is {price} enough?",
+			"Can I have the {card}? I saved up for it! Is {price} okay?"
+		],
+		"take_mid": [
+			"Can I have the {card} for {price}?",
+			"I want the {card}, please. Is {price} okay?"
+		],
+		"take_lo": [
+			"I like the {card}. Can I have it for {price}? I want to buy candy, too.",
+			"Can I get the {card} for {price}? I already have one like it."
+		],
+		"many_hi": [
+			"I want all of these! Is {price} enough?",
+			"Can I have all of these for {price}? Please?"
+		],
+		"many_mid": [
+			"Can I have these for {price}?",
+			"I want these, please. Is {price} okay?"
+		],
+		"many_lo": [
+			"Can I have all of these for {price}? If not, I'll put some back.",
+			"Is {price} enough for all of these?"
+		],
+		"goods": [
+			"Can I have this, please?",
+			"I want to buy this!"
+		],
+		"exact": [
+			"You have the {card}! I've wanted it forever! Is {price} okay?",
+			"That's the one my friend has! The {card}! Can I have it for {price}?"
+		],
+		"name": [
+			"I'm {name}!",
+			"My name is {name}!"
+		],
+		"like": [
+			"I like {taste} best!",
+			"{taste} are my favorite!"
+		],
+		"chat": [
+			"We had a test today. I think I did okay.",
+			"My friend has a holo. I want one, too.",
+			"I played cards at recess. I won twice!",
+			"My mom says I can buy one card a week.",
+			"When I grow up, I want to have a card shop, too.",
+			"My brother always wants to trade, but his cards are all bent."
+		],
+		"deal": [
+			"Okay! {price}!",
+			"Yes! {price} is okay!",
+			"{price}? I have enough! Yes!"
+		],
+		"close": [
+			"Can I pay {price}?",
+			"That's almost all my money. {price}?"
+		],
+		"mid": [
+			"That's too much. Can I have it for {price}?",
+			"I can't pay that much. {price}?"
+		],
+		"final": [
+			"I only have {price}. I counted it.",
+			"{price} is all the money I have."
+		],
+		"nosale": [
+			"Oh. Okay.",
+			"Aw. Okay, then."
+		],
+		"drop": [
+			"My card got wet. Can you fix it?",
+			"My little sister drew on my card. Can you clean it?"
+		],
+		"fixed": [
+			"It looks new again! Thank you!",
+			"You fixed it! Thank you so much!"
+		],
+		"late": [
+			"Is it done? Yay! Thank you!",
+			"I waited so long, but it looks great! Thank you!"
+		],
+		"suits": [
+			"Yes! I want that one, too!",
+			"That one is so cool! I'll take it!"
+		]
+	},
+	"kid_shy": {
+		"word": "Shy",
+		"ages": "",
+		"kind": "kid",
+		"hi": [
+			"Hello. Can I look at the cards?",
+			"Hi. I won't touch anything.",
+			"Hello."
+		],
+		"hi2": [
+			"Hi. Do you remember me?",
+			"Hello. I came back.",
+			"Hi."
+		],
+		"browse": [
+			"This one is pretty.",
+			"I like this one.",
+			"That one looks nice."
+		],
+		"look": [
+			"I'm only looking. Thank you.",
+			"I have to go home now. Bye."
+		],
+		"dear": [
+			"I don't have enough money.",
+			"That's too expensive for me."
+		],
+		"none": [
+			"I didn't find one I can afford. Bye.",
+			"Maybe next time. Bye."
+		],
+		"wait": [
+			"I have to go home. Sorry.",
+			"My dad is waiting for me outside."
+		],
+		"bye": [
+			"Thank you very much.",
+			"Thank you. Bye.",
+			"Thank you! I'll take good care of it."
+		],
+		"take_hi": [
+			"I really want the {card}. Is {price} enough?",
+			"Can I please have the {card}? Is {price} okay?"
+		],
+		"take_mid": [
+			"Can I have the {card}, please? Is {price} okay?",
+			"I'd like the {card}. Can I pay {price}?"
+		],
+		"take_lo": [
+			"Maybe the {card}? For {price}?",
+			"Would {price} be enough for the {card}?"
+		],
+		"many_hi": [
+			"Can I please have all of these? Is {price} okay?",
+			"I want all of these. Is {price} enough?"
+		],
+		"many_mid": [
+			"Can I have these for {price}?",
+			"Is {price} okay for these?"
+		],
+		"many_lo": [
+			"Can I get all of these for {price}? I don't want to spend more.",
+			"Is {price} enough for these?"
+		],
+		"goods": [
+			"This one, please.",
+			"Can I buy this, please?"
+		],
+		"exact": [
+			"You have the {card}! That's the one I wanted. Is {price} okay?",
+			"The {card}! I hoped you'd have it. Can I have it for {price}?"
+		],
+		"name": [
+			"My name is {name}.",
+			"I'm {name}."
+		],
+		"like": [
+			"I like {taste} the most.",
+			"My favorites are {taste}."
+		],
+		"chat": [
+			"I have a binder at home. It's almost full.",
+			"My dad plays cards with me on Sundays.",
+			"I like to draw the creatures at home.",
+			"I'm not very good at the game yet.",
+			"My teacher has cards, too. She showed us one."
+		],
+		"deal": [
+			"Okay. {price}.",
+			"Yes, I can pay {price}."
+		],
+		"close": [
+			"Can I pay {price}?",
+			"Is {price} okay, too?"
+		],
+		"mid": [
+			"That's too much for me. Can I pay {price}?",
+			"I don't have that much. Is {price} okay?"
+		],
+		"final": [
+			"I only have {price}. Sorry.",
+			"That's all I have. {price}."
+		],
+		"nosale": [
+			"Okay. Sorry.",
+			"That's okay."
+		],
+		"drop": [
+			"My card got dirty. Can you clean it, please?",
+			"I bent my card by accident. Can you fix it?"
+		],
+		"fixed": [
+			"It's so clean now! Thank you.",
+			"Thank you for fixing it. It looks really nice."
+		],
+		"late": [
+			"Is my card ready? Oh, it looks nice! Thank you.",
+			"I asked my dad every day if it was ready. Thank you!"
+		],
+		"suits": [
+			"Yes, please! I want that one, too.",
+			"Oh, that's nice. Can I have it, too?"
+		]
+	},
+	"patron": {
+		"word": "Used to the best",
+		"ages": "",
+		"kind": "patron",
+		"hi": [
+			"Good afternoon. I'm told you sell very good cards.",
+			"Good afternoon. Please show me your best cards.",
+			"Hello. A friend recommended your shop."
+		],
+		"hi2": [
+			"Good afternoon. I was pleased with my last purchase.",
+			"Hello again. Do you have anything special today?"
+		],
+		"browse": [
+			"Very good work.",
+			"I like this one.",
+			"This would look good in my study."
+		],
+		"look": [
+			"Thank you. I didn't find what I was looking for.",
+			"I'll come back when you have something new."
+		],
+		"dear": [
+			"That's more than I planned to spend today.",
+			"That price is too high, even for me."
+		],
+		"none": [
+			"I was hoping to find {want}.",
+			"I'll come back when you have {want}."
+		],
+		"wait": [
+			"I'm afraid I have another appointment.",
+			"I can't wait any longer. Good day."
+		],
+		"bye": [
+			"Thank you. I'm very pleased with it.",
+			"Thank you. Good day.",
+			"It was a pleasure doing business with you."
+		],
+		"take_hi": [
+			"The {card} is exceptional. I can offer you {price}.",
+			"I'd like the {card} for my collection. Would {price} be fair?"
+		],
+		"take_mid": [
+			"I'm interested in the {card}. Shall we say {price}?",
+			"I can offer {price} for the {card}."
+		],
+		"take_lo": [
+			"The {card} is nice, but I own similar cards. {price}?",
+			"I'd take the {card} for {price}. I'm in no hurry, though."
+		],
+		"many_hi": [
+			"I'd like all of these. Would {price} be fair?",
+			"These are excellent. I'll offer {price} for all of them."
+		],
+		"many_mid": [
+			"Shall we say {price} for all of these?",
+			"I can offer {price} for these together."
+		],
+		"many_lo": [
+			"I'd take all of them for {price}, but I don't need them.",
+			"{price} for all of these. I won't go much higher."
+		],
+		"goods": [
+			"I'd like this, please.",
+			"Only this today, thank you."
+		],
+		"exact": [
+			"The {card}. I've had people looking for this one. Would {price} be fair?",
+			"You have the {card}. That's wonderful. May I offer {price}?"
+		],
+		"name": [
+			"My name is {name}.",
+			"I'm {name}, by the way."
+		],
+		"like": [
+			"I collect {taste}, and only good copies.",
+			"I have a weakness for {taste}."
+		],
+		"chat": [
+			"My guests always ask me where I buy my cards.",
+			"I travel a good deal. Few shops have cards this good.",
+			"I have a room at home just for my collection.",
+			"I prefer to buy one good card instead of ten ordinary ones."
+		],
+		"deal": [
+			"{price}. Agreed.",
+			"Very well, {price}.",
+			"{price} is fine."
+		],
+		"close": [
+			"I could agree to {price}.",
+			"Let's say {price}."
+		],
+		"mid": [
+			"No, that's too much. {price}.",
+			"I know what it's worth. {price}."
+		],
+		"final": [
+			"{price}. That is my final offer.",
+			"I won't go higher than {price}."
+		],
+		"nosale": [
+			"I see. That's a pity.",
+			"As you wish."
+		],
+		"drop": [
+			"This card has been in my family for a long time. Can you restore it?",
+			"I was told you're the best at this. Can you save this card?"
+		],
+		"fixed": [
+			"Excellent. It was worth waiting for.",
+			"Very well done. Thank you."
+		],
+		"late": [
+			"It's later than we agreed, but the work is very good.",
+			"I expected it sooner. Still, it's excellent work."
+		],
+		"suits": [
+			"An excellent choice. I'll take that one as well.",
+			"Yes, that's very good. Please add it."
+		]
+	},
+	"patron_warm": {
+		"word": "Generous",
+		"ages": "",
+		"kind": "patron",
+		"hi": [
+			"Hello! What a lovely shop.",
+			"Good afternoon! I've heard so much about your cards.",
+			"Hello! I hope you have something beautiful for me."
+		],
+		"hi2": [
+			"Hello again! I was looking forward to this.",
+			"Good to see you! What's new?"
+		],
+		"browse": [
+			"Oh, this one is beautiful.",
+			"What lovely colors.",
+			"I know someone who would love this."
+		],
+		"look": [
+			"I'll leave it for today, but I'll be back soon.",
+			"Nothing for me today, but I love your shop."
+		],
+		"dear": [
+			"Oh, that's a little too much today.",
+			"It's beautiful, but I have to say no at that price."
+		],
+		"none": [
+			"No {want} today? What a pity.",
+			"I'd love to see {want} here next time."
+		],
+		"wait": [
+			"I'm so sorry, I have to leave. I have guests tonight.",
+			"I can't stay any longer. Next time!"
+		],
+		"bye": [
+			"Thank you, I love it!",
+			"Thank you so much. See you soon!",
+			"Wonderful. Have a lovely evening!"
+		],
+		"take_hi": [
+			"I've fallen in love with the {card}. Would {price} be all right?",
+			"The {card} is so beautiful. I'd gladly pay {price}."
+		],
+		"take_mid": [
+			"I'd love to have the {card}. Would you take {price}?",
+			"The {card} is lovely. How about {price}?"
+		],
+		"take_lo": [
+			"The {card} is a present, so I don't want to spend too much. {price}?",
+			"I'm not sure about the {card}. At {price} I'd say yes."
+		],
+		"many_hi": [
+			"I can't decide, so I'll take them all. Is {price} all right?",
+			"They're all lovely. I'd gladly pay {price} for them."
+		],
+		"many_mid": [
+			"Would you take {price} for all of these?",
+			"I'd like these, please. How about {price}?"
+		],
+		"many_lo": [
+			"These are all presents. Could you do {price} for them together?",
+			"I'd take them all for {price}. Would that be possible?"
+		],
+		"goods": [
+			"Just this, please.",
+			"I need one of these. Thank you."
+		],
+		"exact": [
+			"The {card}! I've been hoping to find it. Would {price} be all right?",
+			"Oh, you have the {card}! May I have it for {price}?"
+		],
+		"name": [
+			"I'm {name}, by the way.",
+			"My name is {name}. Nice to meet you!"
+		],
+		"like": [
+			"I love {taste}. I can never have enough of them.",
+			"I'm always happy to find {taste}."
+		],
+		"chat": [
+			"I like to give cards as presents. People are always happy about them.",
+			"I'm having friends over tonight. We're going to play cards.",
+			"I think every town should have a shop like this.",
+			"I started collecting when my children moved out."
+		],
+		"deal": [
+			"{price}? Of course.",
+			"Yes, {price} is fair.",
+			"{price}. With pleasure."
+		],
+		"close": [
+			"Could we say {price}?",
+			"Almost. How about {price}?"
+		],
+		"mid": [
+			"Oh, that's too much. Could we stay at {price}?",
+			"I don't want to pay that much. {price}?"
+		],
+		"final": [
+			"I'm sorry, {price} is as high as I'll go.",
+			"{price}, and not a coin more, I'm afraid."
+		],
+		"nosale": [
+			"Oh, that's all right.",
+			"I understand. Another time."
+		],
+		"drop": [
+			"I found this card in my grandmother's things. Could you restore it for me?",
+			"This one means a lot to me. Do you think you can fix it?"
+		],
+		"fixed": [
+			"Oh, it's beautiful! Thank you so much.",
+			"You've made me very happy. Thank you!"
+		],
+		"late": [
+			"I missed it, but it was worth the wait. Thank you!",
+			"It took a little longer, but it looks wonderful."
+		],
+		"suits": [
+			"Oh, that's lovely! I'll take that one, too.",
+			"How nice! Yes, please add it."
+		]
+	}
+}

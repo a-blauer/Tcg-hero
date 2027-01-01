@@ -54,7 +54,7 @@ const KINDS := [
 	{"id": "cool", "tab": "work", "name": "Cooling Charge", "cost": {"stone": 2, "salt": 1}, "say": "Turns lava to rock you can walk on.", "danger": "lava", "tool": "volcanic"},
 	{"id": "rod", "tab": "work", "name": "Lightning Rod", "cost": {"ingot": 2}, "say": "Draws off all the lightning around it.", "prop": "dg_rod", "solid": true, "danger": "lightning", "tool": "crystal"},
 	{"id": "hatch", "tab": "mach", "name": "Stock Hatch", "cost": {"wood": 10, "ingot": 3}, "say": "Sends what you carry up to your shop from here.", "prop": "dg_hatch", "solid": true},
-	{"id": "digger", "tab": "mach", "name": "Digging Machine", "plan": "dig:digger", "cost": {"ingot": 8, "wood": 10, "gold": 800}, "say": "Digs straight on, even while you're gone. Burns coal. A better pickaxe speeds it up.", "machine": true},
+	{"id": "digger", "tab": "mach", "name": "Digging Machine", "plan": "dig:digger", "cost": {"ingot": 8, "wood": 10, "gold": 800}, "say": "Digs by itself and takes what it finds to the lift. Burns coal.", "machine": true},
 	{"id": "drill", "tab": "mach", "name": "Ore Drill", "plan": "dig:drill", "cost": {"ingot": 12, "wood": 10, "gold": 1500}, "say": "Goes next to a deep lode, and digs the ore out for you.", "machine": true},
 	{"id": "helper", "tab": "mach", "name": "Garden Helper", "plan": "dig:helper", "cost": {"ingot": 5, "wood": 10, "gel": 4, "gold": 1000}, "say": "Picks ripe beds around it and sends the crop to your shop's stock.", "machine": true},
 	{"id": "bench", "tab": "decor", "name": "Log Bench", "cost": {"wood": 2}, "say": "Somewhere to sit down.", "prop": "bench_log"},

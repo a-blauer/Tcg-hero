@@ -9,12 +9,12 @@ func setup(life: DigLife) -> void:
 	l = life; d = life.d; w = life.w
 	if Dig.lv >= DigThemes.LAST: var k: Dictionary = d.gen.caves[1]; var tl := Vector2i(int(k.at.x), int(k.at.y - k.r.y) + 1); list.append({"id": "lastwall", "kind": "wall", "pos": Dig.p_of(tl), "tile": tl, "t": {}, "cave": 2, "nodes": []})
 ## Your grandmother dug here long before you. She left a note at every landing: the first line is good to know, the second is only her.
-const NOTES := {"forest": ["Brambles only grow in the dark. Put up lights behind you.", "Found a bear asleep down here. I left it that way."], "autumn": ["If the wall hums, there are wasps in it. Use the smoker before you dig.", "The straw gets into everything. Bring a brush."],
-	"coast": ["Drops on a wall mean water behind it. Stand to one side when you break it.", "Somebody lost a whole ship down here. Don't ask me how."], "swamp": ["Never bring a torch near the green air. I miss my eyebrows.", "The mud took my left boot. If you find it, you can keep it."],
-	"fungal": ["Cut down the big mushroom first. Then the air clears by itself.", "This is the prettiest place I have ever seen. Don't stay long."], "steppe": ["When the ground shakes, get under a beam. No beam? Build one.", "I dropped my lunch into a chasm. I never heard it land."],
-	"desert": ["Loose sand fills a tunnel in no time. Beams hold it back.", "I found a bakery. The bread was not good anymore."], "barrens": ["Don't stand around in the dark here. Count your torches first.", "I don't know what these bones belonged to, and I'm fine with that."],
-	"volcanic": ["If the rock glows, there is lava behind it. Break it and run.", "You can fry an egg on the floor. I checked."], "crystal": ["Watch for the thin line. The lightning comes right after it.", "The crystals hum at night. It's a nice song."],
-	"tundra": ["Light a fire before you are cold, not after.", "My fingers are too cold to write m"]}
+const NOTES := {"forest": ["Brambles only grow in the dark. Put up lights behind you.", "There are bears down here. Don't wake them up if you can help it."], "autumn": ["If the wall hums, there are wasps in it. Use the smoker before you dig.", "It's easy to get lost down here. Put up lights on your way."],
+	"coast": ["Drops on a wall mean water behind it. Stand to one side when you break it.", "There is a whole ship down here. I don't know how it got here."], "swamp": ["Never bring a torch near the green air. It explodes.", "The mud is deeper than it looks. Go around it."],
+	"fungal": ["Cut down the big mushroom first. Then the air clears by itself.", "It's pretty down here, but don't breathe in the spores."], "steppe": ["When the ground shakes, get under a beam. No beam? Build one.", "Some of these chasms have no bottom. Build a way across."],
+	"desert": ["Loose sand fills a tunnel in no time. Beams hold it back.", "People used to live here. There are whole streets under the sand."], "barrens": ["Don't stand around in the dark here. Count your torches first.", "The ghosts only come in the dark."],
+	"volcanic": ["If the rock glows, there is lava behind it. Break it and run.", "It's so hot down here. Take a break now and then."], "crystal": ["Watch for the thin line. The lightning comes right after it.", "I've never seen so many crystals in one place."],
+	"tundra": ["Light a fire before you are cold, not after.", "Bring enough wood for a fire."]}
 const LAST_NOTE := ["There is writing scratched into the wall: \"I got this far.\"", "\"My knees won't take me home again if I stay longer. Somebody finish this for me.\"", "And under that, smaller: \"Eat something. You look pale.\""]
 func _note(q: Dictionary, s: Node2D, lines: Array, nm: String, up: float) -> void:
 	if not is_instance_valid(s): return

@@ -19,7 +19,7 @@ const FOND := 1.6                # a card they are fond of (People.fond) looks t
 const SPREAD := 0.95             # how far apart they are: at this, one in seven has twice the average and one in forty-five has five times
 const LEAST := 30                # nobody comes in with less than 3 gold
 const PACK_MORE := 2.0           # for a booster pack they go this much higher: it is six cards
-const AWAY_PAY := 0.85           # what a sale brings while only the clerk is there, against one made while you are in
+const AWAY_PAY := 0.96           # what a sale brings while only the clerk is there, against one made while you are in
 const DAYS := 1.5                # how far ahead the press plans
 
 static func shares(kind: String) -> Array:
@@ -37,7 +37,7 @@ static func came(kind: String, x := -1.0) -> int:
 		x -= float(s[v])
 		if x <= 0.0 and float(s[v]) > 0.0: return v
 	return 4 if float(s[4]) > 0.0 else 0
-static func mean(kind: String, v := 0) -> float: return float(TYPICAL[clampi(G.rep_rank(), 1, TYPICAL.size()) - 1]) * float(PURSE.get(kind, 1.0)) * float(BRINGS[clampi(v, 0, 4)]) * G.crowded()
+static func mean(kind: String, v := 0) -> float: return float(TYPICAL[clampi(G.rep_rank(), 1, TYPICAL.size()) - 1]) * float(PURSE.get(kind, 1.0)) * float(BRINGS[clampi(v, 0, 4)]) * G.crowded() * G.rank_worth()
 static func roll(kind: String, v := -1) -> int:
 	## What one customer has to spend today, who came in for a card of this rarity (-1: whichever).
 	if G.sure_sale: return 1 << 40                                     # the tests: money is no object
@@ -73,7 +73,7 @@ static func rate(card: Dictionary, price := -1.0) -> String:
 	## How often somebody comes in who would buy it: "3 a day", "1 every 4 days".
 	var r := per_day(card, price); return "%d a day" % int(round(r)) if r >= 0.75 else ("1 every %d days" % int(round(1.0 / r)) if r >= 0.05 else "hardly any")
 const BIDDERS := [3.2, 2.3, 1.8, 1.5]      # what the richest people at an auction have, against what a Patron brings on average: the richest gets the best lot, the next the next
-static func bidder(i: int) -> int: return Coin.q(mean("patron", 3) * float(BIDDERS[clampi(i, 0, BIDDERS.size() - 1)]))
+static func bidder(i: int) -> int: return Coin.q(mean("patron", 3) / G.rank_worth() * float(BIDDERS[clampi(i, 0, BIDDERS.size() - 1)]))
 static func word(card: Dictionary, price := -1.0) -> Array:
 	## [how quickly it sells, the theme color for it, the same in numbers].
 	var r := per_day(card, price); var line := "About %d customers a day would buy it at this price." % int(round(r)) if r >= 1.5 else ("About one customer a day would buy it at this price." if r >= 0.8 else "About one customer every %d days can afford it." % maxi(2, int(round(1.0 / maxf(0.02, r)))))

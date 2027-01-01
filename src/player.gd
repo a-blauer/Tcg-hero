@@ -1568,7 +1568,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 		elif state == ATTACK and thrust or darting() or state == DASH or (state == CHARGE and charge_by == "hold" and wname != "greatsword"): long = Looks.seen(w_ang)
 		elif state == ATTACK and not atk_full: long = Looks.seen(w_ang, (0.62 if tool == "" else 0.4) * clampf(Vector2.from_angle(w_ang).dot(aim.normalized()), 0.0, 1.0))      # (raised over your head it stands up, and is seen whole)
 		pose_row = Looks.row_of(long, how)
-	elif how != 0 or sheathed: pose_row = Looks.row_of(long, how)
+	elif how != 0 or sheathed: pose_row = Looks.row_of(long, 1 if sheathed and row == 0 else how)      # (2.3.0: side on we look along your back, and see the edge of what lies flat on it)
 	var f1 := h_main.round() + Vector2(0.5, 0.5) - hand.position; var f2 := h_off.round() + Vector2(0.5, 0.5) - hand2.position; var loose := sheathed or state == MOVE and (f1.length() > 3.0)
 	Looks.aim_held(hand, weapon, w_ang, how != 2 and edge_over(w_ang, going, row, side, out_m), pose_row, Vector2.INF if loose else f1.limit_length(3.0)); Looks.aim_held(hand2, weapon2, hand2.rotation, edge_over(hand2.rotation, going, row, side, out_o), 0, Vector2.INF if sheathed else f2.limit_length(3.0))      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
 	# 0.92.11: the axe's edge is drawn on one side of its handle, which leads a chop that turns one way and trails one that turns the other;

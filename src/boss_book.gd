@@ -58,7 +58,7 @@ static func tune(tag: String) -> String:
 	## 1.8.0: what is played while a boss is up: a village's chief, a great beast, a zone's lord, or the lord of a whole region.
 	if tag.begins_with("chief_"): return "boss_chief"
 	if tag.begins_with("isle_"): return "boss_lord" if DB.ZONE_ORDER.find(tag.substr(5)) % 3 == 2 else "boss"
-	return "boss_beast" if tag != "vault" else "boss_lord"
+	return "boss_beast" if tag != "vault" else "boss_last"
 static func tag_of(id: String) -> String:
 	## What its record is kept under (G.state.poi, and the inst's tag).
 	match int(id.get_slice("_", 1)):

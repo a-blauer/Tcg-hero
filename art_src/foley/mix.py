@@ -52,7 +52,8 @@ SHEET = [      # kind, how loud, which
     ('earth', -22.5, 'dig_soil'), ('earth', -21.5, 'dig_break'), ('stone', -22.5, 'dig_stone'), ('stone', -21.0, 'dig_crack'), ('metal', -20.5, 'dig_gem'), ('wood', -21.5, 'dig_hollow'), ('metal', -29.5, 'cart_roll'), ('metal', -26.0, 'cart_go'), ('own', -17.5, 'cave_in'), ('own', -20.0, 'pack_tear'),
     # feet
     ('own', -31.0, 'step step_stone step_wood step_snow step_wet'), ('own', -31.5, 'step_grass step_sand') ]
-MUSIC = {'music_title': -24.0, 'music_night': -28.0, 'music_dungeon': -28.0, 'music_delve': -27.0, 'music_boss': -23.0, 'music_boss_beast': -23.0, 'music_boss_chief': -23.0, 'music_boss_lord': -22.5}; MUSIC_ELSE = -25.5
+MUSIC = {'music_title': -24.0, 'music_night': -28.0, 'music_far_1': -27.5, 'music_far_2': -27.5, 'music_far_3': -27.5, 'music_far_4': -27.5, 'music_bottom': -27.0,
+         'music_boss': -23.0, 'music_boss_beast': -23.0, 'music_boss_chief': -23.0, 'music_boss_lord': -22.5, 'music_boss_last': -22.5}; MUSIC_ELSE = -25.5      # (2.3.0: the songs of art_src/music; far: what plays far from the shop, in any layer)
 AMB = {'amb_field': -30.0, 'amb_forest': -30.0, 'amb_coast': -30.5, 'amb_rain': -29.5, 'amb_night': -35.0, 'amb_cave': -40.0}
 if os.path.exists(os.path.join(HERE, 'amb_dig.py')): AMB.update({n: -40.0 for n in ['amb_dig_roots', 'amb_dig_barrow', 'amb_dig_caps', 'amb_dig_cracks', 'amb_dig_sand', 'amb_dig_bones', 'amb_dig_glass', 'amb_dig_ice', 'amb_dig_deep']}, amb_dig_shore=-38.5, amb_dig_fen=-39.5, amb_dig_fire=-39.0)      # (the digging game: each layer's own)
 DUCK = ['level_up', 'win', 'lose', 'tame_ok', 'reward']                     # the music steps back for these, as long as they last

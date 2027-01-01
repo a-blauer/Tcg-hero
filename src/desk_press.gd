@@ -23,7 +23,7 @@ static func _tabs(win, st: Control) -> void:
 	for tp in BuildingWindow.PRESS_TABS:
 		var tk: String = tp[0]; var bt := UIKit.button("Queue %d" % G.line_at(0).size() if tk == "Proofs" else String(tp[1]), func(): win.press_tab = tk; win.rebuild(), "Pill"); bt.toggle_mode = true; bt.set_pressed_no_signal(tk == win.press_tab); row.add_child(bt)
 		if tk == "Upgrade" and G.next_model(b) != "" and G.model_why(b) == "": Desk.paint(bt, Vector2(Desk.key_wide("Upgrade", "Pill") - 5.0, -1), Vector2(7, 7), func(ci): ci.draw_rect(Rect2(0, 0, 7, 7), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 5, 5), Color("8ee08a")))      # it can be built now
-		bt.tooltip_text = {"Upgrade": "A better press: better cards, faster staff, more on every sheet.", "Make cards": "Print the cards in the queue.", "Reprint": "Pick from the cards you know, and see what each sells for.", "Proofs": "Every card waiting to be printed.", "Staff and equipment": "Who works the press, and its equipment."}[tk]
+		bt.tooltip_text = {"Upgrade": "A better press: better cards, faster staff, more cards at a time.", "Make cards": "Print the cards in the queue.", "Reprint": "Pick from the cards you know, and see what each sells for.", "Proofs": "Every card waiting to be printed.", "Staff and equipment": "Who works the press, and its equipment."}[tk]
 	var who: Variant = G.worker_of(b); var crew_n: int = G.line_hands().size()      # 0.88.0: whoever on Card Production is at the press now
 	row.add_child(UIKit.spacer()); var lb := UIKit.button("Logo", func(): var hh = win.hud; hh.close_window(false); hh.open(LogoWindow.new(hh, b)), "Small"); lb.tooltip_text = "Change the logo printed on the back of every card."; row.add_child(lb)
 	var s: Array = win._state(); var short: String = "Switched off" if not b.get("on", true) else ("No staff" if crew_n == 0 else ("Not paid today" if not G.line_hands().any(func(h): return Crew.paid(h)) else Crew.off_words(true) if not G.work_hours() else "Staff elsewhere" if who == null else ("%s is hungry" % String(who.name) if not G.fed(who) else "%s is %s" % [String(who.name), "printing"])))
@@ -61,11 +61,11 @@ static func _print(win, st: Control) -> void:
 	var x := 14.0
 	for id in ["paper"] + Array(DB.INKS):
 		var n := G.count(id); var want: int = int(uses.get(id, 0)); var short: bool = n < want or n == 0; var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.put(st, c, Vector2(x, 190), Vector2(68, 38)); x += 70.0
-		c.tooltip_text = "Paper: %s. A card takes one when it joins the queue." % DB.n(n, "sheet") if id == "paper" else "%s: %d.%s" % [String(DB.ITEMS[id][0]), n, " The next sheet takes %d." % want if want > 0 else ""]
+		c.tooltip_text = "Paper: %d. Every card takes one when it joins the queue." % n if id == "paper" else "%s: %d.%s" % [String(DB.ITEMS[id][0]), n, " The next print takes %d." % want if want > 0 else ""]
 		if id == "paper": Desk.paint(c, Vector2(0, 8), Vector2(30, 30), func(ci): _pile(ci, n))
 		else: Desk.paint(c, Vector2(2, 5), Vector2(26, 33), func(ci): var h := roundf(20.0 * minf(1.0, sqrt(float(n) / G.item_cap()))); var col: Color = DB.INK_COL[id]; ci.draw_rect(Rect2(3, 10, 20, 20), Color("5d6a78")); ci.draw_rect(Rect2(3, 30 - h, 20, h), col); ci.draw_rect(Rect2(3, 30 - h, 20, minf(1.0, h)), col.lightened(0.35)); ci.draw_texture(Desk.tex("jar_small"), Vector2.ZERO))
 		Desk.words(c, str(n), Vector2(31, 6), 38, "LightBad" if short else "LightStrong", 16)
-		Desk.words(c, "takes %d" % want if want > 0 else ("sheets" if id == "paper" else String(DB.INK_WORD[id])), Vector2(31, 22), 38, "CaptionLight", 12)
+		Desk.words(c, "takes %d" % want if want > 0 else ("paper" if id == "paper" else String(DB.INK_WORD[id])), Vector2(31, 22), 38, "CaptionLight", 12)
 	# how the staff are getting on, and what they may use
 	var pl := Desk.words(st, "", Vector2(12, 243), 180, "Light", 13); var bar := UIKit.meter(100, 7); Desk.put(st, bar, Vector2(196, 249), Vector2(100, 7)); bar.tooltip_text = "How far your staff are with the next card."
 	win.live.append(func(): var pr := clampf(float(b.get("prog", 0.0)), 0.0, 1.0); bar.value = pr; var wk = G.worker_of(b); pl.text = ("Staff: printing %d%%" % int(pr * 100.0)) if wk != null else ("No staff: print by hand" if G.line_hands().is_empty() else "Staff at another machine"))
@@ -73,7 +73,7 @@ static func _print(win, st: Control) -> void:
 	sl.tooltip_text = "They print what will sell, up to %d of each card, and stop when you have enough." % G.STAFF_KEEP
 	Desk.key(st, "Change", func(): win.press_tab = "Staff and equipment"; win.rebuild(), Vector2(309, 250), Vector2(56, 19), "Small", "", "Choose the rarest card staff can print on their own.")
 	# the bed of the press
-	Desk.words(st, "Next sheet", Vector2(384, 29), 90, "LightStrong", 15); var lack: Array = G.short_ink(b) if not can and not es.is_empty() else []
+	Desk.words(st, "Next to print", Vector2(384, 29), 90, "LightStrong", 15); var lack: Array = G.short_ink(b) if not can and not es.is_empty() else []
 	if not lack.is_empty(): Desk.key(st, "Needs more %s ink" % String(lack[0]) if lack.size() == 1 else "Needs more ink", func(): InkCard.show_again(); win.hud.close_window(), Vector2(468, 28), Vector2(128, 19), "Small", "", "Click to see how to get more.").name = "InkHelp"
 	for k in 9:
 		var p := Vector2(389 + (k % 3) * 45, 52 + floorf(k / 3.0) * 58.0)
@@ -81,12 +81,12 @@ static func _print(win, st: Control) -> void:
 			var e: Dictionary = {}
 			for w in es: if is_same(w.c, run[k]): e = w
 			var th := _proof(win, e, es.find(e)); Desk.put(st, th, p, Vector2(40, 52))
-		elif k < cap: var h := CardThumb.new().setup({}, "empty"); h.disabled = true; h.tooltip_text = "The sheet has room for another card."; Desk.put(st, h, p, Vector2(40, 52))
+		elif k < cap: var h := CardThumb.new().setup({}, "empty"); h.disabled = true; h.tooltip_text = "There is room for another card."; Desk.put(st, h, p, Vector2(40, 52))
 		else: Desk.paint(st, p, Vector2(40, 52), _barred, _bigger(int(k / 3.0)))
 	var tx := 532.0; Desk.text(st, "holds up to %d cards" % cap, Vector2(tx, 50), 66, "Dim", 13, 2).tooltip_text = "Staff print one card at a time, in the same order."; Desk.rule(st, Vector2(tx, 84), 64, Color(1, 1, 1, 0.2)); var t := G.tier(b)
 	Desk.words(st, "Staff print", Vector2(tx, 90), 66, "Dim", 13); Desk.words(st, String(DB.QUALITY[t]), Vector2(tx, 104), 66, "LightStrong", 15); Desk.words(st, "Best by hand", Vector2(tx, 128), 68, "Dim", 13); Desk.words(st, String(DB.QUALITY[mini(5, t + 1)]), Vector2(tx, 142), 66, "LightStrong", 15)
-	Desk.rule(st, Vector2(tx, 166), 64, Color(1, 1, 1, 0.2)); Desk.words(st, "To be cut", Vector2(tx, 172), 66, "Dim", 13).tooltip_text = "Printed sheets waiting at the Card Cutter."; Desk.words(st, str(G.line_at(1).size()), Vector2(tx, 186), 66, "LightStrong", 15)
-	Desk.key(st, "Print this sheet by hand", func(): win._open_job(win.print_job()), Vector2(377, 240), Vector2(227, 30), "Primary", "" if can else (G.short_words(b) if not es.is_empty() else "Choose cards to print first."), "Print up to %d cards yourself, up to one grade better than staff make them." % cap)
+	Desk.rule(st, Vector2(tx, 166), 64, Color(1, 1, 1, 0.2)); Desk.words(st, "To be cut", Vector2(tx, 172), 66, "Dim", 13).tooltip_text = "Printed cards waiting at the Card Cutter."; Desk.words(st, str(G.line_at(1).size()), Vector2(tx, 186), 66, "LightStrong", 15)
+	Desk.key(st, "Print these by hand", func(): win._open_job(win.print_job()), Vector2(377, 240), Vector2(227, 30), "Primary", "" if can else (G.short_words(b) if not es.is_empty() else "Choose cards to print first."), "Print up to %d cards yourself, up to one grade better than staff make them." % cap)
 static func _pile(ci: CanvasItem, n: int) -> void:
 	## A few sheets, or a pile.
 	var k := clampi(ceili(sqrt(float(n)) * 0.7), 0, 13)
@@ -117,7 +117,7 @@ static func _proofs(win, st: Control) -> void:
 	win.keep_scroll(sc, floorf(es.find(sel) / 9.0) * LINE_H - 60.0, "proofs"); var at := es.find(sel) + 1; var first: bool = sel.get("first", false); var need := G.ink_cost(sel.c, b)
 	Desk.words(st, "Number %d in line. To print it: %s." % [at, G.cost_words(need).to_lower()], Vector2(14, 252), 424, "Light" if G.can_pay(need) else "Dim", 13)
 	var cv := CardView.new(); Desk.put(st, cv, Vector2(461, 28)); cv.show_card(sel.c); Desk.words(st, "%s gold" % Coin.s(G.worth(sel.c)), Vector2(457, 255), 60, "LightStrong", 14)
-	Desk.key(st, "Later" if first else "First", func(): G.proof_first(sel); win.rebuild(), Vector2(514, 255), Vector2(42, 20), "Small" if first else "GoldButton", "", "Number %d of %d. %s" % [at, es.size(), "Return it to its place in line." if first else "Print it on the next sheet."])
+	Desk.key(st, "Later" if first else "First", func(): G.proof_first(sel); win.rebuild(), Vector2(514, 255), Vector2(42, 20), "Small" if first else "GoldButton", "", "Number %d of %d. %s" % [at, es.size(), "Return it to its place in line." if first else "Print it next."])
 	Desk.key(st, "Remove", func(): if G.unqueue(sel): Sfx.play("paper", 0.6); win.proof_sel = 0; win.rebuild(), Vector2(559, 255), Vector2(45, 20), "Small", "", "Take it out of the queue. You get the paper back.")
 
 # ------------------------------------------------------------------ who works it
@@ -173,7 +173,7 @@ static func _model(st: Control, b: Dictionary, paper: String, at: Vector2, head:
 	var c := Desk.sheet(st, paper, at, Vector2(292, 192)); var t := G.tier(b); Desk.words(c, head, Vector2(14, 6), 120, "Caption", 13); Desk.words(c, "Model %d of %d" % [G.model_no(b), G.model_count(b)], Vector2(158, 6), 120, "Caption", 13, HORIZONTAL_ALIGNMENT_RIGHT)
 	Desk.words(c, nm, Vector2(14, 20), 264, "Title", 18); Desk.box(c, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 0, 0), Vector2(14, 44), Vector2(104, 84)); var shown := b.duplicate(); shown.erase("fit"); Desk.put(c, StationView.new(shown, Vector2(100, 80), 1.0), Vector2(16, 46), Vector2(100, 80))
 	var W: Array = DB.MODEL_WORK.card_press; Desk.text(c, String(W[t - 1]), Vector2(14, 134), 264, "Soft", 13, 3); var y := 46.0; var t0 := G.tier(was) if not was.is_empty() else t
-	for r in [["Staff print", String(DB.QUALITY[t]), t > t0, "The quality of cards your staff print."], ["Best by hand", String(DB.QUALITY[mini(5, t + 1)]), mini(5, t + 1) > mini(5, t0 + 1), "The best you can print yourself."], ["Cards a sheet", str(DB.RUN * G.batch(b)), not was.is_empty() and G.batch(b) > G.batch(was), "How many cards you print by hand at a time."], ["Staff speed", "x%s" % str(DB.TIER_SPEED[t]), float(DB.TIER_SPEED[t]) > float(DB.TIER_SPEED[t0]), "Compared with the first model."]]:
+	for r in [["Staff print", String(DB.QUALITY[t]), t > t0, "The quality of cards your staff print."], ["Best by hand", String(DB.QUALITY[mini(5, t + 1)]), mini(5, t + 1) > mini(5, t0 + 1), "The best you can print yourself."], ["Cards at a time", str(DB.RUN * G.batch(b)), not was.is_empty() and G.batch(b) > G.batch(was), "How many cards you print by hand at a time."], ["Staff speed", "x%s" % str(DB.TIER_SPEED[t]), float(DB.TIER_SPEED[t]) > float(DB.TIER_SPEED[t0]), "Compared with the first model."]]:
 		var l := Desk.words(c, String(r[0]), Vector2(128, y), 86, "Soft", 14); l.mouse_filter = Control.MOUSE_FILTER_STOP; l.tooltip_text = String(r[3]); Desk.words(c, String(r[1]), Vector2(206, y), 72, "Green" if r[2] else "Strong", 15, HORIZONTAL_ALIGNMENT_RIGHT); y += 20.0
 
 # ------------------------------------------------------------------ choosing what to print
@@ -268,7 +268,7 @@ static func _market(win, st: Control, s: Control, have: Dictionary) -> void:
 	for rn in [1, 5]:
 		Desk.key(s, "Add to queue" if rn == 1 else "Add %d" % rn, func():
 			if G.reprint(key, rn).is_empty(): Sfx.play("error"); return
-			Sfx.play("paper", 0.8); win.rebuild(), Vector2(10 if rn == 1 else 113, 219), Vector2(97, 21), "GoldButton" if rn == 1 else "", why if why != "" else ("You need more paper." if rn > 1 and G.paper_ready() < 2 else ""), "Takes 1 sheet of paper now, and the ink when it is printed." if rn == 1 else "Up to %d copies, as far as your paper goes." % rn)
+			Sfx.play("paper", 0.8); win.rebuild(), Vector2(10 if rn == 1 else 113, 219), Vector2(97, 21), "GoldButton" if rn == 1 else "", why if why != "" else ("You need more paper." if rn > 1 and G.paper_ready() < 2 else ""), "Takes 1 paper now, and the ink when it is printed." if rn == 1 else "Up to %d copies, as far as your paper goes." % rn)
 static func _chart(s: Control, pts: Array, at: Vector2) -> void:
 	## A card's price over the last seven days, today at the right, with the first and the last written in.
 	var lo := float(pts.min()) if not pts.is_empty() else 0.0; var hi := float(pts.max()) if not pts.is_empty() else 1.0

@@ -109,6 +109,8 @@ MARKS = {   # the Map page's marks
     'helper': (["....ooo....", "...oYYYo...", "...oYYYo...", "....oYo....", "ooooogooooo", "oRRoGGoBBPo", "obbbbbbbbbo", "obbbbbbbbbo", "ooSooooSooo", ".oSo..oSo..", "..o....o..."],
                {'o': C('ui_walnut', 1), 'Y': C('cloth_yellow', 4), 'g': C('wood', 3), 'R': C('magic_pink', 3), 'G': C('leaf', 3), 'B': C('magic_blue', 3), 'P': C('cloth_orange', 4), 'b': C('sand', 4), 'S': C('stone', 4)}),
     'alert': (["ooooooo", "oRRWRRo", "oRRWRRo", "oRRWRRo", "oRRWRRo", "oRRRRRo", "oRRWRRo", "ooooooo"], {'o': C('ui_walnut', 1), 'R': C('magic_red', 2), 'W': C('ui_paper', 5)}),
+    'hole': (["...ooooo...", "..oGGGGGo..", ".oGGkkkGGo.", ".oGkkkkkGo.", "oGGkkkkkGGo", "oGkkkkkkkGo", "oGkkkkkkkGo", "ooooooooooo"], {'o': C('ui_walnut', 1), 'G': C('brass', 4), 'k': C('ui_walnut', 0)}),      # 2.3.0: what the digging machine came upon: a cavern, and rock it can't cut
+    'hard': (["..ooooo..", ".oLLSSSo.", "oLRSSSRSo", "oSSRSRSso", "oSSSRSSso", "oSSRSRSso", "osRsssRso", "ooooooooo"], {'o': C('ui_walnut', 1), 'L': C('stone', 4), 'S': C('stone', 3), 's': C('stone', 2), 'R': C('magic_red', 2)}),
     'road': (["ooooooooooooooo", "WWWWWWWWWWWWWWW", "ooooooooooooooo"], {'o': C('ui_walnut', 1), 'W': C('ui_paper', 4)}),
     'track': (["o.o.o.o.o.o.o.o"], {'o': C('ui_walnut', 2)}),
 }

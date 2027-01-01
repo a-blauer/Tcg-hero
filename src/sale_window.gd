@@ -1,19 +1,19 @@
 class_name SaleWindow
 extends GameWindow
-## At the counter. A customer has brought a card up from the cases and you ring it through. This is where Charisma is used:
-## you greet them (ask a new face their name; pick a regular's name from three), talk to them, and haggle. Haggling is a back and forth:
-## you name a price, they take it, come a little way up or stay where they are, and when their patience is gone their last offer stands. Whoever is asked for far too much
-## minds, and may leave (G.haggle_ask). People you treat well grow loyal: they buy more often and pay more.
+## At the counter. A customer has brought a card up from the cases and you ring it through. This is where Charisma is used: you chat with them, show them one more card if there is
+## something else they would like (Wish), and haggle. Haggling is a back and forth: they offer less than it is worth, you name a price, and they take it, come a little way up or stay
+## where they are; when their patience is gone their last offer stands (G.haggle_ask). People you treat well grow loyal: they buy more often and haggle less.
 
 var town
 var c: Dictionary
+var showing := false            # picking a card to show them (DeskTill._tray)
 var seen := ""                  # playing together: the last state of the counter this window drew
 
 func cover() -> String: return "red"
 func _init(h, t, cust: Dictionary) -> void:
 	hud = h; town = t; c = cust
 	frame("At the counter", 604, 332); refresh()
-	if not cust.get("remote", false): G.tip("counter", "Ask for the customer's name and chat before you name a price.")
+	if not cust.get("remote", false): G.tip("counter", "Most customers offer a little less than a card is worth. You can ask for more.")
 
 var hold_t := 0.0
 func _process(dt: float) -> void:
@@ -40,7 +40,8 @@ func refresh() -> void:
 	var pd: Dictionary = DB.PATRONS[String(c.get("kind", "browser"))]
 	if c.has("drop") or c.has("pickup"): sub_label.text = "repair drop-off" if c.has("drop") else "repair pickup"; DeskTill.repair(self); return      # 0.90.0
 	if not c.get("remote", false): town.counter_ready(c)              # a joiner is sent all this by the host's game
-	if c.has("card"): sub_label.text = "%s came in for %s" % [G.who_name(c.get("who", {}), String(c.get("kind", "browser"))), People.one_words(c) if c.has("came") else String(pd.wants)]; DeskTill.sale(self)
+	if showing and not Wish.open(c): showing = false
+	if c.has("card"): sub_label.text = People.came_for(c, String(pd.wants)); DeskTill.sale(self)
 	else: sub_label.text = "%s wants something from the rack" % G.who_name(c.get("who", {}), String(c.get("kind", "browser"))); DeskTill.goods(self)      # sleeves, binders, mats and packs have a ticket price, and nobody haggles over them
 
 static func _wear(ci: CanvasItem, card: Dictionary) -> void: CardMake.wear(ci, card, float(CardView.W), float(CardView.H))      # 0.92.0: drawn with the other marks of a card's making

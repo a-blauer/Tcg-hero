@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>TCG Hero sound board</title>
-<meta name="claude:search" content="A sound board for the pixel-art game TCG Hero. Every effect, background and music track is a button with a picture; a click plays it at the loudness it has in the game. A switch compares the new sounds with version 1.29.0, short scenes play them together, and each sound can be marked good or to change, with a note. Dusky purple ground, parchment tiles, the game's city at the top. Also: soundboard, audio player, sound test, jukebox.">
+<meta name="claude:search" content="A sound board for the pixel-art game TCG Hero. Its 28 songs, of three to five minutes each, play in full with a line to move about in them, and every effect and background is a button with a picture; a click plays it at the loudness it has in the game. Short scenes play them together, and each can be marked good or to change, with a note. Dusky purple ground, parchment tiles, the game's city at the top. Also: soundboard, audio player, sound test, jukebox.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+20&family=Figtree:wght@400;600&display=swap">
 <style>
@@ -30,11 +30,24 @@ h1{font-size:clamp(40px,6vw,64px);color:#fff3d6;text-shadow:0 3px 0 #24164a,0 -1
 </style>
 <header class="top"><div class="wrap">
 <h1>TCG Hero sound board</h1>
-<p>Click a sound to hear it, as loud as it is in the game. Click it again for the next take.</p>
+<p>Click a song or a sound to hear it, as loud as it is in the game. Say below whether it is good, or what to change.</p>
 </div></header>
 
 <style>
-.mix{background:var(--plum);padding-block:20px 22px}
+.songs{background:var(--plum);padding-block:22px 26px}
+.songs h2{font-size:34px;color:var(--gold)}
+.songs p{margin:6px 0 0;max-width:46em;color:var(--soft)}
+.songs h3{font-size:25px;color:#fff3d6;margin:18px 0 8px}
+.songs .case button small{font-weight:400;font-size:14px;color:#6f4f47;font-variant-numeric:tabular-nums}
+</style>
+<section class="songs"><div class="wrap">
+<h2>28 new songs</h2>
+<p>Every layer under the shop has one of its own now, and the shop, the town and the bosses have new ones. Each is three to almost five minutes long. <b>I went over all 28 again:</b> every note is in tune and on the beat, the tunes are simpler and easier to follow, and no song sounds duller than the others. Click one to play it, and drag the line at the bottom of the page to move about in it. The marks on that line show where a new part begins.</p>
+<div id="songs"></div>
+</div></section>
+
+<style>
+.mix{background:var(--plum);border-top:2px solid #6a4ea3;padding-block:20px 22px}
 .mix .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px 40px}
 .mix h2{font-size:28px;color:var(--gold);margin-bottom:4px}
 .mix p{margin:0 0 12px;color:var(--soft)}
@@ -147,6 +160,14 @@ main header button:hover{border-color:var(--gold)}
 #takes{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 #takes button{width:34px;height:34px;border-radius:4px;border:2px solid #6a4ea3;background:none;padding:0}
 #takes button[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+#seek{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin-top:4px}
+#seek[hidden]{display:none}
+#seek output{font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.line{position:relative;height:36px}
+.line input{position:absolute;inset:0;width:100%;height:36px;margin:0;accent-color:var(--gold)}
+.line i{position:absolute;top:28px;width:2px;height:8px;background:var(--rose);pointer-events:none}
+#bar.song .sw{display:none}
+#bar.song .wrap{grid-template-columns:minmax(0,1.6fr) minmax(0,1.5fr)}
 .sw{display:flex;border:2px solid var(--gold);border-radius:8px;overflow:hidden}
 .sw button{background:none;border:0;min-height:46px;padding:0 16px;font-weight:600}
 .sw button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
@@ -155,11 +176,11 @@ main header button:hover{border-color:var(--gold)}
 #good[aria-pressed=true]{background:#2f8f5b;border-color:#2f8f5b;color:#fff}
 #change[aria-pressed=true]{background:#d2385c;border-color:#d2385c;color:#fff}
 #note{background:var(--night);border:2px solid #6a4ea3;border-radius:6px;min-height:46px;padding:0 12px;font-size:16px;width:100%}
-@media(max-width:900px){#bar .wrap{grid-template-columns:minmax(0,1fr) auto}#say{grid-column:1/-1}}
+@media(max-width:900px){#bar .wrap{grid-template-columns:minmax(0,1fr) auto}#bar.song .wrap{grid-template-columns:minmax(0,1fr)}#say{grid-column:1/-1}}
 @media(max-width:520px){#bar .wrap{padding-block:8px;gap:8px 12px}#say{grid-template-columns:1fr 1fr}#note{grid-column:1/-1}#say:not(.open) #note{display:none}.sw button{padding:0 11px}#now{min-height:40px}#now .pic{display:none}#takes{margin-top:4px}#takes button{width:30px;height:32px}}
 </style>
 <aside id="bar" aria-label="The sound you picked"><div class="wrap">
-<div><button id="now" type="button"><span class="pic" id="np"></span><span><b id="nn">Pick a sound</b><small id="ns">Then switch between New and Before</small></span></button><div id="takes"></div></div>
+<div><button id="now" type="button"><span class="pic" id="np"></span><span><b id="nn">Pick a sound</b><small id="ns">Then switch between New and Before</small></span></button><div id="takes"></div><div id="seek" hidden><div class="line"><input id="at" type="range" min="0" max="100" step="0.1" value="0" aria-label="Where in the song you are"></div><output id="clock"></output></div></div>
 <div class="sw" role="group" aria-label="Which version you hear"><button id="ver-new" type="button" aria-pressed="true">New</button><button id="ver-old" type="button" aria-pressed="false">Before</button></div>
 <div id="say"><button id="good" type="button" aria-pressed="false">Good</button><button id="change" type="button" aria-pressed="false">Change it</button><input id="note" type="text" maxlength="400" placeholder="What should change?" aria-label="What should change about this sound"></div>
 </div></aside>
@@ -201,8 +222,28 @@ async function play(k,{take=null,gain=1,vary=0,mine=true,id=run}={}){
   src.start(0,q.t[n][0],q.t[n][1]);live.add(src);
   const t=tiles[k];t?.classList.add('on');src.onended=()=>{live.delete(src);t?.classList.remove('on')};
 }
-/* backgrounds and music go round until they are stopped */
-const fileOf=(kind,k)=>kind==='amb'?'audio/'+ver+'-'+k+'.mp3':'audio/'+k+'.mp3';
+/* a song is fetched once and played from there, so that you can move about in it at once */
+const songs={},time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+let tune=null,held=false;
+function fade(q){if(!q)return;q.g.gain.setTargetAtTime(0,ctx.currentTime,.15);setTimeout(()=>{q.el.pause();q.el.removeAttribute('src');q.el.load();q.src.disconnect();q.g.disconnect()},700);tiles[q.k]?.classList.remove('on')}
+async function song(k,{on=null,from=0,mine=true}={}){
+  const c=audio(),was=tune;if(on==null)on=!(was&&was.k===k);
+  if(mine)pick(k);tune=null;fade(was);
+  if(!on){bar();return}
+  const s=by[k],el=new Audio(),me=tune={k,el,src:c.createMediaElementSource(el),g:c.createGain()};
+  el.loop=true;me.g.gain.value=0;me.src.connect(me.g);me.g.connect(bus.music);tiles[k]?.classList.add('on');bar();
+  try{const u=await (songs[k]??=fetch('audio/'+k+'.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>URL.createObjectURL(b)));if(tune!==me)return;el.src=u;el.currentTime=from;await el.play()}
+  catch(e){if(tune!==me)return;delete songs[k];tune=null;tiles[k]?.classList.remove('on');$('#ns').textContent='This song did not load. Check the connection and click again.';return}
+  if(tune!==me)return;
+  me.g.gain.setTargetAtTime(db2(s.g),c.currentTime,.2);el.ontimeupdate=()=>{if(tune===me)clock()};
+}
+function clock(){
+  const s=by[sel];if(!s?.long)return;
+  const t=tune?.k===sel?tune.el.currentTime:0;if(!held)$('#at').value=t;
+  $('#clock').textContent=time(held?+$('#at').value:t)+' of '+time(s.long);
+}
+/* backgrounds go round until they are stopped */
+const fileOf=(kind,k)=>'audio/'+ver+'-'+k+'.mp3';
 async function loop(kind,k,on=null){
   const c=audio(),was=loops[kind];
   if(on==null)on=!(was&&was.k===k);
@@ -218,25 +259,24 @@ function setVer(v){
   if(v===ver)return;ver=v;
   $('#ver-new').setAttribute('aria-pressed',v==='new');$('#ver-old').setAttribute('aria-pressed',v==='old');
   if(loops.amb)loop('amb',loops.amb.k,true);
-  if(loops.music)loops.music.g.gain.setTargetAtTime(db2(by[loops.music.k][v][1]),ctx.currentTime,.1);
   if(sel){const s=by[sel];bar();if(s.sec&&!scene)play(sel,{take:turn[sel]??0})}
 }
 
 /* a few seconds of play --------------------------------------------- */
 const walk=(at,n,k,d=.36)=>Array.from({length:n},(_,i)=>[at+i*d,k]);
 const SCENES=[
- {n:'A walk outside',p:'t:meadow',amb:'amb_field',music:'music_day',len:15,e:[...walk(.6,11,'step_grass'),...walk(4.7,8,'step'),[7.7,'rustle'],...walk(7.9,3,'step_grass'),[9.3,'chop'],[9.95,'chop'],[10.6,'chop'],[11.25,'chop'],[11.8,'pickup'],[11.98,'pickup'],...walk(12.4,6,'step_grass')]},
- {n:'A fight',p:'crit',amb:'amb_forest',music:'music_woods',len:15,e:[[.5,'v_satyr'],[1.2,'ready_blade'],[1.62,'foe_slash'],[1.64,'block'],[2.2,'swing1'],[2.3,'hit'],[2.32,'c_hurt'],[2.65,'swing2'],[2.76,'hit'],[3.15,'swing3'],[3.3,'crit'],[3.32,'c_hurt'],[3.9,'v_goblin'],[4.3,'ready_spear'],[4.5,'dash'],[4.74,'foe_jab'],[5.2,'swing1'],[5.3,'hit'],[5.65,'swing2'],[5.76,'hit'],[5.78,'c_hurt'],[6.2,'c_die'],[6.7,'gather_fire'],[7.3,'shot_fire'],[7.9,'hurt'],[8.3,'cast'],[8.7,'boom'],[8.72,'c_hurt'],[9.3,'v_satyr'],[9.7,'ready_blade'],[10.12,'parry'],[10.5,'swing_heavy'],[10.75,'crit'],[10.8,'c_die'],[11.6,'coin'],[12,'pickup'],...walk(12.4,6,'step_grass')]},
- {n:'Digging',p:'t:soil',amb:'amb_cave',music:'music_night',len:16,e:[...walk(.5,4,'step'),[2.1,'dig_soil'],[2.6,'dig_soil'],[3.1,'dig_soil'],[3.6,'dig_break'],[4,'pickup'],[4.3,'dig_soil'],[4.8,'dig_soil'],[5.3,'dig_break'],...walk(5.7,4,'step'),[7.3,'dig_stone'],[7.8,'dig_stone'],[8.3,'dig_stone'],[8.8,'dig_stone'],[9.3,'dig_crack'],[9.7,'pickup'],[10,'dig_stone'],[10.5,'dig_stone'],[11,'dig_gem'],[11.8,'dig_hollow'],[12.3,'dig_hollow'],[12.9,'cave_in']]},
- {n:'A customer',p:'gold',amb:null,music:'music_town',len:13,e:[[.6,'bell'],...walk(1,6,'step_wood',.4),[3.8,'checkout'],...walk(4.6,4,'step_wood'),[6.2,'ui_open'],[6.9,'card'],[7.3,'card'],[8,'ui_click'],[8.4,'ui_click'],[8.9,'coin'],[9.4,'till'],[10,'confirm'],[10.6,'ui_close'],[11.2,'reward']]}];
-function stopScene(){run++;for(const s of live){try{s.stop()}catch(e){}}if(scene){scene.b.setAttribute('aria-pressed','false');scene=null}if(loops.amb)loop('amb',loops.amb.k,false);if(loops.music)loop('music',loops.music.k,false)}
+ {n:'A walk outside',p:'t:meadow',amb:'amb_field',music:'music_topsoil',len:15,e:[...walk(.6,11,'step_grass'),...walk(4.7,8,'step'),[7.7,'rustle'],...walk(7.9,3,'step_grass'),[9.3,'chop'],[9.95,'chop'],[10.6,'chop'],[11.25,'chop'],[11.8,'pickup'],[11.98,'pickup'],...walk(12.4,6,'step_grass')]},
+ {n:'A fight',p:'crit',amb:'amb_forest',music:'music_rootwood',len:15,e:[[.5,'v_satyr'],[1.2,'ready_blade'],[1.62,'foe_slash'],[1.64,'block'],[2.2,'swing1'],[2.3,'hit'],[2.32,'c_hurt'],[2.65,'swing2'],[2.76,'hit'],[3.15,'swing3'],[3.3,'crit'],[3.32,'c_hurt'],[3.9,'v_goblin'],[4.3,'ready_spear'],[4.5,'dash'],[4.74,'foe_jab'],[5.2,'swing1'],[5.3,'hit'],[5.65,'swing2'],[5.76,'hit'],[5.78,'c_hurt'],[6.2,'c_die'],[6.7,'gather_fire'],[7.3,'shot_fire'],[7.9,'hurt'],[8.3,'cast'],[8.7,'boom'],[8.72,'c_hurt'],[9.3,'v_satyr'],[9.7,'ready_blade'],[10.12,'parry'],[10.5,'swing_heavy'],[10.75,'crit'],[10.8,'c_die'],[11.6,'coin'],[12,'pickup'],...walk(12.4,6,'step_grass')]},
+ {n:'Digging',p:'t:soil',amb:'amb_cave',music:'music_far_1',len:16,e:[...walk(.5,4,'step'),[2.1,'dig_soil'],[2.6,'dig_soil'],[3.1,'dig_soil'],[3.6,'dig_break'],[4,'pickup'],[4.3,'dig_soil'],[4.8,'dig_soil'],[5.3,'dig_break'],...walk(5.7,4,'step'),[7.3,'dig_stone'],[7.8,'dig_stone'],[8.3,'dig_stone'],[8.8,'dig_stone'],[9.3,'dig_crack'],[9.7,'pickup'],[10,'dig_stone'],[10.5,'dig_stone'],[11,'dig_gem'],[11.8,'dig_hollow'],[12.3,'dig_hollow'],[12.9,'cave_in']]},
+ {n:'A customer',p:'gold',amb:null,music:'music_open',len:13,e:[[.6,'bell'],...walk(1,6,'step_wood',.4),[3.8,'checkout'],...walk(4.6,4,'step_wood'),[6.2,'ui_open'],[6.9,'card'],[7.3,'card'],[8,'ui_click'],[8.4,'ui_click'],[8.9,'coin'],[9.4,'till'],[10,'confirm'],[10.6,'ui_close'],[11.2,'reward']]}];
+function stopScene(){run++;for(const s of live){try{s.stop()}catch(e){}}if(scene){scene.b.setAttribute('aria-pressed','false');scene=null}if(loops.amb)loop('amb',loops.amb.k,false);if(tune)song(tune.k,{on:false,mine:false})}
 async function startScene(S,b){
   const again=scene&&scene.b===b;stopScene();if(again)return;
   audio();const id=run,me=scene={b};b.setAttribute('aria-pressed','true');
   const need=[...new Set(S.e.map(e=>by[e[1]].sec))];
   await Promise.all(need.map(x=>load('audio/'+ver+'-'+x+'.wav').catch(()=>{})));
   if(run!==id)return;
-  if(S.amb)loop('amb',S.amb,true);loop('music',S.music,true);
+  if(S.amb)loop('amb',S.amb,true);song(S.music,{on:true,from:by[S.music].at[1]??0,mine:false});
   const t0=performance.now()+700,L=[...S.e].sort((a,c)=>a[0]-c[0]);let i=0;
   (function step(){if(run!==id)return;const t=(performance.now()-t0)/1000;while(i<L.length&&L[i][0]<=t)play(L[i++][1],{vary:.05,mine:false,id});if(t<S.len)setTimeout(step,12);else if(scene===me)stopScene()})();
 }
@@ -300,11 +340,17 @@ function pick(k){
 function bar(){
   const s=by[sel];if(!s)return;
   $('#nn').textContent=s.n;face($('#np'),s.p);
-  const q=s[ver]||s.new,T=$('#takes');T.replaceChildren();
+  const T=$('#takes');T.replaceChildren();$('#bar').classList.toggle('song',!!s.long);$('#seek').hidden=!s.long;
+  if(s.long){
+    $('#ns').textContent=tune?.k===sel?'Plays until you click it again':'Click it to play it';$('#at').max=s.long;
+    const l=$('.line');for(const i of l.querySelectorAll('i'))i.remove();for(const t of s.at.slice(1)){const i=make('i');i.style.left='calc(8px + (100% - 16px)*'+t/s.long+')';l.append(i)}
+    clock();
+  }
+  const q=s[ver]||s.new;
   if(s.sec){
     $('#ns').textContent=ver==='old'?(s.old?(again[sel]?'As it was until now':/^dig_/.test(sel)?'As it was in digging test 2':'As it was in 1.29.0'):'There was none before'):(q.t.length>1?q.t.length+' takes, one at random in the game':'One take');
     if(q.t.length>1)q.t.forEach((_,i)=>{const b=make('button',{type:'button',textContent:i+1,ariaLabel:'Take '+(i+1)});b.setAttribute('aria-pressed',i===(turn[sel]??0));b.onclick=()=>play(sel,{take:i});T.append(b)});
-  }else $('#ns').textContent=ver==='old'?(again[sel]?'As it was until now':'As loud as in 1.29.0'):(s.k.startsWith('amb')?'Goes round until you click it again':'Plays until you click it again');
+  }else if(!s.long)$('#ns').textContent=ver==='old'?(again[sel]?'As it was until now':'As loud as in 1.29.0'):(s.k.startsWith('amb')?'Goes round until you click it again':'Plays until you click it again');
   const m=old13(sel,marks[sel])?'':marks[sel]?.mark||'';$('#good').setAttribute('aria-pressed',m==='good');$('#change').setAttribute('aria-pressed',m==='change');$('#say').classList.toggle('open',m==='change'||!!marks[sel]?.note);
 }
 
@@ -320,12 +366,14 @@ function tally(){
   const v=Object.entries(marks).filter(([k,m])=>!old13(k,m)).map(x=>x[1]),c=v.filter(m=>m.mark==='change').length,g=v.filter(m=>m.mark==='good').length,n=Object.keys(by).length,f=$('#find').value.trim().toLowerCase(),w=$('#show').value;let seen=0;
   for(const k in tiles){const m=(old13(k,marks[k])?'':marks[k]?.mark)||'none',ok=(!f||by[k].n.toLowerCase().includes(f)||k.includes(f.replace(/ /g,'_')))&&(w==='all'||w===m);tiles[k].hidden=!ok;seen+=ok}
   for(const x of $('#board').children)x.hidden=![...x.querySelectorAll('.case button')].some(b=>!b.hidden);
+  for(const c of $('#songs').querySelectorAll('.case'))c.hidden=c.previousElementSibling.hidden=![...c.children].some(b=>!b.hidden);
   $('#count').textContent=(seen<n?seen+' of '+n:n)+' sounds'+(c+g?', '+c+' to change, '+g+' good':'')+(seen?'':'. Nothing matches: clear the search or show all sounds.');
 }
 
 /* controls ------------------------------------------------------------ */
 $('#ver-new').onclick=()=>setVer('new');$('#ver-old').onclick=()=>setVer('old');
-$('#now').onclick=()=>{if(sel&&by[sel].sec)play(sel,{take:turn[sel]??0});else if(sel)loop(sel.startsWith('amb')?'amb':'music',sel)};
+$('#now').onclick=()=>{if(sel&&by[sel].sec)play(sel,{take:turn[sel]??0});else if(by[sel]?.long)song(sel);else if(sel)loop('amb',sel)};
+$('#at').oninput=()=>{held=true;clock()};$('#at').onchange=()=>{held=false;const t=+$('#at').value;if(tune?.k===sel){tune.el.currentTime=t;clock()}else if(by[sel]?.long)song(sel,{on:true,from:t})};
 $('#good').onclick=()=>mark({mark:marks[sel]?.mark==='good'?'':'good'});
 $('#change').onclick=()=>{mark({mark:marks[sel]?.mark==='change'?'':'change'});if(sel&&marks[sel].mark==='change')$('#note').focus({preventScroll:true})};
 $('#note').oninput=e=>{clearTimeout(noteT);const k=sel,v=e.target.value;noteT=setTimeout(()=>{if(k===sel)mark({note:v,mark:marks[k]?.mark||(v?'change':'')})},500)};
@@ -347,12 +395,14 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select')||e.metaKey||e
   try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');marks=o.marks||{};Object.assign(picked,o.picked2||{});for(const b in vols)if(Number.isFinite(o.vols?.[b]))vol(b,o.vols[b],false)}catch(e){}
   try{D=await (await fetch('sounds.json')).json()}catch(e){$('#count').textContent='The sounds did not load. Reload the page to try again.';return}
   for(const x of D.sections)for(const s of x.sounds){s.sec=x.id;by[s.k]=s}
-  for(const s of [...D.amb,...D.music])by[s.k]=s;
+  for(const s of [...D.amb,...D.music.flatMap(m=>m.songs)])by[s.k]=s;
+  Object.assign(again,D.since);
   let L=[];try{L=await (await fetch('picks.json')).json()}catch(e){}
   const todo=L.filter(P=>!P.done);
   for(const P of L)again[P.k]=P.since||(P.done?D.again:D.redone);
   const P={'t:meadow':by.step_grass.p,crit:by.hit.p,'t:soil':by.dig_soil.p,gold:by.coin.p};
   $('#scenes').append(...SCENES.map(S=>{const p=make('span',{className:'pic'}),b=make('button',{type:'button'},p,S.n);b.setAttribute('aria-pressed','false');face(p,P[S.p]);b.onclick=()=>startScene(S,b);return b}));
+  for(const m of D.music){const c=make('div',{className:'case'});c.append(...m.songs.map(s=>{const b=tile(s,()=>song(s.k));b.append(make('small',{textContent:time(s.long)}));return b}));$('#songs').append(make('h3',{textContent:m.title}),c)}
   rows(todo);settled(L.filter(P=>P.done));
   const see=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){see.unobserve(e.target);load('audio/new-'+e.target.id+'.wav').catch(()=>{})}},{rootMargin:'300px'});
   const secs=D.sections.slice();
@@ -360,9 +410,8 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select')||e.metaKey||e
   secs.slice(0,2).forEach(add);
   group('backgrounds','Backgrounds',D.amb,s=>{pick(s.k);loop('amb',s.k)});
   secs.slice(2).forEach(add);
-  group('music','Music',D.music,s=>{pick(s.k);loop('music',s.k)});
   for(const k in marks)paint(k);
-  tally();pick('step');
+  tally();pick(D.music[1].songs[0].k);
   const c=await (window.claude?.use?.('db')??null);if(!c)return;db=c;
   db.collection('marks').onSnapshot(q=>{for(const d of q.docs){const m=d.data();if(d.id.startsWith('pick_'))continue;if(d.id.startsWith(ROUND)){const k=d.id.slice(ROUND.length),P=todo.find(x=>x.k===k);if(P&&!(picked[k]?.at>m.at)){picked[k]={...m};show(P);if(document.activeElement!==P.i)P.i.value=m.note||''}continue}if(by[d.id]&&!(marks[d.id]?.at>m.at)){marks[d.id]={...m};paint(d.id)}}keep();tally();if(document.activeElement!==$('#note')&&sel)$('#note').value=marks[sel]?.note||'';bar()},()=>{});
   db.doc('settings/balance').get().then(d=>{if(d.exists){const v=d.data();for(const b in vols)if(Number.isFinite(v[b]))vol(b,v[b],false)}}).catch(()=>{});
