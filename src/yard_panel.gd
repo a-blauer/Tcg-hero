@@ -103,12 +103,14 @@ func _zones() -> void:
 	for z in DB.ZONE_ORDER: list.add_child(_say(String(DB.BIOME[z].name), "Light", 13)); list.add_child(_row(DB.zone_weapon_ids(z)))
 
 # ------------------------------------------------------------------ abilities and talents
-func _ranks() -> HBoxContainer:
-	var h := UIKit.hbox(2); h.add_child(_say("Rank", "Light", 13))
+const LEVELS := [1, 11, 22]            # 2.2.0: how strong an ability is goes by the level of the armor it is on
+func _ranks(active: bool) -> HBoxContainer:
+	var h := UIKit.hbox(2); h.add_child(_say("Level" if active else "Rank", "Light", 13))
 	for r in [1, 2, 3]:
-		h.add_child(_btn(str(r), func():
+		h.add_child(_btn(str(LEVELS[r - 1]) if active else str(r), func():
 			rank = r; Sfx.play("ui_click", 0.6)
-			for k in G.state.player.skills.keys(): yard.learn(String(k), r)
+			if active: G.lend(G.skill_bar().duplicate(), int(LEVELS[r - 1]))
+			else: for k in G.state.player.skills.keys(): yard.learn(String(k), r)
 			fill(), 20.0, rank == r))
 	return h
 func _skills(active: bool) -> void:
@@ -118,19 +120,17 @@ func _skills(active: bool) -> void:
 			var ic := SkillIcon.new().setup(String(G.skill_bar()[i]), 24); ic.key = str(i + 1); ic.chosen = i == slot; ic.mouse_filter = Control.MOUSE_FILTER_STOP; keys.add_child(ic)
 			ic.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: slot = i; picked = String(G.skill_bar()[i]); Sfx.play("ui_click", 0.6); fill())
 	else: list.add_child(_say("Click one to turn it on or off.", "Light", 12))
-	var rk := _ranks(); list.add_child(rk)
+	var rk := _ranks(active); list.add_child(rk)
 	if not active: rk.add_child(_btn("All", func(): _every(true), 24.0)); rk.add_child(_btn("None", func(): _every(false), 32.0))
-	for s in DB.SCHOOL_ORDER:
-		var h := UIKit.hbox(3); var nm := _say(String(DB.SCHOOLS[s][0]), "Light", 13); nm.custom_minimum_size.x = 42; nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(nm); list.add_child(h)
-		for id in DB.SKILL_ORDER[s]:
-			var d: Dictionary = DB.SKILLS[id]
-			if bool(d.active) != active: continue
-			var ic := SkillIcon.new().setup(String(id), 22); var have: bool = G.skill_bar().has(id) if active else G.skill_rank(id) > 0
+	for s in (Abil.PLACES if active else DB.STATS):                     # by the piece of armor an ability comes with; a passive by the color of its picture
+		var h := UIKit.hbox(3); var nm := _say(String(GearUI.SLOT_NAME[s]) if active else String(DB.STAT_NAME[s]).left(8), "Light", 13); nm.custom_minimum_size.x = 42; nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(nm); list.add_child(h)
+		for id in (Abil.SLOTS[s] if active else DB.PASSIVES.filter(func(q): return String(DB.SKILLS[q].stat) == s)):
+			var d: Dictionary = DB.SKILLS[id]; var ic := SkillIcon.new().setup(String(id), 22 if active else 18); var have: bool = G.skill_bar().has(id) if active else G.skill_rank(id) > 0
 			ic.chosen = have; ic.mouse_filter = Control.MOUSE_FILTER_STOP; ic.tooltip_text = String(d.name); h.add_child(ic)
 			ic.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: _choose(String(id), active))
 func _choose(id: String, active: bool) -> void:
 	picked = id; Sfx.play("ui_click", 0.7)
-	if active: yard.learn(id, rank); G.bind_skill(id, slot); slot = (slot + 1) % G.BAR
+	if active: var l2: Array = G.skill_bar().map(func(q): return "" if String(q) == id else q); l2[slot] = id; G.lend(l2, int(LEVELS[rank - 1])); slot = (slot + 1) % G.BAR
 	else: yard.learn(id, 0 if G.skill_rank(id) > 0 else rank)
 	fill()
 func _every(on: bool) -> void:
@@ -191,7 +191,7 @@ func tell() -> void:
 		about.add_child(_say(String(s[2 if n == 2 else 1]), "Strong", 13, true)); return
 	if picked != "" and page in ["skills", "talents"]:
 		var d: Dictionary = DB.SKILLS[picked]; _head(String(d.name), ("%d mana, %s second cooldown" % [int(d.mana), _num(float(d.cd))]) if d.active else "Talent: %s" % ("on" if G.skill_rank(picked) > 0 else "off"))
-		about.add_child(_say(String(d.desc) % str(d.v[maxi(G.skill_rank(picked), 1) - 1]) if G.skill_rank(picked) > 0 else String(d.desc) % str(d.v[rank - 1]), "Strong", 13, true)); return
+		about.add_child(_say(Abil.words(picked, int(LEVELS[rank - 1])) if d.active else String(d.desc) % str(d.v[maxi(G.skill_rank(picked), 1) - 1] if G.skill_rank(picked) > 0 else d.v[rank - 1]), "Strong", 13, true)); return
 	var id := yard.in_hand(); var it := GearUI.info(id); var st := Arsenal.now(); var zone := String(it.zone)
 	_head(String(it.name), "%s, %d damage%s" % [String(it.sub), roundi(G.weapon_damage()), ", " + String(DB.BIOME[zone].name) if zone != "" else ", grade %d" % int(it.grade)])
 	about.add_child(_say(String(st.desc), "Strong", 12, true)); about.add_child(_say("%s (%s)" % [String(st.right), String(st.right_cost)], "Strong", 12, true)); about.add_child(_say("%s (%s)" % [String(it.heavy), String(st.heavy_cost)], "Strong", 12, true))

@@ -1,11 +1,13 @@
 """The dig: the three machines as things in your bag (2.1.3: they are picked up whole and carried). Columns 35 to 37 of assets/dig/items.png: 16 pixels at the top, 24 below, made
-smaller from the machines' own pictures in assets/dig/things.png, with hard edges and their own colors. Run it after art520_things.py, art540_farm.py and art550_lantern.py."""
+smaller from the machines' own pictures in assets/dig/things.png, with hard edges and their own colors. Run it after art520_things.py, art540_farm.py, art550_lantern.py and art570_rigs.py."""
 import json, os
 from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); INK = (24, 18, 28)
 info = json.load(open(R + '/data/dig_things.json')); sheet = Image.open(R + '/assets/dig/things.png').convert('RGBA')
 def whole(name):
-    x, y, w, h, n = info[name]; im = sheet.crop((x, y, x + w, y + h)); q = im.load()
+    x, y, w, h, n = info[name]; im = sheet.crop((x, y, x + w, y + h))
+    if name == 'dg_digger': w = h = 72; im = Image.open(R + '/assets/dig/rigs.png').convert('RGBA').crop((0, 0, 72, 72))      # 2.2.0: built in the round (art570_rigs.py)
+    q = im.load()
     for j in range(h):                                                # without its shadow
         for i in range(w): q[i, j] = q[i, j][:3] + (255,) if q[i, j][3] > 200 else (0, 0, 0, 0)
     return im.crop(im.getbbox())

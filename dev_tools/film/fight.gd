@@ -105,8 +105,8 @@ const TAKES := {   # name: [layer, where, armor zone, its set, weapon, level, fo
 	"wolf": [6, "cavern", "steppe", 1, "steppe:0", 26, 16, false, ["foe_marauder", "foe_dusthyena", "foe_marauder"], -1.0, [[0.35, "wolf"], [2.0, "rush"]], 80.0, 3.0],
 }
 func run(k) -> void:
-	setup(k); G.state.time = DB.DAY_LEN * 0.5; w.enter_shop(); d.go_down(); await wait(0.4); G.state.player["cls"] = ""; G.state.player["class"] = ""; main.cursor.self_modulate.a = 0.0; G.state.journal = DB.JOURNAL.size(); quiet(); G.state.player["skills"] = {}
-	for id in DB.SKILLS: G.state.player.skills[id] = 3
+	setup(k); G.state.time = DB.DAY_LEN * 0.5; w.enter_shop(); d.go_down(); await wait(0.4); G.state.player["cls"] = ""; main.cursor.self_modulate.a = 0.0; G.state.journal = DB.JOURNAL.size(); quiet(); G.state.player["skills"] = {}
+	for id in DB.PASSIVES: G.state.player.skills[id] = 3
 	G.recalc()
 	for nm in TAKES:
 		if not want(nm): continue

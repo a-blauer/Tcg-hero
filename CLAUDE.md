@@ -6,7 +6,7 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 
 ## Layout
 - `src/` scripts, `data/` JSON tables, `assets/` art and audio, `art_src/` the Python that makes both, `tests/smoke.gd` the checks, `tests/peek.gd` pictures, `dev_tools/` everything else.
-- All tuning data is in `src/db.gd`. Art and sound are never edited by hand: change the script in `art_src/` and rerun it.
+- All tuning data is in `src/db.gd`. Art and sound are never edited by hand: change the script in `art_src/` and rerun it. Machines and creatures are built as solid models (`art400_clay.py`, `art570_rigs.py`), never from flat rectangles.
 
 ## Running (headless Linux)
 - `godot --headless --path . --import` after any change of art or sound. `dev_tools/parse_check.sh` first: a parse error makes the harness hang until its timeout (`tests/peek.gd` is not covered: run it once and look for "Parse Error").
@@ -36,6 +36,7 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - The numbers and words of the cards are his (`HIS_FOLK`, `HIS_SPELLS` in the tests).
 - **A card has one price: what it is worth today** (`G.worth`). Never show two, and never explain the difference.
 - **Nothing you wear touches the shop** (prices, sales, customers). Gear is for fighting.
+- **Abilities come from armor and there are no classes** (`Abil`, `src/abil.gd`): each piece has one, each place has abilities of its own and none is on two places, whoever makes a piece picks it, and its strength goes by the level of the piece, never by its quality. Weapons and armor ask for a stat (Strength, Dexterity, Intelligence, Vitality).
 - A mix is a mix: no creature more than about a quarter of a batch, never the same one twice running; staff the same (`Buyers.plan`, `G.staff_reprint`).
 - A boss looks like nobody else: no small copies of it among ordinary enemies. Its guards have a look of their own.
 - Whatever can end by a rule (a match after round 20) says so before it does.
@@ -43,7 +44,7 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - He looks at pictures of the running game. Finished work comes with them.
 
 ## Under the shop
-- `src/dig.gd` (`Dig`: the ground, layers, what a save keeps), `dig_gen.gd` (how a layer lies, from the save's seed), `dig_themes.gd` (all that differs between layers), `dig_rooms.gd` (what stands in each cavern), `dig_life.gd` (who lives there, chests, gates, bosses), `dig_things.gd` (lift, hatch, traders, card players, miners, lodes), `dig_danger.gd` (one danger a layer), `dig_rescue.gd` (people who need help), `dig_build.gd` with `dig_menu.gd` and `dig_shelf.gd` (building), `dig_machines.gd` (F picks one up and sets it down: `"also"` in `Town.things`), `dig_rails.gd`, `dig_lift.gd`, `dig_map.gd`, `dig_trade.gd`, `desk_seeds.gd`, `fights_deep.gd` (the last boss).
+- `src/dig.gd` (`Dig`: the ground, layers, what a save keeps), `dig_gen.gd` (how a layer lies, from the save's seed), `dig_themes.gd` (all that differs between layers), `dig_rooms.gd` (what stands in each cavern), `dig_life.gd` (who lives there, chests, gates, bosses), `dig_things.gd` (lift, hatch, traders, card players, miners, lodes), `dig_danger.gd` (one danger a layer), `dig_rescue.gd` (people who need help), `dig_build.gd` with `dig_menu.gd` and `dig_shelf.gd` (building), `dig_machines.gd` (F picks one up and sets it down: `"also"` in `Town.things`; the digging machine's own upgrades: `DB.RIG`, `m.up`, its page `rig_window.gd`), `dig_rails.gd`, `dig_lift.gd`, `dig_map.gd`, `dig_trade.gd`, `desk_seeds.gd`, `fights_deep.gd` (the last boss).
 - `Dig.st()` is the open layer's part of the save (`G.state.dig` for layer 0, `G.state.dig.layers["n"]` for the rest). The ground itself is never saved, only what was dug, filled, laid, built and taken.
 - **Layer 0 must come out exactly as it always has** (saves): change nothing in `DigGen` that it draws lots for.
 - The lift goes one layer deeper when its lord is beaten and the next travel tool is won (`DigLift.why_not`). `G.state.lift` is how deep it went at once in a shop from before 2.0.0.
@@ -51,6 +52,10 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - A light belongs to the prop it was laid with: take a prop away with `World.take_away`, or its light stays.
 - `World.lands()`: above ground only the town's land is laid out. The tests still lay out the twelve old zones.
 - Goals: `DB.JOURNAL`; whatever fulfils one calls `G.flag(...)`. Ask for a goal by name (`G.goal_at`), never by number.
+
+## Gear and abilities
+- An armor id holds its ability: `"hands_3~0~~firebolt"`. Read it with `Abil.of`, `DB.bare`, `DB.gear_no`; compare pieces with `Abil.plain`. `Abil.need(id)` is what a thing asks for, `G.equip_why(id)` why not. Nothing that gives armor away may give it without an ability (`G.gain_gear` draws one).
+- In tests: `G.needs_on = false` (anybody wears anything), `G.lend([ids], level)` (abilities without armor), `G.ask_first = false`.
 
 ## Weapons and hands
 - `src/hold_pose.gd`: how a thing is held with nothing going on, a table with a row for each way he faces (E SE S SW W NW N NE): `[angle, hand from the shoulder, in front, length seen, how seen]`. How seen: 0 its flat, 1 edge on, 2 carried by a level handle (then the angle is the way the handle points across the ground). `CARRY` blades and wands, `CARRY_LOW` axes and tools, `SHOULDERED` great weapons, `UPRIGHT` staffs.

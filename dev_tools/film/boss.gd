@@ -59,7 +59,7 @@ const BOSSES := {   # name: [boss, layer, armor zone, set, weapon, level, from a
 func run(k) -> void:
 	setup(k); if OS.get_environment("SEED") != "": seed(int(OS.get_environment("SEED")))
 	G.state.time = DB.DAY_LEN * 0.5; w.enter_shop(); d.go_down(); await wait(0.4); G.state.player["cls"] = ""; main.cursor.self_modulate.a = 0.0; G.state.journal = DB.JOURNAL.size(); quiet(); G.state.player["skills"] = {}
-	for id in DB.SKILLS: G.state.player.skills[id] = 3
+	for id in DB.PASSIVES: G.state.player.skills[id] = 3
 	G.recalc(); bot = BossBot.new(); bot.w = w; bot.p = p
 	for nm in BOSSES:
 		if not want(nm): continue

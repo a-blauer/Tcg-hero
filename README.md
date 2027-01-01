@@ -4,6 +4,20 @@ You have inherited a card shop in the city of Inkhaven, and there is a door by t
 from it, print them, and sell them. Go down layer by layer, twelve of them, each stranger than the one above. Grow a garden for paper and ink, build machines that dig for you, and find out how far
 your grandmother got. Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
+**Changes in 2.2.0: Your abilities come from your armor, and there are no classes.**
+
+- **Every piece of armor has an ability, and you have it while you wear the piece.** Keys 1 to 5 are your helm, chest, gloves, boots and charm. Each place has abilities of its own, and none is on two places: a helm can give you War Cry or Starfall, gloves Firebolt or Chain Hook, a charm a wolf that fights for you.
+- **Make a piece at the Crafting Table and you pick its ability.** What you find in chests or buy has one already.
+- **A piece of a higher level has a stronger ability.** Its +1 to +5 and its modifiers don't change that.
+- **There are no classes.** A new hero picks a first weapon, and a piece of leather armor with an ability comes with it.
+- **Stats decide what you can use.** Swords, greatswords, axes and cannons need Strength. Daggers, bows and crossbows need Dexterity. Staffs and wands need Intelligence. Armor needs the stat of its ability. Vitality gives you health. You start with 8 points and get 3 more each level, and each one also adds 1% damage with the weapons and abilities of its stat.
+- **You pick a passive every other level,** and any hero can learn all 21 of them.
+- **Your hero from an older save** keeps their level, weapons and armor. Their armor gets the abilities they had learned wherever that fits, and their points are moved so they can use the weapon in their hand. Setting your stats again is free the first time.
+- **A digging machine has upgrades of its own.** Press E beside it: a faster saw in three steps, a hopper that holds 120 and then 240 pieces, a boiler that makes each coal last twice as long, and at the end a saw as wide as three tiles. They stay with the machine when you pick it up. The same page empties and refuels it with one button.
+- **The machines are redrawn.** You can see every upgrade on the digging machine, and the Ore Drill and the Garden Helper match it now.
+- **A better pickaxe makes your digging machines faster.** It always did, and now the game says so.
+- **Hand cannons do about 12% less damage,** because up close they beat every other weapon by a wide margin. Throwing axes do 5% more.
+
 **Changes in 2.1.4: One price for a card, staff who mix it up, and a weapon that turns with you.**
 
 - **A card has one price now: what it is worth today.** The counter, the card itself, your shelves and every page show the same number.
@@ -105,7 +119,7 @@ Saves live in Godot's user folder (`%APPDATA%\Godot\app_userdata\TCG Hero` on Wi
 | Hold left mouse | With your tools out: dig toward the pointer, chop, mine. With your weapon: charge a heavy attack, and let go when it flashes |
 | Right mouse | Your weapon's own move: a block, a parry, a whirlwind, a leap, a bursting bolt, arrow rain and many more. The weapon's page says which |
 | Space | Tap to dash (two charges; nothing can hit you for a moment); hold to run |
-| 1 to 6 | Abilities and items on the bar |
+| 1 to 5 | Abilities: helm, chest, gloves, boots, charm |
 | E | Use a fixture or a door, talk to someone |
 | F | Work a station by hand |
 | Q | Drink a potion |
@@ -152,10 +166,10 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 - **Every morning** a page shows what the shop is running low on and what you could do next. Pin one of the ideas, and it stays on the left of the screen until it is done. Everybody playing gets the page and has a pin of their own.
 - **Under the shop.** Twelve layers, one below the other, and a bottom. Each is large, and nothing in the ground grows back. Each has its own rock, plants, creatures, camps, background sounds and danger: brambles, wasps, water in the walls, marsh gas, spores, falling rocks, loose sand, ghosts, lava, lightning, cold. The lift in your basement goes one layer deeper once you have beaten the lord of the layer you are in and won the next travel tool. Somebody at the Gilded Hand plays cards for each tool.
 - **Digging.** Hold the left mouse button on the wall. Coal, iron and rarer ores, essence, old cards too dirty to read, and glowing materials sit in the rock. Harder rock takes better tools: there are five grades of axe and pick, and five lanterns. If a wall sounds hollow, there is a cavern behind it.
-- **Building below (B).** Lights, floors, garden beds for nineteen kinds of seeds, bridges, support beams, rails and mine carts, and, once a boss has given you the plans, machines that dig, drill and pick your garden. Everything can be moved and taken down again.
+- **Building below (B).** Lights, floors, garden beds for nineteen kinds of seeds, bridges, support beams, rails and mine carts, and, once a boss has given you the plans, machines that dig, drill and pick your garden. The digging machine can be upgraded. Everything can be moved and taken down again.
 - **Enemies.** Each has its own attacks. From the fourth layer on, each also has a habit to learn: some have shells you must get behind or plates to crack, some dodge or dig, some flank in packs, some shield an ally, and some rise again once. The Codex says what each does once you have met it.
 - **Bosses.** Thirty-six, three to a layer, each in a chamber of its own with walls nobody can dig through, and one more at the bottom. Many teach you plans for new things to build.
-- **Your hero.** Five classes, abilities from six schools, gear in six grades. Experience comes from fights, finding places, serving customers yourself, good work at the stations and card games.
+- **Your hero.** There are no classes. Each piece of armor brings one of 23 abilities, and you pick which when you make it. Four stats decide which weapons and armor you can use. Gear comes in six grades. Experience comes from fights, finding places, serving customers yourself, good work at the stations and card games.
 - **The shop.** Expand it, build and decorate (B), hire up to three people and train them, take orders, restore worn cards, host tournaments, and publish your own sets.
 - **The Grand Card Hall.** The empty lot south of the square, and what the whole game builds toward. It goes up in twelve stages, one for each layer. Each needs gold, materials and food from that layer, put in whenever you like, and each gives your shop something for good.
 

@@ -63,7 +63,7 @@ const OWN := {
 		"combo": [[0.93, 0.14, 0.20, 0, 0, 0], [0.93, 0.14, 0.20, 0, 0, 0], [1.14, 0.22, 0.28, 0, 0, 0]], "shot": {"ramp": "fire", "speed": 215.0, "orb": "flame"},
 		"charge": {"id": "lantern", "time": 0.80, "coef": 1.61, "slow": 0.45}, "heavy": "Charged attack: throw a lantern that sets a wide patch of ground on fire."},
 	"autumn:5": {"desc": "A wide spray of seeds. Does the most damage up close.",
-		"combo": [[0.34, 0.06, 0.16, 0, 0, 0]], "shot": {"n": 8, "fan": 0.62, "life": 0.21, "look": "seed"},
+		"combo": [[0.30, 0.06, 0.16, 0, 0, 0]], "shot": {"n": 8, "fan": 0.62, "life": 0.21, "look": "seed"},
 		"charge": {"id": "gourd", "time": 0.80, "coef": 1.95, "slow": 0.45}, "heavy": "Charged attack: fire the whole gourd. It bursts into a ring of seeds."},
 	# ---------------------------------------------------------------- Saltwind Coast
 	"coast:0": {"desc": "Broad cuts that carry you forward. Four-cut combo.",

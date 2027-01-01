@@ -49,8 +49,8 @@ static func dress(w: World) -> void:
 # ------------------------------------------------------------------ opening it
 func begin(m: Node) -> void:
 	world = m.world; hud = m.hud; p = world.player; mid = Vector2(spot(world)) * 16.0 + Vector2(8, 8)
-	G.ask_class = false; var pl: Dictionary = G.state.player; pl.level = 60; pl["class"] = ""; pl["skills"] = {}; pl["bar"] = []; G.state.tips = []; G.settings["sharp"] = true
-	for k in ["class", "move", "door"]: G.tips_seen().append(k)
+	G.ask_first = false; var pl: Dictionary = G.state.player; pl.level = 60; pl["stats"] = {"might": 99, "finesse": 99, "spirit": 99}; pl["skills"] = {}; G.state.tips = []; G.settings["sharp"] = true
+	for k in ["move", "door"]: G.tips_seen().append(k)
 	for b in DB.BIOMES: G.town(String(b)).found = true
 	world.leave(); world.arrive("meadow"); p.position = mid + Vector2(-6, 34); world.spawn_t = 1e9; world.weather_t = 1e9; world.weather = "clear"
 	for cc in world.creatures: if is_instance_valid(cc): cc.queue_free()
@@ -62,7 +62,7 @@ func begin(m: Node) -> void:
 	hud.set_process_unhandled_input(false); hud.set_process_unhandled_key_input(false)
 	for a in ["interact", "work", "swap", "potion", "bag"]: InputMap.action_erase_events(a)
 	panel = YardPanel.new(); panel.yard = self; hud.root.add_child(panel); touch = YardTouch.new(); touch.yard = self; hud.root.add_child(touch)
-	for i in 6: learn(["firebolt", "nova", "spark", "slam", "whirl", "step"][i], 3); G.skill_bar()[i] = ["firebolt", "nova", "spark", "slam", "whirl", "step"][i]
+	G.lend(["firebolt", "nova", "spark", "slam", "step"])
 	take("sword_3"); stand_up(); process_physics_priority = -5
 
 func stand_up() -> void:

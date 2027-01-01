@@ -39,7 +39,7 @@ func want(k: String) -> bool:
 		if a.begins_with("--only="): return k in a.split("=")[1].split(",")
 	return true
 func _ready() -> void:
-	G.ask_class = false; G.all_week = true                          # 1.1.0: no class unless a test picks one; 2.1.0: nor weekends
+	G.needs_on = false; G.ask_first = false; G.all_week = true                          # 1.1.0: no class unless a test picks one; 2.1.0: nor weekends
 	main = get_parent(); DirAccess.make_dir_recursive_absolute(PEEK)
 	G.new_game("Larkspur", "meadow", 4242, 9)
 	for k0 in G.OLD_KIT: G.state.items[k0] = int(G.OLD_KIT[k0])      # these runs were written for a shop that started with some stock
@@ -750,7 +750,7 @@ func _ready() -> void:
 	if want("skills"):                                                 # every ability, caught at two moments, with enemies to land on
 		w.leave(); w.arrive("meadow"); p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 14.0)) * DB.TILE; w._limits(); p.iframes = 9999.0; hud.visible = true; await wait(0.6)
 		G.state.player.level = 20; G.state.player["skills"] = {}
-		for id in DB.SKILLS: G.state.player.skills[id] = 3
+		for id in DB.PASSIVES: G.state.player.skills[id] = 3
 		G.recalc(); G.state.time = DB.DAY_LEN * 3.45
 		var sk_ids: Array = ["rush", "slam", "cry", "firebolt", "nova", "spark", "starfall", "mend", "ward", "blink", "hook", "thorns", "step", "knives", "smoke", "mark", "wolf", "vines", "totem", "stampede"]
 		for a_s in OS.get_cmdline_user_args():
@@ -761,7 +761,7 @@ func _ready() -> void:
 			w.creatures.clear(); await wait(0.15); p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 14.0)) * DB.TILE; w.cam.reset_smoothing()
 			for k in 6:
 				var a := TAU * k / 6.0; var fo = w.spawn_creature({"sp": DB.foes_by_biome["meadow"][k % 3], "v": 0, "mods": [], "lvl": 30}, p.position + Vector2(cos(a), sin(a) * 0.6) * (40.0 if id in ["slam", "nova", "cry", "smoke", "thorns"] else 62.0) + (Vector2(30, 0) if id in ["rush", "firebolt", "spark", "starfall", "blink", "hook", "knives", "mark", "step", "vines", "stampede", "wolf", "totem"] else Vector2.ZERO)); fo.set_physics_process(false); fo.aggro = true
-			G.state.player.bar = [id, "", ""]; p.mana = 999.0; p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.state = Player.MOVE; await wait(0.3)
+			G.lend([id]); p.mana = 999.0; p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.state = Player.MOVE; await wait(0.3)
 			p.try_skill(0)
 			var times: Array = {"rush": [0.10, 0.12], "slam": [0.24, 0.2], "cry": [0.2, 0.2], "firebolt": [0.12, 0.2], "nova": [0.2, 0.3], "spark": [0.06, 0.1], "starfall": [0.7, 0.5], "mend": [0.5, 1.0], "ward": [0.5, 0.2], "blink": [0.06, 0.12], "hook": [0.14, 0.12], "thorns": [0.5, 0.5], "step": [0.08, 0.2], "knives": [0.12, 0.14], "smoke": [0.3, 1.0], "mark": [0.3, 1.0], "wolf": [0.6, 0.9], "vines": [0.45, 0.8], "totem": [0.56, 1.0], "stampede": [0.2, 0.16]}[id]
 			await wait(times[0]); await shot("skill_%s_a" % id); await wait(times[1]); await shot("skill_%s_b" % id); await wait(1.6)
@@ -1058,7 +1058,7 @@ func _ready() -> void:
 	if want("skillfilm"):                                              # every ability, frame by frame: eight moments of each, for looking at closely
 		w.leave(); w.arrive("meadow"); p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE; w._limits(); p.iframes = 9999.0; hud.visible = false; await wait(0.6)
 		G.state.player.level = 20; G.state.player["skills"] = {}
-		for id in DB.SKILLS: G.state.player.skills[id] = 3
+		for id in DB.PASSIVES: G.state.player.skills[id] = 3
 		G.recalc(); G.state.time = DB.DAY_LEN * 3.45; w.spawn_t = 9999.0
 		var film_ids: Array = ["rush", "slam", "cry", "hook", "firebolt", "nova", "spark", "starfall", "step", "knives", "smoke", "mark", "wolf", "vines", "totem", "stampede", "mend", "ward", "blink", "thorns"]
 		for a_s in OS.get_cmdline_user_args():
@@ -1072,7 +1072,7 @@ func _ready() -> void:
 				var a := TAU * k / 5.0 + 0.3; var near: bool = id in ["slam", "nova", "cry", "smoke", "thorns", "knives", "vines", "totem"]
 				var fo = w.spawn_creature({"sp": DB.foes_by_biome["meadow"][k % 3], "v": 0, "mods": [], "lvl": 30}, home_f + (Vector2(cos(a), sin(a) * 0.6) * 44.0 if near else Vector2(70.0 + 14.0 * (k % 2), (k - 2) * 16.0)))
 				fo.aggro = true; fo.max_hp = 1e7; fo.hp = 1e7; fo.set_physics_process(id in ["mark", "wolf", "stampede", "vines", "smoke", "nova"])
-			G.state.player.bar = [id, "", "", "", "", ""]; p.mana = 999.0; p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE; p.hp = G.max_hp() * 0.4; await wait(0.35)
+			G.lend([id]); p.mana = 999.0; p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE; p.hp = G.max_hp() * 0.4; await wait(0.35)
 			p.try_skill(0); var t_prev := 0.0; var fi := 0
 			for t_f in [0.03, 0.09, 0.16, 0.26, 0.42, 0.65, 1.0, 1.6]:
 				await wait(t_f - t_prev); t_prev = t_f; await shot("film_%s_%d" % [id, fi]); fi += 1
@@ -1087,7 +1087,7 @@ func _ready() -> void:
 		w.leave(); w.arrive("meadow"); var home_m: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE
 		p.position = home_m; w._limits(); p.iframes = 99999.0; hud.visible = false; await wait(0.6)
 		G.state.player.level = 20; G.state.player["skills"] = {}
-		for id in DB.SKILLS: G.state.player.skills[id] = 3
+		for id in DB.PASSIVES: G.state.player.skills[id] = 3
 		G.recalc(); G.state.time = DB.DAY_LEN * 3.45; w.spawn_t = 99999.0
 		var ids_m: Array = ["rush", "slam", "cry", "hook", "firebolt", "nova", "spark", "starfall", "step", "knives", "smoke", "mark", "wolf", "vines", "totem", "stampede", "mend", "ward", "blink", "thorns"]
 		for a_s in OS.get_cmdline_user_args():
@@ -1113,7 +1113,7 @@ func _ready() -> void:
 						if at.length() < 20.0: continue
 						var fo = w.spawn_creature({"sp": DB.foes_by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 30}, home_m + at)
 						fo.aggro = true; fo.max_hp = 1e7; fo.hp = 1e7; fo.set_physics_process(false); foes.append(fo); cell.append(Vector2i(gx, gy))
-			G.state.player.bar = [id, "", "", "", "", ""]; p.mana = 999.0; p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE; p.hp = G.max_hp() * 0.4; await wait(0.4)
+			G.lend([id]); p.mana = 999.0; p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE; p.hp = G.max_hp() * 0.4; await wait(0.4)
 			var hp0: Array = foes.map(func(f): return f.hp); var hits: Array = foes.map(func(_f): return 0); var dmg: Array = foes.map(func(_f): return 0.0); var first_f := -1; var last_f := -1
 			var pos0: Vector2 = p.position; var hp_p: float = p.hp; var lines: PackedStringArray = []; var quiet := 0; var fr := 0
 			if film: DirAccess.make_dir_recursive_absolute("/tmp/film3/" + id + sfx_m)
@@ -1421,7 +1421,7 @@ func _ready() -> void:
 				break
 		get_tree().quit(); return
 	if only_has("h110"):                                               # 1.1.0: choosing a class; the Hero page with crafted and zone gear, points to spend
-		hud.open(ClassWindow.new(hud)); await wait(0.6); await shot("h110_class"); _size("class", hud.window)
+		hud.open(FirstWindow.new(hud)); await wait(0.6); await shot("h110_class"); _size("class", hud.window)
 		hud.window.pick = "rogue"; hud.window._fill(); await wait(0.4); await shot("h110_class_rogue"); hud.window.choose(); await wait(0.4)
 		G.state.player.level = 9; G.state.player["gear"] = ["head_2", "body_2", "hands_1", "feet_2", "charm_1"]; G.equip("head_2"); G.equip("body_2"); G.equip("feet_2")
 		for zb in ["meadow", "forest", "autumn"]:
@@ -1431,11 +1431,11 @@ func _ready() -> void:
 		hud.window.hero_item = "autumn:2"; hud.window.rebuild(); await wait(0.4); await shot("h110_hero_zw"); _size("hero zw", hud.window)
 		G.take_zw("autumn:2"); for sl in ["head", "body", "hands", "feet"]: G.equip(DB.zone_armor_id("autumn", 1, sl))
 		G.stat_add("finesse", 3); hud.window.gear_sel = "body"; hud.window.hero_item = "body_104"; hud.window.rebuild(); await wait(0.5); await shot("h110_hero_set"); _size("hero set", hud.window)
-		print("H110 class ", G.hero_class(), " pts ", G.stat_points(), " set ", G.zone_set(), " dmg ", G.weapon_damage(), " hp ", G.max_hp(), " hand ", G.zw_hand())
+		print("H110 class ", G.state.player.get("first", ""), " pts ", G.stat_points(), " set ", G.zone_set(), " dmg ", G.weapon_damage(), " hp ", G.max_hp(), " hand ", G.zw_hand())
 		hud.close_window(false); w.arrive("autumn"); await wait(0.5); p.refresh_weapon(); p._wear(); hud.visible = false; w.spawn_t = 99999.0; await wait(0.8); await shot("h110_world")
 		hud.visible = true
 	if only_has("a111"):                                               # 1.1.1: every zone set on the hero, close up; the bag with gear in it; the class's own skills
-		if G.hero_class() == "": G.pick_class("knight")
+		G.first_weapon("sword")
 		G.state.player.level = 40; w.spawn_t = 99999.0; p.iframes = 99999.0; hud.visible = false; w.cam.zoom = Vector2(3, 3); G.state.time = DB.DAY_LEN * 0.45
 		if not G.state.player.has("equip"): G.state.player["equip"] = {}
 		for zi in DB.ZONE_ORDER.size():
@@ -1452,12 +1452,12 @@ func _ready() -> void:
 			hud.window.bag_sel = gn; hud.window.rebuild(); await wait(0.4); await shot("a111_big_" + gn); _size("bag " + gn, hud.window)
 		hud.open_menu("Skills"); await wait(0.6); await shot("a111_skills"); _size("skills", hud.window)
 		hud.open_menu("Gear"); await wait(0.6); await shot("a111_hero"); _size("hero", hud.window)
-		hud.close_window(false); hud.open(ClassWindow.new(hud)); await wait(0.6); await shot("a111_class"); _size("class", hud.window)
+		hud.close_window(false); hud.open(FirstWindow.new(hud)); await wait(0.6); await shot("a111_class"); _size("class", hud.window)
 		get_tree().quit(); return
 	if only_has("play111"):                                            # 1.1.1: a played run. Nothing is called for the hero: he is steered with the move keys, aimed with the mouse, and fights with the attack button, an ability key and the potion key
-		if G.hero_class() == "": G.pick_class("knight")
+		G.first_weapon("sword")
 		G.state.player.level = 8; G.state.player["gear"] = ["head_2", "body_2", "hands_1", "feet_2"]; for g8 in ["head_2", "body_2", "hands_1", "feet_2"]: G.equip(g8)
-		G.learn("bash"); G.bind_skill("bash", 0); G.recalc(); G.state.time = DB.DAY_LEN * 0.4; w.arrive("meadow"); await wait(0.8); p.hp = G.max_hp()
+		G.lend(["bash"]); G.recalc(); G.state.time = DB.DAY_LEN * 0.4; w.arrive("meadow"); await wait(0.8); p.hp = G.max_hp()
 		var seen_c := {}
 		var run := {"kills": 0, "swings": 0, "casts": 0, "potions": 0, "hurt": 0.0}
 		var went := {}                                                  # places already walked to
@@ -1628,7 +1628,7 @@ func _ready() -> void:
 		await wait(0.4); hud.toasts.visible = false; w.weather = "clear"; w.weather_t = 99999.0; p.iframes = 99999.0; get_viewport().warp_mouse(Vector2(1270, 710))
 		for cn in G.tip_shown.get_connections(): G.tip_shown.disconnect(cn.callable)
 		var zonly := OS.get_cmdline_user_args().has("--zones")
-		G.pick_class("knight"); G.state.player.level = 14; G.state.gold = 12480; G.state.player["purse"] = 860
+		G.first_weapon("sword"); G.state.player.level = 14; G.state.gold = 12480; G.state.player["purse"] = 860
 		for zb in ["forest", "autumn", "coast", "swamp"]:
 			for gid in DB.zone_armor_ids(zb) + DB.zone_weapon_ids(zb): G.gain_gear(String(gid))
 		for sl in ["head", "body", "hands", "feet"]: G.equip(DB.zone_armor_id("coast", 0, sl))
@@ -4247,7 +4247,7 @@ func _ui90(w, hud, p) -> void:
 	G.state["rep"] = 300; G.today()["sold"] = 7; G.today()["gold"] = 640
 	for i in 10: G.state.cards.append({"uid": G.uid(), "sp": DB.by_biome["meadow"][i % 5], "v": i % 3, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": i > 5, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": i})
 	G.add_essence("meadow", 1); G.add_essence("meadow", 2); G.add_essence("meadow", 1)
-	G.state.player["skills"] = {"rush": 2, "slam": 1, "edge": 1}; G.bind_skill("rush", 0); G.bind_skill("slam", 1)
+	G.state.player["skills"] = {"rush": 2, "slam": 1, "edge": 1}; G.lend(["rush", "slam"])
 	if not w.in_shop(): w.enter_shop(false)
 	for c in w.creatures.duplicate(): if is_instance_valid(c) and c.spar: c.queue_free()
 	await wait(1.6); await shot("u90_hud_shop")
@@ -4662,7 +4662,7 @@ func _uiart(w, hud, p) -> void:
 	G.state["rep"] = 300; G.today()["sold"] = 7; G.today()["gold"] = 640
 	for i in 10: G.state.cards.append({"uid": G.uid(), "sp": DB.by_biome["meadow"][i % 5], "v": i % 3, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": i > 5, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": i})
 	G.add_essence("meadow", 1); G.add_essence("meadow", 2); G.add_essence("meadow", 1)
-	G.state.player["skills"] = {"rush": 2, "slam": 1, "edge": 1, "firebolt": 1, "mend": 1}; G.bind_skill("rush", 0); G.bind_skill("slam", 1); G.bind_skill("firebolt", 2); G.bind_skill("mend", 3)
+	G.state.player["skills"] = {"rush": 2, "slam": 1, "edge": 1, "firebolt": 1, "mend": 1}; G.lend(["rush", "slam", "firebolt", "mend"])
 	hud.close_window(false)
 	if "money" in what:                                                # 0.92.11: the shop's gold and your purse, on the main screen and atop a window, and a purchase showing where its gold came from
 		G.state.gold = 5000; G.state.player["purse"] = 370
@@ -4705,7 +4705,7 @@ func _uiart(w, hud, p) -> void:
 		w.leave(); at_hour.call(13.0); w.enter_shop(false); hush.call(); await wait(0.6)
 	if "book" in what:                                                 # 1.7.0: the hero's book, every page and every way it can be turned
 		if not w.in_shop(): w.enter_shop(false)
-		G.state.player.level = 14; G.state.player["skills"] = {"bash": 2, "hook": 1, "vigor": 2, "mend": 1}; G.state.player["class"] = "knight"; G.bind_skill("bash", 0); G.bind_skill("hook", 1); G.bind_skill("mend", 3)
+		G.state.player.level = 14; G.state.player["skills"] = {"bash": 2, "hook": 1, "vigor": 2, "mend": 1}; G.lend(["bash", "hook", "mend"])
 		for gi in ["head_2", "body_3", "feet_2"]: G.gain_gear(gi); G.equip(gi)
 		for gi in ["body_2", "hands_2", "meadow:0", "forest:1", "charm_2"]: G.gain_gear(gi)
 		for q in [["forest", 1], ["forest", 3], ["meadow", 4], ["coast", 2], ["meadow", 5], ["forest", 1]]: G.add_essence(String(q[0]), int(q[1]))
@@ -6237,7 +6237,7 @@ func _fxart(w, hud, p) -> void:
 	var parts: PackedStringArray = what.split(",")
 	hud.close_window(false); hud.visible = false; hud.toasts.visible = false; var keep_num: bool = bool(G.settings.numbers); G.settings.numbers = false      # the films are for the effects: no damage numbers over them
 	G.state.player.level = 20; G.state.player["skills"] = {}
-	for id in DB.SKILLS: G.state.player.skills[id] = 3
+	for id in DB.PASSIVES: G.state.player.skills[id] = 3
 	G.recalc()
 	var at_hour := func(hr: float) -> void: G.state.time = floor(G.state.time / DB.DAY_LEN) * DB.DAY_LEN + DB.DAY_LEN * hr / 24.0
 	var hush := func() -> void:
@@ -6256,7 +6256,7 @@ func _fxart(w, hud, p) -> void:
 		if still: c.set_physics_process(false)
 		return c
 	var cast := func(id: String, dir := Vector2.RIGHT) -> void:
-		G.state.player.bar = [id, "", "", "", "", ""]; p.mana = 999.0; p.skill_cd = {}; p.auto_aim = dir; p.aim = dir; p.state = Player.MOVE; p.try_skill(0)
+		G.lend([id]); p.mana = 999.0; p.skill_cd = {}; p.auto_aim = dir; p.aim = dir; p.state = Player.MOVE; p.try_skill(0)
 	var near_ids := ["slam", "nova", "cry", "smoke", "thorns", "knives", "totem"]
 	# ---- the pictures the effects draw once and keep, saved for the art checks (art92_fxart_fx.py --check-dump)
 	if "dump" in parts:
@@ -7359,7 +7359,7 @@ func _arms220() -> void:
 		if a.begins_with("--grade="): gr = int(a.split("=")[1])
 		if a.begins_with("--view="): vw = int(a.split("=")[1].split("x")[0]); vh = int(a.split("x")[1])
 		if a.begins_with("--gap="): gap = float(a.split("=")[1])
-	G.state.player["class"] = ""; await wait(0.8); var DIR := {"r": Vector2.RIGHT, "l": Vector2.LEFT, "d": Vector2.DOWN, "u": Vector2.UP, "x": Vector2(0.8, 0.6), "y": Vector2(-0.8, -0.6)}
+	await wait(0.8); var DIR := {"r": Vector2.RIGHT, "l": Vector2.LEFT, "d": Vector2.DOWN, "u": Vector2.UP, "x": Vector2(0.8, 0.6), "y": Vector2(-0.8, -0.6)}
 	for id in ids:
 		give220(String(id), gr); p.refresh_weapon(); var ranged: bool = p.arms.shoots()
 		for wh in what:
@@ -7492,7 +7492,7 @@ func _bench220() -> void:
 	## off (melee has none). --sc=right,rightfive,rota,rotafive (1.13.1): what one use of the right button does in all, on one target and on five; and a fight of
 	## plain attacks with the right button whenever it is ready and there is mana for it, from a full bar. right: one use of the right button's move on the group, against its mana.
 	var hud = main.hud; var w: World = main.world; var p = w.player; w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
-	hud.visible = false; G.state.player.level = 17; w.spawn_t = 99999.0; G.state.player["class"] = ""; var ids: Array = BENCH_IDS;      # (level 17 hits as hard as level 20 did before 1.28.1, so the figures to aim for are the same)
+	hud.visible = false; G.state.player.level = 17; w.spawn_t = 99999.0; var ids: Array = BENCH_IDS;      # (level 17 hits as hard as level 20 did before 1.28.1, so the figures to aim for are the same)
 	var secs := 10.0; var what: Array = ["one", "held", "five", "heldfive", "far"]; await wait(0.3)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ids="): ids = Array(a.split("=")[1].split(","))
@@ -7536,7 +7536,7 @@ func bench220(id: String, sc: String, secs: float, home: Vector2) -> float:
 func _spirit230() -> void:
 	## 1.13.0: the Spirit Wolf and the Stampede, a sheet of frames each (sp_wolf.png, sp_run_<side>.png), and what the wolf did.
 	var hud = main.hud; var w: World = main.world; var p = w.player; w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
-	p.position = home; w._limits(); hud.visible = false; G.state.player.level = 20; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; G.state.player["class"] = ""; await wait(0.8); G.state.player["skills"] = {"wolf": 3, "stampede": 3}; G.state.player["bar"] = ["wolf", "stampede", "", "", "", ""]; G.recalc()
+	p.position = home; w._limits(); hud.visible = false; G.state.player.level = 20; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; await wait(0.8); G.state.player["skills"] = {"wolf": 3, "stampede": 3}; G.state.player["bar"] = ["wolf", "stampede", "", "", "", ""]; G.recalc()
 	for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
 	w.creatures.clear(); p.iframes = 999.0; var grab := func(r: Rect2) -> Image:
 		var im: Image = get_viewport().get_texture().get_image(); var z: float = float(im.get_width()) / 640.0; var at := (Vector2(320, 180) + (r.position - w.cam.get_screen_center_position())) * z; var cut := im.get_region(Rect2i(Vector2i(at), Vector2i(r.size * z))); cut.convert(Image.FORMAT_RGBA8); return cut
@@ -7555,7 +7555,7 @@ func _spirit230() -> void:
 		Engine.time_scale = 1.0; s2.save_png("%s/sp_run_%s.png" % [OS.get_environment("PEEK_DIR"), sd[0]]); await wait(0.8)
 func _show220() -> void:
 	## 1.12.0: the new weapons in a fight, as a player sees them (--ids=bow:charge:0.10, ... : a weapon, what is done with it, and how long after the picture is taken); and each on your back in the shop.
-	var hud = main.hud; var w: World = main.world; var p = w.player; G.state.player.level = 20; G.state.time = DB.DAY_LEN * 0.4; w.spawn_t = 99999.0; hud.toasts.visible = false; G.state.player["class"] = ""; G.state.tips = []
+	var hud = main.hud; var w: World = main.world; var p = w.player; G.state.player.level = 20; G.state.time = DB.DAY_LEN * 0.4; w.spawn_t = 99999.0; hud.toasts.visible = false; G.state.tips = []
 	for t in ["bow", "axes", "cannon", "staff", "wand", "crossbow"]:
 		give220(t, 4); p.refresh_weapon(); p.auto_aim = Vector2(0.9, 0.3).normalized(); await wait(1.6); var im: Image = get_viewport().get_texture().get_image(); var c := Vector2i((Vector2(320, 180) + (p.position + Vector2(0, -12) - w.cam.get_screen_center_position())) * 2.0); im.get_region(Rect2i(c.x - 60, c.y - 50, 120, 100)).save_png("%s/back_%s.png" % [OS.get_environment("PEEK_DIR"), t])
 	w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(-26.5, 14.0)) * 16.0; home = w._free_near(home); p.position = home; w._limits(); await wait(0.8); var ids: Array = ["bow:charge:0.12", "axes:special:0.22", "cannon:tap:0.05", "staff:charge:0.30", "wand:special:0.9", "meadow_1:charge:0.20", "forest_4:charge:0.40", "autumn_4:charge:0.80", "autumn_1:charge:0.42", "meadow_4:charge:0.6", "forest_5:charge:0.6", "meadow_0:charge:0.2"]
@@ -7575,7 +7575,7 @@ func _show220() -> void:
 		get_viewport().get_texture().get_image().save_png("%s/show_%s.png" % [OS.get_environment("PEEK_DIR"), String(pt[0])]); Engine.time_scale = 1.0; Input.action_release("special"); await wait(0.9)
 func _gear220() -> void:
 	## 1.12.0: gear with modifiers and levels: the Bag, the Hero page, what pops up when one is found; the forge with nine kinds; the steps of the new ones; the classes.
-	var hud = main.hud; var w: World = main.world; seed(7); G.state.player.level = 22; G.state.player["class"] = "ranger"; rich_bag(); G.add_weapon("bow", 3); G.take_up("bow", 3)
+	var hud = main.hud; var w: World = main.world; seed(7); G.state.player.level = 22; rich_bag(); G.add_weapon("bow", 3); G.take_up("bow", 3)
 	var got := ["forest:3~2~burn.eager", "autumn:5~0~sharp", "meadow:3~5~keen.cruel.quick", "forest:4~1~arcane", "autumn:1", "head_103~3~hearty.moss", "body_103~1~moss", "hands_105~0~mighty.keen", "feet_101~4~fleet.fresh.sturdy", "head_100"]
 	for id in got: G.gain_gear(id)
 	G.take_zw("meadow:3~5~keen.cruel.quick"); G.equip("head_103~3~hearty.moss"); G.equip("body_103~1~moss"); w.player.refresh_weapon(); w.player._wear(); G.recalc(); await wait(0.4)
@@ -7589,7 +7589,7 @@ func _gear220() -> void:
 		await wait(0.4); await shot("g_f_%s_1" % t); hold.queue_free(); await wait(0.1)
 	hud.open(BuildingWindow.new(hud, {"shop": "smith", "uid": -1, "lvl": 1, "type": ""})); await wait(0.5); await shot("g_smith"); hud.close_window(false); await wait(0.2)
 	hud.open(BuildingWindow.new(hud, {"type": "craft_table", "uid": 999, "lvl": 1, "tx": 0, "ty": 0})); await wait(0.5); await shot("g_table"); hud.close_window(false); await wait(0.2)
-	hud.open(ClassWindow.new(hud)); await wait(0.5); await shot("g_class")
+	hud.open(FirstWindow.new(hud)); await wait(0.5); await shot("g_class")
 func give220(id: String, gr := 3) -> void:
 	## Puts a weapon in the hero's hand: a kind (its grade gr), or a zone weapon.
 	G.state.player["zhand"] = ""

@@ -25,7 +25,7 @@ func _ready() -> void:
 	bad = []
 	for id in DB.SKILLS:
 		if not DB.SKILLS[id].active or "--quick" in OS.get_cmdline_user_args(): continue
-		yd.learn(id, 3); G.bind_skill(id, 0); p.position = yd.mid + Vector2(-28 if id in ["starfall", "vines"] else 30, -6); p.state = Player.MOVE; await wait(0.5); yd.reset_meter(); p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT
+		G.lend([id]); p.position = yd.mid + Vector2(-28 if id in ["starfall", "vines"] else 30, -6); p.state = Player.MOVE; await wait(0.5); yd.reset_meter(); p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT
 		if not p.try_skill(0): bad.append(id)
 		await wait(2.6 if id in ["wolf", "totem", "vines"] else 1.6); if id in ["starfall", "vines", "stampede"]: await shot("s_" + id)
 		print("HARV ability ", id, " did ", roundi(yd.total))

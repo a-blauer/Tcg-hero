@@ -19,15 +19,15 @@ func cast_all(w, p) -> void:
 	## Use every ability once, a quarter second apart, then put the tamer back as they were. (0.54.0: each player is shown the other's abilities.)
 	var was: Dictionary = (G.state.player.get("skills", {}) as Dictionary).duplicate(); var bar_was: Array = (G.state.player.get("bar", []) as Array).duplicate(); var at: Vector2 = p.position; var lvl := int(G.state.player.level)
 	G.state.player.level = 20; G.state.player["skills"] = {}
-	for id in DB.SKILLS: G.state.player.skills[id] = 3
+	for id in DB.PASSIVES: G.state.player.skills[id] = 3
 	G.recalc()
 	for id in ["rush", "slam", "cry", "hook", "firebolt", "nova", "spark", "starfall", "step", "knives", "smoke", "mark", "wolf", "vines", "totem", "stampede", "mend", "ward", "blink", "thorns"]:
-		G.state.player.bar = [id, "", "", "", "", ""]; p.mana = 999.0; p.skill_cd = {}; p.state = Player.MOVE; p.auto_aim = Vector2.RIGHT; p.try_skill(0); await wait(0.3); p.position = at
+		G.lend([id]); p.mana = 999.0; p.skill_cd = {}; p.state = Player.MOVE; p.auto_aim = Vector2.RIGHT; p.try_skill(0); await wait(0.3); p.position = at
 	await wait(0.5)
 	for n in w.fx_root.get_children():
 		if n is SkillFx and not n.echo: n.queue_free()
 	p.auto_aim = Vector2.ZERO; p.state = Player.MOVE; p.rage_t = 0.0; p.ward_hp = 0.0; p.thorn_t = 0.0; p.summons = 0; p.position = at
-	G.state.player["skills"] = was; G.state.player["bar"] = bar_was; G.state.player.level = lvl; G.recalc(); p.mana = G.max_mana()
+	G.state.player["skills"] = was; G.state.player.level = lvl; G.lend([]); p.mana = G.max_mana()
 func echoes(w) -> int: return w.fx_root.get_children().filter(func(n): return n is SkillFx and n.echo).size()
 func runs(n) -> bool:
 	## 1.28.0: a run is drawn as a run (Looks.run): whether that is what a friend is shown doing.
@@ -57,7 +57,7 @@ func vat250() -> Dictionary:
 func dk(key: String) -> int: return int(G.state.get("q", {}).get(key, 0))
 
 func _ready() -> void:
-	DoorFade.at_once = true; G.all_hours = true; G.all_week = true       # (doors at once, and staff who work round the clock)
+	DoorFade.at_once = true; G.all_hours = true; G.all_week = true; G.needs_on = false; G.ask_first = false       # (doors at once, staff who work round the clock, and heroes who take up whatever they are handed)
 	if "--stranger" in OS.get_cmdline_user_args(): await _stranger(); return
 	if "--picture" in OS.get_cmdline_user_args(): await _picture(); return
 	if "--byword" in OS.get_cmdline_user_args(): await _byword(); return
@@ -581,7 +581,7 @@ func _join_show(w, p) -> void:
 	say(w.ents.get_children().filter(func(n): return n is UnderThing).size() >= 1, "a burst and a patch of fire lie in the joiner's game as well"); G.state.q["show_j"] = 2
 	p.iframes = 0.0; p.hp = G.max_hp(); p.auto_aim = Vector2.LEFT; p.aim = Vector2.LEFT; p.state = Player.MOVE; Net.air_on(Net.HERO); p._begin_attack(); p._show_swing(); p._bolt(Vector2.LEFT, 1.0, false); p.take_hit(1.0, p.position + Vector2(5, 0)); Net.air_off(); p.auto_aim = Vector2.ZERO; p.iframes = 99999.0
 	# 1.12.0: the joiner takes up a bow, a wand and axes: what they shoot, and how they hold them
-	var cl_k: String = G.state.player.get("class", ""); var wp_k: String = G.state.player.weapon; G.state.player["class"] = ""
+	var wp_k: String = G.state.player.weapon; 
 	for q in [["bow", "tap"], ["wand", "motes"], ["axes", "tap"], ["staff", "wave"]]:
 		await get_tree().create_timer(0.4).timeout; G.add_weapon(String(q[0]), 3); G.take_up(String(q[0]), 3); p.refresh_weapon(); p.state = Player.MOVE; p.mana = G.max_mana(); p.arms.fought = 0.0
 		if q[1] == "tap": p.buffered = 0.3
@@ -593,7 +593,7 @@ func _join_show(w, p) -> void:
 	Net.air_on(Net.HERO); var mr: ArmsMore = p.arms.more; mr.leave("gas", p.position + Vector2(-60, 0)); mr.patch("snare", p.position + Vector2(-70, 10), {"life": 6.0, "sense": 1.0, "r": 10.0, "coef": 0.0}); mr.patch("fall", p.position + Vector2(-80, 0), {"wait": 0.5, "r": 20.0, "coef": 0.0, "look": "meteor", "ramp": "fire"}); mr.shot("wave", p.position, Vector2(-120, 0), {"coef": 0.0, "life": 0.6, "size": 20.0, "pierce": true, "ramp": "ice"}); Decoy.stand(w, p.position, 1.0, 0.0, true); Net.air_off()
 	if main.hud.window_open(): main.hud.close_window(false)
 	Input.action_press("attack"); for i in 90: p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.6; p.press_age = 1.0; await get_tree().process_frame
-	Input.action_release("attack"); await get_tree().create_timer(0.3).timeout; G.state.player["class"] = cl_k; G.take_up(wp_k); p.refresh_weapon()
+	Input.action_release("attack"); await get_tree().create_timer(0.3).timeout; G.take_up(wp_k); p.refresh_weapon()
 	var tg = by.get("foe_goblin", by.get("foe_cinder")); if is_instance_valid(tg): tg.stun(3.0); tg.afflict("chill", 4.0)
 	say(await until(func(): return G.state.q.has("beat_h"), 15.0) and absf(Net.beat - Time.get_unix_time_from_system() - float(G.state.q.beat_h)) < 0.12, "both games keep the same time (%.3f s apart)" % absf(Net.beat - Time.get_unix_time_from_system() - float(G.state.q.get("beat_h", 0.0))))
 	w.drop_item("fiber", p.position + Vector2(0, 110)); say(await until(func(): return get_tree().get_nodes_in_group("net_pick").any(func(n): return n.puppet and n.item == "stone"), 10.0), "each sees what the other dropped")
@@ -878,9 +878,12 @@ func _dig() -> void:
 	p.position = Dig.p_of(M + Vector2i(-6 if host else 6, 4)); w._update_chunks(true); await wait(0.5); var D0 := M + Vector2i(7, 4)
 	if not host: dg.mach.put("digger", D0); dg.mach.list[-1].dir = 0; dg.mach.list[-1].coal = 6
 	say(await until(func(): return dg.mach.list.size() == 1 and int(dg.mach.list[0].x) >= D0.x + 3, 60.0) and open_at(D0 + Vector2i(3, 0)), "a digging machine the joiner sets down digs, in both games"); await wait(1.0)
+	if not host: dg.mach.list[0]["up"] = {"saw": 1, "hopper": 1}        # 2.2.0: what one player gives it, it has in both games
+	say(await until(func(): return not dg.mach.list.is_empty() and DigMachines.step(dg.mach.list[0], "saw") == 1 and DigMachines.room(dg.mach.list[0]) == 120, 20.0), "what the joiner gives it, it has in both games")
 	mark("d5" + role); await until(func(): return step("d5host") == 1 and step("d5join") == 1, 40.0)
 	if host: dg.mach.lift({"m": dg.mach.list[0], "t": D0})
 	say(await until(func(): return dg.mach.list.is_empty() and dg.mach.nodes.is_empty(), 10.0), "and is gone from both when it is taken down")
+	say(await until(func(): return (G.state.get("rigs", []) as Array).size() == 1 and int(G.state.rigs[0].get("saw", 0)) == 1, 20.0), "and both know what the packed one has")
 	# ---- rails, and a cart with somebody in it
 	if not host:
 		for x in range(-4, 8): var t := M + Vector2i(x, 6); if dg.breaks(t): dg.break_tile(t)

@@ -43,7 +43,7 @@ func adopt_old_saves(here := "", base := "") -> int:
 
 func _input_map() -> void:
 	var keys := {"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT], "move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN], "dash": [KEY_SPACE, KEY_SHIFT],
-		"interact": [KEY_E], "potion": [KEY_Q], "skill1": [KEY_1], "skill2": [KEY_2], "skill3": [KEY_3], "skill4": [KEY_4], "skill5": [KEY_5], "skill6": [KEY_6], "skills": [KEY_K], "bag": [KEY_TAB, KEY_I], "cards": [KEY_C], "map": [KEY_M], "journal": [KEY_J], "shop": [KEY_H], "profs": [KEY_P], "build": [KEY_B], "tools": [KEY_R], "swap": [KEY_T], "work": [KEY_F], "pause": [KEY_ESCAPE]}
+		"interact": [KEY_E], "potion": [KEY_Q], "skill1": [KEY_1], "skill2": [KEY_2], "skill3": [KEY_3], "skill4": [KEY_4], "skill5": [KEY_5], "skills": [KEY_K], "bag": [KEY_TAB, KEY_I], "cards": [KEY_C], "map": [KEY_M], "journal": [KEY_J], "shop": [KEY_H], "profs": [KEY_P], "build": [KEY_B], "tools": [KEY_R], "swap": [KEY_T], "work": [KEY_F], "pause": [KEY_ESCAPE]}
 	for a in keys:
 		if not InputMap.has_action(a): InputMap.add_action(a)
 		for k in keys[a]:
@@ -53,7 +53,7 @@ func _input_map() -> void:
 		var m := InputEventMouseButton.new(); m.button_index = a[1]; InputMap.action_add_event(a[0], m)
 	for a in settings.keys:
 		if InputMap.has_action(a): rebind(a, int(settings.keys[a]), false)
-	for jb in [["attack", JOY_BUTTON_X], ["special", JOY_BUTTON_B], ["dash", JOY_BUTTON_A], ["interact", JOY_BUTTON_Y], ["potion", JOY_BUTTON_LEFT_SHOULDER], ["bag", JOY_BUTTON_BACK], ["pause", JOY_BUTTON_START], ["tools", JOY_BUTTON_DPAD_UP], ["swap", JOY_BUTTON_LEFT_STICK], ["skill1", JOY_BUTTON_RIGHT_SHOULDER], ["skill2", JOY_BUTTON_DPAD_DOWN], ["skill3", JOY_BUTTON_RIGHT_STICK], ["map", JOY_BUTTON_DPAD_RIGHT], ["cards", JOY_BUTTON_DPAD_LEFT]]:
+	for jb in [["attack", JOY_BUTTON_X], ["special", JOY_BUTTON_B], ["dash", JOY_BUTTON_A], ["interact", JOY_BUTTON_Y], ["potion", JOY_BUTTON_LEFT_SHOULDER], ["bag", JOY_BUTTON_BACK], ["pause", JOY_BUTTON_START], ["tools", JOY_BUTTON_DPAD_UP], ["swap", JOY_BUTTON_LEFT_STICK], ["skill1", JOY_BUTTON_RIGHT_SHOULDER], ["skill2", JOY_BUTTON_DPAD_DOWN], ["skill3", JOY_BUTTON_RIGHT_STICK], ["skill4", JOY_BUTTON_DPAD_LEFT], ["skill5", JOY_BUTTON_DPAD_RIGHT]]:
 		var je := InputEventJoypadButton.new(); je.button_index = jb[1]; InputMap.action_add_event(jb[0], je)
 	for ja in [["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0], ["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0], ["attack", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["special", JOY_AXIS_TRIGGER_LEFT, 1.0]]:
 		var jm := InputEventJoypadMotion.new(); jm.axis = ja[1]; jm.axis_value = ja[2]; InputMap.action_add_event(ja[0], jm)
@@ -181,14 +181,14 @@ func toggle_fullscreen() -> void:
 # ------------------------------------------------------------------ new / save / load
 func fresh_player() -> Dictionary:
 	## A tamer who has just walked in: what a joiner starts with in someone else's game.
-	return {"x": 0.0, "y": 0.0, "hp": BASE_HP, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}}
+	return {"x": 0.0, "y": 0.0, "hp": BASE_HP, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}, "abil": 1}
 
 const OLD_KIT := {"wood": 40, "stone": 25, "fiber": 12, "berries": 8, "woad": 6, "marigold": 8, "soot": 6, "potion": 2, "food": 20}      # what a new shop used to be handed; the tests still start from it
 func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 	slot = slot_
 	state = {"version": SAVE_VERSION, "seed": seed_, "town_name": town_name, "start_biome": biome, "time": DB.DAY_LEN * DB.DAY_START / 24.0 + 1.0, "day": 1, "gold": 60,
 		"items": {}, "line": [], "q": {},      # nothing to build or print with: wood, stone, fiber and pigments all come from the islands
-		"player": {"x": 0.0, "y": 0.0, "hp": BASE_HP, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
+		"player": {"x": 0.0, "y": 0.0, "hp": BASE_HP, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}, "abil": 1},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "away": [], "wages290": true, "shop380": true, "deck25": true, "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
 		"journal": 0, "loads250": true, "plans17": true, "unlocks": [], "beat": {}, "plans360": true, "ranks260": true, "goals260": true, "goals360": true, "goals380": true, "goals390": true, "reps330": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "scenes": {}, "starter": true,
 		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
@@ -440,16 +440,6 @@ func _fix_151(x) -> void:
 		for k in x: _fix_151(x[k])
 	elif x is Array:
 		for v in x: _fix_151(v)
-static func own_skills(pl: Dictionary) -> void:
-	## 1.7.0: skills of another class than your own (learned before you had one) are given back as points to spend again.
-	var cl := String(pl.get("class", ""))
-	if not DB.CLASSES.has(cl): return
-	var sk: Dictionary = pl.get("skills", {}); var bar: Array = pl.get("bar", [])
-	for k in sk.keys():
-		if not DB.SKILLS.has(k) or not String(DB.SKILLS[k].school) in [String(DB.CLASSES[cl].school), String(DB.SHARED_SCHOOL)]:
-			sk.erase(k)
-			for i in bar.size():
-				if String(bar[i]) == String(k): bar[i] = ""
 static func deck_trim(cards: Array, deck: Array) -> int:
 	## 1.6.0: two of any creature in a deck, whatever its rarity (it was one of each rarity): the weakest past two come out and go back to
 	## the binder. Returns how many came out.
@@ -471,8 +461,8 @@ func _migrate(d: Dictionary) -> void:
 	if d.has("profs") and d.has("player") and not (d.player as Dictionary).has("profs"): d.player["profs"] = d.profs; d.player["prof_perks"] = d.get("prof_perks", [])      # 0.48.0: a profession is each tamer's own
 	d.erase("profs"); d.erase("prof_perks")
 	_fix_150(d); _fix_151(d)
-	if d.has("player") and d.player is Dictionary: own_skills(d.player); _soles(d.player)
-	for gu in d.get("guests", {}): if d.guests[gu] is Dictionary: _soles(d.guests[gu])
+	if d.has("player") and d.player is Dictionary: _soles(d.player)
+	for gu in d.get("guests", {}): if d.guests[gu] is Dictionary: _soles(d.guests[gu]); Abil.bring(d.guests[gu])
 	if d.has("player") and d.has("cards"): deck_trim(d.cards, (d.player as Dictionary).get("deck", []))
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
 	decor_retire(d); _been_under(d); Travel.older(d); GrandHall.older(d)
@@ -555,7 +545,7 @@ func _fix_types() -> void:
 	state.buildings = keep_b; state.erase("creatures"); state.erase("mount")
 	var p = state.player
 	p.level = int(p.level); p.xp = int(p.xp)
-	_arms112(p)
+	_arms112(p); Abil.bring(p)
 	for i in p.deck.size(): p.deck[i] = int(p.deck[i])
 	for k in p.wlv: p.wlv[k] = int(p.wlv[k])
 	for arr in [state.essences, state.cards]:
@@ -723,9 +713,10 @@ func gear_fit() -> int:
 		if not state.player.has("stored"): state.player["stored"] = []
 		state.player.stored.append(c[0]); moved += 1
 	return moved
+func can_sell(id: String) -> bool: return DB.item_zone(id) != "" or Abil.is_armor(id)
 func gear_sell(id: String) -> int:
-	## Sell a piece of zone gear you carry. The gold it fetched, or 0 if it cannot be sold (only what enemies dropped can).
-	if DB.item_zone(id) == "" or not gear_carried().has(id): return 0
+	## Sell a piece of gear you carry. The gold it fetched, or 0 if it cannot be sold: what was found can, and any armor (2.2.0: you may make the same helm twice, for another ability).
+	if not can_sell(id) or not gear_carried().has(id): return 0
 	var g := gear_scrap(id)
 	if ":" in id: state.player.zw.erase(id)
 	else: state.player.gear.erase(id)
@@ -975,41 +966,34 @@ func card_value(card: Dictionary) -> int:
 
 func worn(slot: String) -> String: return String(state.player.get("equip", {}).get(slot, ""))
 
-# ---- 1.1.0: class and stats
-func hero_class() -> String: return String(state.player.get("class", "")) if not state.is_empty() else ""
-func stat_spent(s: String) -> int: return int(state.player.get("stats", {}).get(s, 0))
-func stat_total(s: String) -> int:
-	## Points in one stat: what you put there, what your class starts with, and the one a level it grows by itself.
-	var cl := hero_class(); var n := stat_spent(s)
-	if cl != "": n += int(DB.CLASSES[cl].base.get(s, 0)) + (int(state.player.level) - 1 if String(DB.CLASSES[cl].grow) == s else 0)
-	return n
+# ---- the four stats (2.2.0: no classes; every point in them was put there by you)
+func stat_total(s: String) -> int: return int(state.player.get("stats", {}).get(s, 0)) if not state.is_empty() else 0
 func stat_points() -> int:
-	## Points still to spend: two for every level after the first.
+	## Points still to spend: eight to begin with and three for every level after the first.
 	var spent := 0
-	for s in DB.STATS: spent += stat_spent(s)
-	return maxi(0, int(DB.STAT_POINTS) * (int(state.player.level) - 1) - spent)
+	for s in DB.STATS: spent += stat_total(s)
+	return maxi(0, int(DB.STAT_START) + int(DB.STAT_POINTS) * (int(state.player.level) - 1) - spent)
+func stat_hit(s: String) -> float: return float(DB.STAT_HIT) * stat_total(s)      # how many percent more its own weapons and abilities do
 func stat_add(s: String, n := 1) -> bool:
 	n = mini(n, stat_points())
 	if n <= 0 or not DB.STATS.has(s): return false
 	if not state.player.has("stats"): state.player["stats"] = {}
-	state.player.stats[s] = stat_spent(s) + n; var was := max_hp(); recalc(); state.player.hp = float(state.player.hp) + maxf(0.0, max_hp() - was); changed.emit(); return true
-func stat_reset_cost() -> int: return 50 * int(state.player.level)
+	state.player.stats[s] = stat_total(s) + n; var was := max_hp(); recalc(); state.player.hp = float(state.player.hp) + maxf(0.0, max_hp() - was); changed.emit(); return true
+func stat_reset_cost() -> int: return 0 if int(state.player.get("free_reset", 0)) > 0 else 50 * int(state.player.level)      # (free once for a hero from before 2.2.0)
 func stat_reset() -> bool:
-	if state.player.get("stats", {}).is_empty() or not pay({"gold": stat_reset_cost()}): return false
-	state.player["stats"] = {}; recalc(); state.player.hp = minf(float(state.player.hp), max_hp()); changed.emit(); return true
-func pick_class(id: String) -> void:
-	## Chosen once. A new hero starts with the class's weapon in hand; one who has been at it a while keeps what they carry.
-	if not DB.CLASSES.has(id) or hero_class() != "": return
-	state.player["class"] = id; own_skills(state.player); var w := String(DB.CLASSES[id].weapon)
-	if int(state.player.level) <= 1 and int(state.stats.get("kills", 0)) == 0 and state.player.owned == ["sword"] and w != "sword":
-		state.player.owned = [w]; state.player.wlv = {w: 1}; state.player["wgot"] = ["%s_1" % w]; state.player["wbest"] = {w: 1}; state.player["wgrade"] = {w: 1}; state.player.weapon = w
-	if not class_weapon(String(state.player.weapon)):                 # an older hero whose weapon is not their class's: the class's own, as good as their best
-		var best := 1
-		for ow in state.player.owned: best = maxi(best, wbest(String(ow)))
-		state.player["zhand"] = ""; add_weapon(w, best); state.player.weapon = w
-	for slot in ["head", "body", "hands", "feet"]:                     # and anything on that the class cannot wear comes off
-		if worn(slot) != "" and class_why(worn(slot)) != "": state.player.equip.erase(slot)
-	gear_fit(); recalc(); state.player.hp = max_hp(); changed.emit()
+	## Every point back in your hand. What you have on stays on, and sleeps until you have the stat for it again.
+	if DB.STATS.all(func(k): return stat_total(k) == 0) or not pay({"gold": stat_reset_cost()}): return false
+	state.player["stats"] = {}; state.player.erase("free_reset"); recalc(); state.player.hp = minf(float(state.player.hp), max_hp()); changed.emit(); return true
+func first_weapon(type: String) -> void:
+	## What a new hero picks in place of a class: the weapon in their hand, a piece of leather with an ability that goes with it, and their first points where both want them.
+	if not DB.WEAPONS.has(type) or String(state.player.get("first", "")) != "": return
+	state.player["first"] = type
+	if int(state.player.level) <= 1 and state.player.owned == ["sword"] and type != "sword":
+		state.player.owned = [type]; state.player.wlv = {type: 1}; state.player["wgot"] = ["%s_1" % type]; state.player["wbest"] = {type: 1}; state.player["wgrade"] = {type: 1}; state.player.weapon = type
+	var a: String = DB.FIRST_WITH[type]; var id := Abil.put("%s_1" % Abil.place_of(a), a)
+	if not has_gear(id): state.player["gear"] = (state.player.get("gear", []) as Array) + [id]
+	if stat_points() >= int(DB.STAT_START): state.player["stats"] = {String(DB.WEAPON_STAT[type]): 5, "vigor": 3}
+	equip(id); gear_fit(); recalc(); state.player.hp = max_hp(); state.player.erase("ask_first"); changed.emit()
 
 # ---- 1.1.0: zone gear. Armor is kept with the rest of your armor (its number says which zone and set); weapons in a list of their own.
 func zw_owned() -> Array: return state.player.get("zw", [])
@@ -1026,6 +1010,7 @@ func gain_gear(id: String) -> bool:
 		if not state.player.has("zw"): state.player["zw"] = []
 		state.player.zw.append(id)
 	else:
+		id = Abil.drawn(id)                                            # (one that lay there since before 2.2.0 has none yet)
 		if has_gear(id): return false
 		if not state.player.has("gear"): state.player["gear"] = []
 		state.player.gear.append(id)
@@ -1040,13 +1025,26 @@ func roll_gear(zone: String, what: String) -> String:
 	if randf() >= (float(GEAR_DROP[what]) + GEAR_DRY * dry) * gear_luck:
 		if foe: state["gear_dry"] = dry + 1
 		return ""
-	state["gear_dry"] = 0; var pool: Array = DB.zone_armor_ids(zone) if randf() < 0.62 else DB.zone_weapon_ids(zone)
-	var mine: Array = pool.filter(func(id): return class_why(String(id)) == "")      # 1.1.1: three drops in four are something your class can use
-	if not mine.is_empty() and randf() < 0.75: pool = mine
-	var mine_b: Array = (zw_owned() + state.player.get("gear", [])).map(func(id): return DB.bare(String(id)))
-	var lack: Array = pool.filter(func(id): return not mine_b.has(id))
-	var from: Array = lack if not lack.is_empty() and randf() < 0.5 else pool
+	state["gear_dry"] = 0; return _armor_drop(zone, what) if randf() < 0.62 else _weapon_drop(zone, what)
+const SUITS := 0.75                # 2.2.0: three drops in four are of a stat you put your points in
+func stat_suits(stat: String, n: int) -> bool:
+	## Whether something that asks for so much of a stat is for you: you have it, or the stat is one of the two you have the most of.
+	if stat_total(stat) >= n: return true
+	var more := 0
+	for s in ["might", "finesse", "spirit"]: more += int(s != stat and stat_total(s) > stat_total(stat))
+	return stat_total(stat) > 0 and more < 2
+func _weapon_drop(zone: String, what: String) -> String:
+	var pool: Array = DB.zone_weapon_ids(zone); var mine: Array = pool.filter(func(id): var q := Abil.need(String(id)); var st_ := String(DB.WEAPON_STAT[DB.zone_weapon(String(id)).type]); return stat_suits(st_, int(q.get("n", 0))) and (not q.is_empty() or stat_total(st_) > 0))
+	if not mine.is_empty() and randf() < SUITS: pool = mine
+	var have_: Array = zw_owned().map(func(id): return DB.bare(String(id))); var lack: Array = pool.filter(func(id): return not have_.has(id)); var from: Array = lack if not lack.is_empty() and randf() < 0.5 else pool
 	return Mods.roll(String(from[randi() % from.size()]), what)      # 1.12.0: each one as it falls, with modifiers and a level of its own
+func _armor_drop(zone: String, what: String) -> String:
+	## 2.2.0: a place on the body, an ability of that place, and the piece that carries it: heavy armor for Strength and Vitality, light for the rest. A charm is one of the grade beside the zone.
+	var slot: String = Abil.PLACES[randi() % Abil.PLACES.size()]; var zi := DB.ZONE_ORDER.find(zone); var as_id := func(a: String) -> String: return "charm_%d" % clampi(int(floor(float(DB.ZONE_GRADE[zi]))), 1, 6) if slot == "charm" else DB.zone_armor_id(zone, int(String(DB.SKILLS[a].stat) in ["finesse", "spirit"]), slot)
+	var pool: Array = Abil.SLOTS[slot]; var mine: Array = pool.filter(func(a): return stat_total(String(DB.SKILLS[a].stat)) > 0 and stat_suits(String(DB.SKILLS[a].stat), int(Abil.need(Abil.put(as_id.call(a), String(a))).get("n", 0))))
+	if not mine.is_empty() and randf() < SUITS: pool = mine
+	var have_: Array = (state.player.get("gear", []) as Array).map(func(id): return DB.bare(String(id)) + Abil.of(String(id))); var lack: Array = pool.filter(func(a): return not have_.has(String(as_id.call(a)) + String(a))); var from: Array = lack if not lack.is_empty() and randf() < 0.5 else pool
+	var got := String(from[randi() % from.size()]); var base: String = as_id.call(got); return Abil.put(base if slot == "charm" else Mods.roll(base, what), got)
 var gear_luck := 1.0               # for the tests
 func gear_scrap(id: String) -> int:
 	## What a piece is worth in gold. (Another exactly like one you have is sold off on the spot.) 1.13.0: about a tenth of what it was: found gear was
@@ -1059,7 +1057,7 @@ func swap_weapon() -> void:
 	## The next weapon you own: each kind you have bought or forged, then each zone weapon.
 	var hand: Array = []; var st: Array = gear_stored()
 	for w in state.player.owned:
-		if wbest(String(w)) > 0 and class_weapon(String(w)) and not st.has("%s_%d" % [String(w), wgrade(String(w))]): hand.append(String(w))
+		if wbest(String(w)) > 0 and equip_why("%s_%d" % [String(w), wgrade(String(w))]) == "" and not st.has("%s_%d" % [String(w), wgrade(String(w))]): hand.append(String(w))
 	for z in zw_owned():
 		if not st.has(z) and equip_why(String(z)) == "": hand.append(String(z))
 	if hand.size() < 2: return
@@ -1079,45 +1077,19 @@ func set_tier() -> int:
 func gear_grade(id: String) -> int:
 	## The grade a piece counts as: its own, or for a zone's piece the crafted grade it stands beside.
 	var tr := DB.gear_no(id); return tr if tr < 100 else int(DB.gear(id).grade)
-# ---- 1.1.1: what a class may learn and use. Each class has a school of abilities of its own, and Survival is everyone's. Each fights with two
-# kinds of weapon. The zone sets are heavy or light: Knights and Berserkers wear the heavy, the rest the light. Crafted armor is anyone's.
-func class_school(sc: String) -> bool:
-	var cl := hero_class(); return cl == "" or sc == String(DB.SHARED_SCHOOL) or String(DB.CLASSES[cl].school) == sc
-func school_class(sc: String) -> String:
-	for c in DB.CLASS_ORDER:
-		if String(DB.CLASSES[c].school) == sc: return String(DB.CLASSES[c].name)
-	return "hero"
-func class_weapon(type: String) -> bool:
-	var cl := hero_class(); return cl == "" or (DB.CLASSES[cl].weapons as Array).has(type)
-func class_why(id: String) -> String:
-	## "" if your class can use this weapon or piece of armor; otherwise who can.
-	var cl := hero_class()
-	if cl == "": return ""
-	var parts := DB.bare(id).split("_"); var type := String(DB.zone_weapon(id).type) if ":" in id else (parts[0] if DB.WEAPONS.has(parts[0]) else "")
-	if type != "":
-		if class_weapon(type): return ""
-		var who: Array = []
-		for c in DB.CLASS_ORDER:
-			if (DB.CLASSES[c].weapons as Array).has(type): who.append(String(DB.CLASSES[c].name) + "s")
-		return "Only %s can use this." % " and ".join(who) if who.size() <= 2 else "Only a %s or %s can use this." % [", ".join(who.slice(0, who.size() - 1)), who[-1]]
-	if int(parts[1]) >= 100:
-		var light: bool = (int(parts[1]) - 100) % 2 == 1
-		if light == bool(DB.CLASSES[cl].heavy): return "Only Rogues, Rangers and Sages can wear light armor." if light else "Only Knights and Berserkers can wear heavy armor."
-	return ""
+var needs_on := true               # the tests turn this off, and on where they mean to: most of them take up whatever they try out
 func equip_why(id: String) -> String:
-	var cw := class_why(id)
-	if cw != "": return cw
-	var lv: int = int(DB.zone_weapon(id).level) if ":" in id else (int(DB.weapon(id.split("_")[0], int(id.split("_")[1])).level) if DB.WEAPONS.has(id.split("_")[0]) else int(DB.gear(id).level))
-	if DB.WEAPONS.has(id.split("_")[0]): return ""                    # a weapon you forged or bought is yours to use
-	return "Needs hero level %d." % lv if int(state.player.level) < lv else ""
+	## "" if you can use this weapon or piece of armor; otherwise what it asks for. 2.2.0: so much of one stat, in place of a class and a hero level.
+	if not needs_on: return ""
+	var q := Abil.need(id); return "" if q.is_empty() or stat_total(String(q.stat)) >= int(q.n) else "Needs %d %s. You have %d." % [int(q.n), String(DB.STAT_NAME[q.stat]), stat_total(String(q.stat))]
 
 func craft_gear(id: String) -> bool:
 	var g := DB.gear(id)
-	if has_gear(id) or int(state.player.level) < int(g.level) or Plans.lock("gear:%d" % int(g.tier)) != "" or not pay(g.cost, true): return false
+	if has_gear(id) or Plans.lock("gear:%d" % int(g.tier)) != "" or not pay(g.cost, true): return false
 	if not state.player.has("gear"): state.player["gear"] = []
 	state.player.gear.append(id); state.stats["crafted"] = int(state.stats.get("crafted", 0)) + 1
 	var cur := worn(g.slot)
-	if cur == "" or gear_grade(cur) < int(g.tier): equip(id)
+	if cur == "" or gear_grade(cur) <= int(g.tier): equip(id)           # (the same grade too: you made it for what it can do)
 	gear_fit(); changed.emit(); return true
 
 func equip(id: String) -> void:
@@ -1830,9 +1802,12 @@ func recalc() -> void:
 	deck_sync()
 	while state.player.deck.size() < deck_size(): state.player.deck.append(0)      # an older deck has more places now (eight until 0.56.0, twenty until 2.1.0)
 	spells()
+	abil = Abil.worn(state.player); abil_lv = {}                       # 2.2.0: what you can do is what you have on
+	if state.player.has("yard"): abil = (state.player.yard as Array).duplicate(); for a in abil: if String(a) != "": abil_lv[String(a)] = int(state.player.get("yard_lv", 1))      # (in the practice yard: whatever is picked there)
 	for slot in DB.GEAR_SLOTS:                                     # what is worn
 		var gid := worn(slot)
-		if gid != "":
+		if gid != "" and equip_why(gid) == "":                          # (a piece you have not got the stat for any more sleeps)
+			if Abil.of(gid) != "" and not state.player.has("yard"): abil_lv[Abil.of(gid)] = Abil.level(gid)
 			var gs: Dictionary = DB.gear(gid).stats
 			for k in gs: bonus[k] += float(gs[k])
 	if player_fed():                                                 # 0.76.0: a meal today. 0.82.0: anything in the food bar, and the dish's own bonus
@@ -1842,12 +1817,8 @@ func recalc() -> void:
 	var wnow := weapon_now(); wmod = Mods.fights(Mods.read(zw_hand()), float(wnow.get("eq", 1.0))) if zw_hand() != "" else {}
 	var wt: Dictionary = wnow.stats                           # what the weapon in hand brings, beyond its edge (1.1.0: a zone weapon has its own)
 	for k in wt: bonus[k] += float(wt[k])
-	var cl := hero_class()                                            # 1.1.0: the class, and the points put into the four stats
-	if cl != "":
-		for k in DB.CLASSES[cl].perk: bonus[k] += float(DB.CLASSES[cl].perk[k])
-	for s in DB.STATS:
-		var pts := stat_total(s)
-		for k in DB.STAT_GIVE[s]: bonus[k] += float(DB.STAT_GIVE[s][k]) * pts
+	for s in DB.STATS:                                                 # the points put into the four stats
+		for k in DB.STAT_GIVE[s]: bonus[k] += float(DB.STAT_GIVE[s][k]) * stat_total(s)
 	var m := set_tier()
 	if m > 0: bonus.hp += SET_HP * m; bonus.atk += SET_ATK * m       # a matched set is worth more than its pieces
 	bonus.hp += float(state.boons.hp) + (25.0 if has_study("hide") else 0.0) + (40.0 if has_relic("tundra") else 0.0)
@@ -1984,7 +1955,7 @@ func has_study(id: String) -> bool: return not state.is_empty() and state.studie
 func zone_index(biome: String) -> int: return (DB.ZONE_ORDER as Array).find(biome)
 func region_of(biome: String) -> int: return clampi(zone_index(biome) / 3, 0, 3)      # 0.67.0: which of the four regions a zone is in (0 to 3)
 func is_gate(biome: String) -> bool: return zone_index(biome) % 3 == 2              # the last zone of its region: its boss bars the way to the next
-var ask_class := OS.get_cmdline_user_args().is_empty()              # 1.1.0: a hero with no class is asked to choose one (the tests turn this off, and choose when they mean to)
+var ask_first := OS.get_cmdline_user_args().is_empty()              # 2.2.0: a new hero is asked for a first weapon (the tests turn this off, and choose when they mean to)
 var test_dungeon := ""          # the tests keep a dungeon in the first zone as well, so everything that was written against it still runs there
 func has_dungeon(biome: String) -> bool: return is_gate(biome) or biome == test_dungeon      # 0.68.0: only a region's last zone has a dungeon with its boss at the bottom
 func gate_zones() -> Array:
@@ -2101,32 +2072,34 @@ const MANA_REGEN := 1.5           # 1.1.0: mana a second standing still (it was 
 const MANA_HIT := 1.0             # and what a blow that lands gives back (it was 1.5); a dagger's, half
 func mana_regen() -> float: return (MANA_REGEN + bonus.regen) * (1.0 + skill_v("flow") / 100.0)
 
-# ---- skills: a point a level, spent on abilities for the bar and on talents that are always on
-func skill_rank(id: String) -> int: return int(state.player.get("skills", {}).get(id, 0)) if not state.is_empty() else 0
+# ---- 2.2.0: an ability comes with what you wear (Abil): how strong it is goes by the level of the piece. A passive takes the point each level brings, has three ranks and is always on.
+var abil: Array = ["", "", "", "", ""]      # the abilities on you, in the order of their keys (recalc)
+var abil_lv := {}                  # and the level of the piece each is on
+func skill_rank(id: String) -> int:
+	## A passive's rank; of an ability, 0 if you have it not, and 1 to 3 for how it looks (Abil.look_at).
+	if state.is_empty() or not DB.SKILLS.has(id): return 0
+	if not bool(DB.SKILLS[id].active): return int(state.player.get("skills", {}).get(id, 0))
+	return Abil.look_at(int(abil_lv[id])) if abil_lv.has(id) else 0
 func skill_v(id: String) -> float:
-	## What a skill is worth at the rank you hold it, or 0 if you have not learned it.
+	## What it is worth now, or 0 if you have it not.
+	if bool(DB.SKILLS[id].active): return Abil.at(id, int(abil_lv[id])) if abil_lv.has(id) else 0.0
 	var r := skill_rank(id); return float(DB.SKILLS[id].v[r - 1]) if r > 0 else 0.0
 func skill_points() -> int:
-	var spent := 0
-	for k in state.player.get("skills", {}): spent += int(state.player.skills[k])
-	return maxi(0, int(state.player.level) - 1 - spent)                 # one for each level gained: none to begin with
+	var spent := 0; var sk: Dictionary = state.player.get("skills", {})
+	for k in sk: if DB.SKILLS.has(k) and not bool(DB.SKILLS[k].active): spent += int(sk[k])
+	return maxi(0, int(state.player.level) / int(DB.PASSIVE_EVERY) - spent)      # none to begin with
 func can_learn(id: String) -> String:
-	## "" if a point can go into this skill now; otherwise why not.
+	## "" if a point can go into this passive now; otherwise why not.
 	var d: Dictionary = DB.SKILLS[id]; var r := skill_rank(id)
+	if bool(d.active): return "This comes with armor."
 	if r >= 3: return "Maximum rank."
-	if not class_school(String(d.school)): return "Only a %s can learn this." % school_class(String(d.school))
 	if int(state.player.level) < int(d.lvl) + 2 * r: return "Needs hero level %d." % (int(d.lvl) + 2 * r)
-	if skill_points() <= 0: return "No skill points. You get one each level."
+	if skill_points() <= 0: return "You get one every other level."
 	return ""
 func learn(id: String) -> bool:
 	if can_learn(id) != "": return false
 	if not state.player.has("skills"): state.player["skills"] = {}
-	state.player.skills[id] = skill_rank(id) + 1
-	if DB.SKILLS[id].active and not skill_bar().has(id):               # a new ability goes on the first free key
-		var bar := skill_bar()
-		for i in BAR:
-			if String(bar[i]) == "": bar[i] = id; break
-	recalc(); changed.emit(); return true
+	state.player.skills[id] = skill_rank(id) + 1; recalc(); changed.emit(); return true
 func soles() -> int: return clampi(int(state.player.get("soles", 0)), 0, DB.SOLES.size()) if not state.is_empty() else 0      # which pair you have on: 0 none, 1 the first
 func run_pace() -> float: return 1.0 + (float(DB.SOLES[soles() - 1].speed) if soles() > 0 else DB.RUN_PACE)      # how much faster than a walk you run
 func buy_soles(n: int) -> bool:
@@ -2164,14 +2137,16 @@ func wares(shop: String) -> Array:
 	if (state.player.wares as Dictionary).has(shop) and (shop == "smith" or state.player.wares.has("each")): return state.player.wares[shop]
 	var r := RandomNumberGenerator.new(); r.seed = int(state.get("seed", 1)) * 131 + int(state.day) * 6007 + (17 if shop == "smith" else 91); var pool := []; var lvl := int(state.player.level)
 	for g in range(1, 7):
-		if int(DB.GEAR_LEVEL[g]) > lvl or not region_open(int(DB.GEAR_REGION[g])) or Plans.lock("gear:%d" % g) != "": continue      # 1.7.0: nor a grade nobody here has the plans for      # 0.80.0: nobody sells steel before you have been where it comes from
+		if int(DB.GEAR_LEVEL[g]) > lvl + 1 or not region_open(int(DB.GEAR_REGION[g])) or Plans.lock("gear:%d" % g) != "": continue      # 1.7.0: nor a grade nobody here has the plans for      # 0.80.0: nobody sells steel before you have been where it comes from
 		if shop == "smith":
 			for w in DB.WEAPON_ORDER:
-				if not class_weapon(w): continue                              # 1.12.0: with nine kinds, he sets out the ones you can use
+				if not stat_suits(String(DB.WEAPON_STAT[w]), int(Abil.need("%s_%d" % [w, g]).get("n", 0))) and stat_points() < 5: continue      # 1.12.0: with nine kinds, he sets out the ones you can use (2.2.0: those of the stats you have)
 				if not owns_w(w, g): pool.append({"id": "%s_%d" % [w, g], "g": g, "price": int(DB.WARE_WEAPON[g]), "sold": false})
 		else:
 			for sl in DB.GEAR_SLOTS:
-				if not has_gear("%s_%d" % [sl, g]) and g > (gear_grade(worn(sl)) if worn(sl) != "" else 0): pool.append({"id": "%s_%d" % [sl, g], "g": g, "price": Coin.q(float(DB.WARE_GEAR[g]) * float(DB.GEAR_WEIGHT[sl])), "sold": false})
+				if g < (gear_grade(worn(sl)) if worn(sl) != "" else 0): continue
+				var l: Array = (Abil.SLOTS[sl] as Array).filter(func(a): return not has_gear(Abil.put("%s_%d" % [sl, g], String(a)))); var mine: Array = l.filter(func(a): return stat_suits(String(DB.SKILLS[a].stat), int(Abil.need(Abil.put("%s_%d" % [sl, g], String(a))).get("n", 0)))); if not mine.is_empty() and r.randf() < SUITS: l = mine
+				if not l.is_empty(): pool.append({"id": Abil.put("%s_%d" % [sl, g], String(l[r.randi() % l.size()])), "g": g, "price": Coin.q(float(DB.WARE_GEAR[g]) * float(DB.GEAR_WEIGHT[sl])), "sold": false})
 	var out := []
 	if shop != "smith":                                                # 1.29.0: the outfitter has one piece for each part of the body
 		for sl in DB.GEAR_SLOTS:
@@ -2203,22 +2178,19 @@ func buy_ware(shop: String, i: int) -> bool:
 	else:
 		if not state.player.has("gear"): state.player["gear"] = []
 		state.player.gear.append(String(it.id)); var g2 := DB.gear(String(it.id)); var cur := worn(g2.slot)
-		if cur == "" or gear_grade(cur) < int(g2.tier): equip(String(it.id))
+		if cur == "" or gear_grade(cur) <= int(g2.tier): equip(String(it.id))
 	recalc(); changed.emit(); return true
-const BAR := 6                      # ability keys: 1 to 6
-func skill_bar() -> Array:
-	if not state.player.has("bar"): state.player["bar"] = []
-	while (state.player.bar as Array).size() < BAR: state.player.bar.append("")      # six keys since 0.50.0: an older tamer's three keep their places
-	return state.player.bar
-func bind_skill(id: String, slot: int) -> void:
-	var bar := skill_bar()
-	for i in BAR:
-		if String(bar[i]) == id: bar[i] = String(bar[slot])               # already on another key: the two swap
-	bar[slot] = id; changed.emit()
+const BAR := 5                      # ability keys: 1 to 5, one for each piece of armor that can have one
+func skill_bar() -> Array: return abil
+func lend(ids: Array, lv := 22) -> void:
+	## For the practice yard and the tests: these abilities on the keys, as on armor of this level, whatever is worn. With none: what is worn counts again.
+	state.player.erase("yard"); state.player.erase("yard_lv")
+	if not ids.is_empty(): state.player["yard"] = range(BAR).map(func(i): return String(ids[i]) if i < ids.size() else ""); state.player["yard_lv"] = lv
+	recalc()
 func respec_cost() -> int: return 100 * int(state.player.level)
 func respec() -> bool:
 	if state.player.get("skills", {}).is_empty() or not pay({"gold": respec_cost()}): return false
-	state.player["skills"] = {}; state.player["bar"] = []; recalc(); changed.emit(); return true
+	state.player["skills"] = {}; recalc(); changed.emit(); return true
 func owns_w(type: String, g: int) -> bool:
 	## 0.87.0: every grade of a weapon is its own item. You own the ones you bought or forged; an Iron Longsword does not need a Militia Sword first.
 	## (A save from before kept only the best grade of each kind and gave you all the grades under it: those still count as yours.)
@@ -2242,7 +2214,9 @@ func add_weapon(type: String, g: int) -> void:
 	if not state.player.wgot.has("%s_%d" % [type, g]): state.player.wgot.append("%s_%d" % [type, g])
 	if not state.player.has("wbest"): state.player["wbest"] = {}
 	if not state.player.has("wgrade"): state.player["wgrade"] = {}
-	state.player.wbest[type] = wbest(type); state.player.wgrade[type] = g; gear_fit()
+	state.player.wbest[type] = wbest(type); var was_g := int(state.player.wgrade.get(type, 0))
+	if was_g == 0 or equip_why("%s_%d" % [type, g]) == "": state.player.wgrade[type] = g      # (one you have not got the stat for waits in your bag)
+	gear_fit()
 func wbest(type: String) -> int:
 	## The best grade of a kind of weapon you own: 0 if you have none of that kind.
 	var m := 0
@@ -2267,7 +2241,6 @@ func forge_why(type: String, g := 0) -> String:
 	if owns_w(type, g): return "You already own this one."
 	var nx := DB.weapon(type, g)
 	if Plans.lock("gear:%d" % g) != "": return Plans.lock("gear:%d" % g)
-	if int(state.player.level) < int(nx.level): return "Needs hero level %d." % int(nx.level)
 	if not can_pay(nx.cost, true): return rare_hint(nx.cost) if rare_hint(nx.cost) != "" else "Needs " + cost_words(nx.cost) + "."
 	return ""
 func forge_weapon(type: String, g := 0) -> bool:
@@ -2279,16 +2252,20 @@ func forge_weapon(type: String, g := 0) -> bool:
 	recalc(); changed.emit(); return true
 func take_up(type: String, grade := 0) -> void:
 	## Puts a weapon you own in your hand: the kind, and which grade of it.
-	if wbest(type) == 0 or not class_weapon(type): return
+	if wbest(type) == 0: return
 	if grade <= 0 or not owns_w(type, grade): grade = wbest(type)
+	while grade > 1 and equip_why("%s_%d" % [type, grade]) != "" and owns_w(type, grade - 1): grade -= 1      # 2.2.0: the best one of the kind that you have the stat for
+	if equip_why("%s_%d" % [type, grade]) != "": return
 	if not state.player.has("wgrade"): state.player["wgrade"] = {}
 	state.player.wgrade[type] = grade; state.player.weapon = type; state.player["zhand"] = ""; recalc(); changed.emit()
 func level_damage() -> float: return 1.05 + 0.07 * (int(state.player.level) - 1)      # 1.28.1: was 1 and 0.06: see BASE_HP
-func weapon_damage(for_ability := false) -> float:
+func weapon_id() -> String: return zw_hand() if zw_hand() != "" else "%s_%d" % [String(state.player.weapon), wgrade()]      # the weapon in hand, as its id
+func weapon_damage(for_ability := false, by := "") -> float:
 	## What one plain blow of the weapon in hand does. 1.12.0: a staff or a wand grows with ability damage as well as attack, as other weapons do with
-	## attack alone; an ability counts ability damage itself, so it asks for the weapon without it.
-	var w: String = state.player.weapon; var more: float = bonus.atk + (0.8 * float(bonus.get("spell", 0.0)) if magic_hand() and not for_ability else 0.0)
-	return float(DB.WEAPONS[w].dmg) * (float(DB.zone_weapon(zw_hand()).power) if zw_hand() != "" else float(DB.WEAPON_POWER[wgrade(w)])) * (1.0 + 0.18 * (int(state.player.wlv.get(w, 1)) - 1)) * level_damage() * (1.0 + more / 100.0) * (1.0 + skill_v("edge") / 100.0) * (1.0 + wm("sharp") / 100.0)
+	## attack alone; an ability counts ability damage itself, so it asks for the weapon without it. 2.2.0: a weapon hits harder for every point in its own stat, an ability for every point in
+	## its own (`by`). A weapon you have not got the stat for any more does half.
+	var w: String = state.player.weapon; var more: float = bonus.atk + (0.8 * float(bonus.get("spell", 0.0)) if magic_hand() and not for_ability else 0.0) + stat_hit(by if for_ability else String(DB.WEAPON_STAT[w]))
+	return float(DB.WEAPONS[w].dmg) * (float(DB.zone_weapon(zw_hand()).power) if zw_hand() != "" else float(DB.WEAPON_POWER[wgrade(w)])) * (1.0 + 0.18 * (int(state.player.wlv.get(w, 1)) - 1)) * level_damage() * (1.0 + more / 100.0) * (1.0 + skill_v("edge") / 100.0) * (1.0 + wm("sharp") / 100.0) * (1.0 if equip_why(weapon_id()) == "" else 0.5)
 func xp_need(l: int) -> int: return int(30 + 22 * l + 6 * l * l)
 
 func teach(share: float) -> int:

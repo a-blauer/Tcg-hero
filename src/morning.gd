@@ -192,7 +192,8 @@ static func _grow(out: Array) -> void:
 			if not give.is_empty(): _add(out, "hall:%d" % GrandHall.stage(), "star", "Work on the Grand Card Hall", "You have some of what the %s still needs." % nm, "Grand Card Hall, in town", 0, 31.0)
 	var ready: int = G.milestones().filter(func(m): return m.ready).size()
 	if ready > 0: _add(out, "claim", "star", "Claim your milestones", "You have reached %d. Each one gives gold and reputation." % ready, "Goals page (%s)" % G.key_name("journal"), 0, 41.0)
-	if G.skill_points() > 0 and DB.SKILLS.keys().any(func(id): return G.can_learn(String(id)) == ""): _add(out, "skills", "star", "Spend %d skill point%s" % [G.skill_points(), _s(G.skill_points())], "New abilities and talents make your hero stronger.", "Skills page (%s)" % G.key_name("skills"), 0, 43.0)
+	if G.stat_points() > 0: _add(out, "stats", "star", "Spend %d stat point%s" % [G.stat_points(), _s(G.stat_points())], "Stats make you stronger, and better gear needs them.", "Hero page (%s)" % G.key_name("skills"), 0, 43.5)
+	if G.skill_points() > 0 and DB.PASSIVES.any(func(id): return G.can_learn(String(id)) == ""): _add(out, "skills", "star", "Pick %d passive%s" % [G.skill_points(), _s(G.skill_points())], "They are always on and make your hero stronger.", "Hero page (%s)" % G.key_name("skills"), 0, 43.0)
 
 static func _north(out: Array) -> void:
 	## The dig: what there is to do under the shop.
@@ -263,6 +264,7 @@ static func at(p: Dictionary) -> Array:
 		"repair": return done.call(not G.repairs().any(func(o): return String(o.stage) == "in"))
 		"claim": return done.call(not G.milestones().any(func(m): return m.ready))
 		"skills": return done.call(G.skill_points() == 0)
+		"stats": return done.call(G.stat_points() == 0)
 		"size": return done.call(int(G.state.hall_level) >= int(b))
 		"zone": return done.call(bool(G.town(b).found))
 		"layer": return done.call(DigLift.been(int(b)))

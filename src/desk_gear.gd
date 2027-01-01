@@ -15,16 +15,19 @@ static func outfitter(win, st: Control) -> void:
 		for i in ws.size(): if String(ws[i].id).begins_with(String(sl) + "_"): at = i; break
 		var back := ColorRect.new(); back.color = Color(1.0, 0.86, 0.45, 0.0); back.mouse_filter = Control.MOUSE_FILTER_PASS; Desk.put(s, back, Vector2(10, y + 1), Vector2(381, ROW - 1)); back.name = "row_" + String(sl)
 		Desk.pic(s, GearUI.icon_tex(on if on != "" else "%s_1" % sl), Vector2(12, y + 9), Color.WHITE if on != "" else Color(0.35, 0.28, 0.24, 0.28))
-		Desk.words(s, String(DB.GEAR_SLOT_NAME[sl]), Vector2(40, y + 5), 92, "Strong", 14); Desk.words(s, String(DB.gear(on).name) if on != "" else "Nothing", Vector2(40, y + 21), 92, "Soft", 13)
+		var on_a := Abil.of(on); Desk.words(s, String(DB.GEAR_SLOT_NAME[sl]), Vector2(40, y + 2), 92, "Strong", 14); Desk.words(s, String(DB.gear(on).name) if on != "" else "Nothing", Vector2(40, y + 15), 92, "Soft", 13)
+		if on_a != "": Desk.words(s, String(DB.SKILLS[on_a].name), Vector2(40, y + 27), 92, "Brass", 12)
 		if at < 0: Desk.words(s, "Nothing better for you today.", Vector2(156, y + 13), 230, "Soft", 13); y += ROW; continue
 		var it: Dictionary = ws[at]; var g := DB.gear(String(it.id)); var why := G.ware_why("outfit", at); var mine: bool = bool(it.sold) or G.has_gear(String(it.id))
 		Desk.paint(s, Vector2(135, y + 16), Vector2(14, 10), func(ci): for k in 5: ci.draw_rect(Rect2(8 + k - 4, k, 1, 9 - k * 2), Color(UIKit.INK, 0.5)); ci.draw_rect(Rect2(0, 3, 5, 3), Color(UIKit.INK, 0.5)))
-		Desk.pic(s, GearUI.icon_tex(String(it.id)), Vector2(156, y + 9), Color.WHITE if not mine else Color(1, 1, 1, 0.45)); Desk.words(s, String(g.name), Vector2(186, y + 5), 138, "Strong", 14).add_theme_color_override("font_color", (DB.GEAR_COL[int(g.tier)] as Color).darkened(0.5))
-		_change(s, Vector2(186, y + 21), 138.0, g.stats, DB.gear(on).stats if on != "" else {})
+		Desk.pic(s, GearUI.icon_tex(String(it.id)), Vector2(156, y + 9), Color.WHITE if not mine else Color(1, 1, 1, 0.45)); Desk.words(s, String(g.name), Vector2(186, y + 2), 138, "Strong", 14).add_theme_color_override("font_color", (DB.GEAR_COL[int(g.tier)] as Color).darkened(0.5))
+		var ga := Abil.of(String(it.id)); var nd := Abil.need_words(String(it.id)); var lacks := G.equip_why(String(it.id))
+		if ga != "": Desk.words(s, String(DB.SKILLS[ga].name), Vector2(186, y + 15), 138, "Brass", 13); if lacks != "": Desk.words(s, "needs %s" % nd, Vector2(186 + Desk.wide(String(DB.SKILLS[ga].name), "Brass", 13) + 6, y + 15), 100, "Warn", 12)
+		_change(s, Vector2(186, y + 27), 138.0, g.stats, DB.gear(on).stats if on != "" else {})
 		var b := Desk.key(s, "Yours" if mine else "%s gold" % Coin.s(int(it.price)), func():
 			if G.buy_ware("outfit", at): Sfx.play("coin"); Sfx.play("equip", 0.5); G.toast.emit("Bought: %s." % String(g.name), "hammer")
-			else: Sfx.play("error"), Vector2(-12, y + 11), Vector2(62, 20), "GoldButton", why, "You put it on right away if it is better than what you wear.")
-		b.name = "buy_" + String(sl); var tip := "%s\n%s" % [String(g.name), DB.stat_line(g.stats)]
+			else: Sfx.play("error"), Vector2(-12, y + 11), Vector2(62, 20), "GoldButton", why, "You put it on right away if you can use it." if lacks == "" else lacks)
+		b.name = "buy_" + String(sl); var tip := "%s\n%s%s" % [String(g.name), ("%s, level %d: %s\n" % [String(DB.SKILLS[ga].name), int(g.level), Abil.words(ga, int(g.level))]) if ga != "" else "", DB.stat_line(g.stats)] + ("\nNeeds %s." % nd if nd != "" else "")
 		for q in Knacks.about(String(g.id)): tip += "\n" + ("Four of a grade, %s: %s" if sl != "charm" else "%s: %s") % [String(q[0]), String(q[1])]
 		back.tooltip_text = tip
 		for c in [back, b]:
@@ -33,7 +36,7 @@ static func outfitter(win, st: Control) -> void:
 		y += ROW
 	Desk.rule(s, Vector2(10, y), 381); var x := 12.0
 	for q in [["leather", 5, 50], ["cloth", 5, 30]]: _stuff(s, String(q[0]), int(q[1]), int(q[2]), Vector2(x, y + 5)); x += 192.0
-	Desk.words(s, "Wear four pieces of the same grade for a special power.", Vector2(12, y + 32), 377, "Soft", 13)
+	Desk.words(s, "Each piece brings an ability. Four of the same grade bring a power, too.", Vector2(12, y + 32), 377, "Soft", 13)
 
 static func _change(s: Control, at: Vector2, w: float, now: Dictionary, was: Dictionary) -> void:
 	## What changes if you put it on: each thing by itself, green if it is more than you have and red if it is less.
@@ -43,6 +46,7 @@ static func _change(s: Control, at: Vector2, w: float, now: Dictionary, was: Dic
 		if d != 0: parts.append([_said(String(k), d), GOOD if d > 0 else BAD])
 	if parts.is_empty(): parts.append(["The same as yours", Color(UIKit.INK, 0.6)])
 	var fs := 13; while fs > 10 and parts.reduce(func(t, p): return t + Desk.wide(String(p[0]), "", fs) + 8.0, -8.0) > w: fs -= 1
+	while parts.size() > 1 and parts.reduce(func(t, p): return t + Desk.wide(String(p[0]), "", fs) + 8.0, -8.0) > w: parts.pop_back()      # (the rest is in what you read when you point at the row)
 	var x := at.x
 	for p in parts: Desk.words(s, String(p[0]), Vector2(x, at.y), 130, "", fs).add_theme_color_override("font_color", p[1]); x += Desk.wide(String(p[0]), "", fs) + 8.0
 static func _said(k: String, d: int) -> String:
@@ -87,7 +91,7 @@ static func tools(win, r: VBoxContainer) -> void:
 	var tg := G.tool_grade()
 	for g in DB.TOOLS.size():
 		var t: Dictionary = DB.TOOLS[g]; var row := UIKit.hbox(8); r.add_child(row); var ic := TextureRect.new(); ic.texture = Desk.tex("tool%d" % g); ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; ic.modulate = Color.WHITE if g <= tg + 1 else Color(1, 1, 1, 0.45); row.add_child(ic)
-		var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(col); col.add_child(UIKit.label(String(t.name), "Strong")); var says := String(G.tool_words(g)); col.add_child(UIKit.note(says.left(1).to_upper() + says.substr(1) + "."))
+		var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(col); col.add_child(UIKit.label(String(t.name), "Strong")); var says := String(G.tool_words(g)); col.add_child(UIKit.note(says.left(1).to_upper() + says.substr(1) + "." + (" Your digging machines speed up, too." if g == tg + 1 and int(G.state.stats.get("machines", 0)) > 0 else "")))
 		if g <= tg: var l := UIKit.label("You carry these" if g == tg else "You have better", "Green" if g == tg else "Soft"); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(l); continue
 		col.add_child(UIKit.cost_row(t.cost, true))
 		if Plans.lock("tools:%d" % g) != "": row.add_child(win._no_plans("tools:%d" % g)); continue

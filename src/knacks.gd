@@ -64,7 +64,7 @@ static func worn_now() -> Dictionary:
 			for k in Mods.read(id).keys: if Mods.POWER.has(k): var s := String(Mods.POWER[k][0]); sets[s] = int(sets.get(s, 0)) + 1
 			metal = 0
 		else: metal = mini(metal, t)
-	var ch: String = G.worn("charm"); return {"set": sets, "metal": metal, "charm": int(ch.split("_")[1]) if ch != "" else 0}
+	var ch: String = G.worn("charm"); return {"set": sets, "metal": metal, "charm": DB.gear_no(ch)}
 static func awake() -> Dictionary:
 	## Every power the hero has now: name -> 1, or 2 for a whole zone set.
 	var out := {}

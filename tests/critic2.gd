@@ -1,6 +1,6 @@
 extends "res://tests/critic.gd"
 ## The critic's playthrough of the game as it is now (0.39): nothing is built at the start, the day has a clock, dungeons are wide, there are five
-## schools of skills. Everything is done with the keyboard and mouse.
+## sets of passives. Everything is done with the keyboard and mouse.
 ##   godot --headless --path . -- --critic2 [--speed=8] [--short] [--delve] [--plan=arms|shadow|wild|arcane]
 
 var msgs := []          # [game minute, kind, text]: every notice, report and tip the game put up
@@ -68,29 +68,24 @@ func click_text(root: Node, text: String) -> bool:
 	return false
 
 func learn() -> void:
-	## Spend what points there are, on the Skills page, by clicking: the school, the skill, Learn, then a key for it.
+	## Spend what points there are, on the Hero page, by clicking: Passives, the passive, Learn. (2.2.0: abilities come with armor.)
 	if G.skill_points() <= 0: return
-	doing = "spending skill points"; await tap("skills"); await pf(16)
-	if not (world.hud.window is MenuWindow): say("   (K did not open the Skills page: %s)" % world.hud.window); return
+	doing = "picking passives"; await tap("skills"); await pf(16)
+	if not (world.hud.window is MenuWindow): say("   (K did not open the Hero page: %s)" % world.hud.window); return
+	var tab := world.hud.window.find_child("View_passive", true, false) as Control; if tab != null: await click_at(tab.get_global_rect().get_center()); await pf(6)
 	var guard := 0
 	while G.skill_points() > 0 and guard < 12:
 		guard += 1; var pick := ""
 		for id in plan:
-			if G.skill_rank(id) < 3 and G.can_learn(id) == "": pick = id; break
+			if not DB.SKILLS[id].active and G.skill_rank(id) < 3 and G.can_learn(id) == "": pick = id; break
 		if pick == "": break
-		var pill = null
-		for b in _all_buttons(world.hud.window):
-			if String(b.text).begins_with(String(DB.SCHOOLS[String(DB.SKILLS[pick].school)][0])): pill = b
-		if pill != null: await click_at(pill.get_global_rect().get_center()); await pf(6)
-		if not await click_text(world.hud.window, String(DB.SKILLS[pick].name)): say("   (could not find %s on the Skills page)" % pick); break
+		var row := world.hud.window.find_child("Skill_" + pick, true, false) as Control
+		if row == null: say("   (could not find %s on the Hero page)" % pick); break
+		await click_at(row.get_global_rect().get_center()); await pf(6)
 		var r0 := G.skill_rank(pick)
 		if not (await press_button(world.hud.window, "Learn|") or await press_button(world.hud.window, "Rank up|")): say("   (no Learn button for %s)" % pick); break
 		await pf(6)
-		if G.skill_rank(pick) > r0:
-			say("   (learned %s rank %d)" % [String(DB.SKILLS[pick].name), G.skill_rank(pick)])
-			if DB.SKILLS[pick].active and not G.skill_bar().has(pick):
-				var slot: int = G.skill_bar().find("")
-				if slot >= 0: await click_text(world.hud.window, String(DB.SKILLS[pick].name)); await press_button(world.hud.window, "%d|" % (slot + 1)); await pf(4)
+		if G.skill_rank(pick) > r0: say("   (learned %s rank %d)" % [String(DB.SKILLS[pick].name), G.skill_rank(pick)])
 	await shot("skills_spent"); await tap("pause"); await pf(10)
 	if world.hud.window != null: await tap("pause"); await pf(8)
 

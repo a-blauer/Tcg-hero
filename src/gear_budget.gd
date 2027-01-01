@@ -32,6 +32,12 @@ static func problems() -> Array:
 			var a := DB.gear("%s_%d" % [slot, g - 1]); var b := DB.gear("%s_%d" % [slot, g])
 			if worth(b.stats) <= worth(a.stats): out.append("%s: grade %d is worth no more than grade %d" % [slot, g, g - 1])
 			if slot != "charm" and int(b.cost.get("gold", 0)) < int(a.cost.get("gold", 0)): out.append("%s: grade %d costs less gold than grade %d" % [slot, g, g - 1])
+	for slot in DB.GEAR_KIND:                                          # 2.2.0: whatever the ability on a piece, it is worth about the same
+		for g in [1, 2, 4, 6, 100, 106, 122]:
+			var plain := worth(DB.gear("%s_%d" % [slot, g]).stats)
+			for a in Abil.SLOTS[slot]:
+				var r := worth(DB.gear(Abil.put("%s_%d" % [slot, g], String(a))).stats) / plain
+				if r < 0.78 or r > 1.28: out.append("%s_%d with %s: worth %d%% of a plain one" % [slot, g, a, int(round(100.0 * r))])
 	for g in range(1, 7):
 		var c := worth(DB.gear("charm_%d" % g).stats) / worth(DB.gear("head_%d" % g).stats)
 		if c < 0.8 or c > 1.25: out.append("charm %d: worth %.0f%% of the helm of its grade" % [g, 100.0 * c])

@@ -20,7 +20,7 @@ var fresh := true           # just opened, or just turned to a new page: the pag
 var bag_sel := "wood"
 var bag_view := "bag"            # which numbers the Bag page shows: "bag" for what you carry, "stock" for what is in the shop's stock
 
-var skills_view := "combat"       # 0.90.0: the right-hand page of the Hero screen shows your combat skills, or your professions
+var skills_view := "combat"       # the right-hand page of the Hero screen: your abilities ("combat"), your passives, or your professions
 var prof_sel := "charisma"
 var gear_sel := ""                # the place on the hero that is picked
 var sheet: TextureRect            # 1.7.0: the picture the page stands on
@@ -115,7 +115,7 @@ var hide_deck := false            # leave out the cards already in your deck
 var spell_kind := ""              # the spell view: only this kind of card
 var owned_only := false
 
-var skill_sel := "rush"
+var skill_sel := "edge"
 var goal_tab := "Today"
 # ------------------------------------------------------------------ map
 class MapLegend extends Control:

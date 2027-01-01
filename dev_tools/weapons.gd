@@ -1,8 +1,8 @@
 extends RefCounted
 ## 2.1.4: "Are the weapons balanced?" Each kind of weapon in a real fight: enemies that move, strike back and are thrown about, against a player of flesh and blood, who clicks as fast
-## as he can, sees a blow coming R seconds late, misses one in four of them, and aims a little off. The weapon bench (bench220) hits a post; this is a fight.
+## as he can, sees a blow coming R seconds late, misses one in four of them, and aims a little off. He charges an attack when a shield is up. The weapon bench (bench220) hits a post; this is a fight.
 ##   godot --headless --fixed-fps 60 --path . -- --peek --only=ext --file=$PWD/dev_tools/weapons.gd      (lines beginning with HARV)
-## env: W_IDS=sword,dagger   W_STAGE=meadow,swamp,tundra (how far along the hero is)   W_RUNS=4   W_CLASS=1 (each weapon in the hands of the class that starts with it)
+## env: W_IDS=sword,dagger   W_STAGE=meadow,swamp,tundra (how far along the hero is)   W_RUNS=4   W_STATS=0 (a hero without stats; otherwise two points in three are in the weapon's own stat and the rest in Vitality)
 ## For one enemy and for three at once: seconds until they are down, how much of his health it cost, blows landed a second, and how many blows the enemies got off in ten seconds.
 const R := 0.26
 const DT := 1.0 / 60.0
@@ -43,20 +43,25 @@ func fight(pk, w, p, at: Vector2, ids: Array, lv: int) -> Dictionary:
 		if go_t > 0.0: keys(go)
 		elif shoots: keys(-to.normalized() if dist < 52.0 else (to.normalized() if dist > 120.0 else Vector2.ZERO))
 		else: keys(to.normalized() if dist > reach - 12.0 else Vector2.ZERO)
-		if p.position.distance_to(at) > 170.0: p.position = at      # (a fight that wanders off is brought back)
-		if dist < (150.0 if shoots else reach + 4.0) and go_t <= 0.0: p.buffered = 0.18
-	keys(Vector2.ZERO); return {"t": t, "hurt": hurt / G.max_hp(), "hits": p.hits_taken - h0, "rate": landed / t, "blows": blows / t * 10.0, "left": cs.size()}
+		if p.position.distance_to(at) > 170.0:                             # a fight that wanders off is brought back, all of it (only the hero was, and whoever had backed away stood out of his reach for good)
+			var back: Vector2 = at - p.position; p.position += back
+			for c in cs: c.position += back
+		var near: bool = dist < (150.0 if shoots else reach + 4.0) and go_t <= 0.0; var shut: bool = c0.habit != null and c0.habit.holds() and absf((c0.habit.guard as Vector2).angle_to(-to)) < 1.2
+		if near and shut and not (p.state == Player.CHARGE and p.charge_t >= 1.0): Input.action_press("attack")      # its shield is up: a charged attack breaks it, as the game tells you
+		else:
+			Input.action_release("attack")
+			if near and not shut: p.buffered = 0.18
+	keys(Vector2.ZERO); Input.action_release("attack"); return {"t": t, "hurt": hurt / G.max_hp(), "hits": p.hits_taken - h0, "rate": landed / t, "blows": blows / t * 10.0, "left": cs.size()}
 func run(pk):
 	var w = pk.main.world; var p = w.player; G.state.time = DB.DAY_LEN * 0.42; w.spawn_t = 99999.0; w.leave(); pk.main.hud.visible = false; G.set_meta("all_week", true)
 	w.arrive("meadow"); w.weather = "clear"; w.weather_t = 99999.0; await pk.wait(0.4); var K = load("res://tests/balance88.gd"); var fair = load("res://dev_tools/fair.gd").new()
 	var at: Vector2 = fair.clear_spot(w, Vector2(640, w.zone_y0(w.order.find("meadow")) + 250) * 16.0); p.position = at; w._limits(); w._update_chunks(true); await pk.wait(0.4)
 	pk.main.hud.process_mode = Node.PROCESS_MODE_DISABLED; w.town.process_mode = Node.PROCESS_MODE_DISABLED
 	var ids: Array = Array(OS.get_environment("W_IDS").split(",", false)) if OS.get_environment("W_IDS") != "" else DB.WEAPON_ORDER; var runs := int(OS.get_environment("W_RUNS")) if OS.get_environment("W_RUNS") != "" else 4
-	var starts := {}; for k in DB.CLASSES: starts[String(DB.CLASSES[k].weapon)] = k
 	for st in (OS.get_environment("W_STAGE").split(",", false) if OS.get_environment("W_STAGE") != "" else PackedStringArray(["meadow", "swamp", "tundra"])):
 		var pool: Array = DB.species.keys().filter(func(k): return String(k).begins_with("foe_") and String(DB.species[k].biome) == st and int(DB.species[k].get("rank", 1)) <= 2); pool.sort(); pool = pool.slice(0, 3); var lv := G.level_of(st)
 		for id in ids:
-			K.kit(st); var g := int(G.state.player.wbest.sword); var hone := int(G.state.player.wlv.sword); G.state.player["class"] = String(starts.get(id, "")) if OS.get_environment("W_CLASS") != "" else ""; pk.give220(id, g); G.state.player.wlv[id] = hone; G.recalc(); p.refresh_weapon(); var line := "HARV %-7s %-10s" % [st, id]
+			K.kit(st); var g := int(G.state.player.wbest.sword); var hone := int(G.state.player.wlv.sword); var pts := int(DB.STAT_START) + int(DB.STAT_POINTS) * (int(G.state.player.level) - 1); G.state.player["stats"] = {} if OS.get_environment("W_STATS") == "0" else {String(DB.WEAPON_STAT[id]): pts - pts / 3, "vigor": pts / 3}; pk.give220(id, g); G.state.player.wlv[id] = hone; G.recalc(); p.refresh_weapon(); var line := "HARV %-7s %-10s" % [st, id]
 			for n in [1, 3]:
 				var s := {"t": 0.0, "hurt": 0.0, "rate": 0.0, "blows": 0.0, "left": 0.0}; rng.seed = 11; seed(5)
 				for r in runs * (3 if n == 1 else 1):

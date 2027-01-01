@@ -73,6 +73,7 @@ static func _tag(win, stock_v: bool, in_shop: bool) -> void:
 	var plate := PanelContainer.new(); plate.theme_type_variation = "Inset"; win.put(plate, Vector2(434, 58), Vector2(40, 40)); var big := UIKit.big_icon(id, 24); big.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; plate.add_child(big)
 	var nm := UIKit.label(String(DB.ITEMS[id][0]), "Title", true); nm.add_theme_constant_override("line_spacing", -4); nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; win.put(nm, Vector2(481, 57), Vector2(144, 42))
 	var r: VBoxContainer = win.column(Vector2(434, 103), Vector2(188, 240), 4); r.add_child(UIKit.note(String(DB.ITEMS[id][1]), ""))
+	if id == "dig_digger" and DigMachines.packed_words() != "": r.add_child(UIKit.note("It has: %s." % DigMachines.packed_words(), "Green"))      # 2.2.0: its upgrades went with it
 	if id.begins_with("pack_"):
 		var pk := int(id.right(1)); r.add_child(UIKit.kv("You have", str(Foil.held(pk)), "Strong")); r.add_child(UIKit.kv("Sold at Vellum & Vane for", "%s gold" % Coin.s(Foil.price(pk)), "Strong"))
 		var ob := UIKit.button("Open it", func(): PackOpen.over(win, pk).closed.connect(func(): win.rebuild()), "GoldButton"); ob.disabled = Foil.held(pk) <= 0; ob.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; r.add_child(ob); return
@@ -94,7 +95,8 @@ static func _tag(win, stock_v: bool, in_shop: bool) -> void:
 		r.add_child(_sub("Used for")); var ur := HFlowContainer.new(); ur.add_theme_constant_override("h_separation", 3); ur.add_theme_constant_override("v_separation", 3); r.add_child(ur)
 		for o in goes:
 			var cb := Button.new(); cb.theme_type_variation = "Slot"; cb.focus_mode = Control.FOCUS_NONE; cb.custom_minimum_size = Vector2(32, 32); cb.tooltip_text = String(DB.ITEMS[o][0]); cb.icon = MenuWindow.slot_icon(String(o)); cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; cb.pressed.connect(func(): win.bag_sel = String(o); Sfx.play("ui_click", 0.7); win.rebuild()); UIKit.juice(cb); ur.add_child(cb)
-	if made_at.is_empty() and goes.is_empty() and id != "old_card": r.add_child(UIKit.note("Press B down in your basement, then choose where to plant it." if id.begins_with("seed_") else "Used for building. You can also sell it on the square."))
+	var packed: bool = id in ["dig_digger", "dig_drill", "dig_helper"]      # (a packed machine: nobody buys it, and it is not thrown away by mistake)
+	if made_at.is_empty() and goes.is_empty() and id != "old_card" and not packed: r.add_child(UIKit.note("Press B down in your basement, then choose where to plant it." if id.begins_with("seed_") else "Used for building. You can also sell it on the square."))
 	if G.staff_uses(id):                                              # 1.7.0: how much of it staff leave for you
 		r.add_child(_sub("Staff")); var kr := UIKit.hbox(3); kr.name = "Keep"; r.add_child(kr); var kn: int = G.kept(id)
 		var kd := UIKit.button("-", func(): G.step_kept(id, -1); Sfx.play("ui_click", 0.6); win.rebuild(), "Small"); kd.name = "Less"; kd.disabled = kn <= 0; kd.custom_minimum_size.x = 20; kd.tooltip_text = "Let staff use more"; kr.add_child(kd)
@@ -106,7 +108,7 @@ static func _tag(win, stock_v: bool, in_shop: bool) -> void:
 		var moved: int = G.withdraw(id, 10) if win.bag_view == "stock" else G.deposit(id)
 		Sfx.play("pickup" if moved > 0 else "error", 0.6); win.rebuild(), "" if DB.MEALS.has(id) else "GoldButton")
 	mb.disabled = not in_shop or have <= 0; mb.tooltip_text = ("Take 10 into your bag" if stock_v else "Put it all in the shop's stock") if in_shop else "Only in your shop"; acts.add_child(mb)
-	if not stock_v and have > 0:                                       # 0.87.0: throw away a slot's worth, to make room for something better. Asked twice, never by a popup
+	if not stock_v and have > 0 and not packed:                        # 0.87.0: throw away a slot's worth, to make room for something better. Asked twice, never by a popup
 		var k_d: int = have % int(DB.STACK) if have % int(DB.STACK) != 0 else mini(have, int(DB.STACK)); var db := UIKit.button("Discard", func(): pass, "Small"); db.tooltip_text = "Permanently throw away %d %s" % [k_d, String(DB.ITEMS[id][0]).to_lower()]; acts.add_child(db)
 		db.pressed.connect(func():
 			if not db.has_meta("sure"):

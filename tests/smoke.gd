@@ -138,7 +138,7 @@ func click(v: Control, pos: Vector2) -> void:
 
 func _ready() -> void:
 	DoorFade.at_once = true
-	G.ask_class = false                                             # 1.1.0: no class unless a test picks one
+	G.needs_on = false; G.ask_first = false                                             # 1.1.0: no class unless a test picks one
 	G.imbue_only = "creature"                                          # 0.60.0: one sheet in four is a spell card in play; the older tests ask for creatures
 	G.settings["ring_pace"] = 2                                       # 1.7.0: matches are told at the quick setting here
 	G.basket_k = 0.0      # the trip to the Goods Rack with cards in hand is tried on purpose (_gold10), not by chance in the middle of other tests
@@ -634,28 +634,28 @@ func _ready() -> void:
 		await wait(0.25)
 		if b.type in ["town_hall", "card_press", "market_stall", "lumber_camp", "quarry", "farm", "paper_mill", "ink_vat", "library", "museum", "tavern", "alchemist"]: await shot("b_" + b.type)
 		await fuzz("building " + b.type)
-	mark("skills: points from levels, abilities on the bar")
-	# --- skills: points from levels, abilities on the bar, talents always on
-	var sk_keep: Dictionary = G.state.player.duplicate(true); G.state.player.level = 1; G.state.player["skills"] = {}; G.state.player["bar"] = ["", "", ""]; G.recalc()
-	check(G.skill_points() == 0 and G.can_learn("firebolt") != "", "a new tamer has no skill points to spend")
-	G.state.player.level = 3; G.recalc()
-	check(G.skill_points() == 2 and G.can_learn("firebolt") == "" and G.can_learn("slam") != "", "each level gained gives one; the first abilities are open and the later ones ask for levels")
-	var sk_hp0 := G.max_hp(); var sk_learned: bool = G.learn("firebolt") and G.learn("vigor")
-	check(sk_learned and G.skill_points() == 0 and String(G.skill_bar()[0]) == "firebolt" and G.max_hp() == sk_hp0 + 12.0 and not G.learn("rush"), "learning spends the points: Firebolt goes on key 1, Vigour adds health, and there is nothing left for a third")
+	mark("skills: abilities from armor, passives from levels")
+	# --- an ability comes with the armor it is on; a passive is picked at every second level
+	var sk_keep: Dictionary = G.state.player.duplicate(true); G.state.player.level = 1; G.state.player["skills"] = {}; G.state.player["equip"] = {}; G.recalc()
+	check(G.skill_points() == 0 and G.can_learn("edge") != "" and G.can_learn("firebolt") != "" and G.skill_bar() == ["", "", "", "", ""], "a new hero has no passive to pick, and no ability with nothing on")
+	G.state.player.level = 4; G.recalc()
+	check(G.skill_points() == 2 and G.can_learn("edge") == "" and G.can_learn("finish") != "" and G.can_learn("firebolt") != "", "every second level gives one; the first passives are open, the later ones ask for levels, and an ability can't be learned")
+	var sk_hp0 := G.max_hp(); var sk_learned: bool = G.learn("edge") and G.learn("vigor"); var fire_id := Abil.put("hands_1", "firebolt"); G.state.player["gear"] = (G.state.player.get("gear", []) as Array) + [fire_id]; G.equip(fire_id)
+	check(sk_learned and G.skill_points() == 0 and G.max_hp() == sk_hp0 + 12.0 and not G.learn("poise") and String(G.skill_bar()[2]) == "firebolt" and G.skill_rank("firebolt") == 1, "two passives learned, nothing left for a third; and gloves with Firebolt put it on key 3")
 	hud.close_window(false); var sk_pos: Vector2 = p.position; var sk_iso: bool = w.zone.is_empty() and w.isle_at(p.position) == biome
 	if not sk_iso: w.leave(); w.arrive(biome)
 	p.position = (Vector2(w.centers[biome]) + Vector2(0.5, 14.0)) * 16.0; w._limits(); p.iframes = 0.0; await wait(0.3)
 	for cc in w.creatures:
 		if is_instance_valid(cc): cc.queue_free()
 	w.creatures.clear(); var sk_foe = w.spawn_creature({"sp": DB.foes_by_biome[biome][0], "v": 0, "mods": [], "lvl": 40}, p.position + Vector2(50, 0)); sk_foe.set_physics_process(false); var sk_hp_d: float = sk_foe.hp
-	p.mana = G.max_mana(); p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.state = Player.MOVE; await wait(0.2); var sk_mana0: float = p.mana; var sk_cast: bool = p.try_skill(0); await wait(0.6)
-	check(sk_cast and p.mana < sk_mana0 and is_instance_valid(sk_foe) and sk_foe.hp < sk_hp_d and float(p.skill_cd.get("firebolt", 0.0)) > 0.0 and not p.try_skill(0), "Firebolt costs mana, flies to the enemy and hurts it (%d of its health), and cannot be thrown again at once" % int(sk_hp_d - sk_foe.hp))
-	G.state.player.level = 12; G.state.player.skills["ward"] = 1; G.state.player.skills["nova"] = 3; G.state.player.bar = ["ward", "nova", "firebolt"]; p.skill_cd = {}; p.mana = 999.0; p.hp = G.max_hp(); p.iframes = 0.0
+	p.mana = G.max_mana(); p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.state = Player.MOVE; await wait(0.2); var sk_mana0: float = p.mana; p.skill_cd = {}; var sk_cast: bool = p.try_skill(2); await wait(0.6)
+	check(sk_cast and p.mana < sk_mana0 and is_instance_valid(sk_foe) and sk_foe.hp < sk_hp_d and float(p.skill_cd.get("firebolt", 0.0)) > 0.0 and not p.try_skill(2), "Firebolt costs mana, flies to the enemy and hurts it (%d of its health), and cannot be thrown again at once" % int(sk_hp_d - sk_foe.hp))
+	G.state.player.level = 12; G.lend(["ward", "nova", "firebolt"]); await wait(0.1); p.skill_cd = {}; p.mana = 999.0; p.hp = G.max_hp(); p.iframes = 0.0
 	p.try_skill(0); var sk_hp_w: float = p.hp; p.take_hit(10.0, p.position + Vector2(20, 0)); 
 	check(p.hp == sk_hp_w and p.ward_hp > 0.0, "a Ward takes the blow instead of you (%d left in it)" % int(p.ward_hp))
 	sk_foe.position = p.position + Vector2(30, 0); var sk_hp_n: float = sk_foe.hp; p.state = Player.MOVE; p.try_skill(1); await wait(0.5)
 	check(is_instance_valid(sk_foe) and sk_foe.hp < sk_hp_n and sk_foe.chill > 0.0, "Frost Nova hits what stands near and slows it")
-	p.auto_aim = Vector2.ZERO; G.state.gold = 99999; check(G.respec() and G.state.player.skills.is_empty() and G.skill_points() == int(G.state.player.level) - 1, "unlearning gives every point back")
+	p.auto_aim = Vector2.ZERO; G.state.gold = 99999; check(G.respec() and G.state.player.skills.is_empty() and G.skill_points() == int(G.state.player.level) / 2, "unlearning gives every passive back"); G.lend([])
 	hud.open_menu("Skills"); await wait(0.2); fit("skills page"); await fuzz("skills"); await shot("skills"); hud.close_window(false)
 	p.ward_hp = 0.0; G.state.player = sk_keep; G.recalc()
 	for cc in w.creatures:
@@ -1070,7 +1070,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new2140", "_dig2140", "_new2130", "_dig2130", "_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
+const TAIL := ["_new2200", "_dig2200", "_new2140", "_dig2140", "_new2130", "_dig2130", "_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
 func _line1293() -> void:
 	## 1.29.3: a line at the counter can be read: no price lies over another or over somebody's face, whichever way the counter stands, and only whoever is next has a name over them.
 	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false)
@@ -1442,7 +1442,7 @@ func _quickfix() -> void:
 	G.take_up(kind_x, 1); check(G.wgrade(kind_x) == 3, "you can only take up a grade you own")
 	G.take_up("sword"); p0.level = 1
 	if not p0.owned.has("dagger"): p0.owned.append("dagger"); p0.wlv["dagger"] = 1
-	check(G.wbest("dagger") == 1 and G.forge_why("dagger").begins_with("Needs hero level"), "a finer grade asks for a higher tamer level")
+	G.needs_on = true; var why_d := G.equip_why("dagger_4"); G.needs_on = false; check(G.wbest("dagger") == 1 and not G.forge_why("dagger").begins_with("Needs hero level") and why_d.begins_with("Needs 18 Dexterity"), "a finer grade can be made at any level, and asks for a stat to be used (%s)" % why_d)
 	p0.level = 24; hud.open_menu("Gear"); await wait(0.25); fit("gear page, weapons")
 	var gw: Array = _texts(hud.window, [])
 	check(hud.window.find_children("Plus_*", "Button", true, false).size() == 4 and GearUI.pack("weapon").any(func(it): return String(it.name).begins_with("Starglass Edge")), "the Hero page shows your stats beside everything you own")
@@ -2726,10 +2726,10 @@ func _plain_ui() -> void:
 		"the game is TCG Hero; a save from the old name is copied across once, nothing newer is replaced, and the old folder is left alone")
 	for f_n in [[old_n, "save_0.json"], [old_n, "settings.json"], [old_n, "notes.txt"], [new_n, "settings.json"], [new_n, "save_0.json"]]: DirAccess.remove_absolute(String(f_n[0]).path_join(String(f_n[1])))
 	# ---- 0.25.5 text inside its box: the Gear page, and every window looked at above
-	hud.open_menu("Gear"); await wait(0.3); fit("menu, gear"); var slots_g: Array = hud.window.find_children("*", "Button", true, false).filter(func(bt_g): return bt_g.theme_type_variation == "Slot"); var ok_g := slots_g.size() >= 6
+	hud.open_menu("Gear"); await wait(0.3); fit("menu, gear"); hud.window.skills_view = "prof"; hud.window.rebuild(); await wait(0.3); var slots_g: Array = hud.window.find_children("*", "Button", true, false).filter(func(bt_g): return bt_g.theme_type_variation == "Slot"); var ok_g := slots_g.size() >= 5
 	for bt_g in slots_g:
 		for l_g in bt_g.find_children("*", "Label", true, false): ok_g = ok_g and l_g.get_global_rect().end.y <= bt_g.get_global_rect().end.y + 0.5 and l_g.get_global_rect().position.y >= bt_g.get_global_rect().position.y - 0.5
-	check(ok_g and UIKit.spills(hud.window).is_empty(), "on the Gear page both lines of every slot sit inside the slot (%d slots)" % slots_g.size()); hud.close_window(false)
+	check(ok_g and UIKit.spills(hud.window).is_empty(), "on the Hero page both lines of every slot sit inside the slot (%d slots)" % slots_g.size()); hud.window.skills_view = "combat"; hud.close_window(false)
 	var bad_g := Button.new(); bad_g.theme = DB.theme; bad_g.theme_type_variation = "Slot"; bad_g.custom_minimum_size = Vector2(222, 26); hud.root.add_child(bad_g); bad_g.size = Vector2(222, 26)      # the slot as it was built before: two full lines with too little room (0.90.0: 26 pixels, as the words are smaller now)
 	var hb_g := UIKit.hbox(6); hb_g.position = Vector2(6, 2); hb_g.size = Vector2(210, 21); bad_g.add_child(hb_g); var tv_g := UIKit.vbox(0); hb_g.add_child(tv_g); tv_g.add_child(UIKit.label("Militia Sword")); tv_g.add_child(UIKit.label("Weapon  ·  Sword and Shield", "Soft")); await wait(0.15)
 	var caught_g: Array = UIKit.spills(bad_g); bad_g.queue_free()
@@ -3251,24 +3251,20 @@ func _masters() -> void:
 	check(text_spill.is_empty(), "no text is cut short at a master's table (%s)" % ", ".join(text_spill.keys()))
 
 func _skills2() -> void:
-	# ---- 0.39.0: five schools of skills (suffix _s2) ----
-	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
-	var acts_s2 := 0; var pass_s2 := 0; var shape_s2 := true; var words_s2 := true
-	for sc_s2 in DB.SCHOOL_ORDER:
-		var a_s2 := 0
-		for id_s2 in DB.SKILL_ORDER[sc_s2]:
-			var d_s2: Dictionary = DB.SKILLS[id_s2]
-			if String(d_s2.school) != String(sc_s2) or (d_s2.v as Array).size() != 3 or not String(d_s2.desc).contains("%s"): shape_s2 = false
-			if String(d_s2.name).contains("our") and String(d_s2.name) != "Flourish": words_s2 = false
-			if d_s2.active: a_s2 += 1; acts_s2 += 1
-			else: pass_s2 += 1
-		if not (DB.SKILL_ORDER[sc_s2] as Array).size() in [4, 6, 8] or a_s2 < 2 or a_s2 > 5: shape_s2 = false      # 1.1.1: a school has two to five abilities, the rest passives
-	check(DB.SCHOOL_ORDER.size() == 6 and DB.SKILLS.size() == 44 and acts_s2 == 23 and pass_s2 == 21 and shape_s2 and words_s2 and String(DB.SKILLS.vigor.name) == "Vigor", "there are five class schools of eight skills and Survival for everyone: 23 abilities and 21 passives")
+	# ---- 0.39.0: every ability and passive in use (suffix _s2). 2.2.0: 23 abilities, each on one piece of armor only, and 21 passives ----
+	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false); var acts_s2 := []; var wrong_s2 := []
+	for id_s2 in DB.SKILLS:
+		var d_s2: Dictionary = DB.SKILLS[id_s2]; if not String(d_s2.desc).contains("%s") or not DB.STAT_NAME.has(String(d_s2.stat)): wrong_s2.append(id_s2)
+		if d_s2.active:
+			acts_s2.append(id_s2); var on_s2: Array = Abil.PLACES.filter(func(sl): return (Abil.SLOTS[sl] as Array).has(id_s2))
+			if on_s2 != [String(d_s2.slot)] or (d_s2.v as Array).size() != 2 or float(d_s2.v[1]) <= float(d_s2.v[0]): wrong_s2.append(id_s2)
+		elif not DB.PASSIVES.has(id_s2) or (d_s2.v as Array).size() != 3: wrong_s2.append(id_s2)
+	check(DB.SKILLS.size() == 44 and acts_s2.size() == 23 and DB.PASSIVES.size() == 21 and wrong_s2.is_empty() and Abil.PLACES.all(func(sl): return (Abil.SLOTS[sl] as Array).size() >= 4), "23 abilities, each on one place of the body and no other, at least four to a place, and 21 passives  %s" % str(wrong_s2))
 	if not w.zone.is_empty(): w.leave()
 	w.arrive("meadow"); p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 14.0)) * DB.TILE; w._limits(); p.iframes = 99999.0; p.dead = false; await wait(0.5)
 	var keep_s2: Dictionary = G.state.player.duplicate(true); G.state.player.level = 30; G.state.player["skills"] = {}; G.recalc()
 	var base_speed: float = p.speed() / (Player.ROAD_PACE if p.on_road() else 1.0); var base_haste: float = p.haste(); var base_crit: float = p.crit_chance()
-	for id_s2 in DB.SKILLS: G.state.player.skills[id_s2] = 3
+	for id_s2 in DB.PASSIVES: G.state.player.skills[id_s2] = 3
 	if w.zone.is_empty() and not w.in_shop(): p.position = (Vector2(w.centers["meadow"]) + Vector2(-3.0, 0.5)) * 16.0; await wait(0.3)      # open ground: the crossroads, where nothing stands in the way of a hook or a shot
 	G.recalc(); var home_s2: Vector2 = p.position
 	var fresh := func(off: Vector2, still := true):
@@ -3279,7 +3275,7 @@ func _skills2() -> void:
 		if still: f.set_physics_process(false)
 		return f
 	var use := func(id: String) -> bool:
-		G.state.player.bar = [id, "", ""]; return p.try_skill(0)
+		G.lend([id]); return p.try_skill(0)
 	check(is_equal_approx(p.speed() / (Player.ROAD_PACE if p.on_road() else 1.0), base_speed * 1.15) and is_equal_approx(p.haste(), base_haste * 1.18) and is_equal_approx(p.crit_chance(), base_crit + 12.0), "talents change how you move and strike: Wind Runner 15% faster on your feet, Quick Hands 18% faster with a blade, Precision 12 more in a hundred to land a critical hit")
 	# Chain Hook
 	var f1 = fresh.call(Vector2(84, 0), false); await wait(0.1); var hp1: float = f1.hp; var ok1: bool = use.call("hook"); await wait(0.7)
@@ -3299,7 +3295,7 @@ func _skills2() -> void:
 	f1 = fresh.call(Vector2(50, 0)); var f2 = w.spawn_creature({"sp": DB.foes_by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 30}, home_s2 + Vector2(50, 40)); f2.set_physics_process(false); f2.aggro = true; f2.max_hp = 1e7; f2.hp = 1e7; await wait(0.1)
 	p.auto_aim = Vector2.ZERO; var aimed = p._aimed_enemy(f1.mid(), 150.0); p.auto_aim = Vector2.RIGHT; use.call("mark"); await wait(0.2)
 	var a0: float = f1.hp; f1.take_hit(100.0, Vector2.ZERO, false); var marked_loss: float = a0 - f1.hp; var b0: float = f2.hp; f2.take_hit(100.0, Vector2.ZERO, false); var plain_loss: float = b0 - f2.hp
-	check(aimed == f1 and f1.mark_t > 0.0 and f2.mark_t == 0.0 and is_equal_approx(marked_loss, plain_loss * 1.30), "Death Mark makes one enemy take 30%% more from everything (%d where its neighbor took %d)" % [int(marked_loss), int(plain_loss)])
+	check(aimed == f1 and f1.mark_t > 0.0 and f2.mark_t == 0.0 and is_equal_approx(marked_loss, plain_loss * 1.35), "Death Mark makes one enemy take 35%% more from everything (%d where its neighbor took %d)" % [int(marked_loss), int(plain_loss)])
 	f1.take_hit(1e9, Vector2.ZERO, false); await wait(0.5)
 	check(is_instance_valid(f2) and f2.mark_t > 0.0, "and when it dies the mark jumps to the nearest enemy")
 	# Spirit Wolf
@@ -3333,14 +3329,13 @@ func _skills2() -> void:
 	check(full_loss > 0.0 and is_equal_approx(low_loss, full_loss * 0.65), "Last Stand: below a third of your health a blow takes 35%% less (%.1f where it took %.1f)" % [low_loss, full_loss])
 	p.hp = G.max_hp(); f1 = fresh.call(Vector2(60, 0)); use.call("firebolt"); check(p.blade_t > 0.0, "Spellblade: using an ability readies your next weapon hit")
 	# the page
-	p.auto_aim = Vector2.ZERO; G.state.player.level = 3; G.state.player["skills"] = {"wolf": 1}; G.state.player["bar"] = ["wolf", "", ""]; G.recalc()
-	hud.open_menu("Skills"); await wait(0.25)
-	for sel_s2 in ["mark", "wolf", "mend", "hook", "starfall"]:
-		hud.window.skill_sel = sel_s2; hud.window.rebuild()                # a page laid out again within three frames waits its turn (0.59.2): wait for the layout that shows this school
-		await until(func(): return not hud.window.dirty and Engine.get_process_frames() - int(hud.window._built_frame) >= 2, 4.0); fit("skills page, " + sel_s2)
-		var tx_s2: Array = _texts(hud.window, []); var want_s2: Array = (DB.SKILL_ORDER[String(DB.SKILLS[sel_s2].school)] as Array).map(func(i_s2): return String(DB.SKILLS[i_s2].name))
-		var sv_s2: Array = (DB.SKILL_ORDER[DB.SHARED_SCHOOL] as Array).map(func(i_s2): return String(DB.SKILLS[i_s2].name))
-		check(want_s2.all(func(n_s2): return tx_s2.has(n_s2)) and sv_s2.all(func(n_s2): return tx_s2.has(n_s2)) and tx_s2.has("Abilities") and tx_s2.has("Passives") and tx_s2.has("Survival") and not tx_s2.has("Always on"), "the Skills page shows every combat skill you can learn on one screen: abilities, passives and Survival (%s; missing: %s)" % [sel_s2, ", ".join((want_s2 + sv_s2).filter(func(n_s2): return not tx_s2.has(n_s2)))])
+	p.auto_aim = Vector2.ZERO; G.lend([]); G.state.player.level = 5; G.state.player["skills"] = {"edge": 1}; G.state.player["equip"] = {}; G.state.player["gear"] = [Abil.put("head_2", "mark"), Abil.put("charm_1", "wolf")]; for id_s2 in G.state.player.gear.duplicate(): G.equip(id_s2)
+	hud.open_menu("Skills"); await wait(0.35); fit("the Abilities page"); var tx_s2: Array = _texts(hud.window, []); var rows_s2: Array = ["Death Mark", "Spirit Wolf", "Level 3", "Level 1", "Chest: no ability", "Gloves: no ability", "Boots: no ability"]
+	check(rows_s2.all(func(t): return tx_s2.has(t)) and tx_s2.has(Abil.words("mark", 3)) and tx_s2.any(func(t): return String(t).contains("Firebolt") and String(t).contains("Bash")), "the Hero page has a row for each piece of armor: its ability, how strong it is, and what it could be where there is none (missing: %s)" % ", ".join(rows_s2.filter(func(t): return not tx_s2.has(t))))
+	hud.window.skills_view = "passive"; hud.window.rebuild(); await until(func(): return not hud.window.dirty and Engine.get_process_frames() - int(hud.window._built_frame) >= 2, 4.0); fit("the Passives page")
+	for sel_s2 in ["edge", "spellblade", "tonic"]:
+		hud.window.skill_sel = sel_s2; hud.window.rebuild(); await until(func(): return not hud.window.dirty and Engine.get_process_frames() - int(hud.window._built_frame) >= 2, 4.0); fit("the Passives page, " + sel_s2)
+		tx_s2 = _texts(hud.window, []); check(tx_s2.has(String(DB.SKILLS[sel_s2].name)) and tx_s2.any(func(t): return String(t).begins_with("Rank ")) and DB.PASSIVES.all(func(q): return hud.window.find_child("Skill_" + String(q), true, false) != null), "every passive is on one screen, and the one you click is told below (%s)" % sel_s2)
 	hud.close_window(false)
 	for cc in w.creatures:
 		if is_instance_valid(cc): cc.queue_free()
@@ -4113,7 +4108,7 @@ func _play48() -> void:
 	p.hp = 10.0; var fx_pt = SkillFx.cast(w, "mend", p.position, {"owner_p": p, "dmg": float(def_pt.v[0])})
 	await wait(4.2); var hp_a: float = p.hp - own_pt * 4.2; await wait(1.6); var hp_b: float = p.hp - own_pt * 5.8; var want_pt: float = G.max_hp() * float(def_pt.v[0]) / 100.0
 	check(absf(hp_a - 10.0 - want_pt) < want_pt * 0.25 + 1.5 and absf(hp_b - hp_a) < 1.5 and not is_instance_valid(fx_pt), "Mend heals %d%% of your health over three seconds and then stops (%.1f healed, %.1f more in the second and a half after)" % [int(def_pt.v[0]), hp_a - 10.0, hp_b - hp_a])
-	check(int(def_pt.mana) == 30 and float(def_pt.cd) >= 20.0 and int(def_pt.v[2]) <= 28, "Mend costs 30 of your 50 mana, waits 20 seconds, and heals 16, 22 or 28%")
+	check(int(def_pt.mana) == 30 and float(def_pt.cd) >= 20.0 and int(def_pt.v[1]) <= 28, "Mend costs 30 of your 50 mana, waits 20 seconds, and heals 16 to 28%")
 	p.hp = G.max_hp()
 	# what happens far away is not heard
 	Sfx.ear = p.position; var n0_pt: int = int(Sfx.played.get("c_die", 0))
@@ -4215,12 +4210,9 @@ func _basket() -> void:
 
 
 func _feat50() -> void:
-	# ---- 0.50.0: six ability keys, milestones for the shop, a third perk, better tools, the letter mark, sleeves that are sleeves (suffix _ft) ----
+	# ---- 0.50.0: ability keys, milestones for the shop, a third perk, better tools, the letter mark, sleeves that are sleeves (suffix _ft) ----
 	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
-	var keep_bar: Array = (G.skill_bar() as Array).duplicate(); G.state.player["bar"] = ["mend", "", ""]
-	var bar_ft: Array = G.skill_bar(); G.bind_skill("mend", 5)
-	check(G.BAR == 6 and bar_ft.size() == 6 and String(G.skill_bar()[5]) == "mend" and String(G.skill_bar()[0]) == "" and InputMap.has_action("skill4") and InputMap.has_action("skill6") and hud.skill_icons.size() == 6, "there are six ability keys: an older tamer's three keep their places, and an ability can go on key 6")
-	G.state.player["bar"] = keep_bar
+	check(G.BAR == 5 and G.skill_bar().size() == 5 and InputMap.has_action("skill5") and not InputMap.has_action("skill6") and hud.skill_icons.size() == 5 and range(5).all(func(i): return String(hud.skill_icons[i].place) == String(Abil.PLACES[i])), "there are five ability keys, one for each piece of armor")
 	# milestones
 	var keep_miles: Dictionary = (G.state.get("miles", {}) as Dictionary).duplicate(); var keep_sold: int = int(G.state.stats.sold); G.state["miles"] = {}; G.state.stats.sold = 60
 	var ready_ft: int = G.milestones().filter(func(m): return m.ready).size(); var g0_ft: int = int(G.state.gold); var rep0_ft: int = G.rep(); var got_ft: Dictionary = G.claim_all_milestones()
@@ -4265,11 +4257,10 @@ func _abil51() -> void:
 	for cc in w.creatures:
 		if is_instance_valid(cc): cc.queue_free()
 	w.creatures.clear(); await wait(0.1)
-	var keep_sk = G.state.player.get("skills", {}).duplicate(true); var keep_bar: Array = (G.skill_bar() as Array).duplicate(); var keep_lv: int = int(G.state.player.level)
-	G.state.player.level = 20; G.state.player["skills"] = {"hook": 3, "cry": 3, "knives": 3}; G.recalc()
+	var keep_lv: int = int(G.state.player.level); G.state.player.level = 20; G.recalc()
 	# a hook thrown on a slow frame (a tenth of a second at a time) still takes hold of what is in its way
 	var f_ab = w.spawn_creature({"sp": DB.foes_by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 30}, p.position + Vector2(84, 0)); f_ab.aggro = true; f_ab.max_hp = 1e7; f_ab.hp = 1e7; f_ab.set_physics_process(false); await wait(0.1)
-	G.state.player.bar = ["hook", "", "", "", "", ""]; p.mana = 999.0; p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE
+	G.lend(["hook"]); p.mana = 999.0; p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE
 	var n0_ab: int = w.fx_root.get_child_count(); var cast_ab: bool = p.try_skill(0); var hook_ab = null
 	for n_ab in w.fx_root.get_children():
 		if n_ab is SkillFx and String(n_ab.kind) == "hook": hook_ab = n_ab
@@ -4280,13 +4271,13 @@ func _abil51() -> void:
 	check(cast_ab and hook_ab != null and f_ab.hp < 1e7 - 1.0, "Chain Hook thrown on slow frames (a tenth of a second each) still catches the enemy 84 paces ahead: it no longer jumps over it")
 	if hook_ab != null and is_instance_valid(hook_ab): hook_ab.queue_free()
 	# War Cry: the glow at your feet lasts as long as the rage
-	G.state.player.bar = ["cry", "", "", "", "", ""]; p.skill_cd = {}; p.state = Player.MOVE; p.mana = 999.0; var cry_ok: bool = p.try_skill(0); await wait(1.2); var cry_ab = null
+	G.lend(["cry"]); p.skill_cd = {}; p.state = Player.MOVE; p.mana = 999.0; var cry_ok: bool = p.try_skill(0); await wait(1.2); var cry_ab = null
 	for n_ab in w.fx_root.get_children():
 		if n_ab is SkillFx and String(n_ab.kind) == "cry": cry_ab = n_ab
 	var up_ab: bool = cry_ab != null and is_instance_valid(cry_ab) and p.rage_t > 5.0; p.rage_t = 0.0; await wait(0.3)
 	check(cry_ok and up_ab and (cry_ab == null or not is_instance_valid(cry_ab)), "War Cry leaves a glow at your feet for as long as the rage lasts, and it goes when the rage does")
 	p.auto_aim = Vector2.ZERO; f_ab.queue_free(); w.creatures.erase(f_ab)
-	G.state.player["skills"] = keep_sk; G.state.player["bar"] = keep_bar; G.state.player.level = keep_lv; G.recalc()
+	G.state.player.level = keep_lv; G.lend([])
 
 
 func _join52() -> void:
@@ -5616,7 +5607,7 @@ func _craft73() -> void:
 	# a worn piece with a long line of stats is shown whole on the Gear page
 	G.state.player["gear"] = ["body_2", "head_3", "feet_4", "charm_6"]
 	for id_g in G.state.player.gear: G.equip(String(id_g))
-	hud.open_menu("Gear"); await wait(0.35); fit("gear page, long stats"); var slots_cr: Array = hud.window.find_children("*", "Button", true, false).filter(func(bt_g): return bt_g.theme_type_variation == "Slot"); var in_cr := slots_cr.size() >= 6
+	hud.open_menu("Gear"); await wait(0.35); fit("gear page, long stats"); var slots_cr: Array = hud.window.find_children("*", "Button", true, false).filter(func(bt_g): return bt_g.theme_type_variation == "Pocket"); var in_cr := slots_cr.size() >= 6
 	for bt_g in slots_cr:
 		for l_g in bt_g.find_children("*", "Label", true, false): in_cr = in_cr and l_g.get_global_rect().end.y <= bt_g.get_global_rect().end.y + 0.5 and l_g.get_global_rect().position.y >= bt_g.get_global_rect().position.y - 0.5
 	check(in_cr and UIKit.spills(hud.window).is_empty(), "on the Gear page a worn piece's stats are shown whole inside its slot, however long (%s)" % ", ".join(UIKit.spills(hud.window).slice(0, 2))); hud.close_window(false)
@@ -7260,7 +7251,7 @@ func _text90() -> void:
 	check(banned.is_empty(), "no banned words (satchel, hollows, mooring, payroll, fine work, fit the, tamer) anywhere the player reads %s" % str(banned.slice(0, 6)))
 	# a few of the biggest cuts, kept to their point
 	check(String(DB.MENTOR["How does the shop sell?"]).length() < 200 and String(DB.JOURNAL[0][2]).length() < 150 and String(DB.BOSS_KIT["boss_autumn"].text).length() <= 80 and String(DB.SKILLS["firebolt"].desc).length() <= 90, "help pages, journal steps, boss notes and skills say what they need in a line or two")
-	check(String(DB.SKILLS["firebolt"].desc).count("%s") == 1 and String(DB.SKILLS["cry"].desc).contains("%s%%") and (DB.SKILLS["hook"].desc % "1.0").contains("1.0 times"), "skill lines still take their numbers")
+	check(String(DB.SKILLS["firebolt"].desc).count("%s") == 1 and String(DB.SKILLS["cry"].desc).contains("%s%%") and Abil.words("hook", 1).contains("80% weapon damage"), "skill lines still take their numbers")
 	check(String(DB.MODEL_WORK.paper_mill[2]).contains("hammers") and String(DB.MODEL_WORK.kitchen[0]).contains("Cut") and DB.JOURNAL.any(func(j): return String(j[2]).contains("Paper Vat")), "the cut lines keep what other parts of the game look for in them")
 	# the boss's stun: a ring that fills on the ground, no count in words
 	var w = main.world; var hud = main.hud; var p = w.player
@@ -9445,10 +9436,10 @@ func _fxart92() -> void:
 	check(sh_ok_fx92 and psh_fx92 and FxDraw.shadow(28.0).get_size() == Vector2(24, 7), "a creature's and the hero's contact shadows are drawn at their own size (fx/shadows.png), never a blob stretched")
 	# every ability draws, its ground parts under everyone, and what burns gives off light
 	G.state.player.level = 20; G.state.player["skills"] = {}
-	for id in DB.SKILLS: G.state.player.skills[id] = 3
+	for id in DB.PASSIVES: G.state.player.skills[id] = 3
 	G.recalc(); var bad_fx92 := []; var lit_fx92 := []
 	for id in ["rush", "slam", "cry", "firebolt", "nova", "spark", "starfall", "mend", "ward", "blink", "hook", "thorns", "step", "knives", "smoke", "mark", "wolf", "vines", "totem", "stampede"]:
-		G.state.player.bar = [id, "", "", "", "", ""]; p.mana = 999.0; p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE
+		G.lend([id]); p.mana = 999.0; p.skill_cd = {}; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE
 		if not is_instance_valid(fo_fx92): fo_fx92 = w.spawn_creature({"sp": String(DB.foes_by_biome["meadow"][0]), "v": 0, "mods": [], "lvl": 3}, p.position + Vector2(70, 0)); fo_fx92.set_physics_process(false)
 		fo_fx92.position = p.position + Vector2(60, 0); fo_fx92.max_hp = 1e7; fo_fx92.hp = 1e7
 		var n_before := w.fx_root.get_child_count(); var used: bool = p.try_skill(0); await wait(0.12)
@@ -10636,20 +10627,41 @@ func _v110() -> void:
 	if not w.zone.is_empty(): w.leave()
 	var p0: Dictionary = G.state.player; var keep_p: Dictionary = p0.duplicate(true)
 	# classes and stats
-	p0.erase("class"); p0["skills"] = {}; p0["stats"] = {}; p0["equip"] = {}; p0.level = 1; p0["zhand"] = ""; if not p0.owned.has("sword"): p0.owned.append("sword")
-	p0.weapon = "sword"; G.recalc(); var hp0 := G.max_hp(); var d0 := G.weapon_damage()
-	check(G.hero_class() == "" and G.stat_points() == 0 and DB.CLASS_ORDER.size() == 5, "a new hero has no class yet, and no points at level 1")
-	hud.open(ClassWindow.new(hud)); await wait(0.4); fit("class window"); var cw = hud.window
-	check(cw.find_children("Class_*", "Button", true, false).size() == 5 and UIKit.spills(cw).is_empty(), "the class window shows five classes and nothing in it is cut off")
-	cw.pick = "knight"; cw.choose(); await wait(0.2)
-	check(G.hero_class() == "knight" and hud.window == null and G.max_hp() >= hp0 + 35.0 and G.max_hp() <= hp0 * 1.02 + 50.0 and G.weapon_damage() > d0, "a Knight has 20 more health and three points of Vigor, and two of Might (%s; health %.1f from %.1f; blow %.1f from %.1f; window %s)" % [G.hero_class(), G.max_hp(), hp0, G.weapon_damage(), d0, hud.window])
-	G.pick_class("rogue"); check(G.hero_class() == "knight", "a class is chosen once")
-	p0.level = 6; G.recalc()
-	check(G.stat_points() == 10 and G.stat_total("vigor") == 3 + 5, "two points a level to spend, and the class's own stat grows one a level")
-	var hp1 := G.max_hp(); check(G.stat_add("vigor", 4) and is_equal_approx(G.max_hp(), hp1 + 20.0) and G.stat_points() == 6, "four points in Vigor are 20 health")
-	var cr0: float = G.bonus.crit; G.stat_add("finesse", 5); check(is_equal_approx(G.bonus.crit, cr0 + 2.0), "five points in Finesse are 2% critical")
-	G.stat_add("spirit", 99); check(G.stat_points() == 0 and G.stat_spent("spirit") == 1 and not G.stat_add("might"), "no more points than you have")
-	var cost_r: int = G.stat_reset_cost(); check(cost_r > 0 and G.stat_reset() and G.stat_points() == 10, "the points can be taken back for gold")
+	for k in ["class", "first", "free_reset"]: p0.erase(k)
+	p0["skills"] = {}; p0["stats"] = {}; p0["equip"] = {}; p0["gear"] = []; p0["stored"] = []; p0.level = 1; p0["zhand"] = ""; p0.owned = ["sword"]; p0["wgot"] = []; p0["wbest"] = {}; p0["wgrade"] = {}; p0.wlv = {"sword": 1}
+	p0.weapon = "sword"; G.needs_on = true; G.recalc(); var hp0 := G.max_hp()
+	check(G.stat_points() == 8 and DB.STATS.all(func(q): return G.stat_total(q) == 0), "a new hero has eight points and no class")
+	hud.open(FirstWindow.new(hud)); await wait(0.4); fit("first weapon window"); var cw = hud.window
+	check(cw.find_children("First_*", "Button", true, false).size() == 9 and UIKit.spills(cw).is_empty(), "a new hero picks one of nine weapons, and nothing in the window is cut off")
+	var odd_f := []
+	for wf in DB.WEAPON_ORDER: cw.pick = String(wf); cw._fill(); await wait(0.05); if not UIKit.spills(cw).is_empty() or String(DB.SKILLS[DB.FIRST_WITH[wf]].stat) != String(DB.WEAPON_STAT[wf]): odd_f.append(wf)
+	check(odd_f.is_empty(), "each comes with an ability of its own stat  %s" % str(odd_f))
+	cw.pick = "bow"; cw.choose(); await wait(0.2)
+	check(String(p0.weapon) == "bow" and hud.window == null and G.stat_total("finesse") == 5 and G.stat_total("vigor") == 3 and G.stat_points() == 0 and G.worn("charm") == "charm_1~0~~wolf" and String(G.skill_bar()[4]) == "wolf" and is_equal_approx(G.max_hp(), hp0 + 15.0), "a bow, a charm with a Spirit Wolf on key 5, five points of Dexterity and three of Vitality")
+	G.first_weapon("staff"); check(String(p0.weapon) == "bow", "the first weapon is picked once")
+	p0.level = 6; G.recalc(); check(G.stat_points() == 15, "three points a level to spend (%d)" % G.stat_points())
+	var hp1 := G.max_hp(); check(G.stat_add("vigor", 4) and is_equal_approx(G.max_hp(), hp1 + 20.0) and G.stat_points() == 11, "four points in Vitality are 20 health")
+	var cr0: float = G.bonus.crit; var d0 := G.weapon_damage(); G.stat_add("might", 5); var d1 := G.weapon_damage(); G.stat_add("finesse", 5); check(is_equal_approx(G.bonus.crit, cr0 + 1.0) and is_equal_approx(d1, d0) and G.weapon_damage() > d1 * 1.04, "a bow hits harder with Dexterity, and not with Strength (%.1f, %.1f, %.1f)" % [d0, d1, G.weapon_damage()])
+	G.stat_add("spirit", 99); check(G.stat_points() == 0 and G.stat_total("spirit") == 1 and not G.stat_add("might"), "no more points than you have")
+	var ab0: float = G.weapon_damage(true, "might"); check(ab0 < G.weapon_damage(true, "finesse"), "an ability hits by its own stat")
+	# what armor and weapons ask for
+	var asks_ := {}; for g4 in range(1, 7): asks_[g4] = [int(Abil.need("sword_%d" % g4).get("n", 0)), int(Abil.need(Abil.put("head_%d" % g4, "cry")).get("n", 0))]
+	check(asks_[1] == [0, 0] and range(2, 7).all(func(g4): return asks_[g4][0] > asks_[g4 - 1][0] and asks_[g4][1] > asks_[g4 - 1][1] and asks_[g4][1] < asks_[g4][0] and asks_[g4][0] + asks_[g4][1] < DB.STAT_START + DB.STAT_POINTS * (int(DB.GEAR_LEVEL[g4]) - 1)), "the first grade asks for nothing, each later one for more, and a weapon of one stat with armor of another can be had at its level (%s)" % str(asks_))
+	G.add_weapon("bow", 4); check(G.wgrade("bow") == 1 and G.equip_why("bow_4").begins_with("Needs 18 Dexterity") and G.equip_why("bow_2") == "", "a bow you have not got the Dexterity for stays in your bag (%s)" % G.equip_why("bow_4"))
+	p0.stats["finesse"] = 18; G.take_up("bow", 4); check(G.wgrade("bow") == 4, "and with it you can use it")
+	# an ability by the level of its piece, and nothing else
+	var hi := Abil.put("hands_104~5~hearty.mighty.keen", "firebolt"); var lo := Abil.put("hands_104", "firebolt"); check(Abil.of(hi) == "firebolt" and Abil.level(hi) == Abil.level(lo) and Abil.at("firebolt", 22) > Abil.at("firebolt", 10) and Abil.at("firebolt", 10) > Abil.at("firebolt", 1) and is_equal_approx(Abil.at("firebolt", 1), 1.4), "an ability is stronger on a piece of a higher level, and not on a finer one")
+	check(Abil.of("hands_3~0~~wolf") == "" and Abil.put("hands_3", "wolf") == "hands_3" and Abil.of("meadow:0~1~keen") == "" and DB.gear("hands_3~0~~firebolt").slot == "hands" and DB.gear_no("hands_3~0~~firebolt") == 3, "no ability goes where it does not belong")
+	p0["gear"] = []; p0["equip"] = {}; G.recalc(); for sl4 in Abil.PLACES: var one4 := Abil.put("%s_1" % sl4, String(Abil.SLOTS[sl4][0])); p0.gear.append(one4); G.equip(one4)
+	check(G.skill_bar() == Abil.PLACES.map(func(q): return Abil.SLOTS[q][0]), "five pieces, five abilities, each on the key of its place (%s)" % str(G.skill_bar())); G.unequip("feet"); check(String(G.skill_bar()[3]) == "", "take the boots off and theirs is gone")
+	# made at the table with the ability you picked, twice over if you like
+	p0.gear = []; p0.equip = {}; rich(); G.state["unlocks"] = (G.state.get("unlocks", []) as Array) + ["gear:2"]; var made3 := [G.craft_gear(Abil.put("head_1", "mark")), G.craft_gear(Abil.put("head_1", "spark")), G.craft_gear(Abil.put("head_1", "mark"))]
+	check(made3 == [true, true, false] and G.worn("head") == Abil.put("head_1", "spark") and p0.gear.size() == 2, "you can make the same helm again with another ability, and wear the new one at once; the very same one only once")
+	# a stat taken back: what asks for it sleeps, and wakes again
+	p0.stats = {"might": 20, "vigor": 3}; p0.owned = ["sword"]; p0.weapon = "sword"; G.add_weapon("sword", 4); G.take_up("sword", 4); var hook4 := Abil.put("hands_4", "hook"); p0.gear.append(hook4); G.equip(hook4); var w4 := G.weapon_damage(); var on4: bool = G.abil.has("hook")
+	var cost_r: int = G.stat_reset_cost(); G.state.gold = 99999; check(on4 and cost_r > 0 and G.stat_reset() and G.stat_points() == 23 and not G.abil.has("hook") and G.worn("hands") == hook4 and G.weapon_damage() < w4 * 0.5, "the points can be taken back for gold; gloves and a sword that need them sleep until then")
+	G.stat_add("might", 18); check(G.abil.has("hook") and G.weapon_damage() > w4 * 0.9, "and wake with the stat")
+	G.needs_on = false
 	# zone gear: every zone has two sets and four weapons, worth more the further north
 	var names := {}; var rising := true; var last_d := 0.0; var last_hp := 0.0
 	for zb in DB.ZONE_ORDER:
@@ -10664,22 +10676,21 @@ func _v110() -> void:
 	var top_c: float = DB.weapon("sword", 6).dmg; var top_z: float = DB.zone_weapon("tundra:0").dmg
 	check(top_z > top_c and top_z < top_c * 1.15 and float(DB.zone_weapon("meadow:0").dmg) < float(DB.weapon("sword", 1).dmg) * 1.15, "a zone weapon is a little better than the forged one of its grade, never far ahead")
 	p0["gear"] = []; p0["zw"] = []; p0["zhand"] = ""; p0["equip"] = {}; p0.level = 30; G.recalc()
-	check(G.gain_gear("swamp:2") and not G.gain_gear("swamp:2") and G.gain_gear("body_108") and not G.gain_gear("body_108") and G.gear_scrap("swamp:2") > 0, "a piece is kept once; a second is sold")
-	check(G.equip_why("swamp:2") != "" and G.equip_why("swamp:0") == "" and G.equip_why("body_109") != "" and G.equip_why("body_108") == "", "a Knight cannot use daggers or light armor, and can use swords and heavy armor")
-	var sk_keep: Dictionary = p0.get("skills", {}).duplicate(); p0["skills"] = {}      # nothing learned in another school from before
-	p0["class"] = "rogue"; G.recalc(); check(G.equip_why("swamp:2") == "" and G.equip_why("body_108") != "" and G.can_learn("step") != "Only a Rogue can learn this." and G.can_learn("firebolt") == "Only a Sage can learn this." and not G.can_learn("mend").begins_with("Only"), "a Rogue can: and learns Shadow and Survival, not Arcane")
+	var plate := Abil.put("body_108", "hold"); check(G.gain_gear("swamp:2") and not G.gain_gear("swamp:2") and G.gain_gear(plate) and not G.gain_gear(plate) and G.gear_scrap("swamp:2") > 0, "a piece is kept once; a second is sold")
+	G.gain_gear("body_110"); check((p0.gear as Array).any(func(q): return String(q).begins_with("body_110~") and Abil.of(String(q)) != "") and not p0.gear.has("body_110"), "a piece that lay there with no ability has one when you pick it up")
+	G.needs_on = true; p0["stats"] = {"might": 30}; check(G.equip_why("swamp:2") != "" and G.equip_why("swamp:0") == "" and G.equip_why(Abil.put("body_109", "ward")) != "" and G.equip_why(plate) == "", "with Strength alone you can use swords and heavy armor, not daggers or what asks for Intelligence")
+	G.needs_on = false
 	G.take_zw("swamp:2"); w.player.refresh_weapon()
 	check(G.zw_hand() == "swamp:2" and String(p0.weapon) == "dagger" and String(G.weapon_now().name) == "Viper Fangs" and w.player.held_path() == "actors/wz_swamp_2", "a zone weapon in hand is fought as its kind and drawn as itself")
-	p0["skills"] = sk_keep
-	p0["class"] = "knight"; G.take_up("sword"); check(G.zw_hand() == "" and String(p0.weapon) == "sword", "taking up a forged weapon puts the zone one away")
-	var used0: int = G.slots_used(); check(G.gear_carried().has("swamp:2") and G.gear_carried().has("body_108"), "what you own and do not have on is in your bag, a slot each (%d slots)" % used0)
+	G.take_up("sword"); check(G.zw_hand() == "" and String(p0.weapon) == "sword", "taking up a forged weapon puts the zone one away")
+	var used0: int = G.slots_used(); check(G.gear_carried().has("swamp:2") and G.gear_carried().has(plate), "what you own and do not have on is in your bag, a slot each (%d slots)" % used0)
 	check(G.gear_store("swamp:2") and G.slots_used() == used0 - 1 and G.gear_stored().has("swamp:2") and G.gear_take("swamp:2") and G.slots_used() == used0, "a piece can be put away in the shop and taken out again")
 	var gold_s: int = G.purse() + int(G.state.gold); var sold: int = G.gear_sell("swamp:2"); check(sold > 0 and not G.zw_owned().has("swamp:2") and G.gear_sell("sword_1") == 0, "zone gear sells from the bag; forged gear does not")
 	G.gain_gear("swamp:2")
-	for sl in ["head", "body", "hands", "feet"]: G.gain_gear(DB.zone_armor_id("swamp", 0, sl)); G.equip(DB.zone_armor_id("swamp", 0, sl))
+	for sl in ["head", "body", "hands", "feet"]: var zid := DB.zone_armor_id("swamp", 0, sl); zid = Abil.put(zid, String(Abil.fits(zid)[0])); G.gain_gear(zid); G.equip(zid)
 	w.player._wear(); await wait(0.1)
 	check(G.set_tier() == 3 and w.player.body.texture.resource_path.contains("hero_body") and w.player.body.texture.resource_path.contains("108"), "zone armor counts toward a grade's set, and is worn in its own picture")
-	p0.level = 2; G.unequip("body"); check(G.equip_why("body_108") != "" and G.worn("body") == "", "zone gear asks for the level of its zone"); p0.level = 30
+	G.unequip("body"); check(G.worn("body") == "", "and comes off")
 	G.gear_luck = 1000.0; var got_a := 0; var got_w := 0
 	for i in 200:
 		var gid: String = G.roll_gear("forest", "foe")
@@ -10692,6 +10703,12 @@ func _v110() -> void:
 	for i in 4000:
 		if G.roll_gear("forest", "foe") == "": dry_n += 1
 		else: dry_w = maxi(dry_w, dry_n); dry_n = 0
+	var none_ := 0; var places := {}; var fit_ := 0; var n_a := 0; p0["stats"] = {"finesse": 20, "vigor": 5}; G.gear_luck = 1000.0
+	for i in 600:
+		var gd: String = G.roll_gear("forest", "foe"); if gd == "" or ":" in gd: continue
+		n_a += 1; var ab := Abil.of(gd); places[DB.gear(gd).slot] = true; if ab == "": none_ += 1
+		else: fit_ += int(String(DB.SKILLS[ab].stat) in ["finesse", "vigor"]); if DB.gear(gd).has("light") and bool(DB.gear(gd).light) != (String(DB.SKILLS[ab].stat) in ["finesse", "spirit"]): none_ += 1
+	G.gear_luck = 1.0; check(none_ == 0 and places.size() == 5 and fit_ > n_a * 0.6, "every piece of armor that falls has an ability of its place, charms too, and most are for the stats you have (%d of %d)" % [fit_, n_a])
 	check(got_a > got_w and got_w > 20 and some > 90 and some < 160 and dry_w < 170 and float(G.GEAR_DROP.chest) <= 0.1, "an enemy drops gear about once in 33, armor more often than weapons (%d in 4000), and never for long without any (%d at most)" % [some, dry_w])
 	hud.open_menu("Gear"); await wait(0.5); fit("hero page"); var hw = hud.window
 	check(hw.find_children("Plus_*", "Button", true, false).size() == 4 and UIKit.spills(hw).is_empty() and GearUI.pack().size() >= 6, "the Hero page: four stats, the pack, nothing cut off")
@@ -10744,14 +10761,14 @@ func _v110() -> void:
 		if is_instance_valid(c): c.queue_free()
 	w.group_force = ""; await wait(0.2)
 	# mana: slower by itself, and a blow gives some back
-	check(is_equal_approx(G.MANA_REGEN, 1.5) and G.mana_regen() < 3.0 and int(DB.SKILLS.firebolt.mana) == 10 and float(DB.SKILLS.firebolt.cd) >= 2.0 and int(DB.SKILLS.ward.v[2]) == 40, "mana comes back at 1.5 a second; Firebolt and Ward are reined in")
+	check(is_equal_approx(G.MANA_REGEN, 1.5) and G.mana_regen() < 3.0 and int(DB.SKILLS.firebolt.mana) == 10 and float(DB.SKILLS.firebolt.cd) >= 2.0 and int(DB.SKILLS.ward.v[1]) == 40, "mana comes back at 1.5 a second; Firebolt and Ward are reined in")
 	var worst := 0.0; var worst_id := ""
 	for id in DB.SKILLS:
 		var sk: Dictionary = DB.SKILLS[id]
 		if not sk.active or not (id in ["rush", "slam", "hook", "firebolt", "nova", "spark", "stampede"]): continue
-		var dps: float = float(sk.v[2]) / float(sk.cd)
+		var dps: float = float(sk.v[1]) / float(sk.cd)
 		if dps > worst: worst = dps; worst_id = String(id)
-	check(worst <= 1.05, "no single-blow ability does more than its weapon's damage a second at rank 3 (%s: %.2f)" % [worst_id, worst])
+	check(worst <= 1.05, "no single-blow ability does more than its weapon's damage a second on the best armor (%s: %.2f)" % [worst_id, worst])
 	G.state.player = keep_p; G.recalc(); w.player.refresh_weapon(); w.player._wear()
 	if not w.zone.is_empty(): w.leave()
 
@@ -11221,12 +11238,12 @@ func _shop390() -> void:
 	for k in kept: G.state[k] = kept[k]
 	w.rebuild_shop(); await wait(0.3); hud._quest()
 	# indoors the weapon stays on your back
-	var keep_w := String(G.state.player.weapon); var keep_sk: Dictionary = G.state.player.get("skills", {}).duplicate(); var keep_bar: Array = G.skill_bar().duplicate(); p.position = front; p.state = Player.MOVE; p.auto_aim = Vector2.RIGHT; p.tool = ""; G.state.player["skills"] = {"firebolt": 1}; G.state.player["bar"] = ["firebolt", "", "", "", "", ""]; p.mana = 99.0; p.skill_cd = {}; hud.close_window(false); var drew := []
+	var keep_w := String(G.state.player.weapon); var keep_sk: Dictionary = G.state.player.get("skills", {}).duplicate(); p.position = front; p.state = Player.MOVE; p.auto_aim = Vector2.RIGHT; p.tool = ""; G.lend(["firebolt"]); p.mana = 99.0; p.skill_cd = {}; hud.close_window(false); var drew := []
 	for a in ["attack", "special"]:
 		Input.action_press(a); for i in 10: await get_tree().physics_frame; if p.state != Player.MOVE: drew.append(a)
 		Input.action_release(a); await wait(0.1)
 	var cast_in: bool = p.try_skill(0); await wait(0.1); var dim_in: bool = hud.belt_off; w.leave(); await wait(0.4); p.state = Player.MOVE; p.mana = 99.0; p.skill_cd = {}; var cast_out: bool = p.try_skill(0); await wait(0.3); var dim_out: bool = hud.belt_off
-	check(drew.is_empty() and not cast_in and dim_in and cast_out and not dim_out, "in the shop there is no swinging, no blocking and no casting, and the bar is dimmed; out on the street all of it works  %s" % str(drew)); p.auto_aim = Vector2.ZERO; G.state.player["skills"] = keep_sk; G.state.player["bar"] = keep_bar; G.state.player.weapon = keep_w; p.refresh_weapon()
+	check(drew.is_empty() and not cast_in and dim_in and cast_out and not dim_out, "in the shop there is no swinging, no blocking and no casting, and the bar is dimmed; out on the street all of it works  %s" % str(drew)); p.auto_aim = Vector2.ZERO; G.state.player["skills"] = keep_sk; G.lend([]); G.state.player.weapon = keep_w; p.refresh_weapon()
 	# the ground outside the gate
 	var gate := Vector2(w.gate_tile()) * 16.0; var near := 0; var far := 0; var tame := 0; p.iframes = 99999.0; _clear_wild(w)
 	for spot in [Vector2(0, -20), Vector2(30, -60), Vector2(-40, -95)]:
@@ -12874,10 +12891,10 @@ func _new232() -> void:
 		rw.gusts.clear(); rw.puffs.clear()
 		for i in 120:                                                    # (they come at random moments: wait for the third)
 			at += d * 3.5; rw.tick(1.0 / 60.0, at, d * 210.0, true, true, w)
-			if i >= 29 and rw.gusts.size() >= 3 and rw.gusts.filter(func(g): return (g.pts as Array).size() >= 4).size() >= 2: break
+			if i >= 29 and rw.gusts.size() >= 3 and rw.gusts.filter(func(g): return (g.pts as Array).size() >= 4 and float(g.age) >= 0.06).size() >= 2: break
 		var along := 0; var all := 0
 		for g in rw.gusts:
-			var q: Array = g.pts; if q.size() < 4: continue
+			var q: Array = g.pts; if q.size() < 4 or float(g.age) < 0.06: continue      # (one that has only just begun may still be nothing but its curl)
 			all += 1; if ((q[-1] as Vector2) - (q[-4] as Vector2)).normalized().dot(d) > 0.8 and (q[-1] as Vector2).distance_to(at) < 60.0: along += 1
 		if all < 2 or along < all or rw.puffs.is_empty(): kinds.append("%s %d of %d" % [str(d), along, all])
 	for i in 90: rw.tick(1.0 / 60.0, at, Vector2.ZERO, false, false, w)
@@ -12903,7 +12920,7 @@ func _new232() -> void:
 
 func _new231() -> void:
 	# ---- 1.13.1: what the right button and a charged attack cost, moves that go where you point, a slash that is gone when the swing is, and a steadier picture ----
-	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 50; G.state.player["class"] = ""; G.recalc(); await wait(0.5)
+	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 50; G.recalc(); await wait(0.5)
 	var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
 	var clear := func() -> void:
 		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
@@ -12947,7 +12964,7 @@ func _new231() -> void:
 	clear.call(); G.state.player = kept_p; p.auto_aim = Vector2.ZERO; p.iframes = 0.0; p.refresh_weapon(); G.recalc(); w.leave()
 func _new230() -> void:
 	# ---- 1.13.0: every weapon its own moves on the right button, parries that answer, the Spirit Wolf, the title's cards, and less gold out in the zones ----
-	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 50; G.state.player["class"] = ""; G.recalc(); await wait(0.5)
+	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 50; G.recalc(); await wait(0.5)
 	var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
 	var clear := func() -> void:
 		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
@@ -13004,15 +13021,15 @@ func _new230() -> void:
 func _new220() -> void:
 	# ---- 1.12.0: nine kinds of weapon, the Greenlands' own handling, and gear that rolls modifiers and levels ----
 	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 50; G.recalc(); await wait(0.5)
-	var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0; var weapon0: String = G.state.player.weapon; var zh0 := G.zw_hand(); var cl0 := G.hero_class(); G.state.player["class"] = ""
-	# every kind is whole: names, pictures, tricks, moves, a class that uses it
+	var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0; var weapon0: String = G.state.player.weapon; var zh0 := G.zw_hand(); 
+	# every kind is whole: names, pictures, tricks, moves, the stat it asks for and what a new hero gets with it
 	var short := []; var names := {}
 	for t in DB.WEAPON_ORDER:
 		for g in range(1, 7):
 			names[String(DB.weapon(t, g).name)] = 1
 			if DB.icon("w_%s_%d" % [t, g]) == null or DB.icon24("w_%s_%d" % [t, g]) == null or not ResourceLoader.exists("res://assets/actors/wr_%s_%d.png" % [t, g]): short.append("%s_%d has no picture" % [t, g])
 		if (DB.PERKS.get(t, []) as Array).size() != 2 or (Knacks.MOVES.get(t, []) as Array).size() != 2: short.append(t + " has no tricks")
-		if not DB.CLASSES.values().any(func(c): return (c.weapons as Array).has(t)): short.append(t + " is nobody's")
+		if not String(DB.WEAPON_STAT.get(t, "")) in DB.STATS or not DB.FIRST_WITH.has(t): short.append(t + " has no stat, or nothing to start with")
 		if String(DB.WEAPONS[t].desc).length() > 90 or String(DB.WEAPONS[t].heavy).length() > 90 or String(Arsenal.style("", t).right).length() > 90: short.append(t + " says too much")
 	for z in DB.ZONE_ORDER:
 		for id in DB.zone_weapon_ids(z):
@@ -13091,8 +13108,8 @@ func _new220() -> void:
 	var old := {"class": "sage", "owned": ["sword"], "wlv": {"sword": 3}, "wgot": ["sword_1", "sword_4"], "zw": ["swamp:2", "tundra:1"], "gear": ["body_108", "head_3"], "stored": ["tundra:1"], "equip": {"body": "body_108", "head": "head_3"}, "zhand": "swamp:2"}; G._arms112(old)
 	check(old.zw == ["swamp:2~0~poison", "tundra:1~0~root"] and old.gear == ["body_108~0~mire", "head_3"] and old.stored == ["tundra:1~0~root"] and old.equip.body == "body_108~0~mire" and old.zhand == "swamp:2~0~poison", "gear found before keeps what it did, as its own modifier")
 	check((old.owned as Array).has("staff") and int(old.wbest.staff) == 4 and int(old.wlv.staff) == 3, "and a Sage who fought with a sword is given a staff as good")
-	G.state.player["class"] = "sage"; G.take_up("staff", 3); G.recalc(); var wd1: float = G.weapon_damage(); var wd2: float = G.weapon_damage(true); check(wd1 > wd2, "a staff hits harder with ability damage (%.1f, not %.1f), which an ability does not count twice" % [wd1, wd2])
-	clear.call(); G.state.player = kept_p; p.auto_aim = Vector2.ZERO; p.iframes = 0.0; p.refresh_weapon(); G.recalc(); w.leave(); var _z := [zh0, weapon0, cl0]      # (as it was: what a group picks up fills the bag for the next)
+	G.state.player["gear"] = (G.state.player.get("gear", []) as Array) + [Abil.put("hands_3", "firebolt")]; G.equip(Abil.put("hands_3", "firebolt")); G.take_up("staff", 3); G.recalc(); var wd1: float = G.weapon_damage(); var wd2: float = G.weapon_damage(true); check(wd1 > wd2, "a staff hits harder with ability damage (%.1f, not %.1f), which an ability does not count twice" % [wd1, wd2])
+	clear.call(); G.state.player = kept_p; p.auto_aim = Vector2.ZERO; p.iframes = 0.0; p.refresh_weapon(); G.recalc(); w.leave(); var _z := [zh0, weapon0]      # (as it was: what a group picks up fills the bag for the next)
 func _new300() -> void:
 	# ---- 1.11.0: charged attacks: hold the attack button after a swing, let go when the weapon flashes ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 20; G.recalc(); await wait(0.5)
@@ -13517,6 +13534,51 @@ func _new2120() -> void:
 	check(warned and not tw.queue.has(cu) and String(cu.state) == "out" and not card.get("held", false) and G.state.cards.has(card) and int(G.today().lost) == lost0 + 1 and G.rep() <= rep0 and not hud.window is SaleWindow, "asked for three times the price, a customer who looked keen warns you, then puts the card back and leaves (%s, %s, %d lost)" % [str(warned), String(cu.state), int(G.today().lost) - lost0])
 	hud.close_window(false); tw.customers.erase(cu); if is_instance_valid(sp): sp.queue_free()
 	G.state = keep; G.state["shop_open"] = was_open; G.changed.emit(); w.enter_shop(); await wait(0.2)
+func _new2200() -> void:
+	## 2.2.0: abilities come from armor and go by its level, there are no classes, weapons and armor ask for a stat, and whoever makes a piece picks its ability. (_v110 has the stats, the first weapon
+	## and what falls; _skills2 every ability in use.)
+	var hud = main.hud; var w: World = main.world; var p = w.player; hud.close_window(false); w.enter_shop(); await wait(0.3); var keep: Dictionary = G.state.duplicate(true); rich(); G.needs_on = true; G.state.tips = []
+	# ---- made at the table: pick the piece, then its ability
+	G.state["unlocks"] = (G.state.get("unlocks", []) as Array) + ["gear:2", "gear:3"]; G.state.player["gear"] = []; G.state.player["equip"] = {}; G.state.player["stats"] = {"spirit": 12, "vigor": 3}; G.state.player.level = 5; G.recalc(); DeskCraft.picked.clear(); DeskCraft.abil_on.clear()
+	var b := {"uid": 99221, "type": "craft_table", "tx": 0, "ty": 0, "lvl": 1, "tint": 0, "recipe": 0}; G.state.buildings.append(b); hud.open(BuildingWindow.new(hud, b)); BuildingWindow.craft_tab = "armor"; var wrong := []
+	for sl in DB.GEAR_SLOTS:
+		for g in [1, 3]:
+			DeskCraft.picked[sl] = g; hud.window.gear_slot = sl; hud.window.rebuild(); await until(func(): return not hud.window.dirty and hud.window.find_child("Abil_" + String(Abil.SLOTS[sl][0]), true, false) != null, 3.0); await wait(0.08); fit("crafting table, %s %d" % [sl, g]); var tx: Array = _texts(hud.window, [])
+			var a0 := DeskCraft._ability(sl, g)
+			if not (Abil.SLOTS[sl] as Array).all(func(a): return hud.window.find_child("Abil_" + String(a), true, false) != null) or not tx.has(String(DB.SKILLS[a0].name)) or not tx.has(Abil.words(a0, int(DB.GEAR_LEVEL[g]))) or String(DB.SKILLS[a0].stat) != "spirit": wrong.append([sl, g, a0])
+	check(wrong.is_empty(), "at the Crafting Table every piece shows the abilities it can have, and opens on one for the stat you have  %s" % str(wrong))
+	hud.window.gear_slot = "hands"; DeskCraft.picked["hands"] = 1; hud.window.rebuild(); await wait(0.3); var kb = hud.window.find_child("Abil_knives", true, false); kb.pressed.emit(); await wait(0.3); var id1 := Abil.put("hands_1", "knives")
+	check(DeskCraft._ability("hands", 1) == "knives" and _texts(hud.window, []).has("Fan of Knives"), "click one and the piece will have it"); hud.close_window(false)
+	check(G.craft_gear(id1) and G.worn("hands") == id1 and String(G.skill_bar()[2]) == "knives", "made, you wear it and the ability is on its key")
+	await wait(0.2); check(float(p.skill_cd.get("knives", 0.0)) > 0.0, "what you have just put on takes a moment to be ready (%.1f s)" % float(p.skill_cd.get("knives", 0.0)))
+	# ---- the outfitter, the smith
+	G.state.player.erase("wares"); var ws: Array = G.wares("outfit"); var bare_ := ws.filter(func(q): return Abil.of(String(q.id)) == ""); check(ws.size() >= 4 and bare_.is_empty(), "whatever the outfitter sells has an ability on it (%d pieces)" % ws.size())
+	for shop in ["outfit", "smith"]: hud.open_shop(shop); await wait(0.35); fit(shop + " by stats"); hud.close_window(false); await wait(0.1)
+	# ---- what a piece is good at goes by the stat it asks for
+	var kinds := {}; for a in ["hold", "thorns", "ward", "mend"]: kinds[a] = DB.gear(Abil.put("body_3", String(a))).stats
+	check(kinds.hold.has("def") and kinds.thorns.has("crit") and kinds.ward.has("spell") and kinds.mend.keys() == ["hp"] and DB.gear("charm_3").stats == DB.gear(Abil.put("charm_3", "wolf")).stats, "a chest for Strength is thick, one for Dexterity sharp, one for Intelligence helps abilities, one for Vitality is all health (%s)" % str(kinds))
+	# ---- heroes from before
+	var odd := []
+	for cl in Abil.CLASS_WAS:
+		for lv in [1, 7, 18, 30]:
+			var wp: String = {"knight": "sword", "berserker": "greatsword", "rogue": "dagger", "ranger": "bow", "sage": "staff"}[cl]; var t := 1; for g in range(1, 7): if int(DB.GEAR_LEVEL[g]) <= lv: t = g
+			var pl := {"level": lv, "class": cl, "weapon": wp, "owned": [wp], "wgrade": {wp: t}, "wbest": {wp: t}, "wgot": ["%s_%d" % [wp, t]], "wlv": {wp: 1}, "stats": {"vigor": 2 * (lv - 1)}, "skills": {"mend": 3, "edge": 2, "rush": 1}, "bar": ["mend", "rush"], "zhand": "",
+				"gear": ["head_%d" % t, "body_%d" % t, "feet_104~1~hearty", "charm_2"], "equip": {"head": "head_%d" % t, "body": "body_%d" % t, "feet": "feet_104~1~hearty"}, "stored": ["charm_2"]}
+			Abil.bring(pl); var full: int = DB.STAT_START + DB.STAT_POINTS * (lv - 1); var sum: int = DB.STATS.reduce(func(n, s): return n + int(pl.stats[s]), 0); G.state.player.merge(pl, true); G.state.player.erase("class"); G.recalc()
+			if pl.has("class") or String(pl.get("first", "")) == "" or pl.has("bar") or sum > full or sum < full - 3 or G.equip_why(G.weapon_id()) != "" or G.abil.filter(func(a): return a != "").size() != 3 or not (pl.gear as Array).all(func(q): return Abil.of(String(q)) != "") or not pl.gear.has(pl.stored[0]) or not pl.gear.has(pl.equip.head) or pl.skills != {"edge": 2} or int(pl.get("free_reset", 0)) != 1 or not String(pl.equip.feet).begins_with("feet_104~1~hearty~"): odd.append([cl, lv, sum, full, G.abil, pl.stats])
+			if lv >= 7 and String(G.abil[1]) != "mend": odd.append([cl, lv, "had learned Mend", G.abil])
+			var before := pl.duplicate(true); Abil.bring(pl); if pl.hash() != before.hash(): odd.append([cl, lv, "twice"])
+	check(odd.is_empty(), "a hero from before keeps the points their class gave, can use what they hold, and has abilities on all their armor, the ones they had learned first  %s" % str(odd.slice(0, 2)))
+	G.state.player["gold"] = 0; check(G.stat_reset_cost() == 0 and G.stat_reset() and G.stat_reset_cost() > 0, "and may set their points anew once for nothing")
+	# ---- the words
+	var old := []
+	for f in DirAccess.get_files_at("res://src"):
+		if not f.ends_with(".gd"): continue
+		for l in FileAccess.get_file_as_string("res://src/" + f).split("\n"):
+			var code := String(l).get_slice("#", 0); if not code.contains('"'): continue
+			for word in ["skill point", "your class", "Your class", "every class", "a Knight", "a Rogue", "a Sage"]: if code.contains(word): old.append("%s: %s" % [f, word])
+	check(old.is_empty(), "nothing speaks of classes or skill points any more  %s" % str(old))
+	DeskCraft.picked.clear(); DeskCraft.abil_on.clear(); G.needs_on = false; G.state = keep; G.recalc(); G.changed.emit(); await wait(0.1)
 func _new2140() -> void:
 	## 2.1.4, in the shop: one price for a card wherever it is written, a mix that is a mix, staff who don't print one creature over and over, a cutter that is done when it is done, a match that says
 	## how long it lasts, and daggers that don't start out as a blur.
@@ -13589,6 +13651,59 @@ func _new2140() -> void:
 		fast[id] = snappedf(combo.size() / t, 0.1)
 	check(float(fast.dagger) > float(fast.sword) * 1.15 and float(fast.dagger) < 5.0 and fast.values().max() < 6.5, "daggers are quicker than a sword, and no blur (cuts a second: %s)" % str(fast))
 	G.state = keep; G.changed.emit(); await wait(0.1)
+func _dig2200() -> void:
+	## 2.2.0, under it: the digging machine has upgrades of its own, a page where they are bought, and a picture for each.
+	var hud = main.hud; var w: World = main.world; var p = w.player; var keep: Dictionary = G.state.duplicate(true); rich(); for k in ["dig_digger", "dig_drill", "dig_helper"]: G.state.items.erase(k); G.bag().items.erase(k)
+	G.bag().items.clear(); G.state.erase("rigs"); G.state.player["tools"] = 1; var d: Dig = await _dig_there(0); var M := Vector2i(DigGen.MID); var odd := []
+	for k in DB.RIG_UPS:
+		var q: Dictionary = DB.RIG[k]; var gold := (q.cost as Array).map(func(c): return int(c.gold))
+		if (q.v as Array).size() != (q.cost as Array).size() + 1 or range(1, gold.size()).any(func(i): return gold[i] < gold[i - 1] * 2) or (q.cost as Array).any(func(c): return c.keys().any(func(i): return i != "gold" and not DB.ITEMS.has(i))): odd.append(k)
+	check(odd.is_empty() and int(DB.RIG.wide.cost[0].gold) > int(DB.RIG.saw.cost[-1].gold), "each thing a digging machine can be given has a price for every step, each dearer than the last  %s" % str(odd))
+	# ---- bought at the machine, for that machine
+	p.position = Dig.p_of(M + Vector2i(3, 3)); d.mach.put("digger", M + Vector2i(4, 3), 0); var m: Dictionary = d.mach.list[-1]; m.stop = "way"; m.t = DigMachines.clock() + 99.0; var bite0 := d.mach.bite(m); G.state.gold = 9000000; var g0: int = G.state.gold; var st0: int = G.count("steel") + G.carried("steel")
+	check(d.mach.give(m, "saw") and absf(d.mach.bite(m) * 1.4 - bite0) < 0.01 and int(G.state.gold) == g0 - int(DB.RIG.saw.cost[0].gold) and G.count("steel") + G.carried("steel") == st0 - int(DB.RIG.saw.cost[0].steel), "a better saw costs what it says, and digs faster (%.2f s a tile, then %.2f)" % [bite0, d.mach.bite(m)])
+	check(DigMachines.part_why(m, "wide") == "Needs the third saw first." and not d.mach.give(m, "wide") and DigMachines.step(m, "wide") == 0, "the wide saw waits for the third saw")
+	m.hold = {"stone": 60}; m.stop = "full"; var full: bool = not d.mach._step(m) and String(m.stop) == "full"; check(full and d.mach.give(m, "hopper") and DigMachines.room(m) == 120 and String(m.stop) == "", "a full machine goes on once its hopper is larger")
+	check(d.mach.give(m, "boiler") and int(DigMachines.has(m, "boiler")) == 16 and not d.mach.give(m, "boiler") and DigMachines.part_why(m, "boiler") == "It has the best one.", "a boiler makes a coal last twice as long, and there is only one")
+	G.state.gold = 0; G.state.player["bag"]["gold"] = 0; var poor: bool = not d.mach.give(m, "saw") and DigMachines.step(m, "saw") == 1; G.state.gold = 9000000; check(poor, "and nothing without the gold")
+	check(d.mach.give(m, "saw") and d.mach.give(m, "saw") and d.mach.give(m, "hopper") and d.mach.give(m, "wide") and m.up == {"saw": 3, "hopper": 2, "boiler": 1, "wide": 1} and DigMachines.room(m) == 240 and absf(d.mach.bite(m) * 2.5 - bite0) < 0.01, "all the way up (%s)" % str(m.up))
+	# ---- three tiles wide
+	var at := Vector2i(int(m.x), int(m.y)); while not d.standing(at.x + 1, at.y): at.x += 1
+	d.mach._forget(m); m.x = at.x; m.y = at.y; m.dir = 0; m.coal = 20; m.hold = {}; m.stop = ""; m.erase("met"); m["n"] = 0
+	for k in range(1, 9): for o in [-1, 0, 1]: d.gen.mat[(at.y + o) * Dig.W + at.x + k] = DigGen.SOIL; d.gen.cav[(at.y + o) * Dig.W + at.x + k] = 0
+	d.gen.mat[(at.y - 1) * Dig.W + at.x + 3] = DigGen.BED; var went := 0; for k in 6: went += int(d.mach._step(m, true))
+	var cut := 0; for k in range(1, 7): for o in [-1, 0, 1]: cut += int(d.rock_at(at + Vector2i(k, o)) == DigGen.OPEN)
+	check(went == 6 and cut == 17 and d.rock_at(at + Vector2i(3, -1)) == DigGen.BED and int(m.n) == 17 and int(m.coal) == 19, "a wide saw takes three tiles at a time, leaves bedrock standing, and burns coal for each tile it cuts (%d steps, %d open, %d coal)" % [went, cut, int(m.coal)])
+	# along a wall it rolls by; a tunnel one tile wide it widens
+	d.mach._forget(m); var e := at + Vector2i(1, 0)
+	for k in range(0, 8): for o in [-1, 0, 1]: d.gen.mat[(e.y + o) * Dig.W + e.x + k] = DigGen.SOIL if o != 0 else DigGen.OPEN; d.gen.floor_[(e.y + o) * Dig.W + e.x + k] = 0
+	m.x = e.x; m.y = e.y; m.stop = ""; m.erase("met"); var widens: bool = d.mach.takes(m).size() == 2; d.gen.mat[(e.y - 1) * Dig.W + e.x + 1] = DigGen.OPEN; var shaves: int = d.mach.takes(m).size(); check(widens and shaves == 0 and d.mach.pace_(m) == DigMachines.ROLL_T, "it widens a narrow tunnel, and does not shave the wall of a room it rolls along (%s, %d)" % [widens, shaves])
+	# ---- it takes them along
+	m.stop = "way"; p.position = d.mach._at(m) + Vector2(-16, 0); d.build.take_down(d.mach.thing_of(m)); await wait(0.1); var packed: bool = d.mach.list.is_empty() and G.carried("dig_digger") == 1 and (G.state.rigs as Array).size() == 1 and DigMachines.packed_words() == "Saw 3, Hopper 2, Boiler, Wide saw"
+	check(packed, "picked up, it keeps them (%s)" % DigMachines.packed_words())
+	d.mach.put("digger", M + Vector2i(2, 3), 2); var plain: Dictionary = d.mach.list[-1]; var bare: bool = not plain.has("up"); plain.stop = "way"; G.bag_add("dig_digger", 1); G.state.rigs.append({"saw": 1}); d.mach.put("digger", M + Vector2i(0, 3), 2, true); var back: Dictionary = d.mach.list[-1]; back.stop = "way"; back.t = DigMachines.clock() + 99.0
+	check(bare and back.get("up", {}) == {"saw": 3, "hopper": 2, "boiler": 1, "wide": 1} and G.state.rigs == [{"saw": 1}], "a new one starts plain, and of two packed ones the better goes down first (%s)" % str(back.get("up")))
+	# ---- its page
+	back.hold = {"stone": 7, "coal": 2, "essence:1": 1}; back.coal = 3; back.up = {"saw": 1}; G.bag().items["coal"] = 30; p.position = d.mach._at(back) + Vector2(0, 18); await wait(0.5); var said: String = hud.prompt.text
+	Input.action_press("interact"); await wait(0.1); Input.action_release("interact"); await wait(0.35); var page = hud.window; fit("the digging machine's page"); var tx: Array = _texts(page, []) if page != null else []
+	check(page is RigWindow and said == "Digging Machine  (something is in its way)" and tx.has("10 of 60") and tx.has("3 of 20, for 24 tiles") and tx.has("Saw") and tx.has("Hopper") and tx.has("Boiler") and tx.has("Wide saw") and tx.has("Needs the third saw first."), "E beside it opens its page, with what it holds and what it can be given (\"%s\")" % said)
+	var buy = page.find_child("Buy_saw", true, false) if page is RigWindow else null
+	var sells: bool = buy != null
+	if sells: buy.pressed.emit(); await wait(0.4)
+	check(sells and DigMachines.step(back, "saw") == 2, "and a button that buys it")
+	if hud.window is RigWindow: hud.window.cycle(1); await wait(0.3)
+	check(hud.window == null and (back.hold as Dictionary).is_empty() and int(back.coal) == 20, "E again empties it, fills it with coal and closes the page (%s, %d coal)" % [str(back.hold), int(back.coal)])
+	# ---- a picture for each of them, from every side
+	var rows := {}; var blank := []; var img: Image = DB.t("dig/rigs").get_image(); if img.is_compressed(): img.decompress()
+	for s_ in range(0, 4): for h in 3: for b in 2: for wd in (2 if s_ == 3 else 1):
+		var up := {"saw": s_, "hopper": h, "boiler": b, "wide": wd}; var row := DigThings.rig_row(up); rows[row] = 1
+		for f in 3 * DigThings.RIG_TURNS:
+			var cell := img.get_region(Rect2i(f * DigThings.RIG_CELL, row * DigThings.RIG_CELL, DigThings.RIG_CELL, DigThings.RIG_CELL)); var u := cell.get_used_rect()
+			if u.size.x < 24 or u.size.y < 30 or u.position.x < 1 or u.position.y < 1 or u.end.x > DigThings.RIG_CELL - 1 or u.end.y > DigThings.RIG_CELL - 1: blank.append([up, f, u])
+	check(rows.size() == 30 and blank.is_empty(), "every machine there can be has its picture from all sides, whole  %s" % str(blank.slice(0, 3)))
+	for q in d.mach.list.duplicate(): q.coal = 0; q.hold = {}; d.mach.lift(d.mach.thing_of(q))      # (nothing left lying about for the next group)
+	for n in w.ents.get_children(): if n is Pickup: n.queue_free()
+	hud.close_window(false); G.state = keep; w.dig.turn_to(0); w.enter_shop(); G.recalc(); G.changed.emit(); await wait(0.3)
 func _dig2140() -> void:
 	## 2.1.4, under it: one key picks a machine up and sets it down, and nobody but the Slime King looks like the Slime King.
 	var hud = main.hud; var w: World = main.world; var p = w.player; var keep: Dictionary = G.state.duplicate(true); rich(); for k in ["dig_digger", "dig_drill", "dig_helper"]: G.state.items.erase(k); G.bag().items.erase(k)

@@ -1,6 +1,7 @@
 """The dig's own pieces: what you build down there (beams, lightning rod, blast keg, machines), the lift and the stock hatch, deep lodes, gems, and what the dangers look like.
     python3 art520_things.py        writes assets/dig/things.png, danger.png, their places into data/props.json (names dg_...) and data/dig_things.json
     python3 art520_things.py look   the same, and /tmp/dg0/things.png to look at
+2.2.0: the three machines are built in the round now (art570_rigs.py, art572_machines.py); what is drawn of them here only keeps their places. Run art572_machines.py and art560_packed.py after this one.
 """
 import json, math, os, sys
 import numpy as np

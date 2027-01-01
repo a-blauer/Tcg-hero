@@ -402,26 +402,25 @@ var forge_kind := ""
 func _forge(outer: VBoxContainer) -> void:
 	## Four kinds of weapon. Pick one: its six grades are listed, each forged from its own materials (0.87.0: not from the one before); below them, honing and the tricks of that kind.
 	if forge_kind == "" or not DB.WEAPONS.has(forge_kind): forge_kind = String(G.state.player.weapon)
-	var tabs := HFlowContainer.new(); tabs.add_theme_constant_override("h_separation", 2); tabs.add_theme_constant_override("v_separation", 2)      # 1.12.0: nine kinds, on two lines: the ones your class can use come first
+	var tabs := HFlowContainer.new(); tabs.add_theme_constant_override("h_separation", 2); tabs.add_theme_constant_override("v_separation", 2)      # 1.12.0: nine kinds, on two lines: the ones of the stat you have most of come first
 	if _at_table(): outer.add_child(tabs)
-	var kinds: Array = DB.WEAPON_ORDER.filter(func(k): return G.class_weapon(String(k))) + DB.WEAPON_ORDER.filter(func(k): return not G.class_weapon(String(k)))
+	var kinds: Array = DeskCraft.kinds()
 	for w in kinds:
 		var tb := UIKit.button(String({"Sword and Shield": "Sword", "Twin Daggers": "Daggers", "Throwing Axes": "Axes", "Hand Cannon": "Cannon", "Wand and Tome": "Wand"}.get(String(DB.WEAPONS[w].name), String(DB.WEAPONS[w].name))), func(): forge_kind = w; rebuild(), "Pill"); tb.toggle_mode = true; tb.set_pressed_no_signal(w == forge_kind)
-		tb.icon = DB.icon(String(DB.weapon(w, max(1, G.wbest(w))).icon)); tb.tooltip_text = "%s\n%s\n%s" % [String(DB.WEAPONS[w].desc), String(Arsenal.style("", w).right), String(DB.WEAPONS[w].heavy)] + ("" if G.wbest(w) > 0 else "\nYou do not own one.") + ("" if G.class_weapon(String(w)) else "\n" + G.class_why("%s_1" % w)); tabs.add_child(tb)
+		tb.icon = DB.icon(String(DB.weapon(w, max(1, G.wbest(w))).icon)); tb.tooltip_text = "%s\n%s\n%s" % [String(DB.WEAPONS[w].desc), String(Arsenal.style("", w).right), String(DB.WEAPONS[w].heavy)] + ("" if G.wbest(w) > 0 else "\nYou do not own one.") + "\nBetter ones need %s." % String(DB.STAT_NAME[DB.WEAPON_STAT[w]]); tabs.add_child(tb)
 	var w := forge_kind; var wd: Dictionary = DB.WEAPONS[w]; var best := G.wbest(w); var lvl := int(G.state.player.level)
 	var r := UIKit.vbox(3); var table := _at_table()
 	if not table:                                                       # 1.29.0: three pages, on tabs that change what you see (all of it was one long list)
 		DeskGear.smith_tabs(self, outer)
 		match DeskGear.smith_tab:
 			0:
-				_wares(r, "smith"); _buy_row(r, "ingot", 5, 60); var today := G.wares("smith").map(func(it): return String(it.id)); var first := kinds.filter(func(k): return G.class_weapon(String(k)) and not G.owns_w(String(k), 1) and not today.has("%s_1" % String(k)))
+				_wares(r, "smith"); _buy_row(r, "ingot", 5, 60); var today := G.wares("smith").map(func(it): return String(it.id)); var first := kinds.filter(func(k): return not G.owns_w(String(k), 1) and not today.has("%s_1" % String(k)))
 				if not first.is_empty(): r.add_child(UIKit.section("Basic weapons, always for sale"))      # the first of a kind stood on the Upgrades page, under a kind you had to pick
 				for k in first: r.add_child(_basic(String(k)))
 			2: DeskGear.tools(self, r)
 		if DeskGear.smith_tab != 1: outer.add_child(UIKit.fill(r, 200)); tabs.queue_free(); return
 		r.add_child(tabs)
 	r.add_child(UIKit.note(String(wd.desc))); r.add_child(UIKit.note("%s (%s)" % [String(Arsenal.style("", w).right), String(Arsenal.style("", w).right_cost)])); r.add_child(UIKit.note(String(wd.heavy)))
-	if not G.class_weapon(w): r.add_child(UIKit.label(G.class_why("%s_1" % w), "Warn", true))      # 1.11.0: how this kind fights, and its charged attack
 	for g in (range(1, 7) if table else []):
 		var it := DB.weapon(w, g); var row := UIKit.hbox(5); row.add_child(UIKit.big_icon(String(it.icon), 24, g > best + 1))
 		var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
@@ -436,7 +435,7 @@ func _forge(outer: VBoxContainer) -> void:
 		else:
 			col.add_child(UIKit.cost_row(it.cost, true))
 			var why := G.forge_why(w, g)
-			if lvl < int(it.level): var ll := UIKit.label("Level %d" % int(it.level), "Soft"); ll.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ll)
+			if G.equip_why("%s_%d" % [w, g]) != "": var ll := UIKit.label("Needs %s" % Abil.need_words("%s_%d" % [w, g]), "Warn"); ll.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ll)
 			if Plans.lock("gear:%d" % g) != "": row.add_child(_no_plans("gear:%d" % g))
 			elif _at_table():
 				var fb := UIKit.button("Forge", func(): _make_weapon(w, g), "GoldButton")
@@ -487,18 +486,19 @@ func _wares(r: VBoxContainer, shop_id: String) -> void:
 	var ws: Array = G.wares(shop_id)
 	if ws.is_empty(): r.add_child(UIKit.note("You own all of these."))
 	for i in ws.size():
-		var it: Dictionary = ws[i]; var smith := shop_id == "smith"; var parts := String(it.id).rsplit("_", true, 1); var g := int(parts[1])
+		var it: Dictionary = ws[i]; var smith := shop_id == "smith"; var parts := DB.bare(String(it.id)).rsplit("_", true, 1); var g := int(parts[1])
 		var d2: Dictionary = DB.weapon(String(parts[0]), g) if smith else DB.gear(String(it.id))
 		var row := UIKit.hbox(5); row.add_child(UIKit.big_icon(String(d2.icon) if smith else "g_%s_%d" % [String(parts[0]), g], 24, bool(it.sold))); var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
 		var nm := UIKit.label(String(d2.name)); nm.add_theme_color_override("font_color", DB.GEAR_COL[g].darkened(0.45)); col.add_child(nm)
 		col.add_child(UIKit.note(("Damage %d" % int(round(float(d2.dmg))) + ((",  " + DB.stat_line(d2.stats)) if not (d2.stats as Dictionary).is_empty() else "")) if smith else DB.stat_line(d2.stats)))
+		var nd := Abil.need_words(String(it.id)); if nd != "": col.add_child(UIKit.label("Needs %s" % nd, "Warn" if G.equip_why(String(it.id)) != "" else "Soft"))
 		var why := G.ware_why(shop_id, i)
 		var bb := UIKit.button("Sold" if it.sold else "%s gold" % Coin.s(int(it.price)), func():
 			if G.buy_ware(shop_id, i):
 				Sfx.play("coin"); Sfx.play("equip", 0.5); G.toast.emit("Bought: %s." % String(d2.name), "sword" if smith else "hammer")
 				if smith and is_instance_valid(hud.world) and is_instance_valid(hud.world.player): hud.world.player.refresh_weapon()
 			else: Sfx.play("error"), "GoldButton")
-		bb.disabled = why != ""; bb.tooltip_text = why if why != "" else ("You equip it right away." if smith else "You equip it right away if it is better."); bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; bb.custom_minimum_size.x = 64; row.add_child(bb); r.add_child(row)
+		bb.disabled = why != ""; bb.tooltip_text = why if why != "" else ("You equip it right away, if you can use it." if smith else "You equip it right away if it is better."); bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; bb.custom_minimum_size.x = 64; row.add_child(bb); r.add_child(row)
 	r.add_child(HSeparator.new())
 func _craft_job(title: String, cost: Dictionary, kind: String, ok: Callable, make: Callable, extra := {}) -> void:
 	## One piece of gear at the bench. The gold is paid with the rest; what good work saves comes back in materials.
@@ -525,7 +525,7 @@ func _make_weapon(w: String, g := 0) -> void:
 	_craft_job(String(nx.name), nx.cost, "blade", func() -> bool: return G.forge_why(w, g) == "", forge, {"type": w, "grade": g})      # 0.88.0: the bench is told which weapon, so it sets out the right work
 func _make_gear(id: String) -> void:
 	var g := DB.gear(id)
-	_craft_job(String(g.name), g.cost, "armor", func() -> bool: return not G.has_gear(id) and int(G.state.player.level) >= int(g.level) and G.can_pay(g.cost, true), func() -> bool: return G.craft_gear(id), {"slot": String(g.slot), "grade": int(g.tier)})
+	_craft_job(String(g.name), g.cost, "armor", func() -> bool: return not G.has_gear(id) and G.can_pay(g.cost, true), func() -> bool: return G.craft_gear(id), {"slot": String(g.slot), "grade": int(g.tier)})
 var gear_slot := "body"             # which part of the body the Crafting Table's page shows (DeskCraft)
 func _buy_row(r: VBoxContainer, id: String, n: int, each: int) -> void:
 	## A shop on the square sells what you could have made yourself, at a price.

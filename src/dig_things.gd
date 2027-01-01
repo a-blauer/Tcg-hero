@@ -70,7 +70,13 @@ func again(id: String) -> void:
 func _pic(q: Dictionary, prop: String, at: Vector2, solid := true) -> Sprite2D:
 	var s := Sprite2D.new(); s.texture = DB.prop_tex(prop) if DB.props.has(prop) else thing_tex(prop); s.centered = false; s.offset = Vector2(-s.texture.get_width() / 2, -s.texture.get_height() + 4); s.position = at; w.ents.add_child(s); q.nodes.append(s); return s
 static var _info := {}
+const RIG_CELL := 72; const RIG_FOOT := 58; const RIG_TURNS := 4      # assets/dig/rigs.png (art570_rigs.py): its cells are this wide and high, it stands on this row of them, and it has so many pictures for each side
+static func rig_row(up: Dictionary) -> int:
+	## 2.2.0: which of the machines it is, by what it has been given.
+	return (4 if int(up.get("wide", 0)) > 0 else clampi(int(up.get("saw", 0)), 0, 3)) + 5 * (clampi(int(up.get("hopper", 0)), 0, 2) + 3 * clampi(int(up.get("boiler", 0)), 0, 1))
+static func rig_tex(up: Dictionary, frame := 0) -> AtlasTexture: return DB.atlas("dig/rigs", Rect2(frame * RIG_CELL, rig_row(up) * RIG_CELL, RIG_CELL, RIG_CELL))
 static func thing_tex(id: String, frame := 0) -> AtlasTexture:
+	if id == "dg_digger": return DB.atlas("dig/rigs", Rect2(frame * RIG_CELL + 13, 24, 48, 38))      # (by itself, for a list: a new one, without the room round it)
 	if _info.is_empty(): _info = DB._json("res://data/dig_things.json")
 	var r: Array = _info[id]; return DB.atlas("dig/things", Rect2(int(r[0]) + frame * int(r[2]), r[1], r[2], r[3]))
 func _use(q: Dictionary, text: String, cb: Callable, r := 34.0, off := Vector2.ZERO) -> void: w.town.things.append({"pos": q.pos + off, "r": r, "text": text, "cb": cb, "poi": "own:" + String(q.id)})

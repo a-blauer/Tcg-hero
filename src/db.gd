@@ -112,7 +112,7 @@ const SLAB_ODDS := [[10, 0.08], [9, 0.24], [8, 0.34], [7, 0.24], [6, 0.10]]
 const ASK := {"holo": "Do you have any holos?", "graded": "Do you have anything graded?"}
 # ---- gear: what the tamer wears. Five places to wear something, six grades of each, and each grade is made from what one tier of island gives.
 const GEAR_SLOTS := ["head", "body", "hands", "feet", "charm"]
-const GEAR_SLOT_NAME := {"head": "Head", "body": "Body", "hands": "Hands", "feet": "Feet", "charm": "Charm"}
+const GEAR_SLOT_NAME := {"head": "Helm", "body": "Chest", "hands": "Gloves", "feet": "Boots", "charm": "Charm"}
 const GEAR_TIER := ["", "Leather", "Iron", "Steel", "Mithril", "Adamant", "Starglass"]      # 0.80.0: the grades are the metals, region by region
 const GEAR_LEVEL := [0, 1, 3, 5, 10, 16, 22]                    # the tamer level each grade asks for
 const GEAR_COL := [Color("ffffff"), Color("c89a5a"), Color("b8c0cc"), Color("7f93ad"), Color("6ad0d8"), Color("4fb880"), Color("b08af0")]
@@ -127,26 +127,20 @@ const GEAR_WEIGHT := {"head": 1.0, "body": 1.6, "hands": 0.8, "feet": 0.8, "char
 const CHARM_STATS := [{}, {"mana": 16.0}, {"def": 6.0}, {"luck": 8.0}, {"crit": 8.0, "mana": 30.0}, {"essence": 10.0, "hp": 25.0}, {"atk": 10.0, "speed": 6.0, "essence": 8.0}]      # 2.1.4: nothing you wear touches what cards sell for (the third gave +12% on sales): "I dont really want combat gear affecting shop stuff". 1.4.0: each worth about the helm of its grade (GearBudget)
 const STAT_TEXT := {"hp": "+%d health", "def": "%d%% less damage taken", "atk": "+%d%% attack", "crit": "+%d%% critical", "speed": "+%d%% speed", "mana": "+%d mana", "regen": "+%d mana per second", "mend": "+%d health per second", "luck": "%d%% chance to take no damage from a hit", "essence": "+%d%% essence from enemies", "steal": "Heals you for %d%% of the damage you deal", "spell": "+%d%% ability damage"}
 
-# ---- 1.1.0: the hero's class and the four stats points go into at each level.
-const CLASS_ORDER := ["knight", "berserker", "rogue", "ranger", "sage"]
-const CLASSES := {
-	"knight": {"school": "guard", "weapons": ["sword", "greatsword", "cannon"], "heavy": true, "name": "Knight", "weapon": "sword", "grow": "vigor", "base": {"vigor": 3, "might": 2}, "perk": {"hp": 20.0, "def": 5.0},
-		"desc": "Sword and shield. Built to take hits and keep fighting.", "perk_text": "+20 health, +5% guard"},
-	"berserker": {"school": "arms", "weapons": ["greatsword", "sword", "axes"], "heavy": true, "name": "Berserker", "weapon": "greatsword", "grow": "might", "base": {"might": 4, "vigor": 1}, "perk": {"atk": 8.0},
-		"desc": "A greatsword with wide, heavy swings. Hits the hardest.", "perk_text": "+8% attack"},
-	"rogue": {"school": "shadow", "weapons": ["dagger", "crossbow", "axes"], "heavy": false, "name": "Rogue", "weapon": "dagger", "grow": "finesse", "base": {"finesse": 4, "might": 1}, "perk": {"crit": 6.0, "speed": 4.0},
-		"desc": "Twin daggers. Fast, with deadly critical hits.", "perk_text": "+6% critical, +4% speed"},
-	"ranger": {"school": "wild", "weapons": ["bow", "crossbow", "cannon", "dagger"], "heavy": false, "name": "Ranger", "weapon": "bow", "grow": "finesse", "base": {"finesse": 3, "might": 2}, "perk": {"crit": 3.0, "atk": 4.0, "essence": 5.0},
-		"desc": "A bow. Fights from a distance.", "perk_text": "+4% attack, +3% crit, +5% essence"},
-	"sage": {"school": "arcane", "weapons": ["staff", "wand", "sword", "dagger"], "heavy": false, "name": "Sage", "weapon": "staff", "grow": "spirit", "base": {"spirit": 4, "vigor": 1}, "perk": {"mana": 20.0, "spell": 10.0},
-		"desc": "A magic staff, and the strongest abilities.", "perk_text": "+20 mana, +10% ability damage"},
-}
-const STATS := ["might", "vigor", "finesse", "spirit"]
-const STAT_NAME := {"might": "Might", "vigor": "Vigor", "finesse": "Finesse", "spirit": "Spirit"}
-const STAT_GIVE := {"might": {"atk": 1.0}, "vigor": {"hp": 5.0}, "finesse": {"crit": 0.4, "speed": 0.25}, "spirit": {"mana": 1.5, "spell": 1.0}}
-const STAT_WORDS := {"might": "+1% attack per point", "vigor": "+5 health per point", "finesse": "+0.4% critical and +0.25% speed per point", "spirit": "+1.5 mana and +1% ability damage per point"}
+# ---- The four stats points go into at each level. 2.2.0: no classes ("Remove choosing a class. Instead, have armor and weapons require a certain stat level to equip"): what you put your
+# points in decides what you can use (Abil.need), and each of the first three makes its own weapons and abilities hit harder. Inside the game they keep the names they had.
+const STATS := ["might", "finesse", "spirit", "vigor"]
+const STAT_NAME := {"might": "Strength", "finesse": "Dexterity", "spirit": "Intelligence", "vigor": "Vitality"}
+const STAT_GIVE := {"might": {"hp": 1.0}, "finesse": {"crit": 0.2}, "spirit": {"mana": 1.5}, "vigor": {"hp": 5.0}}      # beside 1% more damage a point with their own weapons and abilities (STAT_HIT)
+const STAT_HIT := 1.0
+const STAT_START := 8                  # points a new hero has (a class gave five, and a gift worth about three)
+const PASSIVE_EVERY := 2               # a passive to pick at every second level (a point each level was for abilities as well, and those come with armor now)
+const STAT_POINTS := 3                 # and how many more each level brings (two, and one a class put in by itself)
+const WEAPON_STAT := {"sword": "might", "greatsword": "might", "axes": "might", "cannon": "might", "dagger": "finesse", "bow": "finesse", "crossbow": "finesse", "staff": "spirit", "wand": "spirit"}
+const STAT_WORDS := {"might": "Each point: +1% damage with Strength weapons and abilities, and +1 health.", "finesse": "Each point: +1% damage with Dexterity weapons and abilities, and +0.2% critical.", "spirit": "Each point: +1% damage with Intelligence weapons and abilities, and +1.5 mana.", "vigor": "Each point: +5 health."}
+const STAT_FOR := {"might": "Swords, greatswords, axes and cannons", "finesse": "Daggers, bows and crossbows", "spirit": "Staffs and wands", "vigor": "Staying alive"}
+const FIRST_WITH := {"sword": "bash", "greatsword": "slam", "axes": "rush", "cannon": "hook", "dagger": "step", "bow": "wolf", "crossbow": "smoke", "staff": "firebolt", "wand": "nova"}      # the ability a new hero begins with, by the weapon they pick: it comes on a piece of leather (G.first_weapon)
 const STAT_ICON := {"might": "sword", "vigor": "heart", "finesse": "feather", "spirit": "essence"}
-const STAT_POINTS := 2            # points to spend at each level; the class adds one more to its own stat by itself
 
 # ---- 1.1.0: what the enemies of each zone carry and its chests hold: two sets of armor (one heavy, one light) and four weapons, one of each
 # kind, with the zone's own trick. Their worth goes by the zone: ZONE_GRADE is the crafted grade each zone's gear stands beside.
@@ -205,6 +199,20 @@ static func gear_art(tier: int) -> int:
 	## The grade whose picture a piece is worn as, until it has one of its own: a zone's set stands in the grade beside it.
 	return tier if tier < 100 else clampi(int(round(ZONE_GRADE[(tier - 100) / 2])), 1, 6)
 
+## 2.2.0: what a piece is good at goes by the stat its ability asks for, so much for each grade: Strength is thick armor, Dexterity quick and sharp, Intelligence mana and stronger abilities, Vitality
+## health. All four are worth the same (GearBudget.kinds). A charm goes by its grade alone (CHARM_STATS).
+const GEAR_KIND := {
+	"head": {"might": {"hp": 6.5, "def": 0.5}, "finesse": {"hp": 4.5, "crit": 2.0}, "spirit": {"hp": 3.0, "mana": 4.0, "spell": 1.5}, "vigor": {"hp": 8.0}},
+	"body": {"might": {"hp": 14.0, "def": 2.0}, "finesse": {"hp": 11.0, "crit": 1.5, "speed": 1.6}, "spirit": {"hp": 10.0, "mana": 8.0, "spell": 2.2}, "vigor": {"hp": 18.5}},
+	"hands": {"might": {"atk": 4.0, "hp": 2.0}, "finesse": {"atk": 3.2, "crit": 2.0}, "spirit": {"spell": 4.2, "mana": 7.0}, "vigor": {"hp": 12.0}},
+	"feet": {"might": {"hp": 6.0, "speed": 1.1}, "finesse": {"speed": 2.2, "hp": 3.2}, "spirit": {"speed": 1.4, "mana": 6.0, "hp": 2.2}, "vigor": {"hp": 8.7}}}
+static func gear_kind(id: String, slot: String, g: float) -> Dictionary:
+	## The numbers of a piece with an ability at grade g; empty if it has none (or is a charm).
+	var a := Abil.of(id)
+	if a == "" or not GEAR_KIND.has(slot): return {}
+	var out := {}; var q: Dictionary = GEAR_KIND[slot][String(SKILLS[a].stat)]
+	for k in q: out[k] = maxf(1.0, roundf(float(q[k]) * g))
+	return out
 static func gear(id: String) -> Dictionary:
 	## Everything about one piece of gear, worked out from its name: "body_3" is the third grade of body armour.
 	var parts := bare(id).split("_"); var slot: String = parts[0]; var t := int(parts[1]); var w: float = GEAR_WEIGHT[slot]; var stats := {}
@@ -222,6 +230,7 @@ static func gear(id: String) -> Dictionary:
 				"body": stats = {"hp": 11.0 * eq, "crit": 1.6 * eq, "speed": 1.4 * eq}
 				"hands": stats = {"atk": 4.0 * eq, "crit": 1.4 * eq}
 				"feet": stats = {"speed": 2.2 * eq, "hp": 3.5 * eq}
+		if Abil.of(id) != "": stats = gear_kind(id, slot, eq)
 		var m := Mods.read(id); var eg: float = ZONE_GRADE[zi]                   # 1.12.0: its level, and its own modifiers
 		for k in stats: stats[k] = maxf(1.0, roundf(float(stats[k]) * (1.0 + Mods.EACH_A * int(m.plus)) + (0.3 if int(m.plus) > 0 else 0.0)))
 		var ms := Mods.stats(m, true, eg)
@@ -234,6 +243,7 @@ static func gear(id: String) -> Dictionary:
 		"hands": stats = {"atk": 4.0 * t, "crit": 1.0 * t}
 		"feet": stats = {"speed": 1.5 * t, "hp": 5.0 * t}
 		"charm": stats = CHARM_STATS[t]
+	if slot != "charm" and Abil.of(id) != "": stats = gear_kind(id, slot, t)
 	var cost: Dictionary = [{}, {"leather": 3, "cloth": 3}, {"ingot": 4, "leather": 3, "gold": 150}, {"steel": 5, "scaleleather": 3, "silk": 2, "gold": 500}, {"mithril": 6, "drakeleather": 4, "sunweave": 3, "gold": 1500},
 		{"adamant": 7, "frostleather": 5, "starweave": 3, "gold": 4000}, {"adamant": 10, "starweave": 6, "starglass": 6, "gold": 9000}][t].duplicate()
 	for k in cost: cost[k] = max(1, int(round(float(cost[k]) * w)))
@@ -346,61 +356,55 @@ const UNDERGROUND := {
 	"cave": {"name": "Caverns", "density": 0.10, "props": {"rock_cave": 6, "rock_ore": 5, "crystal_p": 1.5, "crystal_c": 1.5, "glowshrooms": 4, "bones": 1.5, "skull": 1}},      # 0.91.0: "rock_ore" here is the ore node of the region the cave lies under (ORE_NODE)
 	"ruin": {"name": "Ruins", "density": 0.05, "props": {"crate": 5, "urn": 5, "torch": 3, "bones": 2, "skull": 2}},
 }
-# ---- skills: what a tamer learns with the points each level brings. Five schools, each a way of fighting: eight skills in each, four abilities and four talents. An ability goes on the bar (keys 1, 2, 3) and costs mana;
-## a talent is always on. Every one has three ranks. "v": the figure each rank brings, written into the description where it says %s.
-## "lvl": the tamer level its first rank asks for.
-const SCHOOLS := {"arms": ["Arms", "Hit hard and take hits."], "arcane": ["Arcane", "Fire, frost and lightning."], "shadow": ["Shadow", "Tricks, poison and critical hits."],
-	"wild": ["Wild", "Animals and nature fight beside you."], "guard": ["Guard", "Shields, thorns and standing your ground."], "survival": ["Survival", "Healing and escape. Open to every class."]}
-const SCHOOL_ORDER := ["guard", "arms", "arcane", "shadow", "wild", "survival"]
-const SHARED_SCHOOL := "survival"       # 1.1.1: each class has a school of its own (CLASSES[..].school); this one is everybody's
+# ---- 2.2.0: abilities and passives. An ability comes with the piece of armor it is on and is yours while you wear it (Abil): "slot" is where it is worn, and no other piece ever has it; "stat" is
+## what that piece asks for; "v" is what it does on a piece of level 1 and on one of level 22, written into the description where it says %s. A passive is learned with the point each level brings
+## and is always on: "v" is the figure each of its three ranks brings, "lvl" the hero level its first rank asks for. Its "stat" is only the color of its picture.
 const SKILLS := {
-	"rush": {"name": "Rush", "school": "arms", "active": true, "lvl": 1, "mana": 12, "cd": 5.0, "v": [1.6, 2.0, 2.4], "desc": "Dash through enemies for %s times weapon damage. You can't be hurt while dashing."},
-	"slam": {"name": "Ground Slam", "school": "arms", "active": true, "lvl": 4, "mana": 16, "cd": 7.0, "v": [1.8, 2.2, 2.6], "desc": "Slam nearby enemies for %s times weapon damage, knocking them back and stunning them."},
-	"cry": {"name": "War Cry", "school": "arms", "active": true, "lvl": 8, "mana": 14, "cd": 16.0, "v": [25, 30, 35], "desc": "Staggers nearby enemies. +%s%% damage for 8 seconds."},
-	"hook": {"name": "Chain Hook", "school": "guard", "active": true, "lvl": 6, "mana": 12, "cd": 8.0, "v": [0.8, 1.0, 1.2], "desc": "Hook an enemy for %s times weapon damage, pull it in and stun it. Bosses can't be pulled."},
-	"edge": {"name": "Keen Edge", "school": "arms", "active": false, "lvl": 1, "v": [6, 12, 18], "desc": "Your weapon does %s%% more damage."},
-	"bash": {"name": "Bash", "school": "guard", "active": true, "lvl": 2, "mana": 10, "cd": 6.0, "v": [1.2, 1.5, 1.8], "desc": "Slam into enemies in front of you for %s times weapon damage. Stuns for 1.5 seconds."},
-	"hold": {"name": "Hold the Line", "school": "guard", "active": true, "lvl": 12, "mana": 18, "cd": 20.0, "v": [30, 40, 50], "desc": "For 6 seconds you take %s%% less damage and can't be knocked back."},
-	"whirl": {"name": "Whirlwind", "school": "arms", "active": true, "lvl": 10, "mana": 18, "cd": 9.0, "v": [1.1, 1.35, 1.6], "desc": "Spin twice. Each turn hits every nearby enemy for %s times weapon damage."},
-	"frenzy": {"name": "Frenzy", "school": "arms", "active": false, "lvl": 9, "v": [10, 18, 26], "desc": "When you are below half health, you do %s%% more damage."},
-	"poise": {"name": "Poise", "school": "guard", "active": false, "lvl": 3, "v": [5, 10, 15], "desc": "You take %s%% less damage."},
-	"finish": {"name": "Finisher", "school": "arms", "active": false, "lvl": 6, "v": [15, 30, 45], "desc": "Heavy attacks do %s%% more damage."},
-	"thirst": {"name": "Bloodthirst", "school": "arms", "active": false, "lvl": 5, "v": [3, 5, 7], "desc": "Each kill heals %s%% of your health."},
-	"firebolt": {"name": "Firebolt", "school": "arcane", "active": true, "lvl": 1, "mana": 10, "cd": 2.2, "v": [1.4, 1.8, 2.2], "desc": "A bolt that explodes for %s times weapon damage and sets enemies on fire."},
-	"nova": {"name": "Frost Nova", "school": "arcane", "active": true, "lvl": 4, "mana": 16, "cd": 8.0, "v": [1.0, 1.3, 1.6], "desc": "A burst of ice around you: %s times weapon damage, and it slows. Rank 3 freezes."},
-	"spark": {"name": "Chain Spark", "school": "arcane", "active": true, "lvl": 6, "mana": 14, "cd": 5.0, "v": [1.3, 1.6, 1.9], "desc": "Lightning for %s times weapon damage that jumps to nearby enemies."},
-	"starfall": {"name": "Starfall", "school": "arcane", "active": true, "lvl": 10, "mana": 24, "cd": 12.0, "v": [1.3, 1.5, 1.7], "desc": "Burning shards fall where you aim, each for %s times weapon damage. More at each rank."},
-	"focus": {"name": "Deep Well", "school": "arcane", "active": false, "lvl": 2, "v": [10, 20, 30], "desc": "Gives you %s more mana."},
-	"flow": {"name": "Flow", "school": "arcane", "active": false, "lvl": 5, "v": [20, 40, 60], "desc": "Mana regenerates %s%% faster."},
-	"potency": {"name": "Potency", "school": "arcane", "active": false, "lvl": 7, "v": [10, 20, 30], "desc": "Your abilities do %s%% more damage."},
-	"spellblade": {"name": "Spellblade", "school": "arcane", "active": false, "lvl": 9, "v": [30, 50, 70], "desc": "After an ability, your next hit does %s%% more damage."},
-	"step": {"name": "Shadowstep", "school": "shadow", "active": true, "lvl": 1, "mana": 10, "cd": 6.0, "v": [60, 90, 120], "desc": "Appear behind an enemy. Your next hit is a critical that does %s%% more damage."},
-	"knives": {"name": "Fan of Knives", "school": "shadow", "active": true, "lvl": 4, "mana": 14, "cd": 6.0, "v": [0.45, 0.5, 0.55], "desc": "Throw a fan of poisoned knives, each for %s times weapon damage. More at each rank."},
-	"smoke": {"name": "Smoke Bomb", "school": "shadow", "active": true, "lvl": 7, "mana": 16, "cd": 20.0, "v": [2.0, 2.5, 3.0], "desc": "Blinds nearby enemies for %s seconds. They can't act, and every hit on them is a critical."},
-	"mark": {"name": "Death Mark", "school": "shadow", "active": true, "lvl": 10, "mana": 12, "cd": 12.0, "v": [15, 22, 30], "desc": "A marked enemy takes %s%% more damage for 8 seconds. If it dies, the mark moves on."},
-	"venom": {"name": "Venom", "school": "shadow", "active": false, "lvl": 2, "v": [8, 12, 16], "desc": "Your hits poison enemies for %s%% of weapon damage per second for 3 seconds."},
-	"precision": {"name": "Precision", "school": "shadow", "active": false, "lvl": 3, "v": [4, 8, 12], "desc": "Your critical chance is %s%% higher."},
-	"ambush": {"name": "Ambush", "school": "shadow", "active": false, "lvl": 5, "v": [20, 35, 50], "desc": "You do %s%% more damage to enemies at full health."},
-	"quick": {"name": "Quick Hands", "school": "shadow", "active": false, "lvl": 8, "v": [6, 12, 18], "desc": "You attack %s%% faster."},
-	"wolf": {"name": "Spirit Wolf", "school": "wild", "active": true, "lvl": 1, "mana": 20, "cd": 20.0, "v": [0.5, 0.65, 0.8], "desc": "A spirit wolf fights for you for 14 seconds. Each bite does %s times weapon damage."},
-	"vines": {"name": "Grasping Vines", "school": "wild", "active": true, "lvl": 4, "mana": 16, "cd": 10.0, "v": [0.4, 0.5, 0.6], "desc": "Vines hold enemies in place for 3 seconds and do %s times weapon damage per second."},
-	"totem": {"name": "Storm Totem", "school": "wild", "active": true, "lvl": 7, "mana": 20, "cd": 18.0, "v": [0.45, 0.55, 0.65], "desc": "For 12 seconds, a totem zaps the nearest enemy each second for %s times weapon damage."},
-	"stampede": {"name": "Stampede", "school": "wild", "active": true, "lvl": 10, "mana": 22, "cd": 14.0, "v": [1.4, 1.8, 2.2], "desc": "Spirit beasts charge in a line, doing %s times weapon damage and knocking enemies down."},
-	"pack": {"name": "Pack Leader", "school": "wild", "active": false, "lvl": 2, "v": [15, 25, 35], "desc": "Your wolf, vines, totem and stampede do %s%% more damage."},
-	"tap": {"name": "Essence Tap", "school": "wild", "active": false, "lvl": 3, "v": [4, 7, 10], "desc": "Each kill restores %s mana."},
-	"swift": {"name": "Wind Runner", "school": "wild", "active": false, "lvl": 5, "v": [5, 10, 15], "desc": "You move %s%% faster."},
-	"kin": {"name": "Kinship", "school": "wild", "active": false, "lvl": 8, "v": [8, 14, 20], "desc": "While your wolf or totem is out, you do %s%% more damage."},
-	"mend": {"name": "Mend", "school": "survival", "active": true, "lvl": 1, "mana": 30, "cd": 20.0, "v": [16, 22, 28], "desc": "Heal %s%% of your health over 3 seconds."},
-	"ward": {"name": "Ward", "school": "guard", "active": true, "lvl": 5, "mana": 20, "cd": 18.0, "v": [20, 30, 40], "desc": "A shield absorbs damage for 6 seconds, up to %s%% of your maximum health."},
-	"blink": {"name": "Blink", "school": "survival", "active": true, "lvl": 8, "mana": 12, "cd": 6.0, "v": [90, 105, 120], "desc": "Teleport up to %s steps away. Rank 3 knocks back enemies where you land."},
-	"thorns": {"name": "Thorn Guard", "school": "guard", "active": true, "lvl": 10, "mana": 14, "cd": 14.0, "v": [1.0, 1.4, 1.8], "desc": "For 5 seconds, enemies that hit you take %s times weapon damage and are knocked back."},
-	"vigor": {"name": "Vigor", "school": "guard", "active": false, "lvl": 1, "v": [12, 24, 36], "desc": "Gives you %s more health."},
-	"fleet": {"name": "Fleet", "school": "survival", "active": false, "lvl": 3, "v": [10, 20, 30], "desc": "Your dash recharges %s%% faster."},
-	"tonic": {"name": "Strong Stomach", "school": "survival", "active": false, "lvl": 6, "v": [12, 24, 36], "desc": "Potions heal %s%% more."},
-	"laststand": {"name": "Last Stand", "school": "guard", "active": false, "lvl": 8, "v": [15, 25, 35], "desc": "When you are below a third of your health, you take %s%% less damage."}}
-const SKILL_ORDER := {"guard": ["bash", "hook", "ward", "thorns", "hold", "vigor", "poise", "laststand"], "arms": ["rush", "slam", "cry", "whirl", "edge", "thirst", "finish", "frenzy"], "arcane": ["firebolt", "nova", "spark", "starfall", "focus", "flow", "potency", "spellblade"],
-	"shadow": ["step", "knives", "smoke", "mark", "venom", "precision", "ambush", "quick"], "wild": ["wolf", "vines", "totem", "stampede", "pack", "tap", "swift", "kin"],
-	"survival": ["mend", "blink", "fleet", "tonic"]}
+	"rush": {"name": "Rush", "active": true, "slot": "feet", "stat": "might", "mana": 12, "cd": 5.0, "v": [1.5, 2.8], "desc": "Dash through enemies for %s%% weapon damage. You can't be hurt while dashing."},
+	"slam": {"name": "Ground Slam", "active": true, "slot": "feet", "stat": "might", "mana": 16, "cd": 7.0, "v": [1.7, 3.0], "desc": "Slam nearby enemies for %s%% weapon damage, knocking them back and stunning them."},
+	"cry": {"name": "War Cry", "active": true, "slot": "head", "stat": "might", "mana": 14, "cd": 16.0, "v": [20, 40], "desc": "Staggers nearby enemies. +%s%% damage for 8 seconds."},
+	"hook": {"name": "Chain Hook", "active": true, "slot": "hands", "stat": "might", "mana": 12, "cd": 8.0, "v": [0.8, 1.4], "desc": "Hook an enemy for %s%% weapon damage, pull it in and stun it. Bosses can't be pulled."},
+	"edge": {"name": "Keen Edge", "active": false, "stat": "might", "lvl": 1, "v": [6, 12, 18], "desc": "Your weapon does %s%% more damage."},
+	"bash": {"name": "Bash", "active": true, "slot": "hands", "stat": "might", "mana": 10, "cd": 6.0, "v": [1.2, 2.1], "desc": "Slam into enemies in front of you for %s%% weapon damage. Stuns for 1.5 seconds."},
+	"hold": {"name": "Hold the Line", "active": true, "slot": "body", "stat": "might", "mana": 18, "cd": 20.0, "v": [30, 55], "desc": "For 6 seconds you take %s%% less damage and can't be knocked back."},
+	"whirl": {"name": "Whirlwind", "active": true, "slot": "feet", "stat": "might", "mana": 18, "cd": 9.0, "v": [1.0, 1.9], "desc": "Spin twice. Each turn hits every nearby enemy for %s%% weapon damage."},
+	"frenzy": {"name": "Frenzy", "active": false, "stat": "might", "lvl": 9, "v": [10, 18, 26], "desc": "When you are below half health, you do %s%% more damage."},
+	"poise": {"name": "Poise", "active": false, "stat": "vigor", "lvl": 3, "v": [5, 10, 15], "desc": "You take %s%% less damage."},
+	"finish": {"name": "Finisher", "active": false, "stat": "might", "lvl": 6, "v": [15, 30, 45], "desc": "Heavy attacks do %s%% more damage."},
+	"thirst": {"name": "Bloodthirst", "active": false, "stat": "might", "lvl": 5, "v": [3, 5, 7], "desc": "Each kill heals %s%% of your health."},
+	"firebolt": {"name": "Firebolt", "active": true, "slot": "hands", "stat": "spirit", "mana": 10, "cd": 2.2, "v": [1.4, 2.3], "desc": "A bolt that explodes for %s%% weapon damage and sets enemies on fire."},
+	"nova": {"name": "Frost Nova", "active": true, "slot": "body", "stat": "spirit", "mana": 16, "cd": 8.0, "v": [1.0, 1.9], "desc": "A burst of ice around you: %s%% weapon damage, and it slows. From level 16 it freezes."},
+	"spark": {"name": "Chain Spark", "active": true, "slot": "head", "stat": "spirit", "mana": 14, "cd": 5.0, "v": [1.3, 2.2], "desc": "Lightning for %s%% weapon damage that jumps to nearby enemies."},
+	"starfall": {"name": "Starfall", "active": true, "slot": "head", "stat": "spirit", "mana": 24, "cd": 12.0, "v": [1.2, 2.0], "desc": "Burning shards fall where you aim, each for %s%% weapon damage. More at higher levels."},
+	"focus": {"name": "Deep Well", "active": false, "stat": "spirit", "lvl": 2, "v": [10, 20, 30], "desc": "Gives you %s more mana."},
+	"flow": {"name": "Flow", "active": false, "stat": "spirit", "lvl": 5, "v": [20, 40, 60], "desc": "Mana regenerates %s%% faster."},
+	"potency": {"name": "Potency", "active": false, "stat": "spirit", "lvl": 7, "v": [10, 20, 30], "desc": "Your abilities do %s%% more damage."},
+	"spellblade": {"name": "Spellblade", "active": false, "stat": "spirit", "lvl": 9, "v": [30, 50, 70], "desc": "After an ability, your next hit does %s%% more damage."},
+	"step": {"name": "Shadowstep", "active": true, "slot": "feet", "stat": "finesse", "mana": 10, "cd": 6.0, "v": [50, 140], "desc": "Appear behind an enemy. Your next hit is a critical that does %s%% more damage."},
+	"knives": {"name": "Fan of Knives", "active": true, "slot": "hands", "stat": "finesse", "mana": 14, "cd": 6.0, "v": [0.45, 0.65], "desc": "Throw a fan of poisoned knives, each for %s%% weapon damage. More at higher levels."},
+	"smoke": {"name": "Smoke Bomb", "active": true, "slot": "hands", "stat": "finesse", "mana": 16, "cd": 20.0, "v": [2.0, 3.5], "desc": "Blinds nearby enemies for %s seconds. They can't act, and every hit on them is a critical."},
+	"mark": {"name": "Death Mark", "active": true, "slot": "head", "stat": "finesse", "mana": 12, "cd": 12.0, "v": [15, 35], "desc": "A marked enemy takes %s%% more damage for 8 seconds. If it dies, the mark moves on."},
+	"venom": {"name": "Venom", "active": false, "stat": "finesse", "lvl": 2, "v": [8, 12, 16], "desc": "Your hits poison enemies for %s%% of weapon damage per second for 3 seconds."},
+	"precision": {"name": "Precision", "active": false, "stat": "finesse", "lvl": 3, "v": [4, 8, 12], "desc": "Your critical chance is %s%% higher."},
+	"ambush": {"name": "Ambush", "active": false, "stat": "finesse", "lvl": 5, "v": [20, 35, 50], "desc": "You do %s%% more damage to enemies at full health."},
+	"quick": {"name": "Quick Hands", "active": false, "stat": "finesse", "lvl": 8, "v": [6, 12, 18], "desc": "You attack %s%% faster."},
+	"wolf": {"name": "Spirit Wolf", "active": true, "slot": "charm", "stat": "finesse", "mana": 20, "cd": 20.0, "v": [0.5, 0.95], "desc": "A spirit wolf fights for you for 14 seconds. Each bite does %s%% weapon damage."},
+	"vines": {"name": "Grasping Vines", "active": true, "slot": "charm", "stat": "spirit", "mana": 16, "cd": 10.0, "v": [0.4, 0.7], "desc": "Vines hold enemies in place for 3 seconds and do %s%% weapon damage per second."},
+	"totem": {"name": "Storm Totem", "active": true, "slot": "charm", "stat": "spirit", "mana": 20, "cd": 18.0, "v": [0.45, 0.75], "desc": "For 12 seconds, a totem zaps the nearest enemy each second for %s%% weapon damage."},
+	"stampede": {"name": "Stampede", "active": true, "slot": "charm", "stat": "might", "mana": 22, "cd": 14.0, "v": [1.4, 2.6], "desc": "Spirit beasts charge in a line, doing %s%% weapon damage and knocking enemies down."},
+	"pack": {"name": "Pack Leader", "active": false, "stat": "spirit", "lvl": 2, "v": [15, 25, 35], "desc": "The ability on your charm does %s%% more damage."},
+	"tap": {"name": "Essence Tap", "active": false, "stat": "spirit", "lvl": 3, "v": [4, 7, 10], "desc": "Each kill restores %s mana."},
+	"swift": {"name": "Wind Runner", "active": false, "stat": "finesse", "lvl": 5, "v": [5, 10, 15], "desc": "You move %s%% faster."},
+	"kin": {"name": "Kinship", "active": false, "stat": "spirit", "lvl": 8, "v": [8, 14, 20], "desc": "While your wolf or totem is out, you do %s%% more damage."},
+	"mend": {"name": "Mend", "active": true, "slot": "body", "stat": "vigor", "mana": 30, "cd": 20.0, "v": [16, 28], "desc": "Heal %s%% of your health over 3 seconds."},
+	"ward": {"name": "Ward", "active": true, "slot": "body", "stat": "spirit", "mana": 20, "cd": 18.0, "v": [20, 40], "desc": "A shield absorbs damage for 6 seconds, up to %s%% of your maximum health."},
+	"blink": {"name": "Blink", "active": true, "slot": "feet", "stat": "spirit", "mana": 12, "cd": 6.0, "v": [90, 130], "desc": "Teleport up to %s tiles away. From level 16 it knocks back enemies where you land."},
+	"thorns": {"name": "Thorn Guard", "active": true, "slot": "body", "stat": "finesse", "mana": 14, "cd": 14.0, "v": [1.0, 2.0], "desc": "For 5 seconds, enemies that hit you take %s%% weapon damage and are knocked back."},
+	"vigor": {"name": "Vigor", "active": false, "stat": "vigor", "lvl": 1, "v": [12, 24, 36], "desc": "Gives you %s more health."},
+	"fleet": {"name": "Fleet", "active": false, "stat": "finesse", "lvl": 3, "v": [10, 20, 30], "desc": "Your dash recharges %s%% faster."},
+	"tonic": {"name": "Strong Stomach", "active": false, "stat": "vigor", "lvl": 6, "v": [12, 24, 36], "desc": "Potions heal %s%% more."},
+	"laststand": {"name": "Last Stand", "active": false, "stat": "vigor", "lvl": 8, "v": [15, 25, 35], "desc": "When you are below a third of your health, you take %s%% less damage."}}
+const PASSIVES := ["edge", "vigor", "focus", "venom", "pack", "poise", "precision", "tap", "fleet", "thirst", "flow", "ambush", "swift", "finish", "tonic", "potency", "quick", "laststand", "kin", "frenzy", "spellblade"]      # in the order they open
 
 const PERKS := {
 	"sword": [["riposte", "Riposte", "When you parry, you hit the attacker back for triple damage.", 2, 600], ["bulwark", "Bulwark", "Blocking costs half as much mana.", 4, 2400]],
@@ -515,6 +519,14 @@ const PROFS := {"paper": ["Papermaking", "paper", "Make sheets by hand at the Pa
 ## The axe and pick, by grade: each better grade takes one more off a tree or a rock with every blow, and is likelier to shake one more piece out of it.
 const TOOLS := [{"name": "Old tools", "cost": {}}, {"name": "Iron tools", "cost": {"gold": 60, "ingot": 8}}, {"name": "Steel tools", "cost": {"gold": 250, "steel": 10}}, {"name": "Mithril tools", "cost": {"gold": 1500, "mithril": 8}}, {"name": "Adamant tools", "cost": {"gold": 6000, "adamant": 8}}]
 ## The lantern you carry, by grade: how much farther it reaches than the first (1), and what the next one takes at your own Crafting Table. Each has something in it that glows in the rock.
+# ---- 2.2.0: what a digging machine can be given ("lets have the machine have its own upgrades"). Bought at the machine, for that machine, and kept when it is picked up. v: what it does, from what
+# it comes with to the last step: how many times as fast, pieces it holds, tiles to a coal, tiles wide. Gold in tenths, a third of a day to a day of what a shop takes where the metal is found.
+const RIG_UPS := ["saw", "hopper", "boiler", "wide"]
+const RIG := {
+	"saw": {"name": "Saw", "v": [1.0, 1.4, 1.9, 2.5], "say": "Digs faster.", "cost": [{"steel": 6, "gold": 5000}, {"mithril": 6, "gold": 25000}, {"adamant": 6, "gold": 70000}]},
+	"hopper": {"name": "Hopper", "v": [60, 120, 240], "say": "Holds more before it has to stop.", "cost": [{"ingot": 8, "wood": 10, "gold": 1500}, {"steel": 8, "gold": 12000}]},
+	"boiler": {"name": "Boiler", "v": [8, 16], "say": "Each coal lasts twice as long.", "cost": [{"ingot": 6, "steel": 4, "gold": 3500}]},
+	"wide": {"name": "Wide saw", "v": [1, 3], "say": "Digs a tunnel three tiles wide.", "cost": [{"adamant": 12, "gold": 120000}]}}
 const LANTERNS := [{"name": "Old lantern", "reach": 1.0, "cost": {}}, {"name": "Gilded lantern", "reach": 1.2, "cost": {"ingot": 4, "gilt_leaf": 6}}, {"name": "Prism lantern", "reach": 1.4, "cost": {"steel": 4, "prism_glass": 8}},
 	{"name": "Moon lantern", "reach": 1.65, "cost": {"mithril": 4, "moonsilver": 8}}, {"name": "Star lantern", "reach": 1.95, "cost": {"adamant": 4, "starglass": 10}}]
 const DIG_SPEED := [100, 180, 300, 430, 490]      # how fast each grade of tools digs, in the ground as it comes, measured (percent of the first; test 2: a tunnel is one tile wide with all of them)
@@ -942,10 +954,10 @@ const WEAPONS := {
 		"combo": [[1.11, 0.15, 0.17, 0, 0, 0]], "dash": 1.0, "special": "hop", "dmg": 9, "cost": {"gold": 420, "wood": 24, "fiber": 12, "feather": 8}, "shot": {"kind": "arrow", "speed": 440.0, "life": 0.68}, "knock": 80.0, "perhit": 1.0,
 		"charge": {"id": "fulldraw", "time": 0.70, "coef": 2.8, "slow": 0.5}, "heavy": "Charged attack: a full draw that goes through every enemy in line."},
 	"axes": {"name": "Throwing Axes", "tex": "w_axes", "desc": "Throw one from each hand. They come back and hit again.",
-		"combo": [[1.10, 0.10, 0.12, 0, 0, 0]], "dash": 1.1, "special": "cross", "dmg": 10, "cost": {"gold": 420, "ore": 14, "wood": 12, "hide": 6}, "shot": {"kind": "axe", "speed": 300.0, "range": 100.0, "back": 0.5}, "knock": 70.0, "perhit": 0.6,
+		"combo": [[1.16, 0.10, 0.12, 0, 0, 0]], "dash": 1.1, "special": "cross", "dmg": 10, "cost": {"gold": 420, "ore": 14, "wood": 12, "hide": 6}, "shot": {"kind": "axe", "speed": 300.0, "range": 100.0, "back": 0.5}, "knock": 70.0, "perhit": 0.6,
 		"charge": {"id": "bigthrow", "time": 0.60, "coef": 2.3, "slow": 0.5}, "heavy": "Charged attack: a heavy throw that breaks shields and comes back."},
 	"cannon": {"name": "Hand Cannon", "tex": "w_cannon", "desc": "A spray of shot, strongest up close, then a reload.",
-		"combo": [[0.56, 0.06, 0.16, 0, 0, 0]], "ammo": 1, "reload": 0.62, "dash": 1.0, "special": "bomb", "dmg": 9, "cost": {"gold": 560, "ore": 20, "wood": 10, "coal": 6}, "shot": {"kind": "pellet", "n": 5, "fan": 0.34, "speed": 430.0, "life": 0.26}, "knock": 60.0, "perhit": 0.3,
+		"combo": [[0.49, 0.06, 0.16, 0, 0, 0]], "ammo": 1, "reload": 0.62, "dash": 1.0, "special": "bomb", "dmg": 9, "cost": {"gold": 560, "ore": 20, "wood": 10, "coal": 6}, "shot": {"kind": "pellet", "n": 5, "fan": 0.34, "speed": 430.0, "life": 0.26}, "knock": 60.0, "perhit": 0.3,
 		"charge": {"id": "ball", "time": 0.80, "coef": 2.9, "slow": 0.4}, "heavy": "Charged attack: a cannonball that explodes on whatever it hits."},
 	"staff": {"name": "Staff", "tex": "w_staff", "desc": "Two bolts of magic, then an orb that bursts.",
 		"combo": [[0.96, 0.12, 0.17, 0, 0, 0], [0.96, 0.12, 0.17, 0, 0, 0], [1.39, 0.20, 0.26, 0, 0, 0]], "dash": 1.0, "special": "wave", "dmg": 9, "cost": {"gold": 420, "wood": 20, "crystal": 6}, "shot": {"kind": "bolt", "speed": 290.0, "life": 0.75, "ramp": "magic_blue"}, "knock": 70.0, "perhit": 0.8,

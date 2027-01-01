@@ -63,6 +63,9 @@ func find_gear(id: String) -> void:
 	var it := GearUI.info(id); var z := String(it.zone); var g := int(it.grade); var from := "%s, from %s" % [String(it.sub), String(DB.BIOME[z].name)] if z != "" else String(it.sub)
 	for q in Knacks.about(id): if String(it.slot) != "weapon" and String(q[0]) != "": from = String(q[1]); break      # 1.12.0: its power, or else its first modifier
 	if from.begins_with(String(it.sub)) and not (it.mods as Array).is_empty(): from = ". ".join((it.mods as Array).slice(0, 2)) + "."
+	var a := String(it.abil); var nd := Abil.need_words(id)               # 2.2.0: the first thing to know of a piece of armor is its ability, and of any piece whether you can use it
+	if a != "": from = "%s, level %d" % [String(DB.SKILLS[a].name), int(it.level)] + (". Needs %s." % nd if nd != "" else "")
+	elif G.equip_why(id) != "": from = "Needs %s. You have %d." % [nd, G.stat_total(String(Abil.need(id).stat))]
 	treasure.show_find({"tex": GearUI.icon_tex(id), "name": String(it.name), "sub": from, "col": DB.ZONE_COL.get(z, DB.GEAR_COL[clampi(g, 1, 6)]), "tier": clampi(2 + int(it.rank), 2, 5) if z != "" else clampi(g, 1, 5)})
 func find_essence(_b: String, g: int) -> void:
 	if g >= 2: treasure.show_find({"tex": UIKit.kit("jar_%d" % g), "name": "%s essence" % String(DB.ESSENCE[g]), "sub": "%d teach%s you a new %s card" % [Learn.need(g - 1), "es" if Learn.need(g - 1) == 1 else "", String(DB.ESSENCE[g])], "col": DB.RARITY_COL[g - 1], "tier": g})
@@ -128,7 +131,7 @@ func _ready() -> void:
 	var sb := UIKit.hbox(3); belt_row.add_child(sb)                      # the ability bar, beside the belt
 	move_icon = MoveIcon.new(); sb.add_child(move_icon); var gap := Control.new(); gap.custom_minimum_size = Vector2(1, 1); sb.add_child(gap)      # 1.13.1
 	for i in G.BAR:
-		var ic := SkillIcon.new().setup("", 24); ic.key = str(i + 1); ic.mouse_filter = Control.MOUSE_FILTER_STOP; sb.add_child(ic); skill_icons.append(ic)
+		var ic := SkillIcon.new().setup("", 24); ic.key = str(i + 1); ic.place = String(Abil.PLACES[i]); ic.mouse_filter = Control.MOUSE_FILTER_STOP; sb.add_child(ic); skill_icons.append(ic)
 	var pdock := CenterContainer.new(); pdock.position = Vector2(0, 306); pdock.size = Vector2(640, 20); pdock.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(pdock); pdock_box = pdock
 	var prow := PanelContainer.new(); prow.add_theme_stylebox_override("panel", UIKit.glass_box(4, 2)); prow.mouse_filter = Control.MOUSE_FILTER_IGNORE; pdock.add_child(prow); prompt_row = prow
 	var ph := UIKit.hbox(4); ph.mouse_filter = Control.MOUSE_FILTER_IGNORE; prow.add_child(ph)
@@ -211,7 +214,7 @@ func open_decor() -> void:
 	if window != null: close_window()
 	if world.town.placing != "": world.town.stop_placing()
 	hint.text = ""; decor = DecorScreen.new(self); root.add_child(decor)
-var class_wait := 0.0
+var first_wait := 0.0
 func window_open() -> bool: return window != null
 func doing() -> String:
 	## 1.9.0: what this player is busy with, for the others here to read under their name: nobody has to wonder why a friend stands still.
@@ -432,7 +435,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if world.dig != null and world.dig.build != null and world.dig.build.on and not paused and window == null and world.dig.build.input(e): get_viewport().set_input_as_handled(); return      # building under the shop (DigBuild)
 	if e.is_action_pressed("pause"):
 		if placing: world.town.stop_placing(); hint.text = ""
-		elif window is ClassWindow: pass                                # 1.1.0: a class has to be chosen
+		elif window is FirstWindow: pass                                # a first weapon has to be chosen
 		elif window != null: close_window()
 		else: open_pause()
 	elif paused: return
@@ -483,9 +486,9 @@ func _process(dt: float) -> void:
 	_feed_tick(dt); _tip_tick()
 	if ui_k > 1.0 and window != null: _slide(dt)
 	if world == null or world.player == null: return
-	if G.ask_class and window == null and not paused and decor == null and G.hero_class() == "" and not G.state.is_empty() and world.freeze <= 0.0:
-		class_wait += dt
-		if class_wait > 0.8: class_wait = 0.0; open(ClassWindow.new(self))      # 1.1.0: a hero with no class yet: choose one
+	if G.ask_first and window == null and not paused and decor == null and not G.state.is_empty() and String(G.state.player.get("first", "")) == "" and world.freeze <= 0.0:
+		first_wait += dt
+		if first_wait > 0.8: first_wait = 0.0; open(FirstWindow.new(self))      # 2.2.0: a new hero picks a first weapon
 	var p = world.player
 	hp_bar.value = p.hp / G.max_hp(); mp_bar.value = p.mana / G.max_mana(); hp_lbl.text = "%d/%d" % [mini(ceili(p.hp), ceili(G.max_hp())), ceili(G.max_hp())]
 	spend.tick(dt); lv_lbl.text = str(int(G.state.player.level)); xp_bar.value = float(G.state.player.xp) / G.xp_need(int(G.state.player.level))
@@ -509,8 +512,8 @@ func _process(dt: float) -> void:
 		var ic: SkillIcon = skill_icons[i]; var sid := String(bar[i]); ic.id = sid if G.skill_rank(sid) > 0 else ""
 		if ic.id != "":
 			var sd: Dictionary = DB.SKILLS[sid]; ic.cooldown = float(p.skill_cd.get(sid, 0.0)) / float(sd.cd); ic.dim = p.mana < float(sd.mana)
-			ic.tooltip_text = "%s  (%d mana)\n%s" % [String(sd.name), int(sd.mana), String(sd.desc) % str(sd.v[G.skill_rank(sid) - 1])]
-		else: ic.cooldown = 0.0; ic.dim = false; ic.tooltip_text = "Empty slot. Learn abilities on the Skills page (%s)." % G.key_name("skills")
+			ic.tooltip_text = "%s, level %d  (%d mana)\n%s\nFrom your %s." % [String(sd.name), int(G.abil_lv[sid]), int(sd.mana), Abil.words(sid, int(G.abil_lv[sid])), G.gear_name(G.worn(ic.place)) if G.worn(ic.place) != "" else "armor"]
+		else: ic.cooldown = 0.0; ic.dim = false; ic.tooltip_text = "No ability here. It comes with %s." % {"head": "a helm", "body": "chest armor", "hands": "gloves", "feet": "boots", "charm": "a charm"}[ic.place]
 		ic.queue_redraw()
 	rep_t -= dt
 	if rep_t <= 0.0:
@@ -940,8 +943,8 @@ class Spend extends Control:
 		if look <= 0.0:
 			look = 0.4; var st: int = maxi(0, G.stat_points()); var sk: int = maxi(0, G.skill_points()); visible = st + sk > 0; var says := []
 			if st > 0: says.append("%d stat point%s" % [st, "" if st == 1 else "s"])
-			if sk > 0: says.append("%d skill point%s" % [sk, "" if sk == 1 else "s"])
-			tooltip_text = "You have %s to spend. Press %s." % [" and ".join(says), G.key_name("skills")]
+			if sk > 0: says.append("%d passive%s" % [sk, "" if sk == 1 else "s"])
+			tooltip_text = "You have %s to pick. Press %s." % [" and ".join(says), G.key_name("skills")]
 		if visible: queue_redraw()
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: accept_event(); hud.open_menu("Hero")

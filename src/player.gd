@@ -84,6 +84,7 @@ var auto_aim := Vector2.ZERO      # set by the automated playtest in place of th
 
 # ---- abilities: the three on the bar, their cooldowns, and what is left of anything they put on you
 var skill_cd := {}              # ability id -> seconds until it can be used again
+var abil_was: Array = G.abil.duplicate()
 var cast_kind := ""             # the ability being carried out, while it holds the body: "rush" or "slam"
 var cast_t := 0.0
 var cast_len := 0.0
@@ -328,7 +329,7 @@ func refresh_weapon() -> void:
 	if tool != "": _take_tool(tool)                                    # 1.29.3: you change what you wear or carry with your tools out: they stay in your hand (the hero went on digging with his sword)
 
 func _on_level(l: int) -> void:
-	FxSheet.play(world.floor_fx, "pillar", position, "magic_gold", {"follow": self}); FxSheet.both(world, "wave_44", position, "magic_gold"); world.number(position, "Level %d" % l, Color("ffe08a"), true); Sfx.play("level_up"); G.toast.emit("You are now level %d! You have a skill point and %d stat points to spend." % [l, int(DB.STAT_POINTS)], "star")
+	FxSheet.play(world.floor_fx, "pillar", position, "magic_gold", {"follow": self}); FxSheet.both(world, "wave_44", position, "magic_gold"); world.number(position, "Level %d" % l, Color("ffe08a"), true); Sfx.play("level_up"); G.toast.emit(("Level %d! You have %d stat points and a passive to pick." if l % int(DB.PASSIVE_EVERY) == 0 else "Level %d! You have %d stat points to spend.") % [l, int(DB.STAT_POINTS)], "star")
 
 func on_road() -> bool:
 	## 0.72.0: a road is quicker going than open country.
@@ -392,6 +393,12 @@ func _tick(dt: float) -> void:
 	snare_t = max(0.0, snare_t - dt); chill_t = max(0.0, chill_t - dt); rage_t = max(0.0, rage_t - dt); ward_flash = max(0.0, ward_flash - dt)
 	ambush_t = max(0.0, ambush_t - dt); blade_t = max(0.0, blade_t - dt); thorn_t = max(0.0, thorn_t - dt); hold_t = max(0.0, hold_t - dt); thorn_flash = max(0.0, thorn_flash - dt)
 	for k in skill_cd: skill_cd[k] = max(0.0, float(skill_cd[k]) - dt)
+	if G.abil != abil_was:                                             # 2.2.0: what you have just put on is not ready at once: nobody changes helmets in a fight for a second War Cry
+		for a in G.abil:
+			if String(a) == "" or abil_was.has(a): continue
+			skill_cd[a] = maxf(float(skill_cd.get(a, 0.0)), 0.5 * float(DB.SKILLS[a].cd))
+			if not G.state.player.has("yard"): G.tip("abil", "%s is yours while you wear your %s. Press %d to use it." % [String(DB.SKILLS[a].name), G.gear_name(G.worn(Abil.place_of(a))).to_lower(), Abil.key_of(a)])
+		abil_was = G.abil.duplicate()
 	if ward_t > 0.0:
 		ward_t -= dt
 		if ward_t <= 0.0: ward_hp = 0.0
@@ -564,7 +571,7 @@ func try_skill(i: int) -> bool:
 	if id == "mark" and foe == null: world.number(position, "No target", Color("ff8a7a")); Sfx.play("error", 0.25); return false
 	mana -= float(d.mana); skill_cd[id] = float(d.cd); kn.cast(id); calm_t = 0.0; buffered = 0.0
 	if state in [ATTACK, GUARD, CHARGE, STANCE]: state = MOVE
-	var v := G.skill_v(id); var power := G.weapon_damage(true) * (1.0 + G.skill_v("potency") / 100.0) * (1.0 + float(G.bonus.get("spell", 0.0)) / 100.0) * (rage_mult if rage_t > 0.0 else 1.0) * (1.0 + G.skill_v("kin") / 100.0 if summons > 0 else 1.0) * (1.0 + G.skill_v("frenzy") / 100.0 if hp < G.max_hp() * 0.5 else 1.0)
+	var v := G.skill_v(id); var power := G.weapon_damage(true, String(d.stat)) * (1.0 + G.skill_v("potency") / 100.0) * (1.0 + float(G.bonus.get("spell", 0.0)) / 100.0) * (rage_mult if rage_t > 0.0 else 1.0) * (1.0 + G.skill_v("kin") / 100.0 if summons > 0 else 1.0) * (1.0 + G.skill_v("frenzy") / 100.0 if hp < G.max_hp() * 0.5 else 1.0)
 	var wild := power * (1.0 + G.skill_v("pack") / 100.0)
 	if G.skill_rank("spellblade") > 0: blade_t = 6.0
 	match id:
