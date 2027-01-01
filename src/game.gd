@@ -2354,7 +2354,7 @@ func goal_now(at_counter := 0) -> String:
 			if at_counter > 0: return "Serve the customer at the counter (%s)" % key_name("interact")
 			if state.cards.any(func(c): return c.get("stall", false)):
 				if state.get("shop_open", false): return "Wait for a customer to bring your card to the counter"
-				if shop_hours(): return "Open the shop again with the sign by the front door"
+				if shop_hours() or shut_today(): return "Open the shop again with the sign by the front door"
 				if weekend(): return "Be in your shop on %s, when it opens" % opens_at()
 				return "Be in your shop at %s, when it opens" % clock_text(DB.SHOP_OPEN) if before_open() else "The shop is closed for the night. Go upstairs to bed"
 			if binder().any(func(c): return not state.player.deck.has(int(c.uid))): return "Put your card in a Display Case"
@@ -3239,7 +3239,7 @@ func busy_cards() -> int: return state.cards.size() - binder().size() - state.ca
 func case_put(b: Dictionary, c: Dictionary) -> bool:
 	if not card_free(c) or case_room(b) <= 0 or not case_takes(b, c): return false
 	c["stall"] = true; c["case"] = int(b.uid); flag("case")
-	if not state.get("shop_open", false): tip("sign", "Your card is for sale. The shop opens at %s." % clock_text(DB.SHOP_OPEN))      # 1.10.1: what comes next
+	if not state.get("shop_open", false) and not shut_today(): tip("sign", "Your card is for sale. The shop opens at %s." % clock_text(DB.SHOP_OPEN))      # 1.10.1: what comes next
 	return true
 func case_take(c: Dictionary) -> void:
 	if c.get("held", false): return                                    # a customer is carrying it to the counter
@@ -3612,7 +3612,8 @@ func host() -> Dictionary: return state.get("host", {})
 func host_live() -> bool: var h := host(); return not h.is_empty() and int(h.day) == int(state.day) and String(h.phase) in ["reg", "play"]
 func host_seats() -> int: return mini(16, DB.HOST_SEATS * count_of("tavern"))      # sixteen at most: the biggest bracket
 func host_fee(i: int) -> int: return Coin.q(int(DB.TOURNEYS[i].fee)) * (3 if GrandHall.has("arena") else 1)      # the Grand Card Hall's Tournament Arena: players pay three times as much to play here
-func host_day() -> int: return open_day(int(state.day) if hour() < DB.TOUR_HOUR - DB.HOST_NOTICE else int(state.day) + 1)      # 2.1.0: never on a weekend
+func host_day() -> int: return open_day(int(state.day) if hour() < DB.TOUR_HOUR - DB.HOST_NOTICE and not shut_today() else int(state.day) + 1)      # 2.1.0: never on a weekend; 2.2.2: nor on a day the shop stays closed
+func host_when(d: int, on := "") -> String: return "tonight" if d == int(state.day) else ("tomorrow" if d == int(state.day) + 1 else on + day_name(d))      # 2.2.2: announced on a Friday night it is on Monday, and it said tomorrow
 func host_tier_why(i: int) -> String:
 	## Why the shop cannot put on tournament i, or "" if it can.
 	if i < 0 or i >= 3: return "Played at the Champions' Hall."
@@ -3624,7 +3625,7 @@ func host_why(i := 0) -> String:
 	## Why tournament i cannot be announced now, or "" if it can.
 	if count_of("tavern") == 0: return "You need Play Tables."
 	var h := host()
-	if not h.is_empty() and String(h.phase) in ["reg", "play"] and int(h.day) >= int(state.day): return "The %s is %s." % [String(DB.TOURNEYS[int(h.tier)].name), "tonight" if int(h.day) == int(state.day) else "tomorrow night"]
+	if not h.is_empty() and String(h.phase) in ["reg", "play"] and int(h.day) >= int(state.day): return "The %s is %s." % [String(DB.TOURNEYS[int(h.tier)].name), host_when(int(h.day), "on ")]
 	if int(state.get("host_next", 0)) > host_day(): return "The next one can be on day %d." % int(state.host_next)
 	return host_tier_why(i)
 func host_expect(i: int) -> int:
@@ -3646,7 +3647,7 @@ func host_announce(i: int) -> bool:
 	people.sort_custom(func(a, b): return float(a.arrive) < float(b.arrive))
 	state["host"] = {"day": d, "tier": i, "seed": sd, "phase": "reg", "you": -1, "people": people, "fees": 0, "sales": 0, "prizes": 0, "size": 0, "draws": [], "wins": [], "matches": [], "semis": [], "log": []}
 	state["host_next"] = d + DB.HOST_GAP; state["event_day"] = d
-	toast.emit("%s announced for %s at 5 pm. About %d players are coming." % [String(DB.TOURNEYS[i].name), "tonight" if d == int(state.day) else "tomorrow", n], "star")
+	toast.emit("%s announced for %s at 5 pm. About %d players are coming." % [String(DB.TOURNEYS[i].name), host_when(d), n], "star")
 	changed.emit(); return true
 
 func host_seated() -> Array:
@@ -4337,6 +4338,17 @@ func due_in(n: int) -> int:
 	for i in n: d = open_day(d + 1)
 	return open_day(d)
 func trade_week() -> int: return week() if all_week else (int(state.day) + 1) / 7      # the week as the shops count it: it is over on Friday night
+# ---- 2.2.2: a day with the shop closed to customers ("have the option to have the shop be closed to the public for the day (workers can still work)"). The staff come in, are paid and work
+# as always; nobody comes in off the street. Chosen in the window at the start of the day (MorningWindow), at the sign by the door or on the Today page (Town.set_shut), and over by the next morning.
+func _shut_on(d: int) -> bool: var c = state.get("closed_day", 0); return (c is int or c is float) and int(c) == d
+func shut_today() -> bool: return _shut_on(int(state.day)) and not weekend()
+func shut_why() -> String: var h := host(); return "Your tournament is today. Players buy in at the counter." if not h.is_empty() and int(h.day) == int(state.day) and String(h.phase) == "reg" else ""      # why it cannot be closed today, or ""
+func keep_shut(on: bool) -> bool:
+	## Closed to customers for the rest of the day, or open after all. Before 2 it is only noted down; between 2 and 8 the sign turns at once.
+	if weekend() or not (before_open() or shop_hours()) or (on and shut_why() != ""): return false
+	if on == shut_today() and bool(state.get("shop_open", false)) == (shop_hours() and not on): return true
+	if on and before_open() and not shut_today(): _quiet_goals()
+	state["closed_day"] = int(state.day) if on else 0; state["closed_all"] = on and before_open(); state["shop_open"] = shop_hours() and not on; changed.emit(); return true
 func rival() -> Dictionary:
 	## The race for the week's takings: {week, from (your takings when it began), target (what they will take), wins, losses, last, slow, owned}.
 	if not state.has("rival"): state["rival"] = {"week": trade_week(), "from": int(state.stats.earned), "target": int(350.0 * int(state.hall_level) * (1.0 + 0.15 * rep_rank())), "wins": 0, "losses": 0, "last": "", "slow": -1, "owned": false}
@@ -4474,7 +4486,7 @@ func attention() -> Array:
 	var out := []; var idle: int = state.crew.filter(func(h): return String(h.get("post", "")) == "").size()
 	var bare: int = bare_stations()
 	var unfed: int = eaters().filter(func(h): return not fed(h)).size()
-	if shop_hours() and not state.get("shop_open", false): out.append({"icon": "house", "text": "You closed the shop for today", "btn": "Open", "act": "open"})
+	if shop_hours() and not state.get("shop_open", false) and not shut_today(): out.append({"icon": "house", "text": "You closed the shop for today", "btn": "Open", "act": "open"})
 	if not Crew.unpaid().is_empty(): out.append({"icon": "wages", "text": "%d staff not paid today. They stayed home." % Crew.unpaid().size(), "btn": "Pay %s" % Coin.s(Crew.owed()), "act": "wages"})      # 1.19.0
 	if Crew.waiting() > 0: out.append({"icon": "promote", "text": "%s ready for a promotion" % ("1 of your staff is" if Crew.waiting() == 1 else "%d of your staff are" % Crew.waiting()), "btn": "Staff", "act": "tab:Staff"})
 	if idle > 0 and bare > 0: out.append({"icon": "hammer", "text": "%d staff without a job, %d station%s empty" % [idle, bare, "" if bare == 1 else "s"], "btn": "Fill jobs", "act": "fill"})
@@ -4784,9 +4796,9 @@ func tick(dt: float) -> void:
 func _host_tick(dt: float) -> void:
 	var h0 := hour(); state.time += dt; state.play_time = float(state.get("play_time", 0.0)) + dt; var h1 := hour()
 	host_tick()                                                       # 1.6.0: the tournament you are hosting
-	if not weekend() and h0 < DB.SHOP_OPEN - 1.0 and h1 >= DB.SHOP_OPEN - 1.0: news.emit("The shop opens in an hour.", "house")
+	if not weekend() and not shut_today() and h0 < DB.SHOP_OPEN - 1.0 and h1 >= DB.SHOP_OPEN - 1.0: news.emit("The shop opens in an hour.", "house")
 	if h0 < DB.SHOP_OPEN and h1 >= DB.SHOP_OPEN: _open_up()
-	if not weekend() and h0 < DB.SHOP_CLOSE - 1.0 and h1 >= DB.SHOP_CLOSE - 1.0: news.emit("The shop closes in an hour.", "house")
+	if state.get("shop_open", false) and h0 < DB.SHOP_CLOSE - 1.0 and h1 >= DB.SHOP_CLOSE - 1.0: news.emit("The shop closes in an hour.", "house")
 	if h0 < DB.SHOP_CLOSE and h1 >= DB.SHOP_CLOSE: _night()
 	if h0 > 12.0 and h1 < 12.0: news.emit("It's past midnight. A new day starts at %s." % clock_text(DB.DAY_START), "map")      # (the dig test: no blimp to miss)
 	var d := day_of(state.time)                                       # 0.89.0: no more falling asleep at 2 am: stay up as long as you like, and the day turns at 6
@@ -4794,14 +4806,18 @@ func _host_tick(dt: float) -> void:
 		state.day = d; _new_day(); changed.emit()
 
 func _open_up() -> void:
-	## 2 pm: the shop opens by itself, Monday to Friday.
+	## 2 pm: the shop opens by itself, Monday to Friday, unless it stays closed today.
 	if weekend(): return
+	if shut_today(): news.emit("The shop stays closed today.", "house"); return
 	state["shop_open"] = true; news.emit("The shop is open until %s." % clock_text(DB.SHOP_CLOSE), "house"); opened_up.emit(); changed.emit()
 func _night() -> void:
 	## 8 pm. The sign is turned, whoever is in the shop is served and leaves, the staff go home.
 	state["shop_open"] = false; var t := today()
 	if weekend(): night_fell.emit(); changed.emit(); return
-	news.emit("The shop is closed. Today: %d card%s, %s gold." % [int(t.sold), "" if int(t.sold) == 1 else "s", Coin.s(int(t.gold))] if int(t.gold) > 0 else "The shop is closed for the night.", "house"); night_fell.emit(); changed.emit()
+	if int(t.gold) > 0: news.emit("The shop is closed. Today: %d card%s, %s gold." % [int(t.sold), "" if int(t.sold) == 1 else "s", Coin.s(int(t.gold))], "house")
+	elif not shut_today(): news.emit("The shop is closed for the night.", "house")
+	elif not state.crew.is_empty(): news.emit("Your staff have gone home.", "house")      # 2.2.2: the door was shut all day, and somebody has been at work behind it
+	night_fell.emit(); changed.emit()
 func skip_to(h: float) -> void:
 	## 1.26.0: waiting for the shop to open: the clock runs on to an hour later today, and the staff go on working meanwhile.
 	if Net.client() or hour() >= h: return
@@ -4851,7 +4867,7 @@ func _day_turns() -> void:
 	var hn := host()
 	if not hn.is_empty() and int(hn.day) == int(state.day) and String(hn.phase) == "reg": news.emit("Tonight at 5 pm: your %s. Players buy in at the counter." % String(DB.TOURNEYS[int(hn.tier)].name), "star")
 	var income := gallery_income()
-	if income >= 1.0 and has_building("museum") and not off: earn(int(income)); news.emit("Gallery: %s gold." % Coin.s(int(income)), "gold")
+	if income >= 1.0 and has_building("museum") and not off and not (_shut_on(int(state.day) - 1) and state.get("closed_all", false)): earn(int(income)); news.emit("Gallery: %s gold." % Coin.s(int(income)), "gold")
 	if not off: auction_night(); staff_night()
 	market_day(); cellar_night(); rival_tick(); launch_tick(); bounties(); orders(); mail_orders(); trade_ins()
 	var vend := vending_night()
@@ -5114,21 +5130,30 @@ func haggle_ask(c: Dictionary, ask: int) -> Dictionary:
 	if int(c.pat) <= 0: c["settled"] = true; res = "gone" if res == "far" else "final"
 	return {"res": res, "price": int(c.lot)}
 
+const NEEDS_BUYERS := ["sold", "gold", "served", "rare", "exact", "goods"]      # what a goal of the day counts that takes a customer
+func _goal_pool(r: RandomNumberGenerator) -> Array:
+	var pool: Array = DB.DAILY.duplicate()
+	if order_slots() == 0: pool = pool.filter(func(g): return g[0] != "order")
+	if hands() > 0 and r.randf() < 0.5: pool = pool.filter(func(g): return g[0] != "served")
+	if not _already("bed"): pool = pool.filter(func(g): return g[0] != "harvest")      # (nothing grows yet)
+	if not has_building("restoration_table"): pool = pool.filter(func(g): return g[0] != "restore")
+	return pool
+func _goal(g: Array, r: RandomNumberGenerator) -> Dictionary:
+	var scale := clampf(0.05 + 0.07 * rep_rank() + 0.04 * int(state.hall_level), 0.0, 1.0); var n := int(round(lerpf(float(g[2]), float(g[3]), scale * r.randf_range(0.6, 1.0))))
+	if g[0] == "gold": n = int(round(n / 50.0)) * 50
+	return {"id": g[0], "ev": g[1], "n": max(1, n), "prog": 0, "done": false, "text": (String(g[4]) % Coin.s(max(1, n))) if String(g[0]) == "gold" else (String(g[6]) if n <= 1 and g.size() > 6 else String(g[4]) % max(1, n)), "gold": int(max(10.0, float(g[5]) * max(1, n) * 0.5)), "rep": 5 + 2 * rep_rank()}
+func _quiet_goals() -> void:
+	## 2.2.2: the shop stays closed all day: a goal that needs a customer makes way for one that doesn't.
+	var t := today(); var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, "shut"]); var had: Array = t.goals.map(func(g): return String(g.id)); var pool := _goal_pool(r).filter(func(g): return not String(g[1]) in NEEDS_BUYERS and not had.has(String(g[0])))
+	for i in t.goals.size():
+		if not pool.is_empty() and not t.goals[i].done and String(t.goals[i].ev) in NEEDS_BUYERS: t.goals[i] = _goal(pool.pop_at(r.randi() % pool.size()), r)
 func today() -> Dictionary:
 	## The day's tally: what was sold, taken and lost, and how the day's goals stand.
 	if not state.has("today") or int(state.today.get("day", -1)) != int(state.day):
 		if state.has("today") and int(state.today.get("sold", 0)) + int(state.today.get("lost", 0)) > 0: state["yesterday"] = state.today
-		var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, "daily"]); var pool: Array = DB.DAILY.duplicate(); var goals := []
-		if order_slots() == 0: pool = pool.filter(func(g): return g[0] != "order")
-		if hands() > 0 and r.randf() < 0.5: pool = pool.filter(func(g): return g[0] != "served")
-		if not _already("bed"): pool = pool.filter(func(g): return g[0] != "harvest")      # (nothing grows yet)
-		if not has_building("restoration_table"): pool = pool.filter(func(g): return g[0] != "restore")
-		if weekend(): pool = pool.filter(func(g): return not String(g[1]) in ["sold", "gold", "served", "rare", "exact", "goods"])      # 2.1.0: nothing that needs a customer
-		for i in 3:
-			var g: Array = pool.pop_at(r.randi() % pool.size()); var scale := clampf(0.05 + 0.07 * rep_rank() + 0.04 * int(state.hall_level), 0.0, 1.0)
-			var n := int(round(lerpf(float(g[2]), float(g[3]), scale * r.randf_range(0.6, 1.0))))
-			if g[0] == "gold": n = int(round(n / 50.0)) * 50
-			goals.append({"id": g[0], "ev": g[1], "n": max(1, n), "prog": 0, "done": false, "text": (String(g[4]) % Coin.s(max(1, n))) if String(g[0]) == "gold" else (String(g[6]) if n <= 1 and g.size() > 6 else String(g[4]) % max(1, n)), "gold": int(max(10.0, float(g[5]) * max(1, n) * 0.5)), "rep": 5 + 2 * rep_rank()})
+		var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, "daily"]); var pool := _goal_pool(r); var goals := []
+		if weekend(): pool = pool.filter(func(g): return not String(g[1]) in NEEDS_BUYERS)      # 2.1.0: nothing that needs a customer
+		for i in 3: goals.append(_goal(pool.pop_at(r.randi() % pool.size()), r))
 		state["today"] = {"day": int(state.day), "sold": 0, "gold": 0, "lost": 0, "rep": 0, "best": 0, "goals": goals}
 	return state.today
 

@@ -921,12 +921,19 @@ func _hello(c: Dictionary) -> void:
 	if randf() < (0.75 if back else 0.25): remark(c, "hi2" if back else "hi", {}, false)
 
 func flip_sign() -> void:
-	## 1.26.0: the shop opens at 2 by itself and shuts at 8. In between, the sign closes it for the rest of the day, or opens it again.
+	## 1.26.0: the shop opens at 2 by itself and shuts at 8. In between, the sign closes it for the rest of the day, or opens it again. 2.2.2: and before 2, for the whole day.
 	if G.weekend(): Sfx.play("ui_click"); G.toast.emit("The shop is closed on weekends. It opens on %s." % G.opens_at(), "house"); return
-	if G.before_open(): Sfx.play("ui_click"); G.toast.emit("The shop opens at %s." % G.clock_text(DB.SHOP_OPEN), "house"); return
-	if not G.shop_hours(): Sfx.play("error"); G.toast.emit("The shop is closed for the night. It opens %s." % ("at " + G.opens_at() if not G.opens_at().contains(" at ") else "on " + G.opens_at()), "house"); return
-	G.state["shop_open"] = not G.state.get("shop_open", false); Sfx.play("ui_open", 0.9)
-	G.toast.emit("The shop is open until %s." % G.clock_text(DB.SHOP_CLOSE) if G.state.shop_open else ("The shop is closed. It opens again tomorrow at %s." % G.clock_text(DB.SHOP_OPEN) if not G.weekend(int(G.state.day) + 1) else "The shop is closed until Monday."), "house"); G.changed.emit()
+	if not G.before_open() and not G.shop_hours(): Sfx.play("error"); G.toast.emit("The shop is closed for the night. It opens %s." % ("at " + G.opens_at() if not G.opens_at().contains(" at ") else "on " + G.opens_at()), "house"); return
+	set_shut(not G.shut_today() if G.before_open() else bool(G.state.get("shop_open", false)))
+func set_shut(on: bool, quiet := false) -> void:
+	## 2.2.2: no customers today, or customers after all. quiet: whoever asked can see it without being told (the window at the start of the day). Everyone else who plays is told.
+	var early := G.before_open()
+	if not G.keep_shut(on):
+		Sfx.play("error"); if G.shut_why() != "": G.toast.emit(G.shut_why(), "house")
+		return
+	Sfx.play("ui_open", 0.9); var who: String = Net.my_name
+	if not quiet: G.toast.emit(("The shop stays closed today.%s" % (" Your staff still work." if not G.state.crew.is_empty() else "") if early else ("The shop is closed. It opens again tomorrow at %s." % G.clock_text(DB.SHOP_OPEN) if not G.weekend(int(G.state.day) + 1) else "The shop is closed until Monday.")) if on else ("The shop opens at %s." % G.clock_text(DB.SHOP_OPEN) if early else "The shop is open until %s." % G.clock_text(DB.SHOP_CLOSE)), "house")
+	if Net.on: Net.air_on(Net.SHOP); Net.show("toast", Vector2.INF, [("%s closed the shop for today." if on else ("%s is opening the shop today after all." if early else "%s opened the shop.")) % who, "house"]); Net.air_off()
 func _opened_up() -> void:
 	## 2 pm, for whoever is in the shop.
 	bell()
@@ -1506,7 +1513,10 @@ func nearest() -> Dictionary:
 			var loose := G.bag_loose()                                                                       # 0.75.0: the hatch opens the stock: you store what you choose, by hand
 			return {"pos": world.stock_spot(), "r": 30.0, "text": "Open the stock  (carrying %d)" % loose if loose > 0 else "Open the stock", "cb": func(): world.hud.open(ShelfWindow.new(world.hud))}
 		if sign_node != null and is_instance_valid(sign_node) and pp.distance_to(sign_node.position + Vector2(0, 14)) < 20.0 and (best.is_empty() or best.has("wide") and absf(pp.x - best.pos.x) > 22.0):      # (in the middle of the doorway it is the door)
-			if G.before_open(): return {"pos": sign_node.position, "r": 22.0, "text": "Wait until the shop opens  (%s)" % G.clock_text(DB.SHOP_OPEN) if not Net.client() else "The shop opens at %s" % G.clock_text(DB.SHOP_OPEN), "cb": world.wait_to_open if not Net.client() else flip_sign}
+			if G.before_open():                                        # 2.2.2: before 2 the sign can keep the shop closed for the day
+				if G.shut_today(): return {"pos": sign_node.position, "r": 22.0, "text": "Open the shop today", "cb": flip_sign}
+				if Net.client(): return {"pos": sign_node.position, "r": 22.0, "text": "Keep the shop closed today", "cb": flip_sign}      # only the host can skip ahead
+				return {"pos": sign_node.position, "r": 22.0, "text": "Wait until the shop opens  (%s)" % G.clock_text(DB.SHOP_OPEN), "cb": world.wait_to_open, "also": flip_sign, "also_says": "Keep it closed today"}
 			if not G.shop_hours(): return {"pos": sign_node.position, "r": 22.0, "text": "Closed until %s" % G.opens_at(), "cb": flip_sign}
 			return {"pos": sign_node.position, "r": 22.0, "text": "Close the shop for today" if G.state.get("shop_open", false) else "Open the shop", "cb": flip_sign}
 	if not world.in_shop() and world.in_house() == "" and grand != null and is_instance_valid(grand):      # the Grand Card Hall: looked over, and built on, from its own steps
@@ -1599,7 +1609,9 @@ func machine_by() -> Dictionary:
 		var d: float = world.player.position.distance_to(th.pos); if d < float(th.r) and d < bd: bd = d; best = th
 	return best
 func work_here() -> void:
-	## Steps straight up to the bench of the station you are standing at, without opening its menu. 2.1.4: under the shop the same key picks up the machine beside you, and sets down the one you carry.
+	## Steps straight up to the bench of the station you are standing at, without opening its menu. 2.1.4: under the shop the same key picks up the machine beside you, and sets down the one you carry. 2.2.2: at the sign by the door it keeps the shop closed for the day.
+	var at := nearest()
+	if at.has("also_says"): at.also.call(); return
 	if world.dig != null and world.dig.on():
 		if world.dig.rails != null and world.dig.rails.ride != null: return
 		var th := machine_by()

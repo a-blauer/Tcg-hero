@@ -213,6 +213,10 @@ func _host() -> void:
 	say(w.in_house() == "tavern" and await until(func(): return puppets(w).filter(func(n): return n.visible and w.house_rect("tavern").grow(1).has_point(w.tile_of(n.position))).size() == 1, 20.0), "the host follows them in and finds them there")
 	say(await until(func(): return step("client_step") >= 10, 30.0) and await until(func(): return G.count("paper") >= hp9 + 2, 10.0), "the paper the joiner made is in the host's stock (%d, was %d)" % [G.count("paper"), hp9])
 	G.state.q["host_step"] = 10
+	# 2.2.2: the shop kept closed for the day, and opened after all, by the one who joined
+	var t222 := float(G.state.time); G.state.time = floorf(t222 / DB.DAY_LEN) * DB.DAY_LEN + DB.DAY_LEN * 9.0 / 24.0; G.state["shop_open"] = false; G.state["closed_day"] = 0; G.state.q["shut_h"] = 1
+	say(await until(func(): return dk("shut_j") == 1 and G.shut_today(), 30.0), "the joiner keeps the shop closed for the day, and the host's game knows"); G.skip_to(15.0); say(not G.state.shop_open, "at 2 it does not open"); G.state.q["shut_h"] = 2
+	say(await until(func(): return dk("shut_j") == 2 and G.state.shop_open and not G.shut_today(), 30.0), "until the joiner turns the sign"); G.state.time = t222; G.state.q["shut_h"] = 3
 	say(await until(func(): return int((G.state.guests.get("testclient", {}) as Dictionary).get("level", 0)) == 7, 30.0), "the joiner's tamer as they left it is in the host's save (level %d)" % int((G.state.guests.get("testclient", {}) as Dictionary).get("level", 0)))
 	say(await until(func(): return step("client_step") >= 11, 60.0) and (G.state.seats as Array).size() == 1, "and when they join again they have the seat they had")
 	# 0.61.2: the Finished Cards bin, with a joiner at it
@@ -492,6 +496,8 @@ func _join() -> void:
 	say(await until(func(): return puppets(w).filter(func(n): return n.visible and w.house_rect("tavern").grow(1).has_point(w.tile_of(n.position))).size() == 1, 30.0), "the host comes in after them, and is there to see")
 	G.add_made("paper", 2); G.state.q["client_step"] = 10
 	say(await until(func(): return step("host_step") >= 10, 20.0), "the host has seen the paper the joiner made")
+	if await until(func(): return dk("shut_h") == 1 and G.before_open(), 30.0): w.town.set_shut(true); G.state.q["shut_j"] = 1
+	say(await until(func(): return dk("shut_h") == 2 and G.shop_hours(), 30.0) and G.shut_today() and not G.state.shop_open, "the shop stays closed for everybody"); w.town.flip_sign(); G.state.q["shut_j"] = 2; await until(func(): return dk("shut_h") == 3, 30.0)
 	# leaving and coming back another day: the tamer you made is the tamer you get
 	G.state.player.level = 7; G.state.player.xp = 33; G.bag().items["potion"] = 5; var look9: Dictionary = (G.state.player.look as Dictionary).duplicate(true)
 	G.save_game(); await wait(1.2); Net.leave(); await wait(1.5); got[0] = false; got[1] = true; tries = 0

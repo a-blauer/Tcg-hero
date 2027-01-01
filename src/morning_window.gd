@@ -7,10 +7,17 @@ const ROWS := 7                  # as many things that are low as the list has r
 var said := []                   # the ideas as they stood when it was opened: they do not change places while they are being read
 func cover() -> String: return "green"
 func _init(h) -> void:
-	hud = h; var early := G.hour() < 12.0 and G.hour() >= DB.DAY_START; frame("Good morning" if early else "What to do next", 632, 352); sub_label.text = "%s, day %d" % [G.day_name(), int(G.state.day)] + (".  The shop is closed until Monday." if G.weekend() else ""); said = Morning.ideas(); rebuild()
+	hud = h; var early := G.hour() < 12.0 and G.hour() >= DB.DAY_START; frame("Good morning" if early else "What to do next", 632, 352); said = Morning.ideas(); rebuild()
 
 func refresh() -> void:
+	sub_label.text = "%s, day %d" % [G.day_name(), int(G.state.day)] + (".  The shop is closed until Monday." if G.weekend() else ".  No customers today.%s" % (" Your staff still work." if not G.state.crew.is_empty() else "") if _shut() else "")
 	var st := Desk.page(self, "morning"); _low(st); _next(st)
+static func _shut() -> bool: return G.shut_today() or (G.shop_hours() and not G.state.get("shop_open", false))
+func _door(st: Control) -> void:
+	## 2.2.2: whether customers come in today: at 2 as always, or not at all. The staff work either way.
+	var early := G.before_open(); var x := 313.0; Desk.words(st, "Your shop", Vector2(254, 278), 54, "LightStrong", 15)
+	for q in [[false, "%s %s" % ["Opens at" if early else "Open until", G.clock_text(DB.SHOP_OPEN if early else DB.SHOP_CLOSE).replace(":00", "")], "Customers come in from %s to %s." % [G.clock_text(DB.SHOP_OPEN), G.clock_text(DB.SHOP_CLOSE)]], [true, "Closed today", "No customers come in today. Your staff work as always."]]:
+		var on: bool = q[0]; var why := G.shut_why() if on else ""; var b := UIKit.button(String(q[1]), func(): hud.world.town.set_shut(on, true); rebuild(), "Pill"); b.toggle_mode = true; b.set_pressed_no_signal(_shut() == on); b.disabled = why != ""; b.tooltip_text = why if why != "" else String(q[2]); b.name = "Shut" if on else "Opens"; Desk.put(st, b, Vector2(x, 276), Vector2(88, 21)); x += 91.0
 func _low(st: Control) -> void:
 	var l := Morning.low(); var s := Desk.sheet(st, "note", Vector2(12, 9), Vector2(226, 208), "red"); Desk.words(s, "Running low", Vector2(13, 7), 150, "Title", 18); Desk.rule(s, Vector2(12, 28), 202)
 	if l.is_empty(): Desk.icon(s, "check", Vector2(12, 36)); Desk.text(s, "Nothing is running low. Your shop has what it needs for today.", Vector2(33, 35), 178, "", 14); return
@@ -26,6 +33,7 @@ func _next(st: Control) -> void:
 	if rows.is_empty(): var no := Desk.sheet(st, "note", Vector2(251, 45), Vector2(347, 42), ""); Desk.text(no, "Everything is in order. Today is yours: sell some cards, or see what is down there.", Vector2(12, 6), 322, "", 14, 2)
 	if G.weekend():                                                    # 2.1.0
 		var sk := Desk.key(st, "Skip to Monday", func(): var ww = hud.world; hud.close_window(false); ww.skip_weekend(), Vector2(-117, 274), Vector2(100, 25), "", "Only the host can skip ahead." if Net.client() else "", "Sleep through the rest of the weekend."); sk.name = "Skip"
+	elif G.before_open() or G.shop_hours(): _door(st)
 	else: Desk.words(st, "Pin one to keep it on the left of your screen." if mine.is_empty() else "Your pinned task stays on the left of your screen until it's done.", Vector2(254, 278), 236, "Light", 13)
 	var b := Desk.key(st, "Start the day" if G.before_open() or (G.weekend() and G.hour() < 12.0) else "Close", func(): hud.close_window(), Vector2(-11, 274), Vector2(100, 25), "Primary"); b.name = "Start"
 func _idea(st: Control, d: Dictionary, at: Vector2, on: bool) -> void:

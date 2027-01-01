@@ -5,9 +5,17 @@ Since 2.0.0 the land north of town is gone and its twelve places are layers unde
 land (borders, roads, stations, landings, `data/dress.json`, `data/strew.json`) is only used by the old land's code, which the tests still lay out.
 The newest section always wins over an older one.
 
+## 2.2.2 (2027-01-01): a day with the shop closed to customers
+"when the day starts and the objectives and all that pops up, have the option to have the shop be closed to the public for the day (workers can still work)"
+- **The choice** is in the morning window beside "Start the day" (`MorningWindow._door`: "Opens at 2 pm" or "Closed today"), on the Today page (the sign, and "Open today") and at the sign by the door (the second key: an entry of `Town.nearest` with `"also"` and `"also_says"` gives any place a second key). All of them go through `Town.set_shut`, which tells everyone who plays, and that through `G.keep_shut`.
+- **What it is**: `state.closed_day` holds the day (`G.shut_today`), so it is over by itself the next morning. `_open_up` doesn't open at 2; staff, wages, meals and machines never asked about the door, and don't now. `closed_all` is set if it was closed before 2: then nobody has paid to see the gallery either. The day's goals that need a customer are swapped (`_quiet_goals`, `NEEDS_BUYERS`).
+- **Not on the day of your own tournament** (`G.shut_why`): its players come in at the door. One announced on a closed day is for the next open day, and `G.host_when` says which that is.
+- **Why you can't go to bed at any hour of such a day**, as on a weekend: then days could be skipped one after another, and everything that earns by the day (the Exhibition Hall, the second branch) would be free gold.
+
 ## 2.2.1 (2026-12-31): an empty place says "Empty"
 - **"Just have it say empty"** (of the Abilities list, which said "Helm: no ability" and named the four a helm could have): the row, what you see when you point at the place, and the bar all say "Empty" and nothing else. The faint picture of the piece is a little brighter (`SkillIcon`), since it now has to say which place it is. Clicking a place still tells where armor comes from.
 - **"is the sixth ability slot on your hotbar irrelevant now?"**: there are five. What he took for a sixth was the weapon's right-click move (`MoveIcon`), which stood in one row with them; it has a line on both sides now (`Hud`, `bsep2`).
+- **Cannon and axes measured again** after 2.2.0's change (all twelve layers, against the middle of the nine): one enemy, cannon 0.82 and axes 1.02 times as long; three at once, 1.01 and 1.00. The cannon stays the quickest against one enemy and is average against a group.
 
 ## 2.2.0 (2026-12-31): abilities come from armor, and there are no classes
 His words: "I want abilities and spells to be tied to individual pieces of armor and you have those while its equipped. A helm will give you an ability, a chest an ability, etc. Remove choosing a class. Instead, have armor and weapons require a certain stat level to equip (the stat will be in line with the type it is. Bows require dex, magic int, etc.). I want each armor type (helm slot as an example) to have abilities only available on a helmet. Im trying to avoid an ability being on both a helmet and a chest for example." - "Crafting a piece of armor will let you decide what spell or ability goes onto it." - "The strength of an ability tied to its quality might be too strong. Let's make the strength of the ability tied to the level of the equipment."

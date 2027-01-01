@@ -4,6 +4,14 @@ You have inherited a card shop in the city of Inkhaven, and there is a door by t
 from it, print them, and sell them. Go down layer by layer, twelve of them, each stranger than the one above. Grow a garden for paper and ink, build machines that dig for you, and find out how far
 your grandmother got. Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
+**Changes in 2.2.2: Keep the shop closed for a day.**
+
+- **You can keep your shop closed to customers for the day.** In the window at the start of the day, pick "Closed today" next to "Start the day". Your staff come in and work as always, from noon to 8. The next morning everything is back to normal.
+- **Changed your mind?** Open the shop again in the same window, on the Today page, or with the sign by the door. Before 2 pm the sign can close it for the day, too.
+- **The goals of a closed day don't need customers.** Any that did are swapped for other ones.
+- **It can't be closed on the day of your own tournament,** because the players buy in at the counter.
+- **A tournament you announce on a Friday night now says Monday,** not tomorrow.
+
 **Changes in 2.2.1: Less to read.**
 
 - **A slot with nothing in it says "Empty"** on the Hero page and on the bar at the bottom, and nothing else.

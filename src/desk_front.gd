@@ -510,7 +510,7 @@ static func tables(win) -> void:
 	var n := Desk.sheet(st, "note", Vector2(318, 12), Vector2(280, 134)); Desk.words(n, ["Nearly empty today", "Half full today", "Busy today", "Packed today"][busy], Vector2(14, 8), 180, "Title", 18); Desk.words(n, "%d seats" % G.host_seats(), Vector2(196, 11), 70, "Soft", 14, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(n, Vector2(14, 31), 252)
 	var line := "Players buy in at the counter. The top three share 60%, and the shop keeps the rest."
 	if live: line = "The %s is %s. %s in." % [String(DB.TOURNEYS[int(hh.tier)].name), "taking players until 5 pm" if String(hh.phase) == "reg" else "being played", "1 player is" if G.host_seated().size() == 1 else "%d players are" % G.host_seated().size()]
-	elif not hh.is_empty() and String(hh.phase) == "reg" and int(hh.day) > int(G.state.day): line = "The %s is tomorrow at 5 pm." % String(DB.TOURNEYS[int(hh.tier)].name)
+	elif not hh.is_empty() and String(hh.phase) == "reg" and int(hh.day) > int(G.state.day): line = "The %s is %s at 5 pm." % [String(DB.TOURNEYS[int(hh.tier)].name), G.host_when(int(hh.day), "on ")]
 	Desk.text(n, line, Vector2(14, 36), 252, "Green" if live else "", 14, 4); Desk.words(n, "Hosted so far: %d" % int(G.state.stats.get("nights", 0)), Vector2(14, 92), 120, "Soft", 13); Desk.words(n, "One every %d days" % DB.HOST_GAP, Vector2(14, 107), 130, "Caption", 12)
 	var tb := Desk.key(n, "Tournaments", func(): win.hud.open(HostWindow.new(win.hud)), Vector2(-14, 98), Vector2(108, 24), "GoldButton"); tb.name = "Tournaments"
 	for i in 3:
@@ -521,7 +521,7 @@ static func tables(win) -> void:
 # ================================================================== tournaments at your own tables
 static func host(win) -> void:
 	## Three posters, one for each tournament you can hold: how many would come, what they pay and win, what is left for the shop, and whether your own deck is ready.
-	var st := Desk.page(win, "host"); var hh := G.host(); var seats := G.host_seats(); var own: int = mini(G.ring_deck().size(), Ring.DECK); var when := "tonight" if G.host_day() == int(G.state.day) else "tomorrow"
+	var st := Desk.page(win, "host"); var hh := G.host(); var seats := G.host_seats(); var own: int = mini(G.ring_deck().size(), Ring.DECK); var when := G.host_when(G.host_day())
 	Desk.words(st, "Your Play Tables", Vector2(18, 9), 126, "LightTitle", 18); Desk.text(st, win._summary(hh) if not hh.is_empty() and String(hh.phase) in ["over", "off"] else "You can host one every %d days. The bracket is drawn at 5 pm, and you play for free." % DB.HOST_GAP, Vector2(152, 8), 280, "Dim", 13, 2)
 	var x := 446.0
 	for q in [[str(seats), "seats", "Four for every set of Play Tables, sixteen at most."], [str(int(G.appeal())), "appeal", "A finer shop draws more players."], [str(G.rep_rank()), "rank", "A better-known shop draws more players."]]:

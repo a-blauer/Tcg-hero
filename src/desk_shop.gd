@@ -5,19 +5,19 @@ class_name DeskShop
 
 # ------------------------------------------------------------------ today
 static func today(win) -> void:
-	var st := Desk.page(win, "today"); var town = win.hud.world.town; var open: bool = G.state.get("shop_open", false); var early: bool = G.before_open(); var off: bool = G.weekend(); var night: bool = not early and not G.shop_hours() and not off      # 1.26.0: early: before 2 pm
+	var st := Desk.page(win, "today"); var town = win.hud.world.town; var open: bool = G.state.get("shop_open", false); var early: bool = G.before_open(); var off: bool = G.weekend(); var night: bool = not early and not G.shop_hours() and not off; var shut: bool = early and G.shut_today()      # 1.26.0: early: before 2 pm. 2.2.2: shut: and it stays closed today
 	# the door, its sign, and the name over it
 	if night: Desk.paint(st, Vector2(27, 19), Vector2(87, 91), func(ci): ci.draw_rect(Rect2(0, 0, 87, 91), Color(0.05, 0.06, 0.2, 0.72)); for k in 9: ci.draw_rect(Rect2(6 + (k * 37) % 78, 5 + (k * 23) % 60, 1, 1), Color(1, 1, 0.9, 0.8)))
-	var sg := TextureButton.new(); sg.texture_normal = UIKit.kit("sign_open" if open else "sign_closed"); sg.focus_mode = Control.FOCUS_NONE; sg.disabled = night or early or off; sg.tooltip_text = "Closed for the weekend." if off else "Closed for the night." if night else ("The shop opens at %s." % G.clock_text(DB.SHOP_OPEN) if early else "The sign on the door. Click to turn it."); sg.pressed.connect(func(): town.flip_sign()); Desk.put(st, sg, Vector2(33, 44), Vector2(74, 46)); UIKit.juice(sg)      # 1.7.0: the sign itself
+	var sg := TextureButton.new(); sg.texture_normal = UIKit.kit("sign_open" if open else "sign_closed"); sg.focus_mode = Control.FOCUS_NONE; sg.disabled = night or off; sg.tooltip_text = "Closed for the weekend." if off else "Closed for the night." if night else ("Click to open the shop at %s today." % G.clock_text(DB.SHOP_OPEN) if shut else ("The shop opens at %s. Click to keep it closed today." % G.clock_text(DB.SHOP_OPEN) if early else "The sign on the door. Click to turn it.")); sg.pressed.connect(func(): town.flip_sign()); Desk.put(st, sg, Vector2(33, 44), Vector2(74, 46)); UIKit.juice(sg)      # 1.7.0: the sign itself
 	var sgl := Desk.words(sg, "Open" if open else "Closed", Vector2(4, 19), 66, "LightStrong", 17, HORIZONTAL_ALIGNMENT_CENTER); sgl.name = "SignWord"
-	Desk.words(st, "Open until %s" % G.clock_text(DB.SHOP_CLOSE) if open else ("Opens on Monday" if off or (night and G.opens_at().begins_with("Monday")) else ("Closed for today" if not early and not night else "Opens at %s" % G.clock_text(DB.SHOP_OPEN))), Vector2(20, 122), 100, "LightGood" if open else ("LightWarn" if night else "Light"), 13, HORIZONTAL_ALIGNMENT_CENTER)
-	Desk.key(st, "Skip to Monday" if off else "Go to bed" if night else ("Wait until %s" % G.clock_text(DB.SHOP_OPEN).replace(":00", "") if early else ("Close for today" if open else "Open again")), func():
-		if night or early or off:
+	Desk.words(st, "Open until %s" % G.clock_text(DB.SHOP_CLOSE) if open else ("Opens on Monday" if off or (night and G.opens_at().begins_with("Monday")) else ("Closed for today" if shut or not early and not night else "Opens at %s" % G.clock_text(DB.SHOP_OPEN))), Vector2(20, 122), 100, "LightGood" if open else ("LightWarn" if night else "Light"), 13, HORIZONTAL_ALIGNMENT_CENTER)
+	Desk.key(st, "Skip to Monday" if off else "Go to bed" if night else ("Open today" if shut else "Wait until %s" % G.clock_text(DB.SHOP_OPEN).replace(":00", "") if early else ("Close for today" if open else "Open again")), func():
+		if (night or early or off) and not shut:
 			var ww = win.hud.world; win.hud.close_window(false)
 			if off: ww.skip_weekend()
 			elif night: ww.go_to_bed(false)
 			else: ww.wait_to_open()
-		else: town.flip_sign(), Vector2(20, 143), Vector2(100, 25), "Ghost" if open else "Primary", "Only the host can skip ahead." if (early or off) and Net.client() else "", "Sleep through the rest of the weekend. The shop opens again on Monday." if off else "Sleep until %s. A new day begins." % G.clock_text(DB.DAY_START) if night else ("Skip ahead to opening time. Your staff keep working." if early else ("No new customers come in until tomorrow." if open else "Customers come in again until %s." % G.clock_text(DB.SHOP_CLOSE))))
+		else: town.flip_sign(), Vector2(20, 143), Vector2(100, 25), "Ghost" if open else "Primary", "Only the host can skip ahead." if (early and not shut or off) and Net.client() else "", "Sleep through the rest of the weekend. The shop opens again on Monday." if off else "Sleep until %s. A new day begins." % G.clock_text(DB.DAY_START) if night else ("Customers come in today after all, from %s." % G.clock_text(DB.SHOP_OPEN) if shut else "Skip ahead to opening time. Your staff keep working." if early else ("No new customers come in until tomorrow." if open else "Customers come in again until %s." % G.clock_text(DB.SHOP_CLOSE))))
 	Desk.key(st, "What to do next", func(): var hh = win.hud; hh.close_window(false); hh.open(MorningWindow.new(hh)), Vector2(20, 172), Vector2(100, 21), "Small", "", "What is running low, and what to do next. You can pin a task to the left of your screen.").name = "Ideas"
 	Desk.words(st, "Shop name", Vector2(9, 209), 120, "Light", 13); var le := LineEdit.new(); le.text = G.state.town_name; le.max_length = 18; Desk.put(st, le, Vector2(8, 224), Vector2(122, 22))
 	Desk.key(st, "Rename", func():
@@ -58,6 +58,7 @@ static func _fine(open: bool, night: bool, early: bool) -> Array:
 	var out := []; var shown: int = G.state.cards.filter(func(c): return c.get("stall", false)).size(); var crew: Array = G.state.crew
 	if G.weekend(): out.append(["Closed for the weekend", true])
 	elif night: out.append(["Closed for the night", true])
+	elif G.shut_today(): out.append(["Closed to customers today", true])
 	elif early: out.append(["The shop opens at %s" % G.clock_text(DB.SHOP_OPEN), true])
 	elif open: out.append(["The shop is open", true])
 	out.append(["%d card%s on show" % [shown, "" if shown == 1 else "s"] if shown > 0 else "No cards on show", shown > 0])

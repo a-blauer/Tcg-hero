@@ -1165,7 +1165,7 @@ func go_to_bed(late := false) -> void:
 	var sl = Sleep.new(); sl.hud = hud; sl.late = late; hud.root.add_child(sl)
 func wait_to_open() -> void:
 	## 1.26.0: from the sign on the door: the time until the shop opens goes by at once.
-	if sleeping or player == null or Net.client() or not G.before_open(): return
+	if sleeping or player == null or Net.client() or not G.before_open() or G.shut_today(): return
 	sleeping = true; hud.close_window(false); var ws := WaitScreen.new(); ws.hud = hud; hud.root.add_child(ws)
 	if Net.on: Net.air_on(Net.SHOP); Net.show("toast", Vector2.INF, ["%s waited for the shop to open. It's %s." % [Net.my_name, G.clock_text(DB.SHOP_OPEN)], "house"]); Net.air_off()
 func skip_weekend() -> void:

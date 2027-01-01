@@ -1070,7 +1070,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new2200", "_dig2200", "_new2140", "_dig2140", "_new2130", "_dig2130", "_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
+const TAIL := ["_shut2220", "_new2200", "_dig2200", "_new2140", "_dig2140", "_new2130", "_dig2130", "_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
 func _line1293() -> void:
 	## 1.29.3: a line at the counter can be read: no price lies over another or over somebody's face, whichever way the counter stands, and only whoever is next has a name over them.
 	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false)
@@ -10832,7 +10832,7 @@ func _host160() -> void:
 		check(G.host_tier_why(1) == "" and G.host_expect(0) > exp_low and G.host_expect(0) <= G.host_seats(), "a better-known shop draws more players (%d, then %d), never more than it seats" % [exp_low, G.host_expect(0)])
 	# announced in the afternoon, it is for tomorrow night
 	G.state.time = DB.DAY_LEN * (dk - 1 + 14.0 / 24.0)
-	check(G.host_day() == dk + 1 and G.host_announce(0) and int(G.host().day) == dk + 1 and G.host_why(0).ends_with("tomorrow night.") and not G.host_live(), "announced after 1 pm, it is played tomorrow night: '%s'" % G.host_why(0))
+	check(G.host_day() == dk + 1 and G.host_announce(0) and int(G.host().day) == dk + 1 and G.host_why(0).ends_with("is tomorrow.") and not G.host_live(), "announced after 1 pm, it is played tomorrow night: '%s'" % G.host_why(0))
 	G.state.erase("host"); G.state.erase("host_next"); G.state["event_day"] = -99; G.state.time = DB.DAY_LEN * (dk - 1 + 8.0 / 24.0)
 	var gap0: float = G.customer_gap(); var ann := G.host_announce(0); var h: Dictionary = G.host(); var ppl: Array = h.people
 	var sorted_ok := true
@@ -13651,6 +13651,56 @@ func _new2140() -> void:
 		fast[id] = snappedf(combo.size() / t, 0.1)
 	check(float(fast.dagger) > float(fast.sword) * 1.15 and float(fast.dagger) < 5.0 and fast.values().max() < 6.5, "daggers are quicker than a sword, and no blur (cuts a second: %s)" % str(fast))
 	G.state = keep; G.changed.emit(); await wait(0.1)
+func _shut2220() -> void:
+	## 2.2.2: a day with the shop closed to customers while the staff work as always: chosen in the morning, at the sign or on the Today page, and over by the next morning.
+	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false); w.enter_shop(); await wait(0.3); var keep: Dictionary = G.state.duplicate(true); var news_n := []; var hear := func(t: String, _i = ""): news_n.append(t)
+	var said := []; var hear2 := func(t: String, _i = ""): said.append(t)
+	var rang := [0]; var bell := func(): rang[0] += 1
+	G.news.connect(hear); G.toast.connect(hear2); G.opened_up.connect(bell); var hours0: bool = G.all_hours; var week0: bool = G.all_week; G.all_week = false; G.all_hours = false
+	var at := func(day: int, h: float): G.state.day = day; G.state.time = float(day - 1) * DB.DAY_LEN + DB.DAY_LEN * h / 24.0
+	for c in tw.customers: if is_instance_valid(c.n): c.n.queue_free()
+	tw.customers.clear(); tw.queue.clear(); G.state.erase("host"); G.state.erase("closed_day"); G.state["event_day"] = -99
+	var hand: Dictionary = G.new_hand(); hand["post"] = "counter"; hand["paid"] = 2; G.state.crew = [hand]; G.state.gold = 90000
+	# ---- closed for the day: nobody comes in, the staff do
+	at.call(2, 9.0); G.state["shop_open"] = false; G.state.erase("today"); G.today(); var buys := ["sold", "gold", "served"]
+	for i in 3: G.state.today.goals[i] = {"id": buys[i], "ev": buys[i], "n": 3, "prog": 3 if i == 0 else 0, "done": i == 0, "text": "x", "gold": 10, "rep": 5}
+	check(G.keep_shut(true) and G.shut_today() and not G.state.shop_open, "the shop can be kept closed for the day")
+	var evs: Array = G.today().goals.map(func(g): return String(g.ev)); check(evs[0] == "sold" and not evs[1] in G.NEEDS_BUYERS and not evs[2] in G.NEEDS_BUYERS and evs[1] != evs[2], "and no goal of that day is left that needs a customer, but one already met stays met (%s)" % ", ".join(evs))
+	news_n.clear(); rang[0] = 0; G.skip_to(15.0); var pm := [G.shop_hours(), G.state.shop_open, Crew.here(hand), rang[0]]; check(pm == [true, false, true, 0] and news_n.has("The shop stays closed today.") and not news_n.any(func(t): return String(t).contains("opens in an hour") or String(t).contains("is open until")), "at 2 it does not open, and whoever works for you is there (%s; %s)" % [str(pm), "; ".join(news_n)])
+	tw.cust_t = 0.1; await wait(1.5); check(tw.customers.is_empty(), "nobody comes in off the street"); var todo: Array = G.attention().map(func(q): return String(q.text)); check(not todo.has("You closed the shop for today"), "and the Today page doesn't call it a problem")
+	news_n.clear(); G.skip_to(20.2); check(news_n.has("Your staff have gone home.") and not news_n.any(func(t): return String(t).contains("closes in an hour") or String(t).contains("closed for the night")), "at 8 you hear of your staff, not of customers (%s)" % "; ".join(news_n))
+	G.sleep(); check(int(G.state.day) == 3 and not G.shut_today() and G.before_open(), "the next day it is over"); rang[0] = 0; G.skip_to(14.1); check(G.state.shop_open and rang[0] == 1, "and the shop opens at 2 again")
+	# ---- and after all not
+	at.call(4, 9.0); G.state["shop_open"] = false; G.keep_shut(true); check(G.keep_shut(false) and not G.shut_today() and not G.state.shop_open, "changed your mind before 2: not open yet"); G.skip_to(14.1); check(G.state.shop_open, "but at 2 it opens")
+	tw.flip_sign(); check(not G.state.shop_open and G.shut_today() and String(said[-1]).contains("opens again tomorrow"), "in the afternoon the sign closes it for the rest of the day (%s)" % said[-1]); tw.flip_sign(); check(G.state.shop_open and not G.shut_today(), "and opens it again")
+	at.call(6, 9.0); check(not G.keep_shut(true) and not G.shut_today(), "on a weekend there is nothing to close")
+	# ---- what people pay to look at your cards: nothing if the door was shut all day
+	G.state.buildings.append({"uid": 99340, "type": "museum", "lvl": 1, "tx": 2, "ty": 2, "on": true}); G.recalc(); for c in G.state.cards: c["show"] = true
+	G.make_card(G.make_inst("meadow_hopper", 1, 1.0)); G.state.cards[-1]["v"] = 4; G.state.cards[-1]["show"] = true; var pays := G.gallery_income(); var looked := []
+	for q in [[9.0, true], [15.0, true], [9.0, false]]:
+		at.call(9, q[0]); G.state.erase("closed_day"); G.state["shop_open"] = G.shop_hours(); G.keep_shut(q[1]); at.call(9, 21.0); news_n.clear(); G.sleep(); looked.append(news_n.any(func(t): return String(t).begins_with("Gallery:")))
+	check(pays < 1.0 or looked == [false, true, true], "the gallery has visitors on any day the door was open for some of it (%.1f gold, %s)" % [pays, str(looked)])
+	# ---- a tournament at your shop
+	at.call(4, 9.0); G.state.erase("closed_day"); G.state["host"] = {"day": 4, "tier": 0, "seed": 1, "phase": "reg", "you": -1, "people": [], "fees": 0, "sales": 0, "prizes": 0, "size": 0, "draws": [], "wins": [], "matches": [], "semis": [], "log": []}
+	check(G.shut_why() != "" and not G.keep_shut(true), "not on the day of your own tournament: its players come in at the door"); said.clear(); tw.flip_sign(); check(not G.shut_today() and said == [G.shut_why()], "and the sign says why (%s)" % str(said))
+	hud.open(MorningWindow.new(hud)); await wait(0.3); var no_b = hud.window.find_child("Shut", true, false); check(no_b != null and no_b.disabled and no_b.tooltip_text == G.shut_why(), "nor in the morning"); hud.close_window(false)
+	G.state.erase("host"); var hosts := []
+	for q in [[4, false], [4, true], [5, true]]: at.call(q[0], 9.0); G.state.erase("closed_day"); G.keep_shut(q[1]); hosts.append([G.host_day(), G.host_when(G.host_day(), "on ")])
+	check(hosts == [[4, "tonight"], [5, "tomorrow"], [8, "on Monday"]], "one announced on a day the shop is closed is for the next day it is open (%s)" % str(hosts))
+	# ---- where it is chosen
+	at.call(4, 7.0); G.state.erase("closed_day"); G.state["shop_open"] = false; G.changed.emit(); hud.open(MorningWindow.new(hud)); await wait(0.3); fit("the morning, open today"); var on_b = hud.window.find_child("Opens", true, false); var off_b = hud.window.find_child("Shut", true, false)
+	check(on_b != null and off_b != null and on_b.button_pressed and not off_b.button_pressed and on_b.text == "Opens at 2 pm" and off_b.text == "Closed today", "the morning window has the choice, and the shop opens unless you say so"); said.clear(); off_b.pressed.emit(); await wait(0.3); fit("the morning, closed today")
+	off_b = hud.window.find_child("Shut", true, false); on_b = hud.window.find_child("Opens", true, false); check(G.shut_today() and off_b.button_pressed and not on_b.button_pressed and hud.window.sub_label.text.contains("No customers today. Your staff still work.") and said.is_empty(), "one click closes it, the window says what that means, and nothing pops up (%s)" % hud.window.sub_label.text)
+	on_b.pressed.emit(); await wait(0.2); check(not G.shut_today(), "one click opens it again"); hud.window.find_child("Shut", true, false).pressed.emit(); await wait(0.2); hud.close_window(false)
+	BuildingWindow.hall_tab = "Today"; hud.open_shop_menu(); await wait(0.3); fit("Today, closed for the day"); var txt: Array = _texts(hud.window, []); var open_b = find_btn(hud.window, "Open today"); check(txt.has("Closed for today") and txt.has("Closed to customers today") and open_b != null and not open_b.disabled, "the Today page knows")
+	if open_b != null: open_b.pressed.emit()
+	await wait(0.3); check(not G.shut_today() and find_btn(hud.window, "Wait until 2 pm") != null, "and can open it after all"); hud.close_window(false); await wait(0.2)
+	tw._shop_dress(); w.player.position = tw.sign_node.position + Vector2(0, 8); await wait(0.3); var th := tw.nearest(); check(String(th.get("text", "")).begins_with("Wait until the shop opens") and String(th.get("also_says", "")) == "Keep it closed today" and hud.prompt2.visible and hud.prompt2.text == "Keep it closed today", "at the sign by the door it is the second key")
+	tw.work_here(); check(G.shut_today() and String(said[-1]) == "The shop stays closed today. Your staff still work.", "which closes it (%s)" % String(said[-1])); await wait(0.2); check(String(tw.nearest().get("text", "")) == "Open the shop today", "and the first key opens it again"); w.wait_to_open(); check(not w.sleeping, "there is no waiting for a shop that stays closed")
+	# ---- kept with the save
+	var slot_w: int = G.slot; G.slot = 5; G.save_game(); G.load_game(5); check(G.shut_today() and not G.state.shop_open, "a game saved that day and opened again is still closed"); G.skip_to(15.0); check(not G.state.shop_open, "at 3, too"); DirAccess.remove_absolute(ProjectSettings.globalize_path(G.save_path(5))); G.slot = slot_w
+	G.news.disconnect(hear); G.toast.disconnect(hear2); G.opened_up.disconnect(bell); G.all_hours = hours0; G.all_week = week0; G.state = keep; G.recalc(); G.changed.emit(); w.rebuild_shop(); await wait(0.3)
+
 func _dig2200() -> void:
 	## 2.2.0, under it: the digging machine has upgrades of its own, a page where they are bought, and a picture for each.
 	var hud = main.hud; var w: World = main.world; var p = w.player; var keep: Dictionary = G.state.duplicate(true); rich(); for k in ["dig_digger", "dig_drill", "dig_helper"]: G.state.items.erase(k); G.bag().items.erase(k)

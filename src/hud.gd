@@ -540,6 +540,7 @@ func _process(dt: float) -> void:
 		var th: Dictionary = world.town.nearest()
 		if not th.is_empty(): txt = String(th.text)
 		if world.dig != null and world.dig.on() and not world.town.machine_by().is_empty(): work = "Pick it up" if th.has("also") else "Pick up the machine"
+		elif th.has("also_says"): work = String(th.also_says)              # 2.2.2: the sign by the door
 		elif th.has("uid") and world.in_shop() and not world.town.station_here().is_empty(): work = "Work by hand"
 		elif world.dig != null and world.dig.on() and world.dig.mach != null: work = world.dig.mach.offers
 	var hint3 := _hands_hint(p) if not blocking() and not p.dead else ""      # test 2: with a tool in hand and somebody after you, or the other way about: which key changes it
