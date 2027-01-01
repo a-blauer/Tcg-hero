@@ -69,12 +69,12 @@ func _row_at(i: int) -> Vector2: return Vector2(320 - cards.size() * 24 + 4 + i 
 func _turn() -> void:
 	turned = true; var v := _v(at); var c: Dictionary = cards[at]; view.face_down = false
 	Sfx.play(["card", "card", "reward", "tame_ok", "win"][v], [0.9, 0.9, 0.8, 0.9, 1.0][v]); title.text = Foil.name_of(kind)
-	note.text = "%s  ·  %s%s" % [String(Ring.SPELLS[c.spell].name) if c.has("spell") else String(DB.species[c.sp].name), "Holographic " if String(c.get("finish", "")) == "holo" else "", String(DB.RARITY[v])]; note.add_theme_color_override("font_color", _col(at)); worth.text = "Worth %s gold" % Coin.s(G.card_value(c))
+	note.text = "%s  ·  %s%s" % [String(Ring.SPELLS[c.spell].name) if c.has("spell") else String(DB.species[c.sp].name), "Holographic " if String(c.get("finish", "")) == "holo" else "", String(DB.RARITY[v])]; note.add_theme_color_override("font_color", _col(at)); worth.text = "Worth %s gold" % Coin.s(G.worth(c))
 	if v >= 2:
 		for i in 10 + v * 12: bits.append([CARD.get_center() + Vector2(randf_range(-60, 60), randf_range(-100, 100)), Vector2.from_angle(randf() * TAU) * randf_range(20.0, 60.0 + 40.0 * v), randf_range(0.5, 1.1), _col(at) if randf() < 0.6 else Color.WHITE, 1 + randi() % 2, -14.0])
 func _done() -> void:
 	stage = "done"; st = 0.0; var sum := 0
-	for c in cards: sum += G.card_value(c)
+	for c in cards: sum += G.worth(c)
 	at = cards.size() - 1; view = CardView.new(); add_child(view); view.show_card(cards[at]); view.position = CARD.position; turned = true
 	note.text = "Worth %s gold in all" % Coin.s(sum); note.add_theme_color_override("font_color", Color("ffe08a")); worth.text = "They are in your card storage now, to sell or play with."; hint.text = ""
 	var left := Foil.held(kind); keep.visible = true; more.visible = left > 0; more.text = "Open another (%d)" % left

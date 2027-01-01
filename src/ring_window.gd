@@ -220,7 +220,7 @@ func _rival_moves() -> void:
 
 func _open_round() -> void:
 	if int(s.round) == 1 and cfg.has("style"): say = String(cfg.style); say_t = 6.0      # a master's deck is no secret: everyone in the tavern knows how they play
-	queue.append({"t": "msg", "text": "Round %d" % s.round, "d": 1.0})
+	var left := Ring.MAX_ROUNDS - int(s.round); queue.append({"t": "msg", "text": "Round %d" % s.round if left > 0 else "Last round!", "d": 1.0 if left > 0 else 1.6})
 	if int(s.first) == 1: _rival_moves()
 	queue.append({"t": "your_turn"})
 
@@ -1064,6 +1064,7 @@ func _begin(e: Dictionary) -> void:
 			banner = "Your turn"; banner_t = 1.2; banner_d = 1.2
 			if not (cfg.has("style") and say == String(cfg.style) and say_t > 0.0):      # a master's word on how they play is left to be read first
 				_note("You play first this round." if int(s.first) == 0 else "%s has played." % cfg.get("name", "Your opponent"))
+			if Ring.MAX_ROUNDS - int(s.round) in [5, 2, 0]: say = ends_words(s); say_t = 8.0      # 2.1.4: a match has an end, and says so before it comes ("i was in a losing position and this randomly happened")
 		"summon":
 			reveal = {}; e.d = 1.35; var post: Dictionary = e.get("post", s)
 			_summon_fx(int(e.side), int(e.lane), e.get("pre", post), post)
@@ -1990,7 +1991,8 @@ func _draw_top() -> void:
 		if i < int(s.spirit[1]): c.draw_rect(Rect2(pc1.round() + Vector2(-1, -2), Vector2(2, 1)), Color("84bffb"))
 		if i >= int(s.spirit[1]) and i < inc1: _pring(c, pc1, 2.5, Color(0.55, 0.7, 1.0, 0.55))
 	x += cap * pstep + 10.0
-	var rr := Rect2(top_right - 58, 2, 58, 15); c.draw_style_box(UIKit.piece("paper_card", 5, 5, 5, 5, 0, 0, 0, 0), rr); _str(Vector2(rr.position.x, 14), "Round %d" % s.round, UIKit.INK, rr, HORIZONTAL_ALIGNMENT_CENTER, F15, 14)
+	var rr := Rect2(top_right - 84, 2, 84, 15); c.draw_style_box(UIKit.piece("paper_card", 5, 5, 5, 5, 0, 0, 0, 0), rr); var rn := mini(int(s.round), Ring.MAX_ROUNDS)
+	_str(Vector2(rr.position.x, 14), "Round %d of %d" % [rn, Ring.MAX_ROUNDS], UIKit.INK if rn < Ring.MAX_ROUNDS - 2 else UIKit.RED, rr, HORIZONTAL_ALIGNMENT_CENTER, F15, 14); round_r = rr      # 2.1.4: how long a match can last
 	var right := rr.position.x - 6.0
 	if String(s.field) != "":                                            # the field, beside the round
 		var fn: String = String(Ring.SPELLS[s.field].name); var fw: float = DB.fonts[F10].get_string_size(fn, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24.0; var fr := Rect2(rr.position.x - 6 - fw, 2, fw, 15)
@@ -1998,6 +2000,16 @@ func _draw_top() -> void:
 		_str(fr.position + Vector2(19, 12), fn, PAPER, Rect2(fr.position.x + 18, 0, fw - 19, 0)); icon_rects.append({"rect": fr, "side": -1, "id": String(s.field), "kind": "field"}); right = fr.position.x - 8.0
 	_draw_recap(x, right)
 
+var round_r := Rect2()
+static func ends_words(st: Dictionary) -> String:
+	## What happens when the rounds run out, and who would win if they did now.
+	var left := Ring.MAX_ROUNDS - int(st.round); var mine := int(st.hp[0]); var theirs := int(st.hp[1]); var now := "You are ahead, %d to %d." % [mine, theirs] if mine > theirs else ("You are behind, %d to %d." % [mine, theirs] if mine < theirs else "You are tied at %d." % mine)
+	return ("After this round" if left <= 0 else "After round %d" % Ring.MAX_ROUNDS) + ", whoever has more health wins. " + now
+static func over_words(st: Dictionary) -> String:
+	## Why it is over, in one line.
+	var mine := maxi(0, int(st.hp[0])); var theirs := maxi(0, int(st.hp[1]))
+	if mine > 0 and theirs > 0: return "That was round %d, and whoever has more health wins: you %d, them %d." % [Ring.MAX_ROUNDS, mine, theirs]
+	return "After %d round%s, you have %d health and your opponent has %d." % [int(st.round), "" if int(st.round) == 1 else "s", mine, theirs]
 func _draw_recap(x: float, right: float) -> void:
 	## 0.94.0: what has been played, newest first, as small pictures along the top: the rival's ringed in red, yours in blue, this round's
 	## brighter. Point at one to read the card.
@@ -2061,11 +2073,25 @@ func _draw_toast() -> void:
 			else: t = {"foe": "Aim it at an enemy creature.", "own": "Aim it at one of your creatures."}.get(String(d.on), "Drop it anywhere on the table." if dragging else "Click the table to play it.")
 		if not dragging and col != Color("ffb0a0"): t += "  Right-click to put it back."
 	elif not reveal.is_empty() and tell != "": t = tell; col = Color("fff6d0")
+	elif round_r.has_point(mouse): t = ends_words(s); col = Color("fff6d0"); taught = true
 	elif lesson() != "": t = lesson(); col = Color("fff6d0"); taught = true
 	elif say_t > 0.0: t = say
 	if t == "": return
 	var a: float = 1.0 if hi >= 0 or taught or not reveal.is_empty() else clampf(say_t * 3.0, 0.0, 1.0)
-	_pill(Vector2(MID, MID_Y), t, Color(col, a), Color(0.08, 0.06, 0.1, 0.88 * a))
+	var ls := toast_lines(t); var bg := Color(0.08, 0.06, 0.1, 0.88 * a)
+	if ls.size() == 1: _pill(Vector2(MID, MID_Y), t, Color(col, a), bg); return
+	var tw := 0.0                                                       # 2.1.4: what is too long for the mat is told on two lines (its end went under the Fight button)
+	for l in ls: tw = maxf(tw, DB.fonts[F10].get_string_size(String(l), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+	var r := Rect2(roundf(MID - tw / 2.0 - 5.0), roundf(MID_Y - 6.5 * ls.size()), tw + 10.0, 13.0 * ls.size() + 1.0); table.draw_rect(r.grow(1), Color(INK, bg.a)); table.draw_rect(r, bg)
+	for i in ls.size(): _str(Vector2(r.position.x + 5, r.position.y + 10.0 + 13.0 * i), String(ls[i]), Color(col, a), r.grow_individual(-4, 0, -4, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 16)
+const TOAST_W := 330.0                 # the mat, between the stands and the Fight button
+static func toast_lines(t: String) -> Array:
+	## In one line if it fits, else a sentence on each, else wherever it breaks.
+	var f: Font = DB.fonts[F10]; var wide := func(q: String) -> float: return f.get_string_size(q, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	if float(wide.call(t)) <= TOAST_W: return [t]
+	var k := t.find(". ")
+	if k > 0 and float(wide.call(t.left(k + 1))) <= TOAST_W and float(wide.call(t.substr(k + 2))) <= TOAST_W: return [t.left(k + 1), t.substr(k + 2)]
+	return wrap_text(t, TOAST_W)
 
 func _card_name(card: Dictionary) -> String: return Ring.name_of(card)      # 1.10.1: by its plain name: its rarity and traits are on the card
 
@@ -2411,7 +2437,7 @@ const RULES := ["At the start of each round you draw until you have 4 cards, and
 	"Your cards are along the bottom, and your opponent's are along the top. Creatures go in the empty lanes on your side. Each round, every creature attacks once, in the order the small numbers show.",
 	"It hits the creature facing it. If that lane is empty, it hits your opponent.",
 	"Spells are used once. Utility cards stay in play or give cards and spirit. Traps are placed face down. Gear goes on a creature. A field affects both players.",
-	"Dead creatures and used cards are gone for the rest of the match. Each player has %d health, and the first to reach zero loses.",
+	"Dead creatures and used cards are gone for the rest of the match. Each player has %d health, and the first to reach zero loses. If nobody has after round %r, whoever has more health wins.",
 	"What makes a creature special is written on its card. A word on a colored tag, such as Guard or Flying, means the same on every card.",
 	"Hover over anything to read about it."]
 
@@ -2422,7 +2448,7 @@ func _draw_help() -> void:
 	var size := 16; var lh := 13.0; var sets := []
 	while size >= 12:
 		sets = []; var tot := 0.0
-		for rule in RULES: var ls := wrap_text(String(rule).replace("%d", str(Ring.HEALTH)), hr.size.x - 40.0, F10, size); sets.append(ls); tot += ls.size() * lh + 5.0
+		for rule in RULES: var ls := wrap_text(String(rule).replace("%d", str(Ring.HEALTH)).replace("%r", str(Ring.MAX_ROUNDS)), hr.size.x - 40.0, F10, size); sets.append(ls); tot += ls.size() * lh + 5.0
 		if tot <= hr.size.y - 50.0: break
 		size -= 1; lh -= 0.5
 	var y := hr.position.y + 40.0
@@ -2480,7 +2506,7 @@ func _draw_upper() -> void:
 		var o := over_r; c.draw_rect(Rect2(0, TOP, TW, TH - TOP), Color(0.04, 0.03, 0.06, 0.55)); c.draw_style_box(UIKit.shell_box("navy"), o.grow(8)); c.draw_style_box(UIKit.paper_box(), o)
 		var w := Ring.winner(s); var rc := Color("9a5a08") if w == 0 else (Color("9c1f2b") if w == 1 else UIKit.INK)
 		_str(Vector2(o.position.x, o.position.y + 36), result, rc, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F15, 36, 0, 20)
-		_str(Vector2(o.position.x, o.position.y + 52), "After %d round%s, you have %d health and your opponent has %d." % [mini(int(s.round), Ring.MAX_ROUNDS), "" if int(s.round) == 1 else "s", maxi(0, int(s.hp[0])), maxi(0, int(s.hp[1]))], UIKit.INK_SOFT, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F10, 14)
+		_str(Vector2(o.position.x, o.position.y + 52), over_words(s), UIKit.INK_SOFT, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F10, 14)
 		c.draw_rect(Rect2(o.position.x + 60, o.position.y + 58, o.size.x - 120, 1), UIKit.LINE)
 		var y2 := o.position.y + 74.0
 		for line in rewards:

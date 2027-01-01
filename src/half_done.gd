@@ -58,7 +58,7 @@ static func work(b: Dictionary, by: float) -> void:
 	b.prog = 0.0; if Crew.doubles(G.worker_of(b)): b["twin"] = true
 	if b.get("old") is Dictionary and is_same(c, b.old):
 		b.erase("old"); var got := G.restore_old(b, 1, c)
-		if not got.is_empty(): G.news.emit("A damaged card was restored: %s, worth %s gold." % [Foil.called(got), Coin.s(G.card_value(got))], "blank_card")
+		if not got.is_empty(): G.news.emit("A damaged card was restored: %s, worth %s gold." % [Foil.called(got), Coin.s(G.worth(got))], "blank_card")
 	else: b.erase("on_card"); G.restore_card(c, 1, b)
 static func rest(b: Dictionary) -> void:
 	## Nobody is at the table: what they were on lies there as it is.

@@ -56,14 +56,14 @@ func _build(more: String) -> void:
 
 # ------------------------------------------------------------------ what it says
 func _money(price: String, what: String) -> void:
-	var key := G.mkey(card); var worth := G.card_value(card); var now := G.market_price(card); var dw: Array = G.demand_word(key); var pts: Array = G.price_history(key)
-	var big := price if price != "" else Coin.s(now); var cap := what if what != "" else "Market price today"; said.append_array([big, cap])
+	var key := G.mkey(card); var now := G.worth(card); var dw: Array = G.demand_word(key); var pts: Array = G.price_history(key)
+	var big := price if price != "" else Coin.s(now); var cap := what if what != "" else "Worth today"; said.append_array([big, cap])
 	rows.append([38.0, func(y: float):
 		draw_style_box(UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0), Rect2(_x(), y, PW, 36)); draw_rect(Rect2(_x() + PW - 9, y + 5, 3, 3), Color("2b1d14"))      # the hole for its string
 		draw_texture_rect(DB.icon("gold"), Rect2(_x() + 6, y + 10, 16, 16), false); Desk.draw_words(self, big, Vector2(_x() + 27, y - 1), PW - 42.0, 24, UIKit.INK, HORIZONTAL_ALIGNMENT_LEFT, true); Desk.draw_words(self, cap, Vector2(_x() + 27, y + 19), PW - 34.0, FS, UIKit.INK_SOFT)])
-	_gap(3.0); _pair("Worth", Coin.s(worth), UIKit.CREAM)
-	if price != "": _pair("Market today", Coin.s(now), GOOD if now > worth else (BAD if now < worth else UIKit.CREAM), signi(now - worth))
-	if not card.has("slab") and not card.get("worn", false): var bw_: Array = Buyers.word(card); _pair("Buyers in your shop", Buyers.rate(card), {"Good": GOOD, "Warn": SOSO, "Bad": BAD}.get(String(bw_[1]), UIKit.CREAM))      # 1.26.0: who can pay for it
+	_gap(3.0)
+	if price != "" and price != Coin.s(now): _pair("Worth today", Coin.s(now), UIKit.CREAM)      # 2.1.4: one price, today's, and a second line only where something else is asked for it
+	if not card.has("slab") and not card.get("worn", false): var bw_: Array = Buyers.word(card); _pair("Buyers here", Buyers.rate(card), {"Good": GOOD, "Warn": SOSO, "Bad": BAD}.get(String(bw_[1]), UIKit.CREAM))      # 1.26.0: who can pay for it
 	var col: Color = {"Good": GOOD, "Gold": UIKit.GOLD, "Warn": SOSO, "Bad": BAD}.get(String(dw[1]), UIKit.CREAM); said.append(String(dw[0]))
 	rows.append([20.0, func(y: float):                                 # its price over the last seven days, and how the market stands
 		var bw := 74.0; draw_rect(Rect2(_x(), y + 2, bw, 16), Color(0, 0, 0, 0.30)); var lo := float(pts.min()); var hi := maxf(float(pts.max()), lo + 1.0); var ln := PackedVector2Array()

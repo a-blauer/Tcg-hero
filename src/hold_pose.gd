@@ -51,6 +51,31 @@ static func tipped(a: Vector2, by: float) -> Array:
 	var q := Vector2(a.x * sin(by), -cos(by) + 0.5 * a.y * sin(by)); return [q.angle(), clampf(q.length(), 0.46, 1.0)]
 static func swing(v: int, k: float) -> Vector2: return Vector2(cos(FACES[v]) * 1.8, sin(FACES[v]) * 0.9) * k      # an arm at your side, swinging with the stride: ahead and back, whichever way that is
 
+# ------------------------------------------------------------------ 2.1.4: on your back
+## "when you rotate and turn your character with the weapon on your back, the weapon on your back doesnt change direction with your character": it had one place for the three ways you can be seen
+## (from the side, the front, behind), and stayed there while your shoulders went up and down with every step. Now it lies flat on your back, as a thing in the round: from the right shoulder down
+## to the left hip, and is drawn as that is seen from each of the eight sides. SLUNG: how far it leans over (degrees), how high its middle lies, how far behind the middle of you, how far along it
+## (from its middle toward the top) the grip is, and whether its point is down. What hangs at the belt has TUCKED: the angle, and where the grip is, on your right and on your left.
+## And how far its top stands off from you, clear of your head (degrees), and how far to your right its middle is.
+const SLUNG := {"sword": [50.0, 13.5, 4.0, 10.5, true, 20.0, 0.6], "greatsword": [46.0, 12.5, 4.0, 8.0, true, 24.0, 0.0], "staff": [34.0, 13.0, 4.4, -5.0, false, 12.0, 0.0], "crossbow": [40.0, 13.0, 4.6, -3.5, false, 14.0, 0.0], "cannon": [38.0, 12.5, 4.6, -4.5, false, 12.0, 0.0], "wand": [24.0, 11.5, 2.0, -3.5, false, 8.0, 5.4]}
+const DEEP := 0.34                    # how much of a step toward us or away is seen as a step down or up
+static func ground(p: Player) -> Array:
+	## Which way is ahead of you and which is your right, on the ground as we look at it (y toward us), from the side you show.
+	var t := way(p.side_v, p.lefty) * PI / 4.0; return [Vector2(cos(t), sin(t)), Vector2(-sin(t), cos(t))]
+static func spot(p: Player, right: float, ahead: float, up: float, deep := DEEP) -> Vector2:
+	## A place on you, so far to your right, ahead of the middle of you and up, as it is seen: in the picture as it is worked out, facing right.
+	var g := ground(p); var v: Vector2 = (g[1] as Vector2) * right + (g[0] as Vector2) * ahead; return Vector2(v.x * (-1.0 if p.lefty else 1.0), v.y * deep - up)
+static func slung(p: Player, kind: String) -> Array:
+	## [the angle it points, where its grip is from your feet, how much of its length is seen, whether it is on our side of you]
+	var q: Array = SLUNG[kind]; var lean := deg_to_rad(float(q[0])); var K := Looks.scale(); var far := maxf(0.0, -(ground(p)[1] as Vector2).y)      # (far: your right side is the one away from us)
+	var mid := spot(p, float(q[6]), -float(q[2]), float(q[1]) + (3.0 * pow(far, 4.0) if kind == "staff" else 0.0)); var top := spot(p, sin(lean), -sin(deg_to_rad(float(q[5]))), cos(lean), 0.2); var n := top.length(); var t := top / maxf(0.01, n)
+	return [(-t if q[4] else t).angle(), (mid + t * float(q[3]) * clampf(n, 0.62, 1.0)) * K, clampf(n, 0.62, 1.0), (ground(p)[0] as Vector2).y < -0.1]
+static func sway(p: Player) -> Vector2:
+	## How far your shoulders are from where they are when you stand still: whatever hangs on you goes with them, half of it a moment late, as a thing with some weight does.
+	var a: Array = Looks.shoulders(p.body.frame, p.look); var z: Array = Looks.shoulders(Looks.at(p.side_v, 0), p.look); var now := Vector2(float(a[0]) + float(a[2]) - float(z[0]) - float(z[2]), float(a[1]) + float(a[3]) - float(z[1]) - float(z[3])) * 0.5
+	if p.sway_f != p.body.frame: p.sway_was = p.sway_now; p.sway_now = now; p.sway_f = p.body.frame
+	return now if p.vel.length() < 4.0 else (now + p.sway_was) * 0.5
+
 static func hurt_(p: Player) -> bool: return p.hurt_t > 0.0
 static func takes(p: Player) -> bool:
 	if p.tool != "": return false
@@ -69,14 +94,20 @@ static func of(p: Player, row: int, side_: float, base_: Vector2, sm_: Vector2, 
 	var v := p.side_v; var lefty := p.lefty; var rest_m := sm + Vector2(0.4 * side if row == 0 else 0.0, hang) + swing(v, -stride); var rest_o := so + Vector2(-0.4 * side if row == 0 else 0.0, hang) + swing(v, stride)
 	var r := {"main": rest_m, "off": rest_o, "w": PI / 2, "slide": 0.0, "by": "main", "w2": 0.0, "by2": "", "shown": true, "shown2": false, "front": row != 2, "front2": row != 2, "arm": row != 2, "arm2": row == 1, "row": 0, "long": 1.0, "long2": 1.0, "how": 0, "how2": 0, "tome": -1, "tome_at": Vector2.ZERO, "tome_front": row != 2, "hung": row != 0, "flip": flip}
 	if w in ["bow", "crossbow"]: r["quiver"] = [0, 1, 2, 0, 2][v]; r["quiver_at"] = base + [Vector2(-5.0, -14.0), Vector2(7.0, -17.0), Vector2(1.0, -12.0), Vector2(-6.0, -15.0), Vector2(-1.0, -12.0)][v]
+	if r.has("quiver"): r.quiver_at += sway(p)
 	if sheathed:                                                      # in the shop: on your back, your hands free
-		var bs := side if row == 0 else (1.0 if row == 1 else -1.0) * (-1.0 if lefty else 1.0); r.main = rest_m; r.off = rest_o; r.arm = row == 1 or row == 0; r.arm2 = row == 1; r.front = row == 2; r["loose_at"] = base + Vector2(-2.0 * bs, -12.0) * K; r.w = -PI / 2 - 0.55 * bs
-		if w in ["cannon", "crossbow"] and row == 0: r["loose_at"] = base + Vector2(-4.6 * bs, -10.0) * K
-		if w == "bow": r["loose_at"] = base + Vector2(-5.6 * bs, -11.0) * K; r.w = 0.55 if bs < 0.0 else PI - 0.55
-		if w in ["axes", "dagger"]: r["loose2_at"] = base + Vector2(2.0 * bs, -12.0) * K; r.w2 = -PI / 2 + 0.55 * bs; r.shown2 = true; r.front2 = row == 2; r.by2 = "loose"
-		if w == "axes": r["loose_at"] = base + Vector2(-4.4 * bs, -5.0) * K; r["loose2_at"] = base + Vector2((-1.4 if row == 0 else 4.0) * bs, -5.0) * K; r.w = -PI / 2 - 0.30 * bs; r.w2 = -PI / 2 + (-0.10 if row == 0 else 0.30) * bs      # through the belt behind you
-		if w == "staff": r.slide = 4.0
-		if w == "wand": r["loose_at"] = base + Vector2(-3.0 * bs, -8.0) * K; r.tome = 0 if row == 0 else 3; r.tome_at = rest_o + Vector2(0.5 * out_o, -0.5) if row != 0 else base + Vector2(-3.4, -8.0) * K; r.tome_front = row != 2; r.arm2 = row != 2
+		r.main = rest_m; r.off = rest_o; r.arm = row == 1 or row == 0; r.arm2 = row == 1; var sw := sway(p); var g := ground(p); var near: bool = (g[0] as Vector2).y < -0.1
+		if w in SLUNG: var q := slung(p, w); r.w = q[0]; r["loose_at"] = base + (q[1] as Vector2) + sw; r.long = q[2]; r.front = q[3]
+		elif w == "bow":                                                # across your back the other way from the quiver: its top at your left shoulder, its foot at your right hip, its belly out to your left
+			var t := spot(p, -0.70, -0.24, 0.71).normalized(); var b := spot(p, -0.71, 0.0, -0.70); var n := Vector2(-t.y, t.x); n = n if n.dot(b) > 0.0 else -n
+			r.w = n.angle(); r["loose_at"] = base + (spot(p, -1.0, -4.4, 13.0) + n * 1.0) * K + sw; r.by = "off"; r.front = near
+			if row == 0: r.row = 5; r.w = PI / 2; r.loose_at = base + spot(p, 0.0, -5.0, 11.5) * K + sw      # side on we look along it, and it is a line down your back
+		else:                                                          # through the belt behind you, one on each side: hatchets with their heads up, knives crossed, their hilts out to your hands
+			for k in 2:
+				var s1 := 1.0 if k == 0 else -1.0; var ax: bool = w == "axes"; var at := spot(p, s1 * (4.6 if ax else 5.4), -3.6 if ax else -3.2, 5.0 if ax else 10.0) * K; var d := spot(p, s1 * (0.28 if ax else -0.84), 0.0, 1.0 if ax else -0.54)
+				r["loose_at" if k == 0 else "loose2_at"] = base + at + sw; r["w" if k == 0 else "w2"] = d.angle(); r["long" if k == 0 else "long2"] = clampf(d.length(), 0.62, 1.0); r["front" if k == 0 else "front2"] = near or (row == 0 and (g[1] as Vector2).y * s1 > 0.5)
+			r.shown2 = true; r.by2 = "loose"
+		if w == "wand": r.tome = 0 if row == 0 else 3; r.tome_at = rest_o + Vector2(0.5 * out_o, -0.5) if row != 0 else base + Vector2(-3.4, -8.0) * K + sw; r.tome_front = row != 2; r.arm2 = row != 2
 		return r
 	var a: Vector2 = p.atk_dir if p.state == Player.ATTACK and p.atk_t >= 0.0 else p.aim; if flip: a.x = -a.x
 	var ang := a.angle(); var hurt := p.hurt_t > 0.0

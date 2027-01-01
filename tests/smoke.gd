@@ -339,7 +339,7 @@ func _ready() -> void:
 	G.craft_gear("body_2"); var a_set: float = G.bonus.atk
 	check(G.set_tier() == 2 and G.worn("body") == "body_2" and a_set >= 8.0 + 4.0, "four pieces of Iron are a set, and a set is worth more than its pieces (+%d%% attack)" % int(a_set))
 	G.unequip("feet"); check(G.set_tier() == 0 and G.bonus.atk < a_set, "take one piece off and the set bonus goes")
-	G.equip("feet_2"); G.craft_gear("charm_3"); check(G.bonus.gold == float(DB.CHARM_STATS[3].gold) and G.shop_mult() > 1.0, "a charm does something no armor does: the Gilt Coin lifts what customers pay")
+	G.equip("feet_2"); G.craft_gear("charm_3"); var mult_was: float = G.shop_mult(); check(G.bonus.luck == float(DB.CHARM_STATS[3].luck) and G.bonus.luck > 0.0, "a charm does something no armor does: this one is lucky"); G.unequip("charm"); check(G.shop_mult() == mult_was, "nothing you wear changes what customers pay"); G.equip("charm_3")
 	var all_gear := 0
 	for sl in DB.GEAR_SLOTS:
 		for t in range(1, 7):
@@ -1070,7 +1070,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new2130", "_dig2130", "_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
+const TAIL := ["_new2140", "_dig2140", "_new2130", "_dig2130", "_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
 func _line1293() -> void:
 	## 1.29.3: a line at the counter can be read: no price lies over another or over somebody's face, whichever way the counter stands, and only whoever is next has a name over them.
 	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false)
@@ -2214,7 +2214,7 @@ func _quickfix() -> void:
 		for i8 in 30: r4.at(r4.PIV + Vector2.RIGHT.rotated(lerpf(r4.UP, 0.0, minf(1.0, (i8 + 1) / 14.0))) * r4.LEN); r4.tick(0.016)
 		r4.up()
 		for i8 in 40: r4.tick(0.016)
-	check(flush8 and r4.done == 2 and r4.scores.size() == 2 and float(r4.scores[0][1]) > 0.9 and float(r4.scores[1][1]) > 0.9 and r4.ending >= 0.0, "the board shear: the sheet stops against the gauge and each firm stroke cuts a card off square (%s)" % str(r4.scores))
+	check(flush8 and r4.done == r4.pieces and r4.scores.size() == 2 and float(r4.scores[0][1]) > 0.9 and float(r4.scores[1][1]) > 0.9 and r4.ending >= 0.0, "the board shear: the sheet stops against the gauge and each firm stroke cuts a card off square (%s)" % str(r4.scores))
 	open8.call("cut", {"stuff": "film"}); await wait(0.2); var r4b = hud.window.game; var sc9: Vector2 = r4b.sheet_rect().get_center()
 	r4b.down(sc9); r4b.at(sc9 + Vector2(r4b.stop_left() - r4b.left - 9.0, 0)); r4b.up(); r4b.down(r4b.handle())
 	for i8 in 30: r4b.at(r4b.PIV + Vector2.RIGHT.rotated(lerpf(r4b.UP, 0.0, minf(1.0, (i8 + 1) / 14.0))) * r4b.LEN); r4b.tick(0.016)
@@ -12408,7 +12408,7 @@ func _new281() -> void:
 	# a small card pointed at shows the card itself, and beside it what a page has to say
 	var one := {"sp": "fen_croc", "v": 0, "mods": [], "lvl": 5, "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0, "uid": 991001, "art": 3, "q": 2, "qs": [3.0, 3.0, 2.0, 2.0], "reprint": true}
 	var th := CardThumb.new().setup(one, "card"); hud.add_child(th); th.tooltip_text += "\nTicket: 28 gold\nClick to take it back into the binder."; var ct = th._make_custom_tooltip(th.tooltip_text)
-	check(ct is CardTip and ct.find_children("*", "CardView", true, false).size() == 1 and ct.said.has("28") and ct.said.has("Ticket price") and ct.said.has("Click to take it back into the binder.") and ct.said.has("-20%") and ct.said.has("Strong") and ct.said.has("Buyers in your shop") and not ct.said.has("Reprint") and ct.said.has("Market today"), "a card pointed at: its price, its market, how it was made, what its words mean and what a click does  %s" % str(ct.said if ct != null else []))
+	check(ct is CardTip and ct.find_children("*", "CardView", true, false).size() == 1 and ct.said.has("28") and ct.said.has("Ticket price") and ct.said.has("Click to take it back into the binder.") and ct.said.has("-20%") and ct.said.has("Strong") and ct.said.has("Buyers here") and not ct.said.has("Reprint") and ct.said.has("Worth today"), "a card pointed at: its price, its market, how it was made, what its words mean and what a click does  %s" % str(ct.said if ct != null else []))
 	th.tooltip_text = "Only this."; check(th._make_custom_tooltip("Only this.") == null, "a page's own words are left alone"); th.queue_free(); ct.free(); odd = []; var tallest := 0.0; var keep_ui = G.settings.get("ui", 1.0)
 	for ui in [1.0, 1.5, 0.5]:
 		G.settings["ui"] = ui
@@ -12820,7 +12820,7 @@ func _new240() -> void:
 	while G.state.cards.size() < 12: G.state.cards.append(_card(String(DB.by_biome["meadow"][G.state.cards.size() % 4]), G.state.cards.size() % 4))
 	if go != null:
 		go.pressed.emit(); await wait(0.6); var hung := w.town.things.filter(func(q): return String(q.get("text", "")).ends_with("gold)")); var ask := w.town.things.filter(func(q): return String(q.get("text", "")).begins_with("Curator Odell"))
-		check(w.in_house() == "hall" and hung.size() == 10 and ask.size() == 1 and String(hung[0].text).contains(Coin.s(G.card_value(HallCards.best()[0]))), "inside hang the shop's ten best cards, the dearest first, and the curator has the plans")
+		check(w.in_house() == "hall" and hung.size() == 10 and ask.size() == 1 and String(hung[0].text).contains(Coin.s(G.worth(HallCards.best()[0]))), "inside hang the shop's ten best cards, the dearest first, and the curator has the plans")
 		hung[0].cb.call(); await wait(0.3); fit("a card on the wall"); check(hud.window is CardLook, "each can be looked at"); hud.close_window(false); ask[0].cb.call(); await wait(0.3); check(hud.window is GrandWindow, "and the plans are at the desk"); hud.close_window(false); w.leave(); await wait(0.4)
 	# the note at the left, and the goals
 	G.state["grand_hall"] = 1; G.state["hall_fund"] = {}; G.state["travel"] = {}; G.state.erase("tool_duel"); G.state.gold = 400; G.state.journal = G.goal_at("hall2"); await wait(0.7); var rows := Aims.now()
@@ -13517,6 +13517,106 @@ func _new2120() -> void:
 	check(warned and not tw.queue.has(cu) and String(cu.state) == "out" and not card.get("held", false) and G.state.cards.has(card) and int(G.today().lost) == lost0 + 1 and G.rep() <= rep0 and not hud.window is SaleWindow, "asked for three times the price, a customer who looked keen warns you, then puts the card back and leaves (%s, %s, %d lost)" % [str(warned), String(cu.state), int(G.today().lost) - lost0])
 	hud.close_window(false); tw.customers.erase(cu); if is_instance_valid(sp): sp.queue_free()
 	G.state = keep; G.state["shop_open"] = was_open; G.changed.emit(); w.enter_shop(); await wait(0.2)
+func _new2140() -> void:
+	## 2.1.4, in the shop: one price for a card wherever it is written, a mix that is a mix, staff who don't print one creature over and over, a cutter that is done when it is done, a match that says
+	## how long it lasts, and daggers that don't start out as a blur.
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.enter_shop(); await wait(0.3); var keep: Dictionary = G.state.duplicate(true); rich()
+	# ---- what a card is worth: one number, today's
+	var key := "%s:0" % DB.by_biome["meadow"][0]; G.state["card_market"] = {}; var c1 := _card(String(DB.by_biome["meadow"][0]), 0); var w0: int = G.worth(c1); G.card_market()[key] = {"sat": 0.9, "n": 9, "h": [], "w": []}; var w1: int = G.worth(c1)
+	var lot := {"price": w1, "kind": "browser", "who": {"loyal": 20}, "card": c1, "also": [{"card": c1, "price": w1}], "goods": []}; var says := DeskTill.worth_line(lot); var n_lot: int = G.lot_cards(lot).size()
+	check(w1 < w0 * 0.75 and G.lot_worth(lot) == w1 * n_lot and says.contains(Coin.s(G.lot_worth(lot))) and not says.contains(Coin.s(w0 * n_lot)), "sell many of a card and it is worth less, and the counter says that one number (%s to %s: \"%s\")" % [Coin.s(w0), Coin.s(w1), says])
+	var tip := CardTip.of(c1, "card", ""); add_child(tip); await get_tree().process_frame; check(tip.said.has(Coin.s(w1)) and tip.said.has("Worth today") and not tip.said.has("Market today"), "and so does the card when you point at it (%s)" % str(tip.said)); tip.queue_free()
+	check(int(G.price_history(key)[-1]) == w1, "and the price over the week ends with it (%s)" % str(G.price_history(key)))
+	var old := c1.duplicate(); old["worn"] = true; check(G.worth(old) < G.worth(c1) and G.worth_whole(old) == G.worth(c1), "a worn one says what it will be worth restored: as much as any other (%s, %s)" % [Coin.s(G.worth(old)), Coin.s(G.worth_whole(old))])
+	# ---- a mix of best sellers is a mix
+	G.state.cards = []; G.state["card_market"] = {}; G.line().clear(); G.state["printed"] = {}; G.state["found_spells"] = {}; G.state.items["paper"] = 99
+	for sp in ["archive_serpent"] + Array(DB.by_biome["meadow"]).slice(0, 7): for v in (3 if sp == "archive_serpent" else 1): G.mark_printed(String(sp), v)
+	var most := 0; var rows := 0; var sizes := []
+	for day in 20:
+		G.state.day = 300 + day; var mix: Array = Buyers.plan(10); var by := {}; var was := ""; sizes.append(mix.size())
+		for k in mix: var q := Buyers.kin(String(k)); by[q] = int(by.get(q, 0)) + 1; rows += int(q == was); was = q
+		most = maxi(most, by.values().max())
+	check(most <= 3 and rows == 0 and sizes.min() == 10, "a mix of ten has no more than three of one creature, and never the same one twice running (%d at most, %d times)" % [most, rows])
+	G.state["printed"] = {}; G.mark_printed(String(DB.by_biome["meadow"][0]), 0); check(Buyers.plan(10).size() == 10, "a shop that knows one card still gets ten of it")
+	# ---- staff
+	for sp in ["archive_serpent"] + Array(DB.by_biome["meadow"]).slice(0, 7): for v in (3 if sp == "archive_serpent" else 1): G.mark_printed(String(sp), v)
+	var seq := []; G.state.erase("staff_was"); G.state["staff_rp"] = [0, 0]
+	for i in 60:
+		G.state.items["paper"] = 99; G.state.stats["sold"] = int(G.state.stats.get("sold", 0)) + 1; G.state.stats["pressed"] = int(G.state.stats.pressed) + 1; var k: String = G.staff_reprint(); if k == "": break
+		var kn := Buyers.kin(k); var wk: Array = G.state.get("staff_was", ["", 0]); G.state["staff_was"] = [kn, int(wk[1]) + 1 if String(wk[0]) == kn else 1]; seq.append(kn)
+	var run_ := 0; var longest := 0; var last := ""
+	for k in seq: run_ = run_ + 1 if k == last else 1; last = k; longest = maxi(longest, run_)
+	check(seq.size() == 60 and longest <= 2, "and staff never print a third of one creature in a row (%d at most in %d)" % [longest, seq.size()])
+	# ---- the cutter: with two cuts made, all three cards are done
+	var three := [_card(String(DB.by_biome["meadow"][0]), 0), _card(String(DB.by_biome["meadow"][1]), 0), _card(String(DB.by_biome["meadow"][2]), 0)]; var left := [1]
+	hud.open(WorkWindow.new(hud, {"uid": -81, "type": "card_cutter", "lvl": 2}, {"title": "Bench", "game": "cut", "uses": {}, "makes": {}, "can": func(): left[0] -= 1; return left[0] >= 0, "opts": {"stuff": "cards", "cards": three}})); await wait(0.2)
+	var g: WorkGame = hud.window.game; g.set_process(false); await BenchBot.run(g, true); g.set_process(true); await wait(1.3)
+	check(g is WorkCutShear and g.over and hud.window.out and g.done == g.pieces and g.remaining() == 0.0, "after the second cut no card is left lying on the bed (%d of %d done)" % [g.done, g.pieces])
+	var still := [g.over, g.ending]; var draws0: int = WorkGame.draws; await wait(0.1); check(WorkGame.draws > draws0 and bool(still[0]) and g.has_prize(), "and what was cut stays in view until you are done with it"); hud.close_window(false)
+	# ---- a match that runs out of rounds
+	var s := {"round": 20, "hp": [20, 15]}
+	s["round"] = 18; s["hp"] = [12, 15]; var soon := RingWindow.ends_words(s); s["round"] = 20; var now_ := RingWindow.ends_words(s); s["round"] = 21; s["hp"] = [20, 15]; var end := RingWindow.over_words(s); s["round"] = 9; s["hp"] = [7, 0]; var out := RingWindow.over_words(s)
+	check(soon.contains("After round 20") and soon.contains("behind, 12 to 15") and now_.contains("After this round") and end.contains("round 20") and end.contains("20") and end.contains("15") and out.begins_with("After 9 rounds"), "a match says when it will end, who is ahead, and why it ended (\"%s\", \"%s\")" % [soon, end])
+	check(RingWindow.RULES.any(func(r): return String(r).contains("%r")), "and the rule is in How to play")
+	var wide := []
+	for hp in [[20, 15], [7, 20], [12, 12]]: for r in [15, 18, 20]:
+		s["round"] = r; s["hp"] = hp; var ls := RingWindow.toast_lines(RingWindow.ends_words(s)); if ls.size() > 2 or ls.any(func(l): return DB.fonts[RingWindow.F10].get_string_size(String(l), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > RingWindow.TOAST_W): wide.append(ls)
+	check(wide.is_empty(), "and its words stay clear of the Fight button  %s" % str(wide.slice(0, 2)))
+	# ---- what is on your back turns with you
+	var p = w.player; var keep_side := [p.side_v, p.lefty]; var seen := {}; var odd := []
+	for kind in HoldPose.SLUNG:
+		for v in 5: for turned in [false, true]:
+			p.side_v = v; p.lefty = turned; var q := HoldPose.slung(p, String(kind)); var gr := HoldPose.ground(p)
+			var top: Vector2 = HoldPose.spot(p, 1.0, 0.0, 0.0); seen["%s %s %s" % [kind, snappedf(wrapf(float(q[0]), -PI, PI), 0.05), (q[1] as Vector2).round()]] = 1
+			if bool(q[3]) != ((gr[0] as Vector2).y < -0.1): odd.append([kind, v, turned, "drawn on the wrong side of you"])
+			if absf((gr[1] as Vector2).x) > 0.9 and signf((q[1] as Vector2).x) != signf(top.x) and bool(HoldPose.SLUNG[kind][4]): odd.append([kind, v, turned, "its hilt is at the wrong shoulder"])
+	p.side_v = keep_side[0]; p.lefty = keep_side[1]
+	check(odd.is_empty() and seen.size() >= 30, "a weapon on your back is seen from whichever side you show, its hilt always at your right shoulder (%d looks; %s)" % [seen.size(), str(odd.slice(0, 3))])
+	# ---- nothing you wear changes what a card sells for; what did is luck now, and luck is in a fight
+	var mult0: float = G.shop_mult(); var sells := []
+	for sl in DB.GEAR_SLOTS: for g2 in range(1, 7): if DB.gear("%s_%d" % [sl, g2]).stats.has("gold"): sells.append([sl, g2])
+	for k in Mods.ARMOR: if String(Mods.ARMOR[k][4]).contains("sales") or (Mods.ARMOR[k] as Array).size() > 5 and String(Mods.ARMOR[k][5]) == "gold": sells.append(k)
+	check(sells.is_empty() and not DB.STAT_TEXT.has("gold"), "no armor, charm or modifier raises what cards sell for  %s" % str(sells))
+	seed(77); var hp0: float = p.hp; var miss := 0; G.bonus.luck = 30.0
+	for i in 300: p.iframes = 0.0; p.hp = G.max_hp(); p.state = Player.MOVE; miss += int(p.take_hit(0.5, p.position + Vector2(20, 0)))
+	G.recalc(); p.hp = hp0; p.iframes = 0.0; p.knock = Vector2.ZERO; p.hurt_t = 0.0
+	check(miss > 55 and miss < 130 and G.shop_mult() == mult0, "luck lets a blow do nothing now and then (%d of 300 at 30%%)" % miss)
+	# ---- how fast the blades are
+	var fast := {}
+	for id in ["sword", "dagger"] + Array(DB.ZONE_ORDER).map(func(z): return "%s:2" % z):
+		var d: Dictionary = DB.WEAPONS[id] if not ":" in id else Arsenal.style(id, "dagger"); var t := 0.0; var combo: Array = d.combo; var k := 1.0 if id == "sword" else 0.84
+		for i in combo.size(): t += (0.085 if i == combo.size() - 1 else 0.05) * k + float(combo[i][1]) + 0.45 * float(combo[i][2])
+		fast[id] = snappedf(combo.size() / t, 0.1)
+	check(float(fast.dagger) > float(fast.sword) * 1.15 and float(fast.dagger) < 5.0 and fast.values().max() < 6.5, "daggers are quicker than a sword, and no blur (cuts a second: %s)" % str(fast))
+	G.state = keep; G.changed.emit(); await wait(0.1)
+func _dig2140() -> void:
+	## 2.1.4, under it: one key picks a machine up and sets it down, and nobody but the Slime King looks like the Slime King.
+	var hud = main.hud; var w: World = main.world; var p = w.player; var keep: Dictionary = G.state.duplicate(true); rich(); for k in ["dig_digger", "dig_drill", "dig_helper"]: G.state.items.erase(k); G.bag().items.erase(k)
+	G.bag().items.clear(); var d: Dig = await _dig_there(0); var M := Vector2i(DigGen.MID); G.state["unlocks"] = (G.state.get("unlocks", []) as Array) + ["dig:digger", "dig:drill", "dig:helper"]; G.state.items.erase("coal"); G.bag_add("coal", 9); var press := func(): Input.action_press("work"); await wait(0.1); Input.action_release("work"); await wait(0.25)
+	p.position = Dig.p_of(M + Vector2i(3, 3)); d.mach.put("digger", M + Vector2i(4, 3), 0); var m: Dictionary = d.mach.list[-1]; m.stop = "way"; m.t = DigMachines.clock() + 99.0; await wait(0.5)
+	check(hud.prompt2.visible and hud.prompt2.text == "Pick it up" and hud.prompt.visible, "beside a machine the second key says it picks it up (\"%s\")" % hud.prompt2.text)
+	await press.call(); await wait(0.9); var coal := G.carried("coal"); check(d.mach.list.is_empty() and G.carried("dig_digger") == 1 and coal == 15, "and it does: it is in your bag, and so is its coal (%d machines, %d coal)" % [d.mach.list.size(), coal])
+	# at the wall, whichever way you face: it stands between you and the rock, and digs on that way
+	var wrong := []
+	for dir in 4:
+		var f: Vector2i = DigMachines.DIRS[dir]; var t := M + Vector2i(0, 3); while not d.standing(t.x + f.x, t.y + f.y): t += f
+		p.position = Dig.p_of(t); p.auto_aim = Vector2(f); p.aim = Vector2(f); await wait(0.45); var said: String = hud.prompt2.text if hud.prompt2.visible else ""
+		await press.call(); var one: Dictionary = d.mach.list[-1] if d.mach.list.size() == 1 else {}; var me := Dig.t_of(p.position)
+		if one.is_empty() or said != "Set down the digging machine" or int(one.dir) != dir or (me - Vector2i(int(one.x), int(one.y))).length() > 1.6 or me == Vector2i(int(one.x), int(one.y)) or d.standing(me.x, me.y) or int(one.coal) != 6: wrong.append([dir, said, str(one), str(me), str(t)])
+		if not one.is_empty(): one.stop = "way"; one.t = DigMachines.clock() + 99.0; p.position = d.mach._at(one) - Vector2(f) * 16.0; await wait(0.2); await press.call(); await wait(0.9)
+	check(wrong.is_empty() and d.mach.list.is_empty() and G.carried("dig_digger") == 1, "set down with the same key on all four sides, and picked up again  %s" % str(wrong))
+	check(G.carried("coal") == coal, "and no coal comes of it, or is lost (%d, then %d)" % [coal, G.carried("coal")])
+	p.auto_aim = Vector2.ZERO; d.build.open(); await wait(0.2); await press.call(); var quiet: bool = d.mach.list.is_empty(); d.build.close(); await wait(0.1); check(quiet, "the key does nothing while the build menu is open")
+	G.bag().items.erase("dig_digger"); await wait(0.3); await press.call(); check(d.mach.list.is_empty() and not hud.prompt2.visible, "and nothing with no machine about")
+	# ---- who looks like whom
+	var kings := []; var guards := 0; var folk := 0
+	for l in DigThemes.LAST + 1:
+		w.dig.turn_to(l)
+		for c in w.dig.gen.caves: for f in c.get("folk", []):
+			folk += 1; guards += int(String(f.get("art", "")) == "heirs/guard")
+			if String(f.get("art", "")).contains("king") or String(f.get("art", "")) == "heirs/slime" or String(f.sp).begins_with("boss_"): kings.append([l, f.sp, f.get("art", "")])
+	check(kings.is_empty() and folk > 200 and guards >= 1 and Clay.has("heirs/guard") and Clay.has("heirs/slime"), "no ordinary enemy has the Slime King's look, and his guards have one of their own (%d of %d are guards; %s)" % [guards, folk, str(kings.slice(0, 3))])
+	G.state = keep; w.dig.turn_to(0); w.enter_shop(); G.changed.emit(); await wait(0.3)
 func _new2130() -> void:
 	## 2.1.3, in the shop: the counter says what a card is worth and lets you ask for it, leather can be had, a color says what it really adds, every build menu is one standard list with nothing to
 	## scroll past, better machines cost what a shop takes half a day to a day to earn, and a card learned has one sound of its own.
@@ -13524,14 +13624,12 @@ func _new2130() -> void:
 	# ---- the counter
 	seed(21); var low := []; var went := 0; var under := 0
 	for i in 500:
-		var card := {"uid": 990000 + i, "sp": DB.by_biome["meadow"][i % 6], "v": i % 4, "mods": [], "lvl": 1, "grade": "essence", "gen": 0}; var worth: int = Coin.q(G.card_value(card))
-		var c := {"price": maxi(10, Coin.q(worth * [0.35, 0.55, 0.8, 1.0, 1.2][i % 5])), "kind": "browser", "who": {"loyal": 20}, "card": card, "also": [], "goods": []}; G.haggle_setup(c); var asks: Array = G.haggle_asks(c)
+		var card := {"uid": 990000 + i, "sp": DB.by_biome["meadow"][i % 6], "v": i % 4, "mods": [], "lvl": 1, "grade": "essence", "gen": 0}
+		var c := {"price": 0, "kind": "browser", "who": {"loyal": 20}, "card": card, "also": [], "goods": []}; var worth: int = Coin.q(G.lot_worth(c)); c.price = maxi(10, Coin.q(worth * [0.35, 0.55, 0.8, 1.0, 1.2][i % 5])); G.haggle_setup(c); var asks: Array = G.haggle_asks(c)
 		if int(asks[2]) < worth or int(asks[0]) <= int(c.lot) or int(asks[1]) <= int(asks[0]) or int(asks[2]) <= int(asks[1]): low.append([worth, c.lot, asks])
 		if int(c.lot) < worth: under += 1; went += int(String(G.haggle_ask(c, worth).res) == "gone")
 	check(low.is_empty(), "the highest price you can ask is never under what a card is worth  %s" % str(low.slice(0, 3)))
 	check(under > 200 and went == 0, "and nobody walks out over a price up to that (%d asked, %d left)" % [under, went])
-	var cs := {"uid": 990900, "sp": DB.by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0}; var lot := {"price": 100, "kind": "browser", "who": {"loyal": 20}, "card": cs, "also": [], "goods": []}; var e: Dictionary = G.card_market().get_or_add(G.mkey(cs), {})
-	e["n"] = 5; e["w"] = []; e["sat"] = 0.75; var line: Array = DeskTill.price_line(lot); check(line.size() == 3 and int(line[0]) < G.lot_worth(lot) and String(line[1]) == "You've sold 5 of them this week." and bool(line[2]), "when a price is down, the counter says so, and why (%s)" % str(line))
 	# ---- leather
 	var beast := Creature.loot_odds({}, "hide"); var foe := Creature.loot_odds({"enemy": true}, "hide"); var roams := Creature.loot_odds({}, "hide", true)
 	check(beast == 1.0 and foe > 0.5 and roams < 0.6 and Creature.loot_most({"tier": 3}, "hide") == 2 and Creature.loot_most({"tier": 1}, "hide") == 1, "an animal always leaves its hide, an enemy about half the time, and a big one two (%.2f, %.2f, %.2f)" % [beast, foe, roams])

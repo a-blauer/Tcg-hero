@@ -12,7 +12,7 @@ class_name GearBudget
 ##   - weapons hit harder at every grade, and a zone weapon sits between the crafted grades around its zone's;
 ##   - each model of a machine turns out more an hour (its batch times its speed) and costs more to fit.
 
-const WORTH := {"hp": 1.0, "def": 2.5, "atk": 2.5, "crit": 2.0, "speed": 2.5, "mana": 0.5, "regen": 6.0, "mend": 8.0, "gold": 2.0, "essence": 1.5,
+const WORTH := {"hp": 1.0, "def": 2.5, "atk": 2.5, "crit": 2.0, "speed": 2.5, "mana": 0.5, "regen": 6.0, "mend": 8.0, "luck": 3.0, "essence": 1.5,
 	"spell": 2.0, "steal": 6.0}
 
 static func worth(stats: Dictionary) -> float:

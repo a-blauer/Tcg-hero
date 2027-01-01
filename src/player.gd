@@ -123,6 +123,7 @@ const TOOL_FOR := {"wood": "axe", "loot": "axe", "stone": "pick", "ore": "pick",
 const GRIP := {"w_axe": [5.0, 0.0], "w_pick": [5.0, 0.0], "w_sword": [4.5, 0.0], "w_greatsword": [9.0, 4.5], "w_dagger": [3.5, 0.0], "w_crossbow": [5.0, 11.0]}      # where the hands close on each weapon: main, second (0: one-handed)
 const ARM := 5.0                 # length of the upper arm and of the forearm, as drawn (after Looks.scale()). 1.5.1: 5, not 6: the whole arm is as long as a cut reaches, so it is straight at the hit and never stretches past its length
 const HANG := 6.0                # 0.92.0: how far below its shoulder a hanging hand is, before Looks.scale(): seven pixels, as the townsfolk's hands hang
+var sway_f := -1; var sway_now := Vector2.ZERO; var sway_was := Vector2.ZERO      # 2.1.4: how what hangs on your back goes with your shoulders (HoldPose.sway)
 var hand2: Node2D                # the other hand's weapon: the second dagger
 var weapon2: Sprite2D
 var arms_b: Node2D
@@ -757,7 +758,7 @@ func _begin_attack() -> void:
 	atk[1] = float(atk[1]) / haste() * float(G.settings.swing); atk[2] = float(atk[2]) / haste() * float(G.settings.swing)
 	if combo == 0 and not dash_attack and G.has_perk("momentum"): atk[0] = float(atk[0]) * 1.5
 	var finisher := combo == 0 and not dash_attack; var wname: String = G.state.player.weapon
-	atk_wind = (0.085 if (finisher or dash_attack) else 0.05) * {"greatsword": 1.5, "dagger": 0.6}.get(wname, 1.0) / haste() * float(G.settings.swing)
+	atk_wind = (0.085 if (finisher or dash_attack) else 0.05) * {"greatsword": 1.5, "dagger": 0.84}.get(wname, 1.0) / haste() * float(G.settings.swing)
 	arms.fought = 0.0; atk_coef = float(atk[0]); atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false; state = ATTACK; combo_reset = 0.55 + atk_wind + float(atk[1]) + float(atk[2])
 	var half := deg_to_rad(float(atk[5])) * 0.5; var flip := 1.0 if combo % 2 == 1 else -1.0
 	if wname == "dagger": half = maxf(half, 0.95)                    # 1.13.0: a knife cuts right across you, however narrow what it can reach
@@ -1164,6 +1165,8 @@ func _take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}
 			kn.blocked(); blocks += 1; mana -= cost; knock = -to.normalized() * 70.0; Sfx.play("block", 0.8); world.shake = 1.5; empower = max(empower, 0.5)
 			world.puff(position + to.normalized() * 8.0 + Vector2(0, -8), 4, Color("d8f4ff")); return true
 		mana = 0.0; dmg *= 0.6; state = MOVE; world.fx("ring", 5, position + Vector2(0, -9), 0, Color("ff8a7a"), 18.0, 1.6); world.fx("sparkle", 8, position + Vector2(0, -9), 0, Color("ff8a7a"), 16.0)
+	if G.bonus.luck > 0.0 and randf() * 100.0 < G.bonus.luck:             # 2.1.4: luck worn on you: now and then a blow does nothing
+		iframes = 0.5; world.number(position, "Lucky!", Color("ffe08a")); Sfx.play("block", 0.5); world.fx("sparkle", 6, position + Vector2(0, -9), 0, Color("ffe08a"), 14.0); return true
 	dmg *= (1.0 - G.bonus.def / 100.0) * (1.0 - G.skill_v("poise") / 100.0) * (1.0 - G.skill_v("laststand") / 100.0 if hp < G.max_hp() / 3.0 else 1.0) * (1.0 - hold_v / 100.0 if hold_t > 0.0 else 1.0)
 	dmg = kn.guard(dmg, source)
 	if dmg <= 0.0: iframes = 0.65; return true
@@ -1488,9 +1491,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 		elif state == DASH: want = aim.angle() + PI - 0.3 * side                              # trailing behind as you run
 		if hurt_t > 0.0: want = aim.angle() - side * 0.9
 	if sheathed:                                                                              # in the shop the weapon is on your back and your hands are free
-		var bs := 1.0 if row == 0 else -own      # 0.87.0: facing us or away the strap does not follow the pointer from side to side: it stays over the same shoulder
-		h_main = rest_main; hand.position = base + Vector2(-2.0 * bs, -12.0); w_ang = -PI / 2 - 0.55 * bs; in_front = row == 2
-		hand2.position = base + Vector2(2.0 * bs, -12.0); hand2.rotation = -PI / 2 + 0.55 * bs; lz[1] = 1 if row == 2 else -1
+		var bq := HoldPose.slung(self, "greatsword" if wname == "greatsword" else "sword"); h_main = rest_main; w_ang = bq[0]; hand.position = base + (bq[1] as Vector2) + HoldPose.sway(self); long = bq[2]; in_front = bq[3]      # 2.1.4: over the right shoulder, whichever way you turn
 	else:
 		hand.position = h_main
 		if state == MOVE and hurt_t <= 0.0 and buffered <= 0.0 and wname != "dagger":            # at ease a weapon is CARRIED, not pointed: nobody walks about with a sword held out at arm's length
@@ -1508,7 +1509,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	var sh_turn := false; var sh_back := false                                                                      # 0.92.11: the shield seen from behind (its boards, strap and grip, the hand on it)
 	if wname == "sword":                                                                      # the shield is on the other forearm: raised toward the blow when guarding
 		if sheathed:                                                                          # slung on the back: side on, it is on the back's side of the figure and turns with you (0.92.11)
-			shield.position = base + Vector2(-3.0 if row == 0 else -2.0 * own, -11); lz[2] = 1 if row == 2 else -1
+			shield.position = base + HoldPose.spot(self, -1.6, -3.4, 11.0) * Looks.scale() + HoldPose.sway(self); lz[2] = 2 if row == 2 else -2
 		elif state == GUARD:
 			h_off = base + Vector2(0, -11) + aim * 7.5 + Vector2(0, aim.y * -2.0); off_front = aim.y > -0.3; lz[2] = 1 if off_front else -2; sh_back = not off_front
 			if not off_front: h_off.x += 4.0 * signf(s_off.x - base.x + 0.01)                   # 0.92.11: raised ahead of you with your back to us: out to the shield arm's side, where it shows past your head
@@ -1521,12 +1522,11 @@ func _animate(dt: float, inp: Vector2) -> void:
 	if K != 1.0:
 		var hm0 := h_main; var ho0 := h_off
 		h_main = s_main + (h_main - s_main) * K; h_off = s_off + (h_off - s_off) * K
-		if sheathed: hand.position = base + (hand.position - base) * K; hand2.position = base + (hand2.position - base) * K
-		else: hand.position += h_main - hm0; hand2.position += h_off - ho0
+		if not sheathed: hand.position += h_main - hm0; hand2.position += h_off - ho0
 		if not sheathed and wname != "dagger" and float(grip[1]) > 0.0: h_off = h_main + Vector2.from_angle(w_ang) * (float(grip[1]) - float(grip[0]))      # two hands on one weapon: the second stays on it
 		if wname == "sword":
-			if sheathed or state == GUARD: shield.position = base + (shield.position - base) * K
-			else: shield.position += h_off - ho0
+			if state == GUARD: shield.position = base + (shield.position - base) * K
+			elif not sheathed: shield.position += h_off - ho0
 	var hinge := -side if row == 0 else 0.0
 	var out_m := signf(s_main.x - base.x) if row != 0 else -side; var out_o := signf(s_off.x - base.x) if row != 0 else -side      # which way is "away from the body" for each shoulder
 	var arm_front := in_front or row == 1
@@ -1561,7 +1561,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 		elif state == ATTACK and thrust or darting() or state == DASH or (state == CHARGE and charge_by == "hold" and wname != "greatsword"): long = Looks.seen(w_ang)
 		elif state == ATTACK and not atk_full: long = Looks.seen(w_ang, (0.62 if tool == "" else 0.4) * clampf(Vector2.from_angle(w_ang).dot(aim.normalized()), 0.0, 1.0))      # (raised over your head it stands up, and is seen whole)
 		pose_row = Looks.row_of(long, how)
-	elif how != 0: pose_row = Looks.row_of(long, how)
+	elif how != 0 or sheathed: pose_row = Looks.row_of(long, how)
 	var f1 := h_main.round() + Vector2(0.5, 0.5) - hand.position; var f2 := h_off.round() + Vector2(0.5, 0.5) - hand2.position; var loose := sheathed or state == MOVE and (f1.length() > 3.0)
 	Looks.aim_held(hand, weapon, w_ang, how != 2 and edge_over(w_ang, going, row, side, out_m), pose_row, Vector2.INF if loose else f1.limit_length(3.0)); Looks.aim_held(hand2, weapon2, hand2.rotation, edge_over(hand2.rotation, going, row, side, out_o), 0, Vector2.INF if sheathed else f2.limit_length(3.0))      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
 	# 0.92.11: the axe's edge is drawn on one side of its handle, which leads a chop that turns one way and trails one that turns the other;

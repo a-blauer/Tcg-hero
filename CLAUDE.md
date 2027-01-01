@@ -34,11 +34,16 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - Customers are people: each has a way of talking and something they like, and says what fits the moment. Lines are short, dry and kind. Asking for more than they offer is a gamble, read from how they look (`G.haggle_setup`, `haggle_ask`), never free gold.
 - The shop is closed on Saturday and Sunday. What there will be to do then is his to decide.
 - The numbers and words of the cards are his (`HIS_FOLK`, `HIS_SPELLS` in the tests).
+- **A card has one price: what it is worth today** (`G.worth`). Never show two, and never explain the difference.
+- **Nothing you wear touches the shop** (prices, sales, customers). Gear is for fighting.
+- A mix is a mix: no creature more than about a quarter of a batch, never the same one twice running; staff the same (`Buyers.plan`, `G.staff_reprint`).
+- A boss looks like nobody else: no small copies of it among ordinary enemies. Its guards have a look of their own.
+- Whatever can end by a rule (a match after round 20) says so before it does.
 - Gold from fighting stays small: the shop is where money is made. Few pop-ups. No hands or arms at the stations. Story is on hold, and so is the look of the bosses until he has played them.
 - He looks at pictures of the running game. Finished work comes with them.
 
 ## Under the shop
-- `src/dig.gd` (`Dig`: the ground, layers, what a save keeps), `dig_gen.gd` (how a layer lies, from the save's seed), `dig_themes.gd` (all that differs between layers), `dig_rooms.gd` (what stands in each cavern), `dig_life.gd` (who lives there, chests, gates, bosses), `dig_things.gd` (lift, hatch, traders, card players, miners, lodes), `dig_danger.gd` (one danger a layer), `dig_rescue.gd` (people who need help), `dig_build.gd` with `dig_menu.gd` and `dig_shelf.gd` (building), `dig_machines.gd`, `dig_rails.gd`, `dig_lift.gd`, `dig_map.gd`, `dig_trade.gd`, `desk_seeds.gd`, `fights_deep.gd` (the last boss).
+- `src/dig.gd` (`Dig`: the ground, layers, what a save keeps), `dig_gen.gd` (how a layer lies, from the save's seed), `dig_themes.gd` (all that differs between layers), `dig_rooms.gd` (what stands in each cavern), `dig_life.gd` (who lives there, chests, gates, bosses), `dig_things.gd` (lift, hatch, traders, card players, miners, lodes), `dig_danger.gd` (one danger a layer), `dig_rescue.gd` (people who need help), `dig_build.gd` with `dig_menu.gd` and `dig_shelf.gd` (building), `dig_machines.gd` (F picks one up and sets it down: `"also"` in `Town.things`), `dig_rails.gd`, `dig_lift.gd`, `dig_map.gd`, `dig_trade.gd`, `desk_seeds.gd`, `fights_deep.gd` (the last boss).
 - `Dig.st()` is the open layer's part of the save (`G.state.dig` for layer 0, `G.state.dig.layers["n"]` for the rest). The ground itself is never saved, only what was dug, filled, laid, built and taken.
 - **Layer 0 must come out exactly as it always has** (saves): change nothing in `DigGen` that it draws lots for.
 - The lift goes one layer deeper when its lord is beaten and the next travel tool is won (`DigLift.why_not`). `G.state.lift` is how deep it went at once in a shop from before 2.0.0.
@@ -51,7 +56,8 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - `src/hold_pose.gd`: how a thing is held with nothing going on, a table with a row for each way he faces (E SE S SW W NW N NE): `[angle, hand from the shoulder, in front, length seen, how seen]`. How seen: 0 its flat, 1 edge on, 2 carried by a level handle (then the angle is the way the handle points across the ground). `CARRY` blades and wands, `CARRY_LOW` axes and tools, `SHOULDERED` great weapons, `UPRIGHT` staffs.
 - The strips in `assets/actors/w[rz]_*.png` have a column for each of 32 angles and rows for these (`Looks.LEVELS`, `Looks.row_of`), all written by `art_src/art401_turned.py`: run it after drawing any weapon. `Arsenal.EDGE` says which side of the picture an edge is on; in a swing it leads, at rest it is the lower side (`Player.edge_over`).
 - At rest: `Player.draw_arms` and `elbow_at` (the upper arm hangs), `Looks.aim_held` (the handle runs through the fist). Pictures of any weapon from eight sides, standing, walking and in a blow: `dev_tools/holds`.
-- Swings, charged attacks and shots: `src/player.gd` (`_animate`), `src/arms.gd`, `src/arms_more.gd`, `src/hero_shot.gd`. What a blow or shot touches is asked of `HurtShape`, nothing else. After changing numbers: `--peek --only=bench220`; after changing how things hit: `dev_tools/aim.gd` (0% for enemies, 1% for bosses).
+- On the back, in the shop: `HoldPose.SLUNG`, `slung`, `spot`, `sway`: the weapon is placed on the body in the round and drawn as that is seen from each side, so it turns with him. Never one place for several sides.
+- Swings, charged attacks and shots: `src/player.gd` (`_animate`), `src/arms.gd`, `src/arms_more.gd`, `src/hero_shot.gd`. What a blow or shot touches is asked of `HurtShape`, nothing else. After changing numbers: `--peek --only=bench220`; after changing how things hit: `dev_tools/aim.gd` (0% for enemies, 1% for bosses); real fights with each weapon: `dev_tools/weapons.gd`.
 - Enemies' weapons are part of their sheets: `art_src/art400_folk.py` (`hold`, `held_line`: the edge is on the side `E`).
 
 ## Where the rest is

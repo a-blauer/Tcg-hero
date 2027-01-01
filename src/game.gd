@@ -1363,6 +1363,12 @@ func demand(key: String) -> float:
 	## The share of its worth a card fetches today: its trend, pulled down by how much of it has been sold lately.
 	return maxf(DEMAND_FLOOR, trend(key) / (1.0 + glut_of(key)))
 func demand_of(card: Dictionary) -> float: return demand(mkey(card))
+func worth(card: Dictionary) -> int:
+	## 2.1.4: what a card is worth, wherever the game says it: what it sells for in your shop today ("Lets just put the daily market price as their worth- showing both is too much info"). It is
+	## the same number on the card's face, on its tag in the case and at the counter. (card_value is what it would be on an ordinary day: sums and rules go by that, and nothing shows it.)
+	return ticket(card)
+func worth_whole(card: Dictionary) -> int: var q := card.duplicate(); q.erase("worn"); return ticket(q)      # what a worn card would be worth restored
+func worth_if(card: Dictionary, value: float) -> int: return Coin.q(float(ticket(card)) * value / maxf(1.0, float(card_value(card))))      # what it would be worth today if its value were this
 func market_price(card: Dictionary) -> int:
 	## What a card fetches on the market today: its worth times its demand. Its suggested retail price.
 	return Coin.q(float(card_value(card)) * demand_of(card))
@@ -1405,8 +1411,8 @@ func sold_week(key: String) -> int:
 	for x in e.get("w", []).slice(-6): n += int(x)
 	return n
 func price_history(key: String) -> Array:
-	## What a plain copy of this card fetched each of the last seven days, today last.
-	var base := float(card_value(key_card(key))); var e: Dictionary = card_market().get(key, {}); var h: Array = e.get("h", []); var out := []
+	## What a plain copy of this card fetched in your shop each of the last seven days, today last (and today's is what it says it is worth).
+	var base := float(ticket(key_card(key))) / maxf(0.01, demand(key)); var e: Dictionary = card_market().get(key, {}); var h: Array = e.get("h", []); var out := []
 	for i in 7:
 		var d := int(state.day) - 6 + i; var s := 0.0
 		if i == 6: s = glut_of(key)
@@ -1819,7 +1825,7 @@ func remove_card(card: Dictionary) -> void:
 var knacks := {}                # 1.9.0: the powers of the gear that is on (Knacks.awake), by name
 func recalc() -> void:
 	knacks = Knacks.awake()
-	bonus = {"hp": 0.0, "def": 0.0, "atk": 0.0, "mana": 0.0, "regen": 0.0, "mend": 0.0, "speed": 0.0, "crit": 0.0, "steal": 0.0, "gold": 0.0, "essence": 0.0, "spell": 0.0}
+	bonus = {"hp": 0.0, "def": 0.0, "atk": 0.0, "mana": 0.0, "regen": 0.0, "mend": 0.0, "speed": 0.0, "crit": 0.0, "steal": 0.0, "luck": 0.0, "essence": 0.0, "spell": 0.0}
 	if state.is_empty(): return
 	deck_sync()
 	while state.player.deck.size() < deck_size(): state.player.deck.append(0)      # an older deck has more places now (eight until 0.56.0, twenty until 2.1.0)
@@ -1848,7 +1854,7 @@ func recalc() -> void:
 	bonus.mana += float(state.boons.mana); bonus.crit += float(state.boons.crit) + (6.0 if has_relic("barrens") else 0.0)
 	bonus.atk += float(state.boons.atk) + (10.0 if has_study("edge") else 0.0) + (12.0 if has_relic("desert") else 0.0)
 	bonus.speed += (8.0 if has_study("feet") else 0.0) + (10.0 if has_relic("coast") else 0.0)
-	bonus.def = min(bonus.def, 45.0)
+	bonus.def = min(bonus.def, 45.0); bonus.luck = minf(bonus.luck, 30.0)
 
 func deck_size() -> int: return Ring.DECK      # creatures and spells together
 # ---- 0.60.0: a spell or utility card is a card like any other. It is kept with your creature cards (state.cards, marked with "spell"), goes
@@ -2783,13 +2789,13 @@ var _srp_sig := []
 var _srp := ""
 func staff_reprint() -> String:
 	## What staff print when the queue is empty: the card the shop is shortest of (Buyers.plan), up to line_top, a spell at most one time in four. "" if there is
-	## enough of everything customers could buy.
+	## enough of everything customers could buy. 2.1.4: never a third of one creature running, whatever its rarity, while something else sells.
 	if line_top() <= 0 or paper_ready() < 1: return ""
-	var tally: Array = state.get("staff_rp", [0, 0]); var room := 1 if int(tally[1]) * 3 < int(tally[0]) else 0
-	var sig := [line().size(), state.cards.size(), int(state.stats.get("sold", 0)), line_top(), room, state.get("printed", {}).size(), int(state.stats.get("opened", 0)), int(state.day), boosters().size()]
+	var tally: Array = state.get("staff_rp", [0, 0]); var room := 1 if int(tally[1]) * 3 < int(tally[0]) else 0; var was: Array = state.get("staff_was", ["", 0]); var bored: bool = int(was[1]) >= 2
+	var sig := [line().size(), state.cards.size(), int(state.stats.get("sold", 0)), line_top(), room, state.get("printed", {}).size(), int(state.stats.get("opened", 0)), int(state.day), boosters().size(), str(was)]
 	if sig == _srp_sig: return _srp                                    # asked several times a tick: worked out once, and again when something has been sold or made
-	var pick := assorted_plan(1, line_top(), room, true)
-	_srp_sig = sig; _srp = String(pick[0]) if not pick.is_empty() else ""; return _srp
+	var pick := assorted_plan(12 if bored else 1, line_top(), room, true); var other := pick.filter(func(k): return not bored or Buyers.kin(String(k)) != String(was[0]))
+	_srp_sig = sig; _srp = String(other[0]) if not other.is_empty() else (String(pick[0]) if not pick.is_empty() else ""); return _srp
 func _line_free(kind: String, taken: Dictionary) -> Array:
 	return line_machines(kind).filter(func(m): return m.get("on", true) and not taken.has(int(m.uid)))
 func _line_short_pig(mill: Dictionary) -> String:
@@ -2878,7 +2884,7 @@ func line_step(dt: float) -> void:
 			"reprint":
 				var k := staff_reprint()
 				if k != "" and not reprint(k, 1).is_empty():
-					var tl: Array = state.get("staff_rp", [0, 0]); tl[1 if k.begins_with("s:") else 0] = int(tl[1 if k.begins_with("s:") else 0]) + 1; state["staff_rp"] = tl
+					var tl: Array = state.get("staff_rp", [0, 0]); tl[1 if k.begins_with("s:") else 0] = int(tl[1 if k.begins_with("s:") else 0]) + 1; state["staff_rp"] = tl; var wk: Array = state.get("staff_was", ["", 0]); var kn := Buyers.kin(k); state["staff_was"] = [kn, int(wk[1]) + 1 if String(wk[0]) == kn else 1]
 			"ink": grind(b, String(h.get("pig", "")), 0.0, twice(b))
 			"paper":
 				if _line_paper_ok(b):
@@ -5070,17 +5076,7 @@ func decoys(who: Dictionary, n := 2) -> Array:
 func lot_cards(c: Dictionary) -> Array: return ([c.card] if c.has("card") else []) + (c.get("also", []) as Array).map(func(a): return a.card)
 func lot_ticket(c: Dictionary) -> int: return Coin.q(c.get("price", 0)) + also_total(c) + goods_total(c.get("goods", []))      # every ticket added up
 func lot_price(c: Dictionary) -> int: return int(c.lot) if c.has("lot") else lot_ticket(c)
-func lot_worth(c: Dictionary) -> int: return lot_cards(c).reduce(func(n, k): return n + card_value(k), 0) + goods_total(c.get("goods", []))      # what the cards are worth, and the goods at their tickets
-func lot_today(c: Dictionary) -> int: return lot_cards(c).reduce(func(n, k): return n + ticket(k), 0) + goods_total(c.get("goods", []))      # what it all goes for in your shop today (2.1.3)
-func price_why(c: Dictionary) -> String:
-	## 2.1.3: why what they brought goes for less than it is worth today, or for more ("why is the highest haggle price lower than market?"): "lots" or "few" (copies of it you
-	## have sold lately), "slow" (a slow week for it), "low" (your prices are set to Bargain), "hot" (people are after it), "" when it goes for about what it is worth.
-	var w := 0.0; var t := 0.0; var glut := 0.0
-	for k in lot_cards(c): var v := float(card_value(k)); w += v; t += v * demand_of(k); glut += v * glut_of(mkey(k))
-	if w <= 0.0: return ""
-	var d := t / w; glut /= w
-	if d < 0.92: return "slow" if glut < 0.1 else ("lots" if glut >= 0.6 else "few")
-	return "low" if price_tier() == 0 else ("hot" if d > 1.12 else "")
+func lot_worth(c: Dictionary) -> int: return int(c.worth) if c.has("worth") else lot_cards(c).reduce(func(n, k): return n + worth(k), 0) + goods_total(c.get("goods", []))      # what it is all worth today (2.1.4: there is no other price; a friend's game is told it by the host's)
 func lot_words(c: Dictionary) -> String:
 	## What the price is for, said after it: "" for one card.
 	var n := lot_cards(c).size()
@@ -5109,15 +5105,13 @@ func haggle_setup(c: Dictionary) -> void:
 	c["lot"] = Coin.q(float(lot_ticket(c)) * (1.0 + 0.01 * float(prof_level("charisma") - 1))); c["open"] = int(c.lot)      # Charisma: they open a little higher for someone they like dealing with
 	var likes: bool = c.has("card") and (c.get("fond", false) or People.fond(who, c.card))
 	var m: float = maxf(0.0, -0.05 + 0.42 * pow(randf(), 2.4) + (0.05 if c.get("exact", false) else 0.0) + 0.015 * float(hs) + (0.03 if has_study("bargain") else 0.0) + minf(0.03, prosperity() / 2000.0) + (0.05 if likes else 0.0) + perk("silver_tongue"))      # 2.1.2: "Its too easy to upsell the customers on price" (it was 0.06 to 0.28 and more on top: every ask of 16% was taken). Many have next to no room, a few have a lot
-	var under := clampf(float(lot_worth(c) - int(c.lot)), 0.0, float(c.lot) * 0.5) * 0.6 * clampf(m / 0.35, 0.0, 1.0)      # 2.1.3: with an offer under what it is worth, whoever would go higher goes higher still: they know what it is worth
-	c["margin"] = m; c["looks"] = m + randf_range(-0.10, 0.10); c["limit"] = maxi(int(c.lot), Coin.down(float(c.lot) * (1.0 + m) + under + 5.0))      # in whole gold: on a cheap card there may be no room to go up at all
+	c["margin"] = m; c["looks"] = m + randf_range(-0.10, 0.10); c["limit"] = maxi(int(c.lot), Coin.down(float(c.lot) * (1.0 + m) + 5.0))      # in whole gold: on a cheap card there may be no room to go up at all
 	c["pat"] = maxi(1, 2 + (1 if hs >= 3 else 0) + int(perk("patient_ear")) + (1 if kind in ["collector", "patron"] else 0) - (1 if kind == "kid" else 0)); c["pat0"] = int(c.pat)
 func haggle_asks(c: Dictionary) -> Array:
-	## The three prices you can name: 8%, 16% and 30% more than they offer. 2.1.3: with an offer under what it is all worth, the last is never under that ("why is the highest
-	## haggle price lower than market?"), and the first two go a quarter and half of the way there. In whole gold, each at least one piece above the one before.
-	var p := lot_price(c); var way := float(maxi(0, Coin.q(lot_worth(c)) - p)); var out := []
-	for i in 3: out.append(maxi(p + 10 * (1 + i), Coin.q(float(p) + maxf(float(p) * [0.08, 0.16, 0.30][i], minf(way * [0.25, 0.5, 1.0][i], float(p) * [0.15, 0.30, 99.0][i])))))
-	return out
+	## The three prices you can name: 8%, 16% and 30% more than they offer, in whole gold, each at least one piece above the one before, and the last never under what it is all worth today.
+	var p := lot_price(c); var out := []
+	for i in 3: out.append(maxi(p + 10 * (1 + i), Coin.q(float(p) * [1.08, 1.16, 1.30][i])))
+	out[2] = maxi(int(out[2]), Coin.q(lot_worth(c))); return out
 func haggle_mood(c: Dictionary) -> String:
 	## How keen they look: the one clue to how far they would go. 2.1.2: it is only how they look, and a little off either way.
 	var m := float(c.get("looks", c.get("margin", 0.0))); return "keen" if m >= 0.21 else ("interested" if m >= 0.10 else "lukewarm")
@@ -5473,7 +5467,7 @@ func claim_bounty(bo: Dictionary) -> bool:
 
 func shop_mult() -> float:
 	## What a walk-in customer pays, as a share of a card's value. A well-furnished shop charges a little more.
-	return (1.0 + min(0.2, prosperity() / 600.0)) * (1.08 if has_study("bargain") else 1.0) * (1.0 + float(bonus.get("gold", 0.0)) / 100.0)
+	return (1.0 + min(0.2, prosperity() / 600.0)) * (1.08 if has_study("bargain") else 1.0)
 
 var gap_scale := 1.0             # the tests shorten the wait between customers; the game never changes it
 func customer_gap() -> float:

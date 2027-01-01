@@ -104,8 +104,8 @@ static func _rival(win, st: Control) -> void:
 	for k in 3:
 		var y := 95.0 + k * 58.0
 		if k >= stock.size(): var e := CardThumb.new().setup({}, "empty"); e.disabled = true; Desk.put(st, e, Vector2(480, y), Vector2(40, 52)); Desk.words(st, "Sold", Vector2(528, y + 16), 74, "Dim", 14); continue
-		var o: Dictionary = stock[k]; Desk.put(st, CardThumb.new().setup(o.card, "card"), Vector2(480, y), Vector2(40, 52)); var why := "" if G.funds() >= Coin.q(int(o.price)) else "You need %s gold." % Coin.s(int(o.price)); Desk.words(st, "Worth %s" % Coin.s(G.card_value(o.card)), Vector2(526, y + 4), 76, "Light", 13)
-		Desk.key(st, "Buy  %s" % Coin.s(int(o.price)), func(): Sfx.play("coin") if G.buy_rival_card(o) else Sfx.play("error"), Vector2(525, y + 24), Vector2(76, 20), "GoldButton", why, "Worth %s gold in your shop." % Coin.s(G.card_value(o.card)))
+		var o: Dictionary = stock[k]; Desk.put(st, CardThumb.new().setup(o.card, "card"), Vector2(480, y), Vector2(40, 52)); var why := "" if G.funds() >= Coin.q(int(o.price)) else "You need %s gold." % Coin.s(int(o.price)); Desk.words(st, "Worth %s" % Coin.s(G.worth(o.card)), Vector2(526, y + 4), 76, "Light", 13)
+		Desk.key(st, "Buy  %s" % Coin.s(int(o.price)), func(): Sfx.play("coin") if G.buy_rival_card(o) else Sfx.play("error"), Vector2(525, y + 24), Vector2(76, 20), "GoldButton", why, "Worth %s gold in your shop." % Coin.s(G.worth(o.card)))
 	if Foil.all_held() > 0: Desk.key(st, "Open your packs (%d)" % Foil.all_held(), func(): var k := 3 if Foil.held(3) > 0 else (2 if Foil.held(2) > 0 else 1); PackOpen.over(win, k).closed.connect(func(): win.rebuild()), Vector2(480, 278), Vector2(122, 21), "Primary", "", "Packs you have not opened yet.")
 	if not rv.owned: var why := G.can_buy_rival(); Desk.key(st, "Buy everything: %s gold" % Coin.s(DB.RIVAL_PRICE), func(): if G.buy_rival(): Sfx.play("win"), Vector2(204, 278), Vector2(170, 21), "GoldButton", why, "The shop, its stock and Corvin. It pays you every morning."); Desk.words(st, why, Vector2(382, 281), 96 if Foil.all_held() > 0 else 216, "Light", 14)
 
@@ -129,7 +129,7 @@ static func exchange(win, t: Dictionary, sh: Dictionary) -> void:
 	var cur = G.find(t.stock, win.sel); var cv := CardView.new(); Desk.put(st, cv, Vector2(461, 12))
 	if cur == null: cv.face_down = true; Desk.words(st, "Sold out for today", Vector2(457, 246), 144, "Light", 15, HORIZONTAL_ALIGNMENT_CENTER); return
 	cv.show_card(cur); var p := G.buy_price(cur, win.biome, win.fee); var short: int = p - int(G.funds())
-	Desk.words(st, "Worth %s gold in your shop" % Coin.s(G.card_value(cur)), Vector2(457, 241), 144, "Dim", 13, HORIZONTAL_ALIGNMENT_CENTER); Desk.key(st, "Buy for %s gold" % Coin.s(p) if short <= 0 else "You need %s more gold" % Coin.s(short), func(): if G.buy_card(cur, win.biome, win.fee): win.sel = 0; Sfx.play("coin"), Vector2(457, 262), Vector2(144, 27), "Primary", "" if short <= 0 else "Costs %s gold. You have %s." % [Coin.s(p), Coin.s(int(G.funds()))], "Costs %s gold. You have %s." % [Coin.s(p), Coin.s(int(G.funds()))])
+	Desk.words(st, "Worth %s gold in your shop" % Coin.s(G.worth(cur)), Vector2(457, 241), 144, "Dim", 13, HORIZONTAL_ALIGNMENT_CENTER); Desk.key(st, "Buy for %s gold" % Coin.s(p) if short <= 0 else "You need %s more gold" % Coin.s(short), func(): if G.buy_card(cur, win.biome, win.fee): win.sel = 0; Sfx.play("coin"), Vector2(457, 262), Vector2(144, 27), "Primary", "" if short <= 0 else "Costs %s gold. You have %s." % [Coin.s(p), Coin.s(int(G.funds()))], "Costs %s gold. You have %s." % [Coin.s(p), Coin.s(int(G.funds()))])
 
 static func market(win, t: Dictionary, sh: Dictionary) -> void:
 	## The stall: what is for sale today on the table, a slate with what Hesper pays, and your open bag beside it.

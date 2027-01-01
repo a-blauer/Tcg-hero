@@ -85,7 +85,7 @@ class Bristleback extends BossFight:
 		at(1.9, func(): strike(0.3); fissures(3, 1.0, 240.0)); end(3.0, 1.3)
 
 class SlimeKing extends BossFight:
-	## He bounds about and leaves himself all over the floor. Roused, he comes apart into his heirs; at the last he goes up, and comes down as the sky.
+	## He bounds about and leaves himself all over the floor. Roused, he comes apart into his heirs (lumps of himself, no crown on them); at the last he goes up, and comes down as the sky.
 	var heirs: Array = []
 	func setup() -> void: stand = 90.0; strikes_as = "slime"
 	func next() -> void:

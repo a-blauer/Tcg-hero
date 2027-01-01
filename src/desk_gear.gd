@@ -47,7 +47,7 @@ static func _change(s: Control, at: Vector2, w: float, now: Dictionary, was: Dic
 	for p in parts: Desk.words(s, String(p[0]), Vector2(x, at.y), 130, "", fs).add_theme_color_override("font_color", p[1]); x += Desk.wide(String(p[0]), "", fs) + 8.0
 static func _said(k: String, d: int) -> String:
 	var a := ("+%d" % d) if d > 0 else str(d)
-	return {"hp": a + " health", "def": a + "% armor", "atk": a + "% attack", "crit": a + "% critical", "speed": a + "% speed", "mana": a + " mana", "regen": a + " mana regen", "mend": a + " healing", "gold": a + "% sales", "essence": a + "% essence", "steal": a + "% life steal", "spell": a + "% abilities"}.get(k, a + " " + k)
+	return {"hp": a + " health", "def": a + "% armor", "atk": a + "% attack", "crit": a + "% critical", "speed": a + "% speed", "mana": a + " mana", "regen": a + " mana regen", "mend": a + " healing", "luck": a + "% luck", "essence": a + "% essence", "steal": a + "% life steal", "spell": a + "% abilities"}.get(k, a + " " + k)
 
 static func _stuff(s: Control, id: String, n: int, each: int, at: Vector2) -> void:
 	## Something you could make yourself, for gold.

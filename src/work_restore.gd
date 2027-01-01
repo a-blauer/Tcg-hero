@@ -495,7 +495,7 @@ func _process(dt: float) -> void:
 		if float(c[4]) >= ROLL and on_card(c[0], 1.0): crumbs.erase(c)
 	if over and not said_worth and not card_inst.is_empty() and not card_inst.get("worn", false):      # the work is done and the card counted as restored: what it is worth now
 		var ro := G.repair_of(card_inst)                                 # 0.90.0: a customer's card: what they will pay for it
-		said_worth = true; pop("Fee %s" % Coin.s(G.repair_fee(ro)) if not ro.is_empty() else "Now worth %s" % Coin.s(G.card_value(card_inst)), CP + Vector2(CW + 58.0, 20.0), GOLD)
+		said_worth = true; pop("Fee %s" % Coin.s(G.repair_fee(ro)) if not ro.is_empty() else "Now worth %s" % Coin.s(G.worth(card_inst)), CP + Vector2(CW + 58.0, 20.0), GOLD)
 		if card_inst.get("mint", false): pop("Mint", CP + Vector2(CW / 2.0, 70.0), GREEN)
 
 # ------------------------------------------------------------------ drawing

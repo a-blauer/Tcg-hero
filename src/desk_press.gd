@@ -104,7 +104,7 @@ static func _bigger(row: int) -> String:
 # ------------------------------------------------------------------ every proof
 static func _proofs(win, st: Control) -> void:
 	var b: Dictionary = win.b; var es: Array = G.proofs(); var worth := 0; var sel = null
-	for e in es: worth += G.card_value(e.c); sel = e if int(e.c.uid) == int(win.proof_sel) else sel
+	for e in es: worth += G.worth(e.c); sel = e if int(e.c.uid) == int(win.proof_sel) else sel
 	if sel == null and not es.is_empty(): sel = es[0]; win.proof_sel = int(es[0].c.uid)
 	Desk.words(st, "Waiting to be printed: %d" % es.size(), Vector2(14, 29), 240, "LightStrong", 15); Desk.words(st, "worth about %s gold" % Coin.s(worth) if not es.is_empty() else "", Vector2(260, 30), 178, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT)
 	var sc := drying(st, es, 9, 3, 47.0, Vector2(10, 50), Vector2(430, 194), func(e, i):
@@ -116,7 +116,7 @@ static func _proofs(win, st: Control) -> void:
 		Desk.words(st, "Cards print in this order, from the top left.", Vector2(14, 252), 420, "CaptionLight", 13); var gh := CardView.new(); gh.face_down = true; gh.modulate = Color(1, 1, 1, 0.22); Desk.put(st, gh, Vector2(461, 28)); Desk.text(st, "Pick cards on the Choose cards page.", Vector2(476, 104), 106, "Light", 14, 5, HORIZONTAL_ALIGNMENT_CENTER); return
 	win.keep_scroll(sc, floorf(es.find(sel) / 9.0) * LINE_H - 60.0, "proofs"); var at := es.find(sel) + 1; var first: bool = sel.get("first", false); var need := G.ink_cost(sel.c, b)
 	Desk.words(st, "Number %d in line. To print it: %s." % [at, G.cost_words(need).to_lower()], Vector2(14, 252), 424, "Light" if G.can_pay(need) else "Dim", 13)
-	var cv := CardView.new(); Desk.put(st, cv, Vector2(461, 28)); cv.show_card(sel.c); Desk.words(st, "%s gold" % Coin.s(G.card_value(sel.c)), Vector2(457, 255), 60, "LightStrong", 14)
+	var cv := CardView.new(); Desk.put(st, cv, Vector2(461, 28)); cv.show_card(sel.c); Desk.words(st, "%s gold" % Coin.s(G.worth(sel.c)), Vector2(457, 255), 60, "LightStrong", 14)
 	Desk.key(st, "Later" if first else "First", func(): G.proof_first(sel); win.rebuild(), Vector2(514, 255), Vector2(42, 20), "Small" if first else "GoldButton", "", "Number %d of %d. %s" % [at, es.size(), "Return it to its place in line." if first else "Print it on the next sheet."])
 	Desk.key(st, "Remove", func(): if G.unqueue(sel): Sfx.play("paper", 0.6); win.proof_sel = 0; win.rebuild(), Vector2(559, 255), Vector2(45, 20), "Small", "", "Take it out of the queue. You get the paper back.")
 

@@ -2,7 +2,7 @@ class_name GearUI
 ## Weapons and armor in the menus: what each piece is, its picture, its tile, and the hero as they stand. (The Hero page is BookHero; things
 ## are equipped from the Bag.)
 const SLOTS := ["weapon", "head", "body", "hands", "feet", "charm"]
-const STAT_LABEL := {"hp": "Health", "def": "Defense %", "atk": "Attack %", "crit": "Critical %", "speed": "Speed %", "mana": "Mana", "regen": "Mana regen", "gold": "Sales %", "essence": "Essence %", "steal": "Life steal %", "spell": "Abilities %", "mend": "Healing"}
+const STAT_LABEL := {"hp": "Health", "def": "Defense %", "atk": "Attack %", "crit": "Critical %", "speed": "Speed %", "mana": "Mana", "regen": "Mana regen", "luck": "Luck %", "essence": "Essence %", "steal": "Life steal %", "spell": "Abilities %", "mend": "Healing"}
 const SLOT_NAME := {"weapon": "Weapon", "head": "Head", "body": "Body", "hands": "Hands", "feet": "Feet", "charm": "Charm"}
 
 static func is_gear(id: String) -> bool:

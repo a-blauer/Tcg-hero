@@ -37,7 +37,7 @@ static func _letter(win, st: Control, o: Dictionary) -> void:
 	Desk.words(c, String(o.who), Vector2(12, 6), 160, "Title", 18); Desk.words(c, _days(o), Vector2(176, 10), 76, "Red" if last else "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(c, Vector2(12, 28), 240)
 	Desk.text(c, "\"%s\"" % (["Do you have a %s?", "I am looking for a %s.", "I would love to own a %s."][int(o.uid) % 3] % _wants(o)), Vector2(12, 32), 240, "", 14, 2)
 	var y := 60.0
-	for r in [["gold", "Market price today", "%s gold" % Coin.s(int(op[0]))], ["gold", "Tip of %d%%" % int(round(G.tip_share(o) * 100.0)), "%s gold" % Coin.s(int(op[1]))], ["star", "Reputation", "+%d" % int(o.rep)]]:
+	for r in [["gold", "For the card", "%s gold" % Coin.s(int(op[0]))], ["gold", "Tip of %d%%" % int(round(G.tip_share(o) * 100.0)), "%s gold" % Coin.s(int(op[1]))], ["star", "Reputation", "+%d" % int(o.rep)]]:
 		Desk.icon(c, String(r[0]), Vector2(11, y)); Desk.words(c, String(r[1]), Vector2(30, y), 130, "Soft", 14); Desk.words(c, String(r[2]), Vector2(160, y), 92, "Strong", 14, HORIZONTAL_ALIGNMENT_RIGHT); y += 17.0
 	if have == null: Desk.words(c, "You have no spare copy", Vector2(12, 117), 146, "Red", 13)
 	Desk.key(c, "Fill the order", func(): Sfx.play("coin") if G.fill_order(o) else Sfx.play("error"), Vector2(-9, 113), Vector2(96, 22), "GoldButton", "" if have != null else "You have no spare copy. Cards in your deck or gallery do not count.", "Uses your cheapest matching %s." % String(DB.species[o.sp].name))
@@ -124,12 +124,12 @@ static func auction(win) -> void:
 static func _bids(win, st: Control, c: Dictionary, put_up: Callable, full: bool) -> void:
 	var s := Control.new(); Desk.put(st, s, Vector2(138, 24), Vector2(256, 122))
 	if c.is_empty():
-		Desk.words(s, "Nothing to sell yet", Vector2(8, 5), 240, "LightStrong", 16); Desk.text(s, "Put up a spare card. Collectors bid on it all day, and the highest bid wins overnight.", Vector2(8, 26), 240, "Light", 14); Desk.text(s, "It can sell for far more than the market price.", Vector2(8, 74), 240, "LightWarn", 14); return
+		Desk.words(s, "Nothing to sell yet", Vector2(8, 5), 240, "LightStrong", 16); Desk.text(s, "Put up a spare card. Collectors bid on it all day, and the highest bid wins overnight.", Vector2(8, 26), 240, "Light", 14); Desk.text(s, "It can sell for far more than it is worth.", Vector2(8, 74), 240, "LightWarn", 14); return
 	var lot: bool = c.get("lot", false); var rg: Array = G.lot_range(c); var price := G.market_price(c)
 	Desk.words(s, G.inst_name(c), Vector2(6, 3), 150, "LightStrong", 15)
 	Desk.key(s, "Take it down" if lot else "Put it up", func(): put_up.call(c), Vector2(-3, 3), Vector2(76, 19), "Ghost" if lot else "GoldButton", "" if lot or not full else "Every place is taken tonight. Take a lot down first.", "Take it out of tonight's auction." if lot else "Auction it tonight. The highest bidder gets it.")
 	var ch := Desk.paint(s, Vector2(4, 25), Vector2(248, 66), func(ci): _chart(ci, c, rg, price), "Bids climb all day toward its lowest price. About 1 in %d sells for up to %s gold." % [int(round(1.0 / float(G.LOT_WAR[0]))), Coin.s(rg[2])]); win.live.append(func(): ch.queue_redraw())
-	var bids := G.lot_bids(c); var said := "Not up for auction. The market pays %s today." % Coin.s(price)
+	var bids := G.lot_bids(c); var said := "Not up for auction. It is worth %s today." % Coin.s(G.worth(c))
 	if lot: said = "No bids yet." if bids.is_empty() else "Highest bid: %s gold%s" % [Coin.s(bids[-1][1]), ("" if (bids[-1][2] as Dictionary).is_empty() else ", from " + G.who_name(bids[-1][2], String(bids[-1][2].kind)).replace("A ", "a "))]
 	Desk.words(s, said, Vector2(6, 91), 244, "Dim" if not lot else "Light", 13); Desk.words(s, "Sells tonight for %s to %s gold" % [Coin.s(rg[0]), Coin.s(rg[1])], Vector2(6, 105), 244, "LightWarn", 14)
 static func _chart(ci: Control, c: Dictionary, rg: Array, price: int) -> void:
@@ -169,11 +169,11 @@ static func _sold(st: Control) -> void:
 static func grading(win) -> void:
 	## The card picked lies on the velvet under the glass. The sheet beside it has the five grades: how likely each is, and what this card would be worth with it.
 	var st := Desk.page(win, "grading"); var have := G.count("moonsilver"); var cards: Array = G.state.cards.filter(func(c): return int(c.get("slab", 0)) == 0 and not c.has("spell"))
-	cards.sort_custom(func(x, y): return G.card_value(x) > G.card_value(y)); var c := pick_of(cards, int(win.tray_sel)); var now := G.card_value(c) if not c.is_empty() else 0; var odds := G.slab_odds(c); var mean := 0.0
+	cards.sort_custom(func(x, y): return G.card_value(x) > G.card_value(y)); var c := pick_of(cards, int(win.tray_sel)); var now := G.worth(c) if not c.is_empty() else 0; var odds := G.slab_odds(c); var mean := 0.0
 	if c.is_empty(): Desk.hole(st).position = Vector2(54, 62)
 	else: Desk.card(st, c, Vector2(9, 13)); Desk.pic(st, Desk.tex("lens"), Vector2(106, 112))
 	for k in 5:
-		var g := 6 + k; var x := 162.0 + k * 87.0; var o := float(odds.get(g, 0.0)); var w := G.slab_worth(c, g) if not c.is_empty() else 0; mean += o * w; var times := float(DB.SLAB[g])
+		var g := 6 + k; var x := 162.0 + k * 87.0; var o := float(odds.get(g, 0.0)); var w := G.worth_if(c, G.slab_worth(c, g)) if not c.is_empty() else 0; mean += o * w; var times := float(DB.SLAB[g])
 		Desk.paint(st, Vector2(x + 22, 15), Vector2(40, 23), func(ci): ci.draw_rect(Rect2(0, 0, 40, 23), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 38, 21), Color("d0deff") if o > 0.0 else Color("b9b4b0")); ci.draw_rect(Rect2(1, 1, 38, 1), Color.WHITE); ci.draw_rect(Rect2(3, 18, 34, 2), DB.RARITY_COL[k]); Desk.draw_words(ci, str(g), Vector2(0, -1), 40, 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER, true))
 		Desk.words(st, "%d%% chance" % int(round(o * 100.0)) if o > 0.0 else "Never", Vector2(x, 41), 83, "" if o > 0.0 else "Soft", 13, HORIZONTAL_ALIGNMENT_CENTER); Desk.bar(st, o / 0.7, Vector2(x + 10, 57), 63, 6)
 		if c.is_empty(): Desk.words(st, "x%s" % str(times), Vector2(x, 72), 83, "Strong", 16, HORIZONTAL_ALIGNMENT_CENTER); continue
@@ -245,7 +245,7 @@ static func _repair(win, st: Control, c: Control, o: Dictionary) -> void:
 		var q := o.duplicate(); q["grade"] = g; var on: bool = stage != "in" and clampi(int(o.get("grade", 1)), 0, 2) == g; Desk.box(c, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0, UIKit.BRASS if on else Color(0, 0, 0, 0)), Vector2(x, 92), Vector2(92, 38))
 		Desk.words(c, ["Rough work", "Good work", "Mint work"][g], Vector2(x + 6, 94), 80, "Strong" if on else "Soft", 13, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(c, "%s gold" % Coin.s(G.repair_fee(q)), Vector2(x + 6, 109), 80, "Strong" if stage == "in" or on else "Soft", 15, HORIZONTAL_ALIGNMENT_CENTER); x += 96.0
 	Desk.words(c, "Each day late takes %d%% off." % int(G.REPAIR_LATE * 100.0), Vector2(12, 132), 280, "Caption", 12)
-	Desk.words(c, "Worth %s gold%s" % [Coin.s(G.card_value(o.card)), ", %s once restored" % Coin.s(G.full_value(o.card)) if o.card.get("worn", false) else ""], Vector2(284, 64), 170, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	Desk.words(c, "Worth %s gold%s" % [Coin.s(G.worth(o.card)), ", %s once restored" % Coin.s(G.worth_whole(o.card)) if o.card.get("worn", false) else ""], Vector2(284, 64), 170, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT)
 	if stage == "in": var t: Dictionary = win._table(); Desk.key(c, "Restore", func(): Jobs.open(win.hud, t, Jobs.restore(t, o.card)), Vector2(-14, 98), Vector2(118, 26), "GoldButton", fix_why(win), "Restore it at the bench. Uses 1 gel and 1 paper.")
 	elif stage == "done": Desk.key(c, "Mail back", func(): G.mail_repair(o); Sfx.play("paper", 0.6), Vector2(-14, 98), Vector2(118, 26), "GoldButton", "", "They come in to pay the day after.")
 	else: Desk.pic(c, Desk.tex("env"), Vector2(360, 94)); Desk.pic(c, Desk.tex("wax_green"), Vector2(378, 104))
@@ -315,8 +315,8 @@ static func cellar(win) -> void:
 	Desk.scroll(st, gr, Vector2(13, 204), Vector2(362, 66)); var n := Desk.sheet(st, "note", Vector2(384, 185), Vector2(214, 85))
 	var step := int(round(G.vintage({"laid": 1}) * 100.0)); var most := G.cellar_most()
 	if c.is_empty(): Desk.text(n, "Cards gain %d%% every night they spend here. They keep it when you bring them back up." % step, Vector2(12, 8), 190, "", 14); return
-	var laid := int(c.get("laid", 0)); var stored: bool = c.get("cellar", false); var base := float(G.card_value(c)) / (1.0 + G.vintage(c))
-	Desk.words(n, "%s gold now" % Coin.s(G.card_value(c)), Vector2(12, 6), 96, "Strong", 15); Desk.words(n, "%s at best" % Coin.s(base * (1.0 + G.vintage({"laid": most}))), Vector2(12, 23), 96, "Green", 13); Desk.words(n, "Full" if laid >= most else "in %d night%s" % [most - laid, "" if most - laid == 1 else "s"], Vector2(12, 37), 96, "Soft", 12)
+	var laid := int(c.get("laid", 0)); var stored: bool = c.get("cellar", false); var base := float(G.worth(c)) / (1.0 + G.vintage(c))
+	Desk.words(n, "%s gold now" % Coin.s(G.worth(c)), Vector2(12, 6), 96, "Strong", 15); Desk.words(n, "%s at best" % Coin.s(base * (1.0 + G.vintage({"laid": most}))), Vector2(12, 23), 96, "Green", 13); Desk.words(n, "Full" if laid >= most else "in %d night%s" % [most - laid, "" if most - laid == 1 else "s"], Vector2(12, 37), 96, "Soft", 12)
 	Desk.paint(n, Vector2(110, 8), Vector2(92, 46), func(ci):              # its value from the first night to the last, and where it is now
 		ci.draw_rect(Rect2(0, 45, 92, 1), UIKit.INK_SOFT); ci.draw_rect(Rect2(0, 0, 1, 46), UIKit.INK_SOFT)
 		for t in most: var a := Vector2(2 + 88.0 * t / most, 43 - 38.0 * (t + 1) / most).round(); ci.draw_rect(Rect2(a, Vector2(maxf(1.0, floorf(88.0 / most) - 1.0), 44 - a.y)), UIKit.BRASS if t < laid else Color("d8c08e")), "Its value, night by night: %d%% more each night, up to %d%%." % [step, step * most])
@@ -352,10 +352,10 @@ static func tradein(win) -> void:
 			if k < room: Desk.words(st, "Nobody here", Vector2(x + 10, 150), 126, "Dim", 15, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(st, "New sellers come every morning.", Vector2(x + 14, 170), 118, "CaptionLight", 12, 0, HORIZONTAL_ALIGNMENT_CENTER); continue
 			Desk.pic(st, Desk.tex("shutter"), Vector2(x + 1, 0)); Desk.words(st, "Closed", Vector2(x + 41, 25), 62, "Strong", 14, HORIZONTAL_ALIGNMENT_CENTER); var t := UIKit.smooth(DB.fixture_tex("trade_counter", 0, k), 2)      # the model that opens it
 			Desk.pic(st, t, Vector2(x + 73 - floorf(t.get_width() / 2.0), 196 - t.get_height()), Color(0.52, 0.46, 0.5)); Desk.text(st, "The %s model\nopens this window" % String(DB.MODEL_WORDS[k]), Vector2(x + 10, 206), 126, "Dim", 14, 0, HORIZONTAL_ALIGNMENT_CENTER); continue
-		var o: Dictionary = os[k]; var c: Dictionary = o.card; var h := absi(hash([int(o.uid), "seller"])); var worth := G.card_value(c); Desk.person(st, h % DB.TOWNSFOLK.size(), float(h % 97) / 97.0, Vector2(x + 41, 1), true); Desk.card(st, c, Vector2(x + 24, 57))
+		var o: Dictionary = os[k]; var c: Dictionary = o.card; var h := absi(hash([int(o.uid), "seller"])); var worth := G.worth(c); Desk.person(st, h % DB.TOWNSFOLK.size(), float(h % 97) / 97.0, Vector2(x + 41, 1), true); Desk.card(st, c, Vector2(x + 24, 57))
 		var far: bool = not G.town(String(o.isle)).found; var new_: bool = not G.discovered(String(c.sp), int(c.v)); var tag := "New to you" if new_ else ("Not reached yet" if far else String(DB.biome_info(String(o.isle)).name)); Desk.words(st, tag, Vector2(x + 8, 212), 130, "LightWarn" if new_ or far else "Dim", 13, HORIZONTAL_ALIGNMENT_CENTER).tooltip_text = "From %s." % String(DB.biome_info(String(o.isle)).name)
 		Desk.words(st, "Worth %s gold" % Coin.s(worth), Vector2(x + 8, 226), 130, "Light", 14, HORIZONTAL_ALIGNMENT_CENTER)
-		Desk.key(st, "Buy for %s" % Coin.s(int(o.ask)), func(): Sfx.play("coin") if G.buy_trade_in(o) else Sfx.play("error"), Vector2(x + 22, 243), Vector2(102, 22), "GoldButton", "You do not have enough gold." if G.funds() < Coin.q(int(o.ask)) else "", "%s gold less than it is worth. It goes with your spare cards." % Coin.s(worth - int(o.ask)))
+		Desk.key(st, "Buy for %s" % Coin.s(int(o.ask)), func(): Sfx.play("coin") if G.buy_trade_in(o) else Sfx.play("error"), Vector2(x + 22, 243), Vector2(102, 22), "GoldButton", "You do not have enough gold." if G.funds() < Coin.q(int(o.ask)) else "", ("%s gold less than it is worth." % Coin.s(worth - int(o.ask)) if worth > int(o.ask) else "You have sold many of these lately, so it is worth less today.") + " It goes with your spare cards.")
 
 # ================================================================== the Deck Table
 static func decks(win) -> void:

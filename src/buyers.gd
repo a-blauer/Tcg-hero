@@ -130,14 +130,16 @@ static func mix(pool: Array, n: int) -> Array:
 
 # ------------------------------------------------------------------ what to print next
 static func _mult() -> float: return G.shop_mult() * float(DB.PRICE_TIERS[G.price_tier()][1]) * G.rank_price()
+const MIX_MOST := 0.25            # 2.1.4: of a mix, how much may be one creature, all its rarities together (two at least; half as much again as an even share in a shop that knows only a few)
 static func plan(n: int, top := 5, spells := -1, enough := false) -> Array:
 	## Up to n cards worth printing now, as market keys: what the next customers would take. A day and a half of them (DAYS) are thought up, tastes, budgets and all (the
 	## same ones all day, so the answer holds still); each has first pick of what is made and not sold yet, and whoever finds nothing there wants the best card
 	## they like and can pay for. Out of all that is wanted, n are drawn, the dearer the likelier. When more is asked for than they want, the next days' customers
 	## are thought up too. top: the rarest it may choose (1 Common to 5 Mythic). spells: how many may be spells, a quarter of the run if not given. enough (the
 	## staff): stop when the shop has what it can sell.
+	## 2.1.4: a mix is a mix: once a quarter of it is one creature, those who wanted it choose something else ("my worker printed 7 archive serpents in a row": a mix of ten could be seven of them).
 	if spells < 0: spells = int(floor(float(n) * G.ASSORTED_SPELLS))
-	var left := G.unsold(); var m := _mult(); var cands := []; var stock := []; var want := []; var r := _crowd_rng()
+	var left := G.unsold(); var m := _mult(); var cands := []; var stock := []; var r := _crowd_rng()
 	for k in left:
 		var c0 := G.key_card(String(k)); var sw := G.sale_weight(c0); var d0 := {"worth": float(G.card_value(c0)) * m, "t": G.trend(String(k)), "s": G.glut_of(String(k))}
 		for q in int(left[k]): stock.append({"v": _now(d0), "c": c0}); d0.s = float(d0.s) + sw      # each copy for a little less than the one before, as they will go
@@ -146,13 +148,16 @@ static func plan(n: int, top := 5, spells := -1, enough := false) -> Array:
 		if int(c.v) + 1 > top or (c.has("spell") and spells <= 0) or (enough and G.staff_enough(String(k), int(left.get(String(k), 0)))): continue
 		var d := {"k": String(k), "worth": float(G.card_value(c)) * m, "t": G.trend(String(k)), "s": G.glut_of(String(k)) + float(left.get(String(k), 0)) * G.sale_weight(c), "w": G.sale_weight(c), "sp": c.has("spell"), "c": c, "n": int(left.get(String(k), 0))}; d["v"] = _now(d); cands.append(d)
 	if cands.is_empty() or n <= 0: return []
-	stock.sort_custom(func(a, c): return a.v > c.v); cands.sort_custom(func(a, c): return a.v > c.v); var people := maxi(4, int(G.customers_per_day() * DAYS))
+	stock.sort_custom(func(a, c): return a.v > c.v); cands.sort_custom(func(a, c): return a.v > c.v); var people := maxi(4, int(G.customers_per_day() * DAYS)); var most := G.STAFF_KEEP if enough else 1 << 30
+	var kinds := {}; for d in cands: if not d.sp: kinds[kin(String(d.k))] = true
+	var cap := 1 << 30 if enough or n < 3 else maxi(2, ceili(n * maxf(MIX_MOST, 1.5 / maxf(1.0, kinds.size())))); var has := {}; var out := []; var draw := RandomNumberGenerator.new(); draw.seed = hash([int(G.state.day), int(G.state.stats.get("made", 0)), int(G.state.stats.pressed), "draw"])
 	for round_i in 1 if enough else 12:
-		if round_i > 0 and want.size() >= n: break
+		if out.size() >= n: break
+		var want := []
 		for who in crowd(r, people):
 			var purse := int(who[2]); var then := -1
 			for q in int(who[3]):
-				var most := G.STAFF_KEEP if enough else 1 << 30; var at := _first(stock, purse, who, then, false); var to := _first(cands, purse, who, then, false, most) if at < 0 else -1
+				var at := _first(stock, purse, who, then, false); var to := _first(cands, purse, who, then, false, most) if at < 0 else -1
 				if at < 0 and to < 0: at = _first(stock, purse, who, then)      # 2.1.0: what they take instead is made already
 				if at >= 0: purse -= int(stock[at].v); then = rarity(stock[at].c, String(who[0])); stock.remove_at(at); continue
 				if to < 0: to = _first(cands, purse, who, then, true, most)
@@ -160,31 +165,42 @@ static func plan(n: int, top := 5, spells := -1, enough := false) -> Array:
 				var d: Dictionary = cands[to]; want.append([String(d.k), int(d.v), bool(d.sp)]); then = rarity(d.c, String(who[0])); purse -= int(d.v); d.n = int(d.n) + 1; d.s = float(d.s) + float(d.w); d.v = _now(d)
 				while to + 1 < cands.size() and int(cands[to + 1].v) > int(d.v): cands[to] = cands[to + 1]; to += 1      # its price has come down a little: it moves back in the line
 				cands[to] = d
-	var out := []; var quota := spells; r.seed = hash([int(G.state.day), int(G.state.stats.get("made", 0)), int(G.state.stats.pressed), "draw"])
-	while out.size() < n and not want.is_empty():
-		var total := 0.0
-		for w in want: total += sqrt(float(w[1]))
-		var at := want.size() - 1; var x := r.randf() * total
-		for y in want.size():
-			x -= sqrt(float(want[y][1]))
-			if x <= 0.0: at = y; break
-		var w: Array = want.pop_at(at)
-		if w[2]:
-			if spells <= 0: continue
-			spells -= 1
-		out.append(w[0])
-	if out.size() < n and quota > 0 and spells <= 0 and not enough: out.append_array(plan(n - out.size(), top, 0))      # 2.1.0: more spells were wanted than belong in one run: creatures in their place (a new shop's run came out half as long as asked)
-	return out if enough or n < 3 else _varied(out, cands, ceili(n * 0.6), spells)
-static func _varied(out: Array, cands: Array, most: int, spells: int) -> Array:
-	## A mix is a mix: never more than three in five of the same card, while you know another one to print. (A new shop knows three cards, and its first five were all the dearest.)
-	var has := {}; var keep := []
-	for k in out: if int(has.get(k, 0)) < most: has[k] = int(has.get(k, 0)) + 1; keep.append(k)
-	for i in out.size() - keep.size():
-		var best := ""; var least := most
-		for c in cands: if int(has.get(c.k, 0)) < least and (not c.sp or spells > 0): best = String(c.k); least = int(has.get(c.k, 0))
-		if best == "": best = String(out[0])
-		has[best] = int(has.get(best, 0)) + 1; keep.append(best)
-	return keep
+		while out.size() < n and not want.is_empty():
+			var total := 0.0
+			for w in want: total += sqrt(float(w[1]))
+			var at := want.size() - 1; var x := draw.randf() * total
+			for y in want.size():
+				x -= sqrt(float(want[y][1]))
+				if x <= 0.0: at = y; break
+			var w: Array = want.pop_at(at); var who_ := kin(String(w[0]))
+			if int(has.get(who_, 0)) >= cap or (w[2] and spells <= 0): continue
+			if w[2]: spells -= 1
+			has[who_] = int(has.get(who_, 0)) + 1; out.append(w[0])
+		if out.size() < n and not enough: cands = cands.filter(func(d): return int(has.get(kin(String(d.k)), 0)) < cap and (spells > 0 or not d.sp))      # there is enough of those in it: the next ones are shown the rest
+		if cands.is_empty(): break
+	if enough or n < 3: return out
+	return _apart(_filled(out, n, has, spells))
+static func kin(key: String) -> String: return key if key.begins_with("s:") else key.get_slice(":", 0)      # the creature on a card, whatever its rarity; or the spell
+static func _filled(out: Array, n: int, has: Dictionary, spells: int) -> Array:
+	## What the customers leave open goes to whatever there are fewest of, the cheapest first. (A new shop knows three cards, and a quarter of ten is not enough of each.)
+	var all: Array = G.reprint_forms().map(func(k): return [String(k), G.card_value(G.key_card(String(k)))]).filter(func(q): return not String(q[0]).begins_with("s:") or spells > 0); all.sort_custom(func(a, c): return a[1] < c[1])
+	while out.size() < n and not all.is_empty():
+		var best := ""; var least := 1 << 30
+		for q in all: if int(has.get(kin(q[0]), 0)) < least and (spells > 0 or not String(q[0]).begins_with("s:")): best = q[0]; least = int(has.get(kin(q[0]), 0))
+		if best == "": break
+		if best.begins_with("s:"): spells -= 1
+		has[kin(best)] = least + 1; out.append(best)
+	return out
+static func _apart(from: Array) -> Array:
+	## The same cards in an order that keeps one creature apart from itself: the press prints them as they come.
+	var heaps := {}; var out := []
+	for k in from: heaps.get_or_add(kin(String(k)), []).append(k)
+	while out.size() < from.size():
+		var was := kin(String(out[-1])) if not out.is_empty() else ""; var best := ""
+		for q in heaps: if not (heaps[q] as Array).is_empty() and q != was and (best == "" or (heaps[q] as Array).size() > (heaps[best] as Array).size()): best = q
+		if best == "": best = was
+		out.append((heaps[best] as Array).pop_front())
+	return out
 static func _now(d: Dictionary) -> int: return int(float(d.worth) * maxf(G.DEMAND_FLOOR, float(d.t) / (1.0 + float(d.s))))
 
 # ------------------------------------------------------------------ while you are out

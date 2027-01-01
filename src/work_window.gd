@@ -136,6 +136,7 @@ func _side() -> void:
 	if runs > 0: _so_far()
 	side.add_child(UIKit.spacer(0, 1))
 	if out:
+		if game.runs_on and game.hint != "All done.": game.hint = "All done."; game.queue_redraw()      # 2.1.4: a machine that runs on went on saying what to do next with nothing left to do
 		if not job.get("own", false): side.add_child(UIKit.note("You are out of materials." if not job.has("can") else "Nothing left to work on.", "LightWarn"))      # (a piece of gear is one job, and it is done)
 		side.add_child(UIKit.button("Done", func(): hud.close_window(), "Primary"))
 	else:
@@ -177,7 +178,7 @@ func _so_far() -> void:
 		var full := String(said[-1]).left(1).to_upper() + String(said[-1]).substr(1) + "."; var ml := UIKit.label(full, "Light", true); ml.max_lines_visible = 3; side.add_child(ml)
 	if not cut.is_empty():
 		var sheet := Control.new(); sheet.custom_minimum_size = Vector2(172, ceili(mini(cut.size(), 12) / 6.0) * 28.0); sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE; side.add_child(sheet)
-		for ci in mini(cut.size(), 12): Desk.card_bit(sheet, Vector2((ci % 6) * 29, (ci / 6) * 28), cut[ci], "%s %s, worth %s gold" % [String(DB.QUALITY[clampi(int(cut[ci].get("q", 3)), 1, 5)]), G.inst_name(cut[ci]), Coin.s(G.card_value(cut[ci]))])
+		for ci in mini(cut.size(), 12): Desk.card_bit(sheet, Vector2((ci % 6) * 29, (ci / 6) * 28), cut[ci], "%s %s, worth %s gold" % [String(DB.QUALITY[clampi(int(cut[ci].get("q", 3)), 1, 5)]), G.inst_name(cut[ci]), Coin.s(G.worth(cut[ci]))])
 	var pips := HBoxContainer.new(); pips.add_theme_constant_override("separation", 2)
 	for gi in grades.slice(maxi(0, grades.size() - 18)):
 		var d := ColorRect.new(); d.custom_minimum_size = Vector2(7, 5); d.color = [WorkGame.P("cloth_red", 3), WorkGame.P("brass", 4), WorkGame.P("leaf", 4)][int(gi)]; d.tooltip_text = String(GRADES[int(gi)][0]); d.mouse_filter = Control.MOUSE_FILTER_STOP; pips.add_child(d)

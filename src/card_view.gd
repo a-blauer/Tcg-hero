@@ -173,7 +173,7 @@ func _draw() -> void:
 	var footc := LIGHT if full else Color("146169")
 	draw_texture(DB.icon("boot"), Vector2(6, 204)); draw_string(f, Vector2(23, 217), str(st.spd), HORIZONTAL_ALIGNMENT_LEFT, 20, 16, Color("94c5bc") if full else Color("146169"))
 	if card.has("grade"):
-		var worth := Coin.s(G.card_value(card))
+		var worth := Coin.s(G.worth(card))                           # 2.1.4: what it sells for today
 		draw_string(f, Vector2(9, 217), worth, HORIZONTAL_ALIGNMENT_RIGHT, 106, 16, Color("fec665") if full else Color("9d6c0b")); draw_texture(DB.icon("gold"), Vector2(116, 205))
 	var ft := foot(card)
 	if ft.word != "": draw_string(f, Vector2(43, 217), ft.word, HORIZONTAL_ALIGNMENT_CENTER, ft.w, ft.size, footc)
@@ -184,7 +184,7 @@ func _draw() -> void:
 static func foot(c: Dictionary) -> Dictionary:
 	## The word at the foot of a card, between its speed and its worth: {word, w: the room it has, size, r: where it falls}.
 	var f: Font = DB.fonts["Jersey10-Regular"]; var word := made_word(c); var vx := 126.0
-	if c.has("grade"): vx = 113.0 - f.get_string_size(Coin.s(G.card_value(c)), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	if c.has("grade"): vx = 113.0 - f.get_string_size(Coin.s(G.worth(c)), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	var w := vx - 44.0; var sz := fit(f, word, w, [16, 15, 14, 13, 12, 11, 10, 9]); var ww := minf(w, ceilf(f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x))
 	return {"word": word, "w": w, "size": sz, "r": Rect2(roundf(43.0 + (w - ww) / 2.0) - 2.0, 205.0, ww + 4.0, 14.0)}
 static func made_says(c: Dictionary) -> Array:

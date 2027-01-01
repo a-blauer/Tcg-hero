@@ -96,7 +96,7 @@ static func _spells(win, st: Control) -> void:
 static func _proofs(win, st: Control) -> void:
 	## 1.0.2: every card that has been imbued and is waiting to be printed, in the order the press will print them.
 	var es: Array = G.proofs(); var worth := 0
-	for e in es: worth += G.card_value(e.c)
+	for e in es: worth += G.worth(e.c)
 	if es.is_empty(): _empty(win, "Nothing is waiting to be printed. Choose cards at the Card Press."); return
 	var w := UIKit.label("worth about %s gold" % Coin.s(worth), "CaptionLight"); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; win.put(w, Vector2(348, 31), Vector2(114, 14))
 	if not es.any(func(e): return int(e.c.uid) == int(win.proof_sel)): win.proof_sel = 0

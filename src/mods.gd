@@ -30,7 +30,7 @@ const ARMOR := {
 	"hearty": ["Hearty", "stat", 5.0, 5.0, "+%d health", "hp"], "sturdy": ["Sturdy", "stat", 1.6, 0.5, "%d%% less damage taken", "def"], "mighty": ["Mighty", "stat", 3.0, 0.7, "+%d%% attack", "atk"],
 	"keen": ["Keen", "stat", 2.5, 0.5, "+%d%% critical", "crit"], "fleet": ["Fleet", "stat", 3.0, 0.4, "+%d%% speed", "speed"], "deep": ["Deep", "stat", 8.0, 2.0, "+%d mana", "mana"],
 	"clear": ["Clear", "stat", 1.0, 0.0, "+%d mana per second", "regen"], "mending": ["Mending", "stat", 1.0, 0.0, "+%d health per second", "mend"], "arcane": ["Arcane", "stat", 4.0, 0.8, "+%d%% ability damage", "spell"],
-	"lucky": ["Lucky", "stat", 4.0, 0.5, "+%d%% from shop sales", "gold"], "rich": ["Rich", "stat", 4.0, 0.5, "+%d%% essence from enemies", "essence"],
+	"lucky": ["Lucky", "stat", 3.0, 0.3, "%d%% chance to take no damage from a hit", "luck"], "rich": ["Rich", "stat", 4.0, 0.5, "+%d%% essence from enemies", "essence"],
 }
 ## The powers that used to belong to the zones' armor sets (Knacks.SETS has what they do): key -> [the set it came from, what it is called before a name].
 const POWER := {

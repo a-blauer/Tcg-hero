@@ -4,6 +4,18 @@ You have inherited a card shop in the city of Inkhaven, and there is a door by t
 from it, print them, and sell them. Go down layer by layer, twelve of them, each stranger than the one above. Grow a garden for paper and ink, build machines that dig for you, and find out how far
 your grandmother got. Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
+**Changes in 2.1.4: One price for a card, staff who mix it up, and a weapon that turns with you.**
+
+- **A card has one price now: what it is worth today.** The counter, the card itself, your shelves and every page show the same number.
+- **Your staff mix it up.** A mix of best sellers has at most three of one creature in ten cards, and never the same one twice in a row. Staff who pick for themselves don't print a creature a third time in a row unless nothing else sells.
+- **The weapon on your back turns with you,** from all eight sides, and moves with your shoulders as you walk. Swords hang over your right shoulder with the hilt up, a bow crosses your quiver, and axes and daggers go in your belt.
+- **Press F to pick up a digging machine, and F again to set it down** in front of you. It takes its coal along.
+- **Daggers cut slower and harder.** They do the same damage, with about 4 or 5 cuts a second instead of more than 6. Greatswords do about 10% less damage, because they were too strong against groups.
+- **Regular slimes no longer look like the Slime King.** The ones who guard his gate have a helmet and a shield.
+- **A match tells you how long it lasts.** The counter reads "Round 14 of 20", and you get a warning 5 and 2 rounds before the end and in the last round. After round 20, whoever has more health wins. That is in How to play now, too.
+- **The card cutter is done when it's done.** After the last cut, the last card goes to the tray with the others. Machines that run without stopping say "All done." when there is nothing left to work on.
+- **Nothing you wear changes what cards sell for.** The Steel Signet and "Lucky" armor now give you a chance to take no damage from a hit.
+
 **Changes in 2.1.3: One build menu that shows you what's next, digging machines that dig, and upgrades worth saving for.**
 
 - **One build menu, in your shop and under it.** It opens on "Next up": what is worth building next and why, what you still need for it, the better machines you know, and what adds the most appeal. A page is about one screen long. What is still locked sits at the bottom, as small pictures under the level that opens it.

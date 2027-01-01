@@ -132,12 +132,12 @@ func _spring(c: Dictionary) -> void:
 
 func _nest(c: Dictionary) -> void:
 	_some(c, ["glowshrooms", "mushrooms"], 2, 0, 1.6); _some(c, ["bones", "skull"], 2, 0, 1.6)
-	_band(c, [["gloom_slime", 2 + reach(c)]], {"art": "heirs/slime"})
+	_band(c, [["gloom_slime", 2 + reach(c)]])
 	if (c.tiles as Array).size() > 45 and r.randf() < 0.6: _thing(c, "chest", _spot(c, 1), {"rank": 1 + (1 if _up(c) >= 2 else 0)})
 
 func _hall(c: Dictionary) -> void:
-	## Before the Slime King's gate.
-	_thing(c, "gate", d.gen.caves[1].gate); _by_wall(c, ["torch"], 4, 3.0); _some(c, ["bones", "skull", "skull_heap"], 6, 0, 1.5); _band(c, [["gloom_slime", 3]], {"art": "heirs/slime", "up": 2})
+	## Before the Slime King's gate. 2.1.4: his guards have a look of their own, a helm and a shield ("they need to look different from the slime king model").
+	_thing(c, "gate", d.gen.caves[1].gate); _by_wall(c, ["torch"], 4, 3.0); _some(c, ["bones", "skull", "skull_heap"], 6, 0, 1.5); _band(c, [["gloom_slime", 3]], {"art": "heirs/guard", "up": 2})
 
 func _king(c: Dictionary) -> void:
 	for q in [[-0.5, -0.80], [0.5, -0.80], [-0.86, -0.42], [0.86, -0.42], [-0.93, 0.22], [0.93, 0.22], [-0.66, 0.70], [0.66, 0.70]]: _put(c, "brazier", Vector2i(int(c.at.x + float(q[0]) * float(c.r.x)), int(c.at.y + float(q[1]) * float(c.r.y))))

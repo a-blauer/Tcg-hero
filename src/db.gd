@@ -124,8 +124,8 @@ const GEAR_NAME := {"head": ["", "Leather Cap", "Iron Helm", "Steel Helm", "Mith
 ## 0.80.0: the region whose metal a grade is made of. The daily rack only offers a grade once its region is open.
 const GEAR_REGION := [0, 0, 0, 1, 2, 3, 3]
 const GEAR_WEIGHT := {"head": 1.0, "body": 1.6, "hands": 0.8, "feet": 0.8, "charm": 1.0}
-const CHARM_STATS := [{}, {"mana": 16.0}, {"def": 6.0}, {"gold": 12.0}, {"crit": 8.0, "mana": 30.0}, {"essence": 10.0, "hp": 25.0}, {"atk": 10.0, "speed": 6.0, "essence": 8.0}]      # 1.4.0: each worth about the helm of its grade (GearBudget)
-const STAT_TEXT := {"hp": "+%d health", "def": "%d%% less damage taken", "atk": "+%d%% attack", "crit": "+%d%% critical", "speed": "+%d%% speed", "mana": "+%d mana", "regen": "+%d mana per second", "mend": "+%d health per second", "gold": "+%d%% from shop sales", "essence": "+%d%% essence from enemies", "steal": "Heals you for %d%% of the damage you deal", "spell": "+%d%% ability damage"}
+const CHARM_STATS := [{}, {"mana": 16.0}, {"def": 6.0}, {"luck": 8.0}, {"crit": 8.0, "mana": 30.0}, {"essence": 10.0, "hp": 25.0}, {"atk": 10.0, "speed": 6.0, "essence": 8.0}]      # 2.1.4: nothing you wear touches what cards sell for (the third gave +12% on sales): "I dont really want combat gear affecting shop stuff". 1.4.0: each worth about the helm of its grade (GearBudget)
+const STAT_TEXT := {"hp": "+%d health", "def": "%d%% less damage taken", "atk": "+%d%% attack", "crit": "+%d%% critical", "speed": "+%d%% speed", "mana": "+%d mana", "regen": "+%d mana per second", "mend": "+%d health per second", "luck": "%d%% chance to take no damage from a hit", "essence": "+%d%% essence from enemies", "steal": "Heals you for %d%% of the damage you deal", "spell": "+%d%% ability damage"}
 
 # ---- 1.1.0: the hero's class and the four stats points go into at each level.
 const CLASS_ORDER := ["knight", "berserker", "rogue", "ranger", "sage"]
@@ -239,7 +239,7 @@ static func gear(id: String) -> Dictionary:
 	for k in cost: cost[k] = max(1, int(round(float(cost[k]) * w)))
 	return {"id": id, "slot": slot, "tier": t, "name": GEAR_NAME[slot][t], "stats": stats, "cost": cost, "level": GEAR_LEVEL[t]}
 
-const STAT_SHORT := {"hp": "+%d health", "def": "-%d%% damage", "atk": "+%d%% attack", "crit": "+%d%% crit", "speed": "+%d%% speed", "mana": "+%d mana", "regen": "+%d regen", "gold": "+%d%% sales", "essence": "+%d%% essence", "spell": "+%d%% abilities"}
+const STAT_SHORT := {"hp": "+%d health", "def": "-%d%% damage", "atk": "+%d%% attack", "crit": "+%d%% crit", "speed": "+%d%% speed", "mana": "+%d mana", "regen": "+%d regen", "luck": "%d%% to avoid a hit", "essence": "+%d%% essence", "spell": "+%d%% abilities"}
 static func stat_short(stats: Dictionary) -> String:
 	## The same in few words, for a narrow place: the full line is on the tooltip.
 	var out := []
@@ -770,8 +770,8 @@ const ITEMS := {
 	"seed_wood": ["Acorns", "Plant them in a garden bed for wood, every other day."], "seed_wheat": ["Wheat Seed", "Plant them in a garden bed for wheat, to cook with."], "seed_madder": ["Madder Seed", "Plant them in a garden bed for better magenta ink."],
 	"seed_silkweed": ["Silkweed Seed", "Plant them in a garden bed for silkweed, to weave into silk."], "seed_saffron": ["Saffron Bulb", "Plant them in a garden bed for the best yellow ink."], "seed_pumpkin": ["Pumpkin Seed", "Plant them in a garden bed for pumpkins, to cook with."],
 	"seed_glowcap": ["Glowcap Spores", "Plant them in a garden bed for glowcaps, to cook with."], "seed_barley": ["Barley Seed", "Plant them in a garden bed for barley, to cook with."], "seed_coconut": ["Coconut Sprout", "Plant them in a garden bed for coconuts, to cook with."], "seed_lotus": ["Lotus Seed", "Plant them in a garden bed for lotus roots, to cook with."], "seed_pear": ["Cactus Cutting", "Plant them in a garden bed for prickly pears, to cook with."], "seed_chili": ["Chili Seed", "Plant them in a garden bed for chilis, to cook with."], "seed_yam": ["Ash Yam Sprout", "Plant them in a garden bed for ash yams, to cook with."], "seed_starfruit": ["Starfruit Seed", "Plant them in a garden bed for starfruit, to cook with."], "seed_frostberry": ["Frostberry Cutting", "Plant them in a garden bed for frostberries, to cook with."], "dig_keg": ["Blast Keg", "Press B underground to set it down. Then run! It breaks almost any rock."],
-	"dig_digger": ["Digging Machine", "Packed up and ready. Press B underground to set it down again, for free."], "dig_drill": ["Ore Drill", "Packed up and ready. Press B underground to set it down again, for free."],
-	"dig_helper": ["Garden Helper", "Packed up and ready. Press B underground to set it down again, for free."],
+	"dig_digger": ["Digging Machine", "Packed up and ready. Press F underground to set it down in front of you."], "dig_drill": ["Ore Drill", "Packed up and ready. Press F underground to set it down in front of you."],
+	"dig_helper": ["Garden Helper", "Packed up and ready. Press F underground to set it down in front of you."],
 	"ingot": ["Iron Bar", "Smelted iron. Used for iron gear and second-model machines."], "leather": ["Leather", "Tanned hide. Used for leather and iron gear, and machine belts."], "cloth": ["Linen", "Woven fiber. Used for leather gear and machine felts."],
 	"steel": ["Steel Bar", "Iron smelted with coal. Used for steel gear and third-model machines."], "mithril": ["Mithril Bar", "Used for mithril gear and fourth-model machines."],
 	"adamant": ["Adamant Bar", "Used for adamant gear and fifth-model machines."],
@@ -929,11 +929,11 @@ const WEAPONS := {
 		"combo": [[0.87, 0.11, 0.17, 34, 62, 90], [0.87, 0.11, 0.17, 34, 62, 80], [1.47, 0.16, 0.30, 40, 80, 150]], "dash": 0.9, "special": "guard", "dmg": 10, "cost": {},
 		"knock": 110.0, "perhit": 1.0, "charge": {"id": "lunge", "time": 0.55, "coef": 3.2, "slow": 0.5}, "heavy": "Charged attack: a long lunge that breaks shields."},
 	"greatsword": {"name": "Greatsword", "tex": "w_greatsword", "desc": "Slow, wide swings that stagger.",
-		"combo": [[1.48, 0.20, 0.30, 46, 85, 110], [1.48, 0.20, 0.30, 46, 85, 110], [1.95, 0.26, 0.42, 50, 110, 170]], "dash": 1.25, "special": "whirl", "dmg": 11, "cost": {"gold": 300, "ore": 12, "wood": 10},
+		"combo": [[1.33, 0.2, 0.3, 46, 85, 110], [1.33, 0.2, 0.3, 46, 85, 110], [1.75, 0.26, 0.42, 50, 110, 170]], "dash": 1.25, "special": "whirl", "dmg": 11, "cost": {"gold": 300, "ore": 12, "wood": 10},
 		"knock": 150.0, "perhit": 1.0, "charge": {"id": "slam", "time": 0.85, "coef": 4.2, "slow": 0.4}, "heavy": "Charged attack: a slam that stuns everything in front of you."},
 	"dagger": {"name": "Twin Daggers", "tex": "w_dagger", "desc": "Five quick cuts, one hand and then the other.",
-		"combo": [[0.50, 0.06, 0.09, 31, 55, 60], [0.50, 0.06, 0.09, 31, 55, 60], [0.50, 0.06, 0.09, 31, 55, 60], [0.58, 0.06, 0.10, 31, 55, 70], [1.08, 0.10, 0.22, 35, 70, 130]], "dash": 1.1, "special": "parry", "dmg": 10, "cost": {"gold": 420, "ore": 16, "hide": 8},
-		"knock": 60.0, "perhit": 0.5, "charge": {"id": "flit", "time": 0.45, "coef": 0.975, "slow": 0.6}, "heavy": "Charged attack: dash through enemies and cut each one twice."},
+		"combo": [[0.65, 0.084, 0.126, 31, 55, 60], [0.65, 0.084, 0.126, 31, 55, 60], [0.65, 0.084, 0.126, 31, 55, 60], [0.75, 0.084, 0.14, 31, 55, 70], [1.4, 0.14, 0.308, 35, 70, 130]], "dash": 1.1, "special": "parry", "dmg": 10, "cost": {"gold": 420, "ore": 16, "hide": 8},
+		"knock": 60.0, "perhit": 0.7, "charge": {"id": "flit", "time": 0.45, "coef": 0.975, "slow": 0.6}, "heavy": "Charged attack: dash through enemies and cut each one twice."},
 	"crossbow": {"name": "Crossbow", "tex": "w_crossbow", "desc": "One strong bolt at a time, then a quick reload.",
 		"combo": [[1.86, 0.0, 0.14, 0, 0, 0]], "dash": 1.0, "special": "burst", "shot": {}, "dmg": 9, "cost": {"gold": 520, "ore": 14, "wood": 20, "feather": 10},
 		"ammo": 1, "reload": 0.55, "knock": 110.0, "perhit": 1.0, "charge": {"id": "heavybolt", "time": 0.65, "coef": 2.6, "slow": 0.5}, "heavy": "Charged attack: one heavy bolt that throws an enemy back."},

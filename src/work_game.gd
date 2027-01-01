@@ -541,10 +541,12 @@ func glow(p: Vector2, r: float, c: Color, a := 0.5) -> void:
 	## Something on the bench gives off light (a fire, hot iron, a lamp): a soft glow is laid over it after the bench is drawn.
 	_glows.append([p, r, c, a])
 func cue_ring(p: Vector2, r := 11.0) -> void:
-	## Where the hand should go next: a gold ring that breathes (0.92.0: in place of words such as Pull and Push).
+	## Where the hand should go next: a gold ring that breathes (0.92.0: in place of words such as Pull and Push). 2.1.4: none once the work is done.
+	if over or ending >= 0.0: return
 	var k := absf(sin(age * 4.0)); ring(p.x, p.y, r + 2.0 * k, 2, Color(P("gold", 4), 0.55 + 0.45 * k)); ring(p.x, p.y, r + 2.0 * k - 2.0, 1, Color(P("gold", 2), 0.4 + 0.3 * k))
 func arrow(from: Vector2, to: Vector2) -> void:
-	## A gold arrow, bobbing along the way something is to be moved: a shaft and a head, outlined.
+	## A gold arrow, bobbing along the way something is to be moved: a shaft and a head, outlined. 2.1.4: none once the work is done ("its misleading since when theres one card left its technically complete").
+	if over or ending >= 0.0: return
 	var d := (to - from).normalized(); var b := 3.0 * sin(age * 5.0); var a := from + d * b; var e := to + d * b; var t := Vector2(-d.y, d.x)
 	var head := PackedVector2Array([e + d * 2.0, e - d * 7.0 + t * 6.0, e - d * 7.0 - t * 6.0])
 	line(a, e - d * 5.0, 5, P("gold", 0)); poly(PackedVector2Array([e + d * 3.0, e - d * 8.0 + t * 7.0, e - d * 8.0 - t * 7.0]), P("gold", 0))
@@ -614,8 +616,8 @@ var end_t: float:
 func prize(_c: Vector2) -> Vector2: return Vector2.ZERO      # draws what was made, its middle at c, and gives back half its size: (0, 0) if this bench shows it some other way
 var _prize_at := Vector2(196, 128)
 func _draw_prize() -> void:
-	## What was made comes up off the bench into the light: rays behind it, a gleam over it, and sparkles if it was great work.
-	if ending < 0.0 or runs_on: return
+	## What was made comes up off the bench into the light: rays behind it, a gleam over it, and sparkles if it was great work. 2.1.4: with nothing left to work on it stays there (the bench used to come back as it was left).
+	if (ending < 0.0 and not over) or runs_on: return
 	var t := end_t; var up := ease_out_quad(t / 0.22); var c := _prize_at + Vector2(0, (1.0 - up) * 46.0); var great := result_q >= 0.9
 	if not has_prize() or not has_method("prize"): return
 	draw_rect(Rect2(-O.x - 8, -O.y - 8, SW + 16, SH + 16), Color(P("ink", 0), 0.58 * up))

@@ -374,5 +374,7 @@ for n_, t_ in (('boss_final', AC.HOLLOW), ('boss_autumn', AC.HARVEST), ('boss_cr
 GREAT['boss_king_slime'][0]['does'] = {'crouch': dict(n=4, d=.18, hold=1), 'loom': dict(n=7, d=.8, hold=1), 'spring': dict(n=4, d=.20, hold=1), 'drop': dict(n=2, d=.10, hold=1), 'hop': dict(n=9), 'bound': dict(n=7, d=.32), 'splat': dict(n=9, d=.5), 'rise': dict(n=10, d=.68), 'daze': dict(n=8, loop=1.4), 'spent': dict(n=6, loop=1.6), 'fall': dict(n=8, d=.6, hold=1)}
 for n_ in GREAT:
     if 'does' not in GREAT[n_][0] and ACTS_ALL.get(n_): GREAT[n_][0]['does'] = does(n_)
-# what the Slime King comes apart into: small ones of himself, crown and all (drawn like any other creature: they have no acts)
-GREAT['heirs/slime'] = ({k: v for k, v in GREAT['boss_king_slime'][0].items() if k not in ('acts', 'does')}, dict(GREAT['boss_king_slime'][1])); GREAT['heirs/slime'][0].update(name='heirs/slime', heir=1, scale=1.25, spring=8.)
+# 2.1.4: what the Slime King comes apart into, and who guards his gate. Neither looks like him ("there's still mini slime king models for regular enemies... they need to look different from
+# the slime king model": both were drawn as small ones of himself). Drawn like any other creature: they have no acts.
+GREAT['heirs/slime'] = (dict(_SOFT, make=SO.slime_piece, way='hop', spring=7., scale=1.25, name='heirs/slime', side=20), dict(hide=('leaf', dict(gloss=.985))))
+GREAT['heirs/guard'] = (dict(_SOFT, make=SO.slime_guard, way='hop', spring=6., scale=1.3, name='heirs/guard', side=22), dict(hide=('cloth_blue', dict(gloss=.985)), steel=('steel', dict(gloss=.97)), trim=('gold', dict(gloss=.97)), plume='cloth_red', wood='wood', iris='petal_yellow'))

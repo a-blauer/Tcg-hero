@@ -860,7 +860,7 @@ func _send_folk() -> void:
 		w.town.counter_ready(c)                                          # a joiner gets the whole counter: who this is, what they think of the shop, and how the haggling stands
 		for k in ["also", "also_gold", "also_words", "lot", "who", "open", "limit", "margin", "pat", "pat0", "settled", "deal", "greeted", "chatted", "names", "crossed", "said", "line", "fond", "came", "want", "isle", "last", "drop", "pickup", "entrant", "ename"]:      # 0.90.0: and a repair
 			if c.has(k): head[k] = c[k]
-		head["perks"] = [G.perk("read_room") > 0.0]
+		head["perks"] = [G.perk("read_room") > 0.0]; if c.has("card"): head["worth"] = G.lot_worth(c)
 	for a in wanted:
 		if wanted[a] != folk_to.get(a, []): folk_to[a] = wanted[a]; folk_n.clear()      # someone new is looking: they are told everything
 		var list: Array = by.get(a, []); var ids := PackedInt64Array(list.map(func(e): return int(e[0]))); var parts := _parts(list, 1000 - ids.size() * 8)

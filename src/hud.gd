@@ -531,14 +531,16 @@ func _process(dt: float) -> void:
 	if not news_queue.is_empty() and news_gap <= 0.0 and toasts.get_child_count() == 0 and window == null:
 		var nw: Array = news_queue.pop_front(); toast(String(nw[0]), String(nw[1])); news_gap = 6.0
 	pips.queue_redraw(); mini.queue_redraw()
-	var txt := ""; var work := false
+	var txt := ""; var work := ""                                      # (what the second key does here: 2.1.4, a machine under the shop is picked up and set down with it)
 	if not blocking() and not p.dead:
 		var th: Dictionary = world.town.nearest()
 		if not th.is_empty(): txt = String(th.text)
-		if not th.is_empty() and th.has("uid") and world.in_shop() and not world.town.station_here().is_empty(): work = true
+		if world.dig != null and world.dig.on() and not world.town.machine_by().is_empty(): work = "Pick it up" if th.has("also") else "Pick up the machine"
+		elif th.has("uid") and world.in_shop() and not world.town.station_here().is_empty(): work = "Work by hand"
+		elif world.dig != null and world.dig.on() and world.dig.mach != null: work = world.dig.mach.offers
 	var hint3 := _hands_hint(p) if not blocking() and not p.dead else ""      # test 2: with a tool in hand and somebody after you, or the other way about: which key changes it
 	prompt3.text = hint3; prompt3.visible = hint3 != ""; prompt_key3.visible = prompt3.visible; prompt_key.visible = txt != ""
-	prompt.text = txt; prompt.visible = txt != ""; prompt_row.visible = prompt.visible or prompt3.visible; prompt_key2.visible = work; prompt2.visible = work      # 0.90.0: the key as a key, then the words
+	prompt.text = txt; prompt.visible = txt != ""; prompt_row.visible = prompt.visible or prompt3.visible or work != ""; prompt_key2.visible = work != ""; prompt2.visible = work != ""; prompt2.text = work      # 0.90.0: the key as a key, then the words
 	# 0.90.0: in the shop or a house, at full health and out of a fight, the vitals and the action bar step back; anything happening brings them up
 	var quiet: bool = (world.in_shop() or world.in_house() != "") and p.hp >= G.max_hp() - 0.5 and not boss_box.visible
 	calm = move_toward(calm, 0.55 if quiet else 1.0, dt * 2.5); tl_box.modulate.a = calm; dock_box.modulate.a = lerpf(0.7, 1.0, (calm - 0.55) / 0.45)

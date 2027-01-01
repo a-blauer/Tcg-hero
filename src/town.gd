@@ -1591,8 +1591,21 @@ func station_here() -> Dictionary:
 	for b in G.state.buildings:
 		if int(b.uid) == int(th.uid): return b if not Jobs.for_station(b).is_empty() else {}
 	return {}
+func machine_by() -> Dictionary:
+	## 2.1.4: the nearest machine you could pick up from here, even when something else (the lift, a ladder) is nearer.
+	var best := {}; var bd := 1e9
+	for th in things:
+		if not th.has("also"): continue
+		var d: float = world.player.position.distance_to(th.pos); if d < float(th.r) and d < bd: bd = d; best = th
+	return best
 func work_here() -> void:
-	## Steps straight up to the bench of the station you are standing at, without opening its menu.
+	## Steps straight up to the bench of the station you are standing at, without opening its menu. 2.1.4: under the shop the same key picks up the machine beside you, and sets down the one you carry.
+	if world.dig != null and world.dig.on():
+		if world.dig.rails != null and world.dig.rails.ride != null: return
+		var th := machine_by()
+		if not th.is_empty(): th.also.call()
+		else: world.dig.mach.set_down()
+		return
 	var b := station_here()
 	if not b.is_empty(): Jobs.open(world.hud, b, Jobs.for_station(b))
 

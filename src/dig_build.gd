@@ -367,6 +367,7 @@ func place(id: String, p: Vector2i) -> void:
 	if id.begins_with("seed_"):
 		if not G.pay(_kind(id).cost, true): return
 		var q := bed_at(p); Dig.st().beds[q] = {"k": id.trim_prefix("seed_"), "t": now()}; _bed_look(q); Sfx.play("rustle", 0.8); w.puff(c, 3, Color("5a3a26"), 7.0, 0.3); G.flag("bed"); _fill(); return
+	var packed := G.have("dig_" + id) > 0
 	if not G.pay(_kind(id).cost, true): return
 	Sfx.src = c; var k := Vector2i((p.x + Dig.X0) >> 4, (p.y + Dig.Y0) >> 4)
 	if FLOORS.has(id):
@@ -376,7 +377,7 @@ func place(id: String, p: Vector2i) -> void:
 	elif id == "rail": d.rails.lay(p); Sfx.play("place", 0.55)
 	elif id == "cart": d.rails.set_cart(p); Sfx.play("build", 0.7)
 	elif id == "keg": mach.keg(p); Sfx.play("place", 0.8)
-	elif kind_of(id).get("machine", false): mach.put(id, p, faces(p) if id == "digger" else -1); Sfx.play("build", 0.7)
+	elif kind_of(id).get("machine", false): mach.put(id, p, faces(p) if id == "digger" else -1, packed); Sfx.play("build", 0.7)
 	elif id == "bed":
 		Dig.st().beds[key] = {"k": "", "t": 0.0}; Sfx.play("build", 0.5)
 		if w.chunks.has(k): _bed_node(key, k)
@@ -461,7 +462,7 @@ func take_down(th: Dictionary) -> void:
 	if String(th.kind) == "machine":                                  # 2.1.3: a machine is picked up whole, and set down again wherever you like ("is there an easy way to transport the digging machine back")
 		var bag := "dig_" + String(th.id)
 		if G.bag_room(bag) <= 0: G.toast.emit("Your bag is full. Make room first.", "bag"); Sfx.play("error", 0.5); return
-		_lift(th); G.bag_add(bag, 1); over = {}; Sfx.play("grab", 0.9); G.toast.emit("The %s is in your bag. Set it down anywhere, for free." % String(th.name).to_lower(), bag); G.changed.emit(); _fill(); return
+		_lift(th); G.bag_add(bag, 1); over = {}; Sfx.play("grab", 0.9); G.toast.emit("The %s is in your bag. Press %s to set it down again." % [String(th.name).to_lower(), G.key_name("work")], bag); G.changed.emit(); _fill(); return
 	if String(th.kind) == "floor":
 		if DigGen.wet(int(d.under[int(th.key)])) and (Dig.t_of(w.player.position) - p).length() < 1.5: Sfx.play("error", 0.4); return      # (not the plank you stand on)
 		Dig.st().floor.erase(th.key); d.lay(p, int(d.under[int(th.key)]))

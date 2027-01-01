@@ -32,7 +32,7 @@ func match_list() -> void:
 	for m in list: here[m.uid] = 1; if int(stood.get(m.uid, -1)) != Dig.world_i(int(m.x), int(m.y)): _block(m, true)
 	for u in stood.keys(): if not here.has(u): w.solid[int(stood[u])] &= ~2; stood.erase(u)
 	for th in w.town.things:                                          # (the list may be another one than it was: what is written over a machine goes by the one that is there now)
-		if str(th.get("poi", "")).begins_with("mach:"): for m in list: if "mach:" + _key(m) == str(th.poi): th["m"] = m; th["cb"] = _use.bind(m)
+		if str(th.get("poi", "")).begins_with("mach:"): for m in list: if "mach:" + _key(m) == str(th.poi): th["m"] = m; th["cb"] = _use.bind(m); th["also"] = pick_up.bind(m)
 static func clock() -> float: return DigBuild.now() * DB.DAY_LEN
 func _at(m: Dictionary) -> Vector2: return Dig.p_of(Vector2i(int(m.x), int(m.y)))
 func pace_(m: Dictionary) -> float:
@@ -59,26 +59,31 @@ func ahead(p: Vector2i, dir: int, own := -1) -> Dictionary:
 		if (w.solid[i] & 2) != 0 and i != own: return {"n": n, "why": "Something is in its way. R turns it"}
 		n += 1
 	return {}
-func why_not(id: String, p: Vector2i, dir := -1, own := -1) -> String:
+func why_not(id: String, p: Vector2i, dir := -1, own := -1, back := false) -> String:
+	## (back: you stand there yourself, and step back to make room.)
 	if d.build._taken(p) or list.any(func(m): return int(m.x) == p.x and int(m.y) == p.y): return "Something is in the way"
 	if DigGen.wet(int(d.gen.floor_[p.y * Dig.W + p.x])): return "Build a way over it first"
-	if p == Dig.t_of(w.player.position): return "You are standing there"
+	if p == Dig.t_of(w.player.position) and not back: return "You are standing there"
 	if id == "drill":
 		var q: Dictionary = d.life.own.lode_by(p)
 		if q.is_empty(): return "This goes next to a deep lode"
 		if list.any(func(m): return String(m.k) == "drill" and String(m.lode) == String(q.id)): return "This lode has a drill already"
 	if id == "digger": return String(ahead(p, dir if dir >= 0 else face(p), own).why)
 	return ""
-func put(id: String, p: Vector2i, dir := -1) -> void:
-	var m := {"uid": G.uid(), "k": id, "x": p.x, "y": p.y, "coal": 6 if id != "helper" else 0, "hold": {}, "t": clock(), "stop": ""}
+func put(id: String, p: Vector2i, dir := -1, packed := false) -> void:
+	## (A new one comes with six pieces of coal. packed, one you have picked up before: its coal went back to you then, and it takes six of yours.)
+	var coal := 6 if id != "helper" else 0
+	if packed and coal > 0: coal = mini(coal, G.have("coal")); if coal > 0: G.pay({"coal": coal}, true)
+	var m := {"uid": G.uid(), "k": id, "x": p.x, "y": p.y, "coal": coal, "hold": {}, "t": clock(), "stop": ""}
 	if id == "digger": m["dir"] = dir if dir >= 0 else face(p)
 	if id == "drill": m["lode"] = String(d.life.own.lode_by(p).id)
-	list.append(m); G.state.stats["machines"] = int(G.state.stats.get("machines", 0)) + 1; G.flag("machine"); _block(m, true); G.tip("mach_" + id, {"digger": "It burns coal. Stand next to it and press %s to fill it, or to take what it found." % G.key_name("interact"), "drill": "The drill burns coal, and holds %d pieces of ore. Come back and empty it now and then." % HOLD, "helper": "The helper picks ripe beds within %d tiles of it, day and night." % int(HELPS)}[id])
+	list.append(m); G.state.stats["machines"] = int(G.state.stats.get("machines", 0)) + 1; G.flag("machine"); _block(m, true); G.tip("mach_" + id, {"digger": "It burns coal. Press %s beside it to fill or empty it, and %s to pick it up." % [G.key_name("interact"), G.key_name("work")], "drill": "The drill burns coal, and holds %d pieces of ore. Come back and empty it now and then." % HOLD, "helper": "The helper picks ripe beds within %d tiles of it, day and night." % int(HELPS)}[id])
+func thing_of(m: Dictionary) -> Dictionary:
+	var k := DigBuild.kind_of(String(m.k)); var n = nodes.get(_key(m)); return {"kind": "machine", "id": String(m.k), "key": _key(m), "t": Vector2i(int(m.x), int(m.y)), "name": String(k.name), "node": n.s if n != null else null, "cost": k.cost, "m": m}
 func thing_at(at: Vector2) -> Dictionary:
 	for m in list:
 		var n = nodes.get(_key(m))
-		if n == null or not is_instance_valid(n.s): continue
-		if Rect2(n.s.position + n.s.offset, n.s.texture.get_size()).has_point(at): var k := DigBuild.kind_of(String(m.k)); return {"kind": "machine", "id": String(m.k), "key": _key(m), "t": Vector2i(int(m.x), int(m.y)), "name": String(k.name), "node": n.s, "cost": k.cost, "m": m}
+		if n != null and is_instance_valid(n.s) and Rect2(n.s.position + n.s.offset, n.s.texture.get_size()).has_point(at): return thing_of(m)
 	return {}
 static func _key(m: Dictionary) -> String: return "%s@%d" % [m.k, int(m.uid)]
 func lift(th: Dictionary) -> void:
@@ -93,6 +98,51 @@ func move(th: Dictionary, p: Vector2i, dir := -1) -> void:
 	if why != "": G.toast.emit(why + ".", "lock"); Sfx.play("error", 0.5); return
 	_forget(m); m.x = p.x; m.y = p.y; m.t = clock(); m.stop = ""; m.erase("told"); _block(m, true)
 	if String(m.k) == "digger" and dir >= 0: m.dir = dir
+
+# ------------------------------------------------------------------ carrying them about
+## 2.1.4: F beside a machine picks it up, and F again sets it down in front of you, with no menu to open ("Its not very intuitive to press the build menu and pick it up").
+var offers := ""; var offer_t := 0.0; var was_at := Vector2.ZERO      # what F would do here with one you carry, in a few words
+func pick_up(m: Dictionary) -> void:
+	if list.has(m): d.build.take_down(thing_of(m))
+func carried() -> String:
+	## Which machine in your bag F sets down here: the drill by a deep lode, or else the digging machine, or the helper. "" with none.
+	if G.carried("dig_drill") > 0 and String(spot("drill").why) == "": return "drill"
+	for id in ["digger", "helper", "drill"]: if G.carried("dig_" + id) > 0: return id
+	return ""
+func spot(id: String) -> Dictionary:
+	## Where it would stand: {p, dir, back, why}. In front of you; right at the end of a tunnel it gets the tile you stand on, and you step back; or beside you. It digs the way you face.
+	if Dig.lv >= DigThemes.LAST: return {"why": "Not down here"}
+	var feet := Dig.t_of(w.player.position); var a: Vector2 = w.player.aim; var dir := (0 if a.x > 0.0 else 2) if absf(a.x) > absf(a.y) else (1 if a.y > 0.0 else 3); var f: Vector2i = DIRS[dir]; var s := Vector2i(-f.y, f.x); var why := ""; var tries := [f, Vector2i.ZERO, f + s, f - s, s, -s]
+	if id == "drill":                                                  # (a lode says where: the nearest free tile beside it)
+		tries.clear()
+		for y in range(-2, 3): for x in range(-2, 3): tries.append(Vector2i(x, y))
+		tries.sort_custom(func(q: Vector2i, o: Vector2i): return (q - f).length_squared() < (o - f).length_squared())
+	for o in tries:
+		var p: Vector2i = feet + o; var back: bool = o == Vector2i.ZERO
+		if not DigGen.inside(p.x, p.y) or d.standing(p.x, p.y) or (back and not _room(feet - f)): continue
+		var no := why_not(id, p, dir, -1, back)
+		if no == "": return {"p": p, "dir": dir, "back": back, "why": ""}
+		if why == "": why = no.replace("R turns it", "Face another way")
+	return {"why": why if why != "" else "There is no room here"}
+func _room(p: Vector2i) -> bool: return DigGen.inside(p.x, p.y) and not d.standing(p.x, p.y) and not DigGen.wet(int(d.gen.floor_[p.y * Dig.W + p.x])) and (w.solid[Dig.world_i(p.x, p.y)] & 2) == 0
+func set_down() -> void:
+	var id := carried(); if id == "": return
+	var q := spot(id)
+	if String(q.why) != "": G.toast.emit(String(q.why) + ".", "lock"); Sfx.play("error", 0.5); return
+	if q.back: w.player.position = Dig.p_of(Dig.t_of(w.player.position) - DIRS[int(q.dir)]); w.player.knock = Vector2.ZERO
+	d.build.turned = int(q.dir); d.build.place(id, q.p); d.build.turned = -1; offers = ""; offer_t = 0.5
+func _offer(dt: float) -> void:
+	## Said only where it is any use: you stand still, with nobody after you, and there is rock close by to dig, a lode to drill or a garden to look after.
+	offer_t -= dt
+	if offer_t > 0.0: return
+	offer_t = 0.15; offers = ""; var p = w.player; var still: bool = p.position.distance_to(was_at) < 1.0; was_at = p.position
+	if not still or p.dead or d.build.on or (d.rails != null and d.rails.ride != null): return
+	var id := carried(); if id == "": return
+	if w.creatures.any(func(c): return is_instance_valid(c) and c.state != Creature.S_DEAD and c.aggro and c.position.distance_to(p.position) < 130.0): return
+	var q := spot(id); if String(q.why) != "": return
+	if id == "digger" and int(ahead(q.p, int(q.dir)).n) > 3: return
+	if id == "helper" and not (Dig.st().beds as Dictionary).keys().any(func(k): return Vector2(int(k) % Dig.W - q.p.x, int(k) / Dig.W - q.p.y).length() < HELPS): return
+	offers = "Set down the %s" % String(DigBuild.kind_of(id).name).to_lower()
 
 # ------------------------------------------------------------------ what they do
 func keep(q: Array) -> void:
@@ -155,7 +205,7 @@ func _catch_up(m: Dictionary) -> void:
 		if not (_step(m, true) if String(m.k) == "digger" else _bore(m)): break
 	m.t = clock()
 func tick(dt: float) -> void:
-	t += dt; _kegs(dt); var pp: Vector2 = w.player.position; var run := runs(); Net.air_on(Net.WORLD)
+	t += dt; _kegs(dt); _offer(dt); var pp: Vector2 = w.player.position; var run := runs(); Net.air_on(Net.WORLD)
 	var mine: Array = [d.build.sel.get("m"), d.build.carry.get("m")] if d.build != null and d.build.on else []      # (the one you have picked out holds still)
 	for m in list.duplicate():
 		if mine.any(func(o): return is_same(o, m)): m.t = clock(); _show(m, pp); continue
@@ -172,7 +222,7 @@ func _show(m: Dictionary, pp: Vector2) -> void:
 		if n != null: _forget(m)
 		return
 	if n == null:
-		var s := Sprite2D.new(); s.centered = false; s.position = at + Vector2(0, 5); w.ents.add_child(s); s.texture = DigThings.thing_tex("dg_" + String(m.k)); s.offset = Vector2(-s.texture.get_width() / 2, -s.texture.get_height() + 5); var li = Lighting.spot(w.light_root, "candle", at + Vector2(0, -12), 0.8) if String(m.k) != "helper" else null; n = {"s": s, "l": li}; nodes[key] = n; w.town.things.append({"pos": at + Vector2(0, 6), "r": 32.0, "text": "", "cb": _use.bind(m), "poi": "mach:" + key, "m": m})
+		var s := Sprite2D.new(); s.centered = false; s.position = at + Vector2(0, 5); w.ents.add_child(s); s.texture = DigThings.thing_tex("dg_" + String(m.k)); s.offset = Vector2(-s.texture.get_width() / 2, -s.texture.get_height() + 5); var li = Lighting.spot(w.light_root, "candle", at + Vector2(0, -12), 0.8) if String(m.k) != "helper" else null; n = {"s": s, "l": li}; nodes[key] = n; w.town.things.append({"pos": at + Vector2(0, 6), "r": 32.0, "text": "", "cb": _use.bind(m), "also": pick_up.bind(m), "poi": "mach:" + key, "m": m})
 	var goes: bool = String(m.stop) == "" or String(m.k) == "helper"; var fr := int(t * 7.0) % 2 if goes else 0; var s2: Sprite2D = n.s; s2.position = s2.position.move_toward(at + Vector2(0, 5), 0.7) if s2.position.distance_to(at) < 40.0 else at + Vector2(0, 5)
 	match String(m.k):
 		"digger":

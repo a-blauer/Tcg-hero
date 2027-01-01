@@ -177,7 +177,7 @@ static func restore_old(st: Dictionary) -> Dictionary:
 			for k in cost:
 				var share := float(cost[k]) * float(DB.CRAFT_BACK[grade]) * 2.0; var n := int(floor(share)) + (1 if randf() < share - floor(share) else 0)
 				if n > 0: back[k] = n; G.add(String(k), n)
-			return "%s, worth %s gold" % [Foil.called(got), Coin.s(G.card_value(got))] + ("" if back.is_empty() else ". Saved %s" % words(back))}
+			return "%s, worth %s gold" % [Foil.called(got), Coin.s(G.worth(got))] + ("" if back.is_empty() else ". Saved %s" % words(back))}
 
 static func grade_up(st: Dictionary) -> Array:
 	## 0.95.0: what each grade of work gives at the press and the knife: the machine's own quality, or better.
