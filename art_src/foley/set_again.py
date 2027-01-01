@@ -16,9 +16,10 @@ except ImportError: set_dig = None
 kit.FAMILY.update({'chimes': 'sus_*_r01_main', 'glock': 'glock_medium_*', 'glock_soft': 'glock_soft_*', 'concert': 'KSHarp_*_mf1', 'marimba': 'Marimba_hit_Outrigger_*_med_*', 'vibes': 'Vibes_hard_*_v2_*', 'kalimba': kit.FAMILY['thumb'], 'bowed': kit.FAMILY['bowed_vibes']}); kit.TRUE |= {'chimes', 'glock', 'glock_soft', 'concert', 'marimba', 'vibes', 'kalimba', 'bowed'}
 PICK = {'cave_in': 'C', 'chest': 'B', 'pickup': 'C', 'burst': 'A', 'ray': 'A', 'blink': 'A', 'coin': 'C', 'pack_tear': 'A', 'confirm': 'C', 'reward': 'A',      # what he chose on the sound board, 2026-12-30 (and the caves: A)
         'c_hurt': 'D',      # sent back once, chosen on 2026-12-31
-        'level_up': 'D',      # sent back: of the new ones, the one I would take, until he has chosen
+        'level_up': 'D',      # sent back, chosen on 2026-12-31
         'pour': 'A', 'beat_perfect': 'A', 'work_good': 'A', 'work_great': 'A',      # 2.0.1: and these four
-        'checkout': 'B'}      # 2.1.2: his pick
+        'checkout': 'B',      # 2.1.2: his pick
+        'learn': 'A', 'learn_fine': 'A', 'learn_grand': 'A'}      # 2.1.3: a card learned at the altar: his picks
 OPT = {}
 def opt(name, letter, says, takes=1):
     def f(fn): OPT.setdefault(name, {})[letter] = (says, fn, takes); return fn
@@ -318,6 +319,35 @@ def check_b(r, k): return cut(room(lay((tap(r, 3 + 0.3 * k, 0.40), 0.0, 0.72), (
 def check_c(r, k):
     c = lambda s: lay((die(under(hp(pitch(rec('Silverware Ting 2'), s - 2), 1500), 7000), 0.09), 0.0, 0.7), (under(ring(r, s - 6, 0.13), 7000), 0.0, 0.6), (die(lp(pitch(rec('wood_click_mp'), -5), 1600), 0.05), 0.0, 0.9))
     return cut(room(lay((c(0 + 0.4 * k), 0.0, 0.8), (c(1.5 + 0.4 * k), 0.13, 1.0)), 0.010, 0.09, 0.2, 5, 5200), 0.42, 0.2)
+
+# ------------------------------------------------------------------ 2.1.3: "i dont like the sound that plays when a new card is revealed from transmuting essence and learning one". He heard up to four
+# at once there: a thud, the tune of a match won, a harp or a swell of strings, and a stamp. Now it is one sound, and short: the card snaps over and rings once, all of it together and nothing climbing;
+# there is more in it the rarer the card (learn: Common; learn_fine: Uncommon and Rare; learn_grand: Epic and Mythic).
+def snap(r, k, s=0.0):
+    """A stiff card turned over between two fingers: a quick edge of paper, and the flat of it coming down."""
+    e = hp(pitch(bit('Riffle Turn Page 1', [1.528, 1.968, 2.308][k % 3], 0.060, 0.003, 0.03), 3 + s), 900, 3); return lay((e, 0.0, 0.8), (cover(k, 8 + s, 0.045, 2600), 0.030, 0.9), (die(hp(rec('Cut Paper 5', 0, 0.05), 1800), 0.012), 0.030, 0.35))
+def shine(k, semis, t60=0.5): return die(hp(pitch(rec(['BellTree_Hit_C5_rr1_Mid', 'BellTree_Hit_D5_rr1_Mid', 'BellTree_Hit_C5_rr1_Mid'][k % 3]), semis - [0, 2, 0][k % 3]), 1500, 3), t60, 0.006)
+def pluck(m, t60=0.5): return die(note('concert', m, t60 * 1.5), t60, 0.015)
+def bell(m, t60=0.6): return die(note('glock_soft', m, t60 * 1.5), t60, 0.01)
+E0 = 0.045                                                      # the card is over: everything rings here
+@opt('learn', 'A', 'The card snaps over, with a harp string and a small bell', 3)
+def learn_a(r, k): return cut(room(lay((snap(r, k), 0.0, 0.9), (pluck(72, 0.42), E0, 0.9), (pluck(76, 0.42), E0 + 0.004, 0.9), (bell(88, 0.45), E0, 0.42), (shine(k, 12, 0.25), E0, 0.10)), 0.012, 0.10, 0.28, 5, 5400), 0.62, 0.32)
+@opt('learn_fine', 'A', 'The card snaps over, with a harp chord and two bells', 3)
+def learnf_a(r, k): return cut(room(lay((snap(r, k), 0.0, 0.8), (harp_chord([60, 67, 72, 76, 79], 0.004, 0.75), E0, 1.0), (bell(88, 0.7), E0, 0.46), (bell(91, 0.6), E0, 0.30), (shine(k, 12, 0.4), E0, 0.16)), 0.016, 0.12, 0.4, 5, 5400), 0.95, 0.5)
+@opt('learn_grand', 'A', 'The whole harp at once, bells, and a soft cymbal', 2)
+def learng_a(r, k): return cut(room(lay((snap(r, k), 0.0, 0.7), (harp_chord([48, 55, 60, 64, 67, 72, 76, 84], 0.004, 1.3), E0, 1.0), (bell(88, 1.0), E0, 0.46), (bell(91, 1.0), E0, 0.40), (bell(96, 1.0), E0, 0.34 + 0.05 * k), (shine(k, 12, 0.8), E0, 0.22), (drum('HDrumL_Hit_v2_rr%d_Sum' % (1 + k), 0, 0.4, 500), E0, 0.36), (crash(0, 0.8)[0], E0, 0.10)), 0.022, 0.14, 0.6, 5, 5400), 1.4, 0.7)
+@opt('learn', 'B', 'The card snaps over, and a finger cymbal rings', 3)
+def learn_b(r, k): return cut(room(lay((snap(r, k, 1), 0.0, 1.0), (ring(r, -4 + 0.4 * k, 0.34), E0, 0.62), (bell(84, 0.35), E0, 0.34)), 0.010, 0.09, 0.22, 5, 5600), 0.5, 0.28)
+@opt('learn_fine', 'B', 'The card snaps over, with two finger cymbals and small bells', 3)
+def learnf_b(r, k): return cut(room(lay((snap(r, k, 1), 0.0, 0.9), (ring(r, -4 + 0.3 * k, 0.5), E0, 0.6), (ring(r, 0 + 0.3 * k, 0.4), E0, 0.42), (bell(84, 0.6), E0, 0.5), (bell(88, 0.6), E0, 0.42)), 0.012, 0.10, 0.3, 5, 5600), 0.75, 0.42)
+@opt('learn_grand', 'B', 'Cymbals, bells and one deep string', 2)
+def learng_b(r, k): return cut(room(lay((snap(r, k, 1), 0.0, 0.8), (ring(r, -4, 0.8), E0, 0.55), (ring(r, 0, 0.7), E0, 0.45), (bell(84, 1.0), E0, 0.55), (bell(88, 1.0), E0, 0.5), (bell(91, 1.0), E0, 0.42), (pluck(48, 1.2), E0, 0.8), (pluck(60, 1.0), E0, 0.6), (crash(0, 1.0)[0], E0, 0.16)), 0.02, 0.13, 0.55, 5, 5600), 1.25, 0.65)
+@opt('learn', 'C', 'The card snaps over, with a warm note on wood', 3)
+def learn_c(r, k): return cut(room(lay((snap(r, k), 0.0, 0.9), (die(note('marimba', 72, 0.6), 0.28), E0, 0.9), (die(note('marimba', 79, 0.6), 0.26), E0, 0.75), (note('kalimba', 84, 0.7, 0.4), E0, 0.35)), 0.012, 0.09, 0.22, 5, 4800), 0.5, 0.26)
+@opt('learn_fine', 'C', 'The card snaps over, with a warm chord on wood', 3)
+def learnf_c(r, k): return cut(room(lay((snap(r, k), 0.0, 0.8), *[(die(note('marimba', m, 0.7), 0.36), E0, 0.8) for m in (60, 72, 76, 79)], (note('kalimba', 84, 0.9, 0.6), E0, 0.45), (bell(88, 0.5), E0, 0.18)), 0.014, 0.10, 0.3, 5, 4800), 0.75, 0.4)
+@opt('learn_grand', 'C', 'Wood, strings and one drum, all together', 2)
+def learng_c(r, k): return cut(room(lay((snap(r, k), 0.0, 0.7), *[(die(note('marimba', m, 0.9), 0.5), E0, 0.7) for m in (60, 67, 72, 76, 84)], (harp_chord([48, 60, 64, 72, 79], 0.004, 1.1), E0, 0.8), (bell(88, 0.8), E0, 0.28), (drum('HDrumL_Hit_v2_rr%d_Sum' % (1 + k), 0, 0.4, 500), E0, 0.45)), 0.02, 0.12, 0.5, 5, 5000), 1.15, 0.6)
 
 # ------------------------------------------------------------------ what the game has
 def _take(name):

@@ -1070,7 +1070,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
+const TAIL := ["_new2130", "_dig2130", "_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
 func _line1293() -> void:
 	## 1.29.3: a line at the counter can be read: no price lies over another or over somebody's face, whichever way the counter stands, and only whoever is next has a name over them.
 	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false)
@@ -1498,8 +1498,8 @@ func _quickfix() -> void:
 		hud.open_building(fv); await wait(0.25); fit("station with fittings"); hud.close_window()
 	G.state["event_day"] = -99; G.state["launch_day"] = -99            # an ordinary day: on a tournament night the door is already as busy as it gets
 	var gap0: float = 1.0 / G.traffic(); var c9: Dictionary = _card(DB.by_biome["meadow"][0], 2); var t0: int = G.ticket(c9); G.state.gold = 5000
-	check(not G.buy_project() and String(G.next_project()[0]) == "skylight", "a grand project has to be saved for (the first is the Skylight, 6000 gold)")
-	G.state.gold = 400000; var built := 0; var ap0_q := G.appeal(true)
+	check(not G.buy_project() and String(G.next_project()[0]) == "skylight", "a grand project has to be saved for (the first is the Skylight)")
+	G.state.gold = 2000000; var built := 0; var ap0_q := G.appeal(true)
 	while G.buy_project(): built += 1
 	check(built == DB.PROJECTS.size() and G.next_project().is_empty() and 1.0 / G.traffic() < gap0 and G.appeal(true) >= ap0_q + Decor.SKYLIGHT - 0.01 and G.ticket(c9) >= int(t0 * 1.2) - Coin.q(10), "six grand projects, bought in order: with all of them the Skylight adds appeal, customers come faster and a Rare card's ticket is up (%d to %d)" % [t0, G.ticket(c9)])      # 0.90.0: the Skylight adds appeal; the Guild Charter no longer adds customers
 	hud.open_building(w.town.counter()); await wait(0.2); hud.window.hall_tab = "Projects"; hud.window.rebuild(); await settle(hud.window, 0.2); fit("counter projects"); hud.close_window()
@@ -2452,7 +2452,7 @@ func _plain_ui() -> void:
 	G.state["ops"] = {"lots": {}, "crates": [], "orders": {}, "standing": {}, "week": -1, "log": []}; G.state.hall_level = 2; rich()
 	var why_o: String = G.lot_why("shed"); G.state.hall_level = 5; rich(); G.state.gold = 500000; var g_o: int = G.state.gold
 	var buy_o: bool = G.buy_lot("tannery"); var set_o: bool = G.set_works("tannery", "paper")
-	check(why_o.begins_with("Needs shop level") and buy_o and set_o and not G.buy_lot("tannery") and G.state.gold == g_o - Coin.q(2500) - Coin.q(800) and G.lots_owned() == 1 and G.ops_running() == 30, "a building in the city is bought and set up as a Paper Mill (%s before the shop is big enough)" % why_o)
+	check(why_o.begins_with("Needs shop level") and buy_o and set_o and not G.buy_lot("tannery") and G.state.gold == g_o - Coin.q(int(DB.LOTS.filter(func(l): return String(l.id) == "tannery")[0].price)) - Coin.q(int(DB.WORKS.paper.setup)) and G.lots_owned() == 1 and G.ops_running() == 30, "a building in the city is bought and set up as a Paper Mill (%s before the shop is big enough)" % why_o)
 	g_o = G.state.gold; var news_o: Array = G.ops_tick(); var cr_o: Array = G.crates().duplicate(true)
 	check(news_o.size() == 1 and cr_o.size() == 1 and String(cr_o[0].what) == "paper" and int(cr_o[0].n) == 60 and not cr_o[0].has("q") and G.state.gold == g_o - 30, "overnight it pays its running cost and sends a crate of 60 sheets of paper")
 	G.state.items["paper"] = G.item_cap() - 10; var un_o: int = G.unload_crates()
@@ -5557,11 +5557,11 @@ func _craft73() -> void:
 	var press_cr := {"uid": 99002, "type": "card_press", "lvl": 1, "x": 0, "y": 0, "on": true}; var mc: Dictionary = G.model_cost(press_cr); G.state.hall_level = 9
 	G.state.gold = 100000; G.state.player["purse"] = 0; G.state.items["ingot"] = 0; G.state.items["leather"] = 0; G.state.player.bag.items.erase("ingot"); G.state.player.bag.items.erase("leather"); var why_cr: String = G.model_why(press_cr); var no_cr: bool = G.fit_model(press_cr)
 	G.state.items["ingot"] = 10; G.state.items["leather"] = 10; var gold0: int = int(G.state.gold); var yes_cr: bool = G.fit_model(press_cr)
-	check(int(mc.gold) == Coin.q(float(DB.TIER_GOLD[1]) / 3.0) and int(mc.get("ingot", 0)) > 0 and int(mc.get("leather", 0)) > 0 and not mc.has("steel") and why_cr.begins_with("Needs ") and not no_cr and yes_cr and int(press_cr.lvl) == 2 and G.count("ingot") == 10 - int(mc.ingot) and gold0 - int(G.state.gold) == int(mc.gold),
-		"the second model of a press costs a third of the gold it did, and iron bars and leather (what a press is built of) as well: without the parts it cannot be fitted (%s), with them it can (after: %s, model %d, %d ingots left, %s paid, %s asked)" % [why_cr, G.model_why(press_cr), int(press_cr.lvl), G.count("ingot"), Coin.s(gold0 - int(G.state.gold)), Coin.s(int(mc.gold))])
+	check(int(mc.gold) == 10 * int(DB.MODEL_GOLD.card_press[0]) and int(mc.get("ingot", 0)) > 0 and int(mc.get("leather", 0)) > 0 and not mc.has("steel") and why_cr.begins_with("Needs ") and not no_cr and yes_cr and int(press_cr.lvl) == 2 and G.count("ingot") == 10 - int(mc.ingot) and gold0 - int(G.state.gold) == int(mc.gold),
+		"the second model of a press costs gold, and iron bars and leather (what a press is built of) as well: without the parts it cannot be fitted (%s), with them it can (after: %s, model %d, %d ingots left, %s paid, %s asked)" % [why_cr, G.model_why(press_cr), int(press_cr.lvl), G.count("ingot"), Coin.s(gold0 - int(G.state.gold)), Coin.s(int(mc.gold))])
 	var plain_cr: Dictionary = G.model_cost({"uid": 1, "type": "kitchen", "lvl": 2}); var top_cr: Dictionary = G.model_cost({"uid": 1, "type": "card_press", "lvl": 4})
 	var kit2_cr: Dictionary = G.model_cost({"uid": 1, "type": "kitchen", "lvl": 1}); var loom3_cr: Dictionary = G.model_cost({"uid": 1, "type": "loom", "lvl": 2})
-	check(int(plain_cr.gold) == Coin.q(1200.0 / 3.0) and plain_cr.has("steel") and kit2_cr.has("ingot") and loom3_cr.has("silk") and int(loom3_cr.silk) > int(loom3_cr.get("steel", 0)) and top_cr.has("adamant") and top_cr.has("frostleather") and not top_cr.has("ingot"),
+	check(int(plain_cr.gold) == 10 * int(DB.KIT_GOLD[1]) and plain_cr.has("steel") and kit2_cr.has("ingot") and loom3_cr.has("silk") and int(loom3_cr.silk) > int(loom3_cr.get("steel", 0)) and top_cr.has("adamant") and top_cr.has("frostleather") and not top_cr.has("ingot"),
 		"each model is the next tier of what the machine is made of: a kitchen's second is iron, its third steel; a loom's third is mostly silk; a press's fifth is adamant and frostleather")
 	# 0.81.0: staff no longer gather; a Gathering Company does, on a property, from a region you choose
 	var g1: Dictionary = G.new_hand(); var g2: Dictionary = G.new_hand(); G.state.crew = [h_cr, g1, g2]; g1["post"] = "counter"; g2["post"] = ""
@@ -7787,7 +7787,7 @@ func _decor_fit(label: String) -> void:
 	## 0.93.0: the Decorate screen's band, tray, piece tools and hint each sit on the screen, with no text running out of what holds it.
 	var ds = main.hud.decor
 	if ds == null: return
-	for c in [ds.top, ds.shelf.card if ds.shelf != null else ds.stations.card, ds.sel_bar, ds.hint_bg, ds.try_bar]:
+	for c in [ds.top, ds.page.card, ds.sel_bar, ds.hint_bg, ds.try_bar]:
 		if c == null or not c.visible: continue
 		var r: Rect2 = c.get_global_rect()
 		if (r.position.y < -0.5 or r.end.y > 360.5 or r.position.x < -0.5 or r.end.x > 640.5) and not spill.has(label): spill[label] = r; print("  SPILL ", label, " ", c.name, " ", r)
@@ -7863,15 +7863,18 @@ func _decor93() -> void:
 	check(ds is DecorScreen and hud.blocking() and not hud.bits.any(func(b): return b.visible), "B in the shop opens the Decorate screen, which has the screen to itself")
 	if ds != null:
 		_decor_fit("decorate, decor")
-		for t in ["stations", "outside", "rooms", "decor"]: ds.set_tab(t); await wait(0.15); _decor_fit("decorate, " + t)
+		for t in ["next", "stations", "outside", "rooms", "decor"]: ds.set_tab(t); await wait(0.15); _decor_fit("decorate, " + t)
 		for part in ["window", "front", "street"]: DecorScreen.out_part = part; ds.set_tab("outside"); await wait(0.1); _decor_fit("decorate, outside " + part)
 		for k in DecorScreen.DECOR_KINDS: DecorScreen.kind = String(k[0]); ds.set_tab("decor"); await get_tree().process_frame; _decor_fit("decorate, kind " + String(k[0]))
+		var all_ids := []; var stations_ok := true
+		for k in DecorScreen.DECOR_KINDS: DecorScreen.kind = String(k[0]); DecorScreen.theme_set = ""; all_ids.append_array(ds.decor_ids())
 		DecorScreen.kind = ""; ds.set_tab("decor")
-		var all_ids: Array = ds.decor_ids(); var stations_ok := true
-		StationShelf.only = "all"; ds.set_tab("stations"); await get_tree().process_frame; var on_list := {}
+		ds.set_tab("stations"); await get_tree().process_frame; var on_list := {}
 		for g_s in StationGuide.GROUPS: for id_s in g_s[1]: on_list[id_s] = true
 		for i in 3: for id_s in BuildWindow.SHELVES[i][1]: stations_ok = stations_ok and on_list.has(id_s) and StationGuide.INFO.has(id_s) and String(StationGuide.INFO[id_s].says) != "" and String(StationGuide.INFO[id_s].short) != ""
 		for id_s in on_list:
+			if StationShelf.group != StationShelf.group_of(id_s): StationShelf.group = StationShelf.group_of(id_s); ds.refresh_tray(); await get_tree().process_frame
+			if not ds.stations.rows.any(func(r): return r.id == id_s): stations_ok = false; print("station not in the list: ", id_s)
 			ds.stations.explain(id_s); await get_tree().process_frame; await get_tree().process_frame
 			if ds.stations.card.size.y > 318.0 or not UIKit.spills(ds.stations.card).is_empty(): stations_ok = false; print("station card ", id_s, " ", ds.stations.card.size, UIKit.spills(ds.stations.card))
 		var f_s: Font = DB.fonts["Jersey10-Regular"]
@@ -11069,7 +11072,7 @@ func _bosses171() -> void:
 		check(no_plans and listed and made and held == 1 and before == 1 and put and int(mill.lvl) == 2 and Plans.kits().is_empty(), "an Oak Vat can't be built before shop rank 2; then it is built, waits, and takes the Washtub's place when it is put there")
 		mill.lvl = 1; hud.open_decor() if hud.has_method("open_decor") else null; await wait(0.3)
 		if hud.decor != null and is_instance_valid(hud.decor):
-			hud.decor.set_tab("stations"); await wait(0.2); hud.decor.stations.explain_up("paper_mill", 2); await settle(hud.decor, 0.2); fit("the build menu's card for a better machine"); hud.decor.pick_up("paper_mill", 2); check(hud.decor.fitting == ["paper_mill", 2] and hud.decor.fits(mill), "in the build menu it is made and held, and the old vat is marked"); hud.decor.close(); await wait(0.2)
+			hud.decor.set_tab("stations"); await wait(0.2); hud.decor.stations.explain("up:paper_mill:2"); await settle(hud.decor, 0.2); fit("the build menu's card for a better machine"); hud.decor.pick_up("paper_mill", 2); check(hud.decor.fitting == ["paper_mill", 2] and hud.decor.fits(mill), "in the build menu it is made and held, and the old vat is marked"); hud.decor.close(); await wait(0.2)
 	# an old save keeps what it could already do
 	G.state["unlocks"] = ["smelter"]; G.state.erase("plans17"); var day_bo := int(G.state.day); G.state.day = 20; var lv_bo := int(G.state.player.level); G.state.player.level = 10; Plans.carry_over(); G.state.day = day_bo; G.state.player.level = lv_bo
 	var owned_bo := 1
@@ -11707,10 +11710,11 @@ func _new371() -> void:
 	odd.clear(); var tab0 := DecorScreen.tab; hud.open_decor(); await wait(0.4); var dc = hud.decor
 	for tb in ["stations", "decor", "outside", "rooms"]:
 		dc.set_tab(tb); await wait(0.2); var z: float = dc.zoom; var at: Vector2 = w.cam.position; var sc: ScrollContainer = null
-		for n in (dc.stations if tb == "stations" else dc.shelf).find_children("*", "ScrollContainer", true, false): sc = n
+		if tb == "decor": DecorScreen.kind = "wall"; dc.refresh_tray(); await wait(0.1)
+		for n in dc.page.find_children("*", "ScrollContainer", true, false): sc = n
 		if sc == null: odd.append(tb + " has no list"); continue
 		sc.scroll_vertical = 0; await _wheel(Vector2(100, 200), false, 3); var top_ok: bool = dc.zoom == z and w.cam.position == at
-		await _wheel(Vector2(100, 200), true, 2); var ran := sc.scroll_vertical > 0; sc.scroll_vertical = 99999; await get_tree().process_frame; await _wheel(Vector2(100, 200), true, 3)
+		await _wheel(Vector2(100, 200), true, 2); var ran: bool = sc.scroll_vertical > 0 or dc.page.list.size.y <= sc.size.y + 1.0; sc.scroll_vertical = 99999; await get_tree().process_frame; await _wheel(Vector2(100, 200), true, 3)
 		if not top_ok or not ran or dc.zoom != z or w.cam.position != at: odd.append("%s: %s %s, zoom %.1f to %.1f" % [tb, top_ok, ran, z, dc.zoom])
 		await _wheel(Vector2(300, 12), true, 1); if dc.zoom != z: odd.append(tb + ": the band at the top")
 		await _wheel(Vector2(480, 220), z > 1.0, 1); if dc.zoom == z: odd.append(tb + ": the shop no longer zooms")
@@ -12167,7 +12171,7 @@ func _new330() -> void:
 	check(bad.is_empty(), "knocked out in any cave, you wake in the shop with the view on you  %s" % str(bad))
 	p.position = w.up_bed_spot(0); await wait(0.1); check(w.view_up == w.upstairs_at(p.position), "wherever the hero is put, the view goes to that floor"); p.position = w.town.till() + w.town.till_dir() * 12.0; await wait(0.1); check(not w.view_up, "and back down"); p.iframes = 1e9
 	# ---- the Build screen: what a thing costs is told while you point at it, and nothing in the shop is out of reach
-	rich(); hud.open_decor(); await wait(0.3); var ds = hud.decor
+	rich(); DecorScreen.tab = "stations"; hud.open_decor(); await wait(0.3); var ds = hud.decor
 	var cut_ := []                                                    # 1.29.4: the longest reason a piece cannot stand somewhere, with all its keys, is on the screen whole
 	for why in ["It would face a wall. Press R to turn it", "Keep the path to the front door clear", "Wall pieces hang on a room's back wall, or on a freestanding wall", "Left-click to place it"]:
 		for f_ in [true, false]:
@@ -12176,7 +12180,7 @@ func _new330() -> void:
 	check(cut_.is_empty(), "1.29.4: the line at the foot of the Build screen never runs off its edge or under the list, however long the reason is (%s)" % [cut_])
 	if ds != null:
 		check(ds.stations.card.mouse_filter == Control.MOUSE_FILTER_IGNORE and _all_ignore(ds.stations.card), "the card beside the list takes no clicks")
-		StationShelf.held = false; get_viewport().warp_mouse(Vector2(900, 400)); await wait(0.5); StationShelf.show_card(ds.stations, ds.stations.card, false, 1.0); check(not ds.stations.card.visible, "the card is gone when you point elsewhere")
+		BuildList.held = false; get_viewport().warp_mouse(Vector2(900, 400)); await wait(0.5); BuildList.show_card(ds.stations, ds.stations.card, false, 1.0); check(not ds.stations.card.visible, "the card is gone when you point elsewhere")
 		var corner: Vector2 = Vector2(w.shop_bounds().position) * 16.0; ds.world.cam.position = corner - Vector2(900, 700) - p.position; ds._clamp_view(); await wait(0.05)
 		var on: Vector2 = (corner - (p.position + ds.world.cam.position)) * ds.zoom + Vector2(320, 180); check(on.x > ds.side_w() + 60.0 and on.y > 40.0, "the far left corner of the shop can be brought clear of the list  %s" % str(on))
 		var w0: float = ds.side_w(); ds.fold(true); check(ds.side_w() == 0.0 and not ds.stations.visible, "the list folds away"); ds.fold(false); check(ds.side_w() == w0 and ds.stations.visible, "and comes back"); ds.close(); await wait(0.1)
@@ -13214,13 +13218,17 @@ func _new211() -> void:
 	check(p_on and Decor.facade("paint") != "blue" and Decor.trying.is_empty(), "Outside: a color for the shop front is previewed too, and leaving the page takes it off")
 	# the lists: every piece has a row with its whole name, and its card fits the screen
 	var short := []; var f15: Font = DB.fonts["Jersey15-Regular"]
-	DecorShelf.can_only = false; DecorScreen.stored_only = false; DecorScreen.kind = ""; DecorScreen.theme_set = ""; ds.refresh_tray(); await wait(0.05)
-	for rid in ds.shelf.rows.map(func(r): return String(r.id)):      # (by name: the list may be laid out afresh meanwhile)
-		if f15.get_string_size(String(DB.BUILDINGS[rid].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 143.0: short.append(rid)
-		ds.shelf.explain(rid); await get_tree().process_frame; await get_tree().process_frame
-		if ds.shelf.card.size.y > 320.0 or not UIKit.spills(ds.shelf.card).is_empty(): short.append("card of " + rid)
+	var seen_ := {}
+	for kd in DecorScreen.DECOR_KINDS:
+		DecorScreen.kind = String(kd[0]); DecorScreen.theme_set = ""; ds.refresh_tray(); await wait(0.05)
+		for rid in ds.shelf.rows.map(func(r): return String(r.id)):      # (by name: the list may be laid out afresh meanwhile)
+			if seen_.has(rid): continue
+			seen_[rid] = 1; if DB.BUILDINGS.has(rid) and f15.get_string_size(String(DB.BUILDINGS[rid].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 143.0: short.append(rid)
+			ds.shelf.explain(rid); await get_tree().process_frame; await get_tree().process_frame
+			if ds.shelf.card.size.y > 320.0 or not UIKit.spills(ds.shelf.card).is_empty(): short.append("card of " + rid)
+	DecorScreen.kind = ""
 	for th in Decor.THEME_ORDER: if f15.get_string_size(String(Decor.THEMES[th][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 116.0: short.append(th)
-	check(ds.shelf.rows.size() > 90 and short.is_empty(), "every decoration has a row with its name, and a card that fits (%d rows; %s)" % [ds.shelf.rows.size(), str(short)]); ds.close(); await wait(0.3)
+	check(seen_.size() > 150 and short.is_empty(), "every decoration is in the list, and has a card that fits (%d of them; %s)" % [seen_.size(), str(short)]); ds.close(); await wait(0.3)
 	for b in G.state.buildings.duplicate(): if Decor.is_decor(String(b.type)): w.town._remove_node(b); G.state.buildings.erase(b)
 	G.state["finish"] = {}; w.town.net_look()
 	# cards: a keyword is a tag that says what it does when you point at it, and no card's own words are cut off
@@ -13509,6 +13517,178 @@ func _new2120() -> void:
 	check(warned and not tw.queue.has(cu) and String(cu.state) == "out" and not card.get("held", false) and G.state.cards.has(card) and int(G.today().lost) == lost0 + 1 and G.rep() <= rep0 and not hud.window is SaleWindow, "asked for three times the price, a customer who looked keen warns you, then puts the card back and leaves (%s, %s, %d lost)" % [str(warned), String(cu.state), int(G.today().lost) - lost0])
 	hud.close_window(false); tw.customers.erase(cu); if is_instance_valid(sp): sp.queue_free()
 	G.state = keep; G.state["shop_open"] = was_open; G.changed.emit(); w.enter_shop(); await wait(0.2)
+func _new2130() -> void:
+	## 2.1.3, in the shop: the counter says what a card is worth and lets you ask for it, leather can be had, a color says what it really adds, every build menu is one standard list with nothing to
+	## scroll past, better machines cost what a shop takes half a day to a day to earn, and a card learned has one sound of its own.
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.enter_shop(); await wait(0.3); var keep: Dictionary = G.state.duplicate(true); rich()
+	# ---- the counter
+	seed(21); var low := []; var went := 0; var under := 0
+	for i in 500:
+		var card := {"uid": 990000 + i, "sp": DB.by_biome["meadow"][i % 6], "v": i % 4, "mods": [], "lvl": 1, "grade": "essence", "gen": 0}; var worth: int = Coin.q(G.card_value(card))
+		var c := {"price": maxi(10, Coin.q(worth * [0.35, 0.55, 0.8, 1.0, 1.2][i % 5])), "kind": "browser", "who": {"loyal": 20}, "card": card, "also": [], "goods": []}; G.haggle_setup(c); var asks: Array = G.haggle_asks(c)
+		if int(asks[2]) < worth or int(asks[0]) <= int(c.lot) or int(asks[1]) <= int(asks[0]) or int(asks[2]) <= int(asks[1]): low.append([worth, c.lot, asks])
+		if int(c.lot) < worth: under += 1; went += int(String(G.haggle_ask(c, worth).res) == "gone")
+	check(low.is_empty(), "the highest price you can ask is never under what a card is worth  %s" % str(low.slice(0, 3)))
+	check(under > 200 and went == 0, "and nobody walks out over a price up to that (%d asked, %d left)" % [under, went])
+	var cs := {"uid": 990900, "sp": DB.by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0}; var lot := {"price": 100, "kind": "browser", "who": {"loyal": 20}, "card": cs, "also": [], "goods": []}; var e: Dictionary = G.card_market().get_or_add(G.mkey(cs), {})
+	e["n"] = 5; e["w"] = []; e["sat"] = 0.75; var line: Array = DeskTill.price_line(lot); check(line.size() == 3 and int(line[0]) < G.lot_worth(lot) and String(line[1]) == "You've sold 5 of them this week." and bool(line[2]), "when a price is down, the counter says so, and why (%s)" % str(line))
+	# ---- leather
+	var beast := Creature.loot_odds({}, "hide"); var foe := Creature.loot_odds({"enemy": true}, "hide"); var roams := Creature.loot_odds({}, "hide", true)
+	check(beast == 1.0 and foe > 0.5 and roams < 0.6 and Creature.loot_most({"tier": 3}, "hide") == 2 and Creature.loot_most({"tier": 1}, "hide") == 1, "an animal always leaves its hide, an enemy about half the time, and a big one two (%.2f, %.2f, %.2f)" % [beast, foe, roams])
+	var tan: Dictionary = DB.BUILDINGS.tannery; var ways: Array = tan.recipes; var even := []
+	for h in DB.HIDES: if not ways.any(func(r): return r["in"].size() == 1 and int(r["in"].get(h, 0)) == 1 and int((r.out as Dictionary).values()[0]) == 1): even.append(h)
+	check(even.is_empty() and int(tan.cost.hide) <= 4 and ways.any(func(r): return int(r["in"].get("hide", 0)) == 2 and r["in"].has("salt") and int((r.out as Dictionary).values()[0]) == 3), "one hide makes one leather, of all four kinds, and two with salt make three  %s" % str(even))
+	check(DB.HIDES.keys().all(func(h): return G.goods_price(h) > int(DB.SELL_PRICE.get(h, 0))) and G.goods_price("hide") <= 40, "hides can be bought at the stall, for more than they sell for (%s)" % str(DB.HIDES.keys().map(func(h): return G.goods_price(h) / 10)))
+	# ---- a color says what it adds to what is there now, and that is what it adds
+	DecorScreen.tab = "rooms"; DecorScreen.room_id = "front"; hud.open_decor(); await wait(0.3); var ds: DecorScreen = hud.decor; var wrong := []; var own := 0; var tried := 0
+	for part in ["wall", "floor", "paint", "frame", "awning"]:
+		var tab: Dictionary = DecorShelf._table(part)
+		for id in tab:
+			if String(id) == DecorShelf.real(part): own += 1; if not is_zero_approx(DecorShelf.gain(part, String(id))): wrong.append([part, id, "is there"]); continue
+		var two: Array = tab.keys().filter(func(q): return String(q) != DecorShelf.real(part)).slice(-2)
+		for id in two:
+			var says := DecorShelf.gain(part, String(id)); var a0 := float(G.appeal_info().total); ds.try_on(part, String(id)); var ok := ds.confirm_try(); await wait(0.05); var a1 := float(G.appeal_info().total); tried += 1
+			if not ok or absf((a1 - a0) - says) > 0.06 or not is_zero_approx(DecorShelf.gain(part, String(id))): wrong.append([part, id, says, a1 - a0, ok])
+	check(wrong.is_empty() and tried >= 8, "a wall, a floor and every part of the front says how it compares with what you have, and changes the appeal by that (%d tried)  %s" % [tried, str(wrong.slice(0, 4))])
+	# ---- the lists of the build menu: nothing long, and what is locked only as small pictures under a heading
+	var long := []; var mixed := []; G.state.buildings = G.state.buildings.filter(func(b): return not Decor.is_decor(String(b.type)))
+	for stage in [[1, 0], [2, 400], [4, 9000], [6, 60000]]:
+		G.state.hall_level = stage[0]; G.state["rep"] = stage[1]
+		for pg in [["next", "", "street"], ["stations", "", "street"], ["decor", "", "street"], ["decor", "furniture", "street"], ["decor", "wall", "street"], ["decor", "plant", "street"], ["decor", "sets", "street"], ["outside", "", "street"], ["outside", "", "window"], ["outside", "", "front"], ["rooms", "", "street"]]:
+			DecorScreen.kind = pg[1]; DecorScreen.theme_set = ""; DecorScreen.out_part = pg[2]; ds.set_tab(pg[0]); await wait(0.06); var l: ShopList = ds.page; var k := l.list.size.y / maxf(1.0, l.sc.size.y)
+			if k > (2.6 if pg[1] in ["furniture", "wall", "plant", "sets"] else 1.35): long.append("%s %s at level %d: %.1f" % [pg[0], pg[1], stage[0], k])
+			for r in l.rows: if r is BuildList.Row and ShopList.sort_of(r.id) in ["station", "piece"] and G.build_lock(r.id) != "": mixed.append(r.id)
+	check(long.is_empty(), "no page of the build menu is more than a screen or so, and no list of decor more than two and a half  %s" % str(long))
+	check(mixed.is_empty(), "nothing that is locked stands among what you can build  %s" % str(mixed.slice(0, 5)))
+	G.state.hall_level = 2; G.state["rep"] = 400; DecorScreen.kind = ""; DecorScreen.out_part = "street"; ds.set_tab("next"); await wait(0.1); var first: Array = ds.page.rows.map(func(r): return r.id)
+	check(ds.page is NextShelf and first.size() >= 4 and first.slice(0, 2).all(func(i): return ShopList.sort_of(i) in ["station", "up"]), "the first page says what to build next (%s)" % str(first.slice(0, 5)))
+	var f: Font = DB.fonts["Jersey10-Regular"]; var wide := []; var lines := 0
+	for g in StationGuide.GROUPS:
+		for id in g[1]:
+			for n in range(1, 5 if DB.MODELS.has(id) else 3):
+				if not G.levels({"type": id, "lvl": n}): continue
+				for k in G.model_cost({"type": id, "lvl": n}):
+					if StationGuide.maker(String(k)) == "": continue
+					var s := StationGuide.reason(String(k), "a better %s" % String(DB.BUILDINGS[id].name)); lines += 1
+					if f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 149.0 and not wide.has(s): wide.append(s)
+	check(lines > 20 and wide.is_empty(), "why a station is worth building always fits its line  %s" % str(wide))
+	G.state.crew = []; G.state["rank_top"] = 3; for b in G.state.buildings: if b.has("lvl"): b.lvl = 1
+	for k in DB.ITEM_ORDER: if StationGuide.maker(k) != "": G.state.items.erase(k); G.bag().items.erase(k)
+	var asked := StationGuide.wanted(); var nx := StationGuide.good_next(8); check(asked.has("smelter") and not nx.has("cottage") and nx.find("smelter") < nx.size() and nx.has("smelter"), "a station that makes what a better machine is waiting for is put forward, with the reason, and nothing for a staff of nobody (%s; %s)" % [str(asked), str(nx)])
+	ds.fitting = ["paper_mill", 2]; ds.set_tab("rooms"); await wait(0.05); check(ds.fitting.is_empty(), "another page of the menu lets go of what was in your hand")
+	ds.close(); await wait(0.2); BuildList.kept_at.clear()
+	# ---- what a better machine costs
+	var day := {2: 200, 3: 450, 4: 1000, 5: 2000, 6: 2600, 7: 4200, 8: 6000, 9: 8300, 10: 10000, 11: 13500, 12: 16000}; var cheap := []
+	for type in DB.MODEL_GOLD:
+		for n in range(2, 6):
+			var rank := Ranks.of(Plans.model_plan(type, n)); var k := float(DB.model_gold(type, n)) / 10.0 / float(day.get(rank, 200))
+			if k < 0.3 or k > 1.4: cheap.append("%s %d at rank %d: %.2f of a day" % [type, n, rank, k])
+	check(cheap.is_empty() and DB.model_gold("card_press", 2) >= 2000, "a better machine costs a third of a day to a day and a half of what a shop earns when it opens  %s" % str(cheap))
+	# ---- a card learned: one sound, more of it the rarer the card
+	var heard := []
+	for v in 5:
+		var pr := PackReveal.new(hud, [{"uid": G.uid(), "sp": DB.by_biome["meadow"][v], "v": v, "mods": [], "lvl": 1, "grade": "essence", "gen": 0}], G.ESS, 1); hud.open(pr); await wait(0.1); var n0 := Sfx.played.duplicate(); pr._take(0); await wait(0.05)
+		heard.append(["learn", "learn_fine", "learn_grand", "win", "reward", "summon", "seal", "thud", "pickup"].filter(func(s): return int(Sfx.played.get(s, 0)) > int(n0.get(s, 0)))); hud.close_window(false); await wait(0.05)
+	check(heard == [["learn"], ["learn_fine"], ["learn_fine"], ["learn_grand"], ["learn_grand"]], "a card learned at the altar has one sound, made for it (%s)" % str(heard))
+	G.state = keep; w.dig.turn_to(0); G.changed.emit(); w.enter_shop(); await wait(0.2)
+func _dig2130() -> void:
+	## 2.1.3, under it: the same build menu, a digging machine that works wherever it is set down, people who need something before they give anything, tools for trees and rocks, and a light that
+	## shows a little way into the rock and never a cavern you have not found.
+	var hud = main.hud; var w: World = main.world; var p = w.player; var keep: Dictionary = G.state.duplicate(true); rich(); for k in ["dig_digger", "dig_drill", "dig_helper"]: G.state.items.erase(k)
+	var d: Dig = await _dig_there(0); var bl := d.build; var M := Vector2i(DigGen.MID); G.state["unlocks"] = (G.state.get("unlocks", []) as Array) + ["dig:digger", "dig:drill", "dig:helper"]
+	# ---- the menu
+	p.position = Dig.p_of(M + Vector2i(0, 4)); await wait(0.2); bl.open(); await wait(0.2); var long := []; var cut := []; var pages := []
+	check(bl.on and bl.menu is DigMenu and bl.menu.page is BuildList, "under the shop it is the same build menu")
+	for q in DigMenu.TABS:
+		bl.menu.set_tab(String(q[0])); await wait(0.1); var pg: DigShelf = bl.menu.page; pages.append(pg.rows.size()); var k := pg.list.size.y / maxf(1.0, pg.sc.size.y)
+		if k > 1.6: long.append("%s %.1f" % [q[0], k])
+		cut += UIKit.cuts(bl.menu)
+	check(pages.min() >= 3 and long.is_empty() and cut.is_empty(), "every page of it has something, fits, and cuts nothing off (%s, %s, %s)" % [str(pages), str(long), str(cut.slice(0, 3))])
+	await get_tree().process_frame; check(main.cursor.texture == DB.t("ui/cursor") and bl.pen.get_canvas_layer_node() != null, "the pointer is a pointer while you build, and what you hold is drawn over the dark")
+	bl.menu.set_tab("next"); await wait(0.1); check(bl.menu.page.rows.size() >= 3 and bl.menu.page.why.size() >= 3, "and the first page says what to build next, and why (%s)" % str(bl.menu.page.why))
+	p.hp = 20.0; var pots: int = G.carried("potion"); G.bag_add("potion", 2); var hp0: float = p.hp; Input.action_press("potion"); Input.action_press("interact"); await wait(0.15); Input.action_release("potion"); Input.action_release("interact"); await wait(0.1)
+	check(G.carried("potion") == pots + 2 and bl.on and hud.window == null, "the keys that turn its pages do nothing else while it is open"); p.hp = G.max_hp()
+	# ---- a machine in the middle of the room: it rolls to the rock for nothing, and digs
+	var row := M + Vector2i(1, 3); bl.turned = 0; bl.place("digger", row); await wait(0.1); var m: Dictionary = d.mach.list[-1]; var rolled := 0; var says := []; var hear := func(t: String, _i = ""): says.append(t)
+	G.toast.connect(hear)
+	while rolled < 40 and d.rock_at(DigMachines._next(m)) == DigGen.OPEN and d.mach._step(m): rolled += 1
+	check(rolled >= 2 and int(m.coal) == 6 and String(m.stop) == "" and int(m.get("n", 0)) == 0, "a digging machine set down in the open rolls to the rock, and burns nothing on the way (%d tiles, %s)" % [rolled, str(m.stop)])
+	var x0 := int(m.x); for k in 6: d.gen.mat[int(m.y) * Dig.W + x0 + 1 + k] = DigGen.SLATE if k in [1, 2, 3] else DigGen.SOIL
+	var slow: Array = []; for k in 6: slow.append(snappedf(d.mach.pace_(m), 0.01)); d.mach._step(m)
+	check(int(m.x) == x0 + 6 and String(m.stop) == "" and float(slow[1]) > float(slow[0]) * 1.5, "its saw goes through slate, only slower (%s)" % str(slow))
+	# turning it, and what it says when it can go no farther: once
+	var dirs := []; bl.select(d.mach.thing_at(d.mach.nodes[DigMachines._key(m)].s.position + Vector2(0, -8)) if d.mach.nodes.has(DigMachines._key(m)) else {"kind": "machine", "id": "digger", "key": DigMachines._key(m), "t": Vector2i(int(m.x), int(m.y)), "name": "Digging Machine", "m": m, "cost": {}})
+	for k in 4: bl.turn_it(); dirs.append(int(m.dir))
+	check(dirs == [1, 2, 3, 0], "R turns the one you clicked (%s)" % str(dirs)); var at0 := Vector2i(int(m.x), int(m.y)); m.dir = 2; m.t = -99.0; await wait(0.6); var held: bool = bl.sel.is_empty() or Vector2i(int(m.x), int(m.y)) == at0
+	check(held, "and it holds still while you decide"); m.dir = 0; bl.let_go()
+	var pics := []; for k in 4: pics.append(DigMachines.looks(k))
+	check(pics.map(func(q): return str(q)).reduce(func(a, q): return a if a.has(q) else a + [q], []).size() == 4, "and it looks another way for each (%s)" % str(pics))
+	d.gen.mat[int(m.y) * Dig.W + int(m.x) + 1] = DigGen.BRICK; p.position = d.mach._at(m) + Vector2(0, 40); says.clear(); m.t = -99.0; await wait(2.2); var stops := says.filter(func(s): return String(s).contains("digging machine"))
+	check(String(m.stop) == "rock" and stops.size() == 1, "at old brick it stops, and says so once (%s)" % str(stops))
+	var marks: Array = d.chart().marks().filter(func(q): return String(q[3]).begins_with("Digging Machine")); check(marks.size() == 1 and bool(marks[0][4]) and Vector2i(marks[0][0]) == Vector2i(int(m.x), int(m.y)), "it is on the map, marked as needing you (%s)" % str(marks))
+	hud.open_menu("Map"); await wait(0.4); fit("the map with a machine on it"); check(_texts(hud.window, []).size() > 5 and _legend(hud.window).has("Needs you"), "and the map says what the mark means (%s)" % str(_legend(hud.window))); hud.close_window(false); await wait(0.1); if not bl.on: bl.open(); await wait(0.1)
+	m.dir = 2; m.stop = ""; await wait(0.1); marks = d.chart().marks().filter(func(q): return String(q[3]).begins_with("Digging Machine")); check(marks.size() == 1 and not bool(marks[0][4]), "and not any more once it runs again")
+	# picked up whole, and set down again for nothing
+	m.hold = {"stone": 3}; var th := {"kind": "machine", "id": "digger", "key": DigMachines._key(m), "t": Vector2i(int(m.x), int(m.y)), "name": "Digging Machine", "node": null, "cost": DigBuild.kind_of("digger").cost, "m": m}; p.position = d.mach._at(m) + Vector2(0, 20); var gold0: int = G.state.gold; var n0 := d.mach.list.size(); bl.take_down(th); await wait(0.1)
+	var packed := G.have("dig_digger"); G.state.items = {}; p.position = Dig.p_of(M + Vector2i(0, 4)); await wait(0.1); var free: bool = G.can_pay(DigBuild.kind_of("digger").cost, true); bl.turned = 2; bl.place("digger", M + Vector2i(-2, 3)); await wait(0.1)
+	check(packed == 1 and free and n0 == 1 and d.mach.list.size() == 1 and G.have("dig_digger") == 0 and int(G.state.gold) == gold0 and int(d.mach.list[0].dir) == 2, "it is picked up whole, and set down somewhere else for nothing (%d, %s, %d)" % [packed, str(free), int(G.state.gold) - gold0])
+	d.mach.lift({"m": d.mach.list[0], "t": M}); G.toast.disconnect(hear); bl.close(); await wait(0.1); rich()
+	# left alone, it goes as far as its time allows, not farther
+	var from_ := M + Vector2i(-3, 4); var way := 0
+	for k in 4: if String(d.mach.ahead(from_, k).why) == "": way = k
+	var far := {"uid": G.uid(), "k": "digger", "x": from_.x, "y": from_.y, "coal": 20, "hold": {}, "t": DigMachines.clock() - 30.0, "stop": "", "dir": way}; d.mach._catch_up(far); var dug := int(far.get("n", 0)); check(dug >= 4 and dug <= 30, "half a minute away is half a minute's digging (%d tiles, %s)" % [dug, str(far.stop)]); d.mach._block(far, false)
+	# ---- a tree takes an axe, a rock a pickaxe, a crate anything
+	var needs := [World.needs_tool("wood"), World.needs_tool("stone"), World.needs_tool("ore"), World.needs_tool("loot")]; check(needs == ["axe", "pick", "pick", ""], "wood takes an axe, stone and ore a pickaxe, a crate nothing (%s)" % str(needs))
+	var left := {}; var trees: Array = DB.props.keys().filter(func(k): return str(DB.props[k].get("harvest", "")) == "wood" and DB.props[k].get("solid", 0))
+	for q in [[String(trees[0]), M + Vector2i(-6, 1)], ["crate", M + Vector2i(6, 1)]]:
+		var tl: Vector2i = q[1]; var ck := Vector2i((tl.x + Dig.X0) >> 4, (tl.y + Dig.Y0) >> 4); var i := Dig.world_i(tl.x, tl.y); if w.prop_at.has(i) or not w.chunk_props.has(ck): left[q[0]] = "no room"; continue
+		var pr := {"id": q[0], "tx": tl.x + Dig.X0, "ty": tl.y + Dig.Y0, "hp": 1, "alive": true, "node": null}; w.chunk_props[ck].append(pr); w._spawn_prop(ck, pr); w.prop_at[i] = pr; var from := Dig.p_of(tl) + Vector2(0, 14)
+		w.hit_props(from, Vector2.UP, 30.0, 1.0); var by_hand: bool = pr.alive; if pr.alive: w.hit_props(from, Vector2.UP, 30.0, 1.0, true)
+		left["crate" if q[0] == "crate" else "tree"] = [by_hand, pr.alive]
+	check(left == {"tree": [true, false], "crate": [false, false]}, "a weapon leaves a tree standing and an axe fells it, and a crate breaks under either (%s)" % str(left))
+	# ---- how far the light goes into the rock
+	var reach := []; for l in Dig.DEEPS: reach.append((l as Array).filter(func(v): return float(v) >= 0.4).size() - 1)
+	check(Dig.DEEPS.all(func(l): return float(l[-1]) == 0.0) and reach[0] == 2 and reach.reduce(func(a, v): return v if a >= 0 and v >= a else -1, 0) > 2, "the first lantern shows two tiles of rock, a better one more, and none of them all of it (%s)" % str(reach))
+	var shown := 0; var hidden: Array = d.gen.caves.filter(func(c): return not c.known); for c in hidden: for q in c.tiles: if d.shade_img.get_pixel(q.x, q.y).r > 0.01: shown += 1
+	check(hidden.size() > 5 and shown == 0, "a cavern you have not found is dark, never drawn as rock (%d caverns, %d tiles showing)" % [hidden.size(), shown])
+	# ---- people who need help: three kinds of trouble, nothing for nothing, and then they climb out
+	var had := {}; var odd := []; var kinds := {}
+	for l in range(0, 10):
+		if l > 0: d = await _dig_there(l)
+		for c in d.gen.caves:
+			if String(c.kind) != "miner": continue
+			var k := DigRescue.kind(int(c.id)); kinds[k] = int(kinds.get(k, 0)) + 1
+			if k == "beasts" and (c.folk as Array).size() < 3: odd.append("layer %d: only %d creatures" % [l, (c.folk as Array).size()])
+			if k == "pack" and DigRescue.place(d, int(c.id)).x < 0: odd.append("layer %d: nowhere for the pack" % l)
+			if had.has(k): continue
+			had[k] = 1; d.find(int(c.id), Vector2.INF, true); p.position = Dig.p_of(Vector2i(c.at) + Vector2i(1, 1)); w._update_chunks(true); p.iframes = 99999.0; var own = d.life.own; await until(func(): return own.list.any(func(o): return o.kind == "miner" and int(o.cave) == int(c.id) and is_instance_valid(o.get("man"))), 6.0)
+			var men: Array = own.list.filter(func(o): return o.kind == "miner" and int(o.cave) == int(c.id)); if men.is_empty() or not is_instance_valid(men[0].get("man")): odd.append(k + ": nobody there"); continue
+			var q: Dictionary = men[0]; G.state.items["wood"] = 0; var r0 := int(G.state.stats.get("rescued", 0)); DigRescue.use(own, q); DigRescue.use(own, q); await wait(0.1)
+			if int(G.state.stats.get("rescued", 0)) != r0 or DigRescue.over(String(q.id)): odd.append(k + ": gave something for nothing")
+			match k:
+				"ladder":
+					if not DigRescue.broken(d, int(c.id)): odd.append("ladder: it is whole")
+					G.state.items["wood"] = 30; var wood0 := G.have("wood"); DigRescue.use(own, q); if G.have("wood") != wood0 - 10: odd.append("ladder: cost %d wood" % (wood0 - G.have("wood")))
+				"beasts":
+					for n in (c.folk as Array).size(): d.life.gone["%d:%d" % [int(c.id), n]] = true
+					DigRescue.use(own, q)
+				"pack":
+					await until(func(): return own.list.any(func(o): return o.kind == "lostpack"), 3.0); var pk: Array = own.list.filter(func(o): return o.kind == "lostpack"); if pk.is_empty(): odd.append("pack: not lying anywhere"); continue
+					if not d.chart().marks().any(func(mk): return String(mk[3]).ends_with("'s pack")): odd.append("pack: not on the map")
+					Dig.st().took["h2:" + String(q.id)] = 1; DigRescue.use(own, q)
+			await wait(0.2); if int(G.state.stats.get("rescued", 0)) != r0 + 1 or not DigRescue.over(String(q.id)) or DigRescue.broken(d, int(c.id)): odd.append(k + ": helped, and nothing came of it")
+			DigRescue.near(own, q, 20.0); var asks: Array = w.town.things.filter(func(th): return str(th.get("poi", "")) == "own:" + String(q.id)).map(func(th): return String(th.text))
+			if not asks.all(func(s): return s.begins_with("Talk to")): odd.append("%s: still asks for it (%s)" % [k, str(asks)])
+			var bub: Array = (q.man as Node).get_children().filter(func(o): return o is Speech) if is_instance_valid(q.get("man")) else []
+			if bub.is_empty() or bub[0].pen.get_canvas_layer_node() == null or bub[0].pen.get_canvas_layer_node().layer < 4: odd.append("%s: what they say is not over the dark" % k)
+	check(had.size() == 3 and odd.is_empty(), "whoever calls for help underground needs something first: a ladder mended, creatures beaten, or a pack brought back (%s)  %s" % [str(kinds), str(odd.slice(0, 5))])
+	G.state = keep; w.dig.turn_to(0); w.enter_shop(); await wait(0.3)
+func _legend(n: Node) -> Array:
+	## The words of the map page's legend.
+	var out := []
+	if n is MenuWindow.MapLegend: for r in n.rows: out.append(String(r[1]))
+	for c in n.get_children(): out += _legend(c)
+	return out
 func _new2100() -> void:
 	## 2.1.0: weekends, customers who are somebody, Commons that are worth printing, decks of 25 and the player's own numbers on 52 cards.
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.enter_shop(); await wait(0.3); var keep: Dictionary = G.state.duplicate(true); var news_n := []; var hear := func(t: String, _i = ""): news_n.append(t)

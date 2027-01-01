@@ -31,7 +31,7 @@ func touch(x: int, y: int) -> void:
 			var i := (y + dy) * Dig.W + x + dx; var c: Color
 			if not d.standing(x + dx, y + dy): c = floors[int(d.gen.floor_[i])] if not _railed(x + dx, y + dy) else RAIL
 			else:
-				var m := int(d.gen.mat[i]); if m == DigGen.OPEN: m = maxi(1, int(d.gen.was[i]))
+				var m := int(d.gen.mat[i]); if m == DigGen.OPEN: continue      # 2.1.3: (a cavern nobody has found is not drawn as rock, only as nothing)
 				c = Color(String(VEIN[int(d.gen.stuff[i])])) if int(d.gen.stuff[i]) > 0 and int(d.gen.mat[i]) != DigGen.OPEN else rocks[m]
 			img.set_pixel(x + dx, y + dy, c)
 	dirty = true
@@ -41,7 +41,7 @@ func fresh() -> ImageTexture:
 func seen(t: Vector2i) -> bool: return DigGen.inside(t.x, t.y) and img.get_pixel(t.x, t.y).a > 0.0
 
 func marks() -> Array:
-	## What stands out on it: [tile, its mark on the map page, its mark on the small map, what it is].
+	## What stands out on it: [tile, its mark on the map page, its mark on the small map, what it is, whether it needs you].
 	var out := [[Vector2(DigGen.MID) + Vector2(0.5, -4.0), "house_home", "m_exit", "The stairs up to your shop, and the lift" if Dig.lv == 0 else "The lift"]]; var bk := BossBook.ALL
 	for c in d.gen.caves:
 		if not c.known: continue
@@ -53,12 +53,16 @@ func marks() -> Array:
 			"garden", "pond", "spring": out.append([c.at, "ink0", "", {"garden": "Garden", "pond": "Pond", "spring": "Healing spring"}[c.kind]])
 			"spores": out.append([c.at, "ink0", "", "Spore garden"])
 			"shrine": out.append([c.at, "pillar", "", "Old statue"])
-			"mine", "wagon", "cavern", "vault", "cursed", "drill", "trader", "hermit", "miner": out.append([c.at, "cave", "", {"mine": "Old mine", "wagon": "A card seller's wagon", "cavern": "Great cavern", "vault": "Strongroom", "cursed": "An old grave", "drill": "Deep lode", "trader": "Trader", "hermit": "Card player", "miner": "Somebody's diggings"}[c.kind]])
+			"mine", "wagon", "cavern", "vault", "cursed", "drill", "trader", "hermit", "miner": out.append([c.at, "cave", "", {"mine": "Old mine", "wagon": "A card seller's wagon", "cavern": "Great cavern", "vault": "Strongroom", "cursed": "An old grave", "drill": "Deep lode", "trader": "Trader", "hermit": "Card player", "miner": "Somebody who needs help" if not DigRescue.over(DigRescue.name_of(c)) else "Somebody's diggings"}[c.kind]])
 			"scene": if c.has("scene"): out.append([c.at, "cave", "", d.life.own.scene_name(String(c.scene))])
+	for q in d.life.own.list: if String(q.kind) == "lostpack" and not Dig.st().took.has("h2:" + String(q.of)): out.append([Vector2(q.tile) + Vector2(0.5, 0.5), "ring_on", "m_goal", "%s's pack" % DigRescue.short(String(q.of))])
 	for id in Dig.st().get("hints", []):
 		if int(id) <= d.gen.caves.size() and not d.gen.caves[int(id) - 1].known: out.append([d.gen.caves[int(id) - 1].at, "ring_on", "m_chest", "The miner saw a chest here"])
 	for p in d.zone.pois:
 		if String(p.kind) == "chest" and not G.state.poi.has("c%s" % str(p.id)): out.append([Vector2(int(p.tx) - Dig.X0, int(p.ty) - Dig.Y0) + Vector2(0.5, 0.5), "ring_on", "m_chest", "Chest" + (" (locked)" if p.has("lock") and not G.state.poi.has(String(p.lock)) else "")])
+	for m in Dig.st().get("mach", []):                               # 2.1.3: your machines, and which of them have stopped ("if it stopped there should be a symbol next to it like it needs attention")
+		var k := String(m.k); if not DigMachines.WAITS.has(k): continue
+		var no := String(DigMachines.WAITS[k].get(String(m.get("stop", "")), "")) if k != "helper" else ""; out.append([Vector2(float(m.x) + 0.5, float(m.y) + 0.5), k, "m_" + k if k != "helper" else "", String(DigBuild.kind_of(k).name) + (": " + no if no != "" else ""), no != ""])
 	if Dig.st().has("flag"): var fl: Array = Dig.st().flag; out.append([Vector2(float(fl[0]), float(fl[1])), "flag", "m_goal", "Your flag"])
 	return out
 
@@ -81,8 +85,10 @@ func mini(hud) -> void:
 	for m in marks():
 		if String(m[2]) == "": continue
 		var o: Vector2 = (m[0] as Vector2) - pp; var far := o.length() >= 25.0
-		if far and String(m[2]) == "m_chest": continue
-		hud._mspr(String(m[2]), Vector2(31, 31) + o.limit_length(23.0))
+		var calls: bool = m.size() > 4 and m[4]
+		if far and (String(m[2]) == "m_chest" or (m.size() > 4 and not calls)): continue
+		var mp := Vector2(31, 31) + o.limit_length(23.0); hud._mspr(String(m[2]), mp)
+		if calls and Time.get_ticks_msec() % 1100 < 800: hud._mspr("m_alert", mp + Vector2(6, -4))
 	hud._mini_you()
 
 class View extends Control:
@@ -124,6 +130,7 @@ class View extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("141019")); var o := at(Vector2.ZERO); draw_texture_rect(m.fresh(), Rect2(o, Vector2(Dig.W, Dig.H) * zoom), false)
 		for q in m.marks():
 			var s := UIKit.sprite("map_marks", String(q[1])); if s != null: draw_texture(s, (at(q[0]) - (s.get_size() / 2.0 if String(q[1]) != "flag" else Vector2(2, s.get_height() - 1))).round())
+			if q.size() > 4 and q[4]: var al := UIKit.sprite("map_marks", "alert"); if al != null and s != null: draw_texture(al, (at(q[0]) + Vector2(s.get_width() / 2.0 - 1.0, -s.get_height() / 2.0 - 4.0 - absf(sin(t * 3.0)) * 2.0)).round())
 		if m.d.on():
 			var y := UIKit.sprite("map_marks", "you_%d" % UIKit.dir8(m.d.w.player.aim if m.d.w.player.aim.length() > 0.1 else Vector2.UP)); if y != null: draw_texture(y, (at(here()) - y.get_size() / 2.0).round())
 		draw_rect(Rect2(Vector2.ZERO, size), UIKit.NIGHT, false, 1.0); draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), UIKit.BRASS_LO, false, 1.0)

@@ -1142,7 +1142,7 @@ func mat_source(k: String) -> String:
 	## How a later tier of material is made, in a few words.
 	for t in range(1, 5):
 		if DB.METAL[t] == k: return ["", "smelt iron ore", "smelt iron ore with coal", "smelt mithril ore from its blue-veined rocks with coal", "smelt adamant ore from its green crystal rocks with coal"][t] + " at your Smelter."      # 0.91.0: named for the nodes they come from
-		if DB.LEATHERS[t] == k: return "tan hides from its creatures at your Tannery."
+		if DB.LEATHERS[t] == k: return "tan hides from its animals, or from Hesper's Stall, at your Tannery."
 		if DB.CLOTHS[t] == k: return "weave thread from its plants at your Loom."
 	return ""
 
@@ -1574,10 +1574,10 @@ func next_model(b: Dictionary) -> String:
 	if int(b.lvl) >= model_max(b): return ""
 	return String(DB.MODELS[b.type][tier(b)]) if DB.MODELS.has(b.type) else "%s %s" % [DB.MODEL_WORDS[int(b.lvl) + 1], String(DB.BUILDINGS[b.type].name)]
 func model_cost(b: Dictionary) -> Dictionary:
-	## What the next model costs. 0.73.0: a better machine is built from parts you make, for a third of the gold it used to cost.
+	## What the next model costs: parts you make, and gold (DB.MODEL_GOLD).
 	## 0.80.0: the parts are the kind that machine is made of (a press is mostly metal, a loom mostly cloth), of the next tier: iron, steel, mithril, adamant.
 	var c: Dictionary = DB.model_parts(String(b.type), tier(b) if DB.MODELS.has(b.type) else int(b.lvl))
-	c["gold"] = Coin.q((float(DB.TIER_GOLD[tier(b)]) if DB.MODELS.has(b.type) else 300.0 * int(b.lvl) * int(b.lvl)) / 3.0); return c
+	c["gold"] = DB.model_gold(String(b.type), (tier(b) if DB.MODELS.has(b.type) else int(b.lvl)) + 1); return c
 func batches(b: Dictionary, cost: Dictionary) -> int:
 	## How many of this station's batches there is stuff for right now: at least one, so the ticket always shows what a batch takes.
 	var n := 0
@@ -4686,7 +4686,9 @@ func _restock(biome: String, t: Dictionary) -> void:
 		var ob: String = others[r.randi_range(0, others.size() - 1)]
 		var wsp := roll_species(ob)
 		if not t.wanted.has(wsp): t.wanted.append(wsp)
-	t.goods = {"paper": 8, "potion": 4}                              # 0.79.0: no meals: they are cooked, or bought dear at the bakery
+	t.goods = {"paper": 8, "potion": 4, "hide": 6}                   # 0.79.0: no meals: they are cooked, or bought dear at the bakery. 2.1.3: and hides
+	for r3 in [3, 2, 1]:                                             # (the kind from the farthest region you have been to, too)
+		if range(12).any(func(l): return region_of(DigThemes.zone(l)) == r3 and DigLift.been(l)): t.goods[String(DB.REGION_RAW.hide[r3])] = 4; break
 	var gl: Dictionary = t.get("glut", {})
 	for k in gl.keys():
 		gl[k] = float(gl[k]) * 0.5
@@ -4751,7 +4753,7 @@ func cost_words(cost: Dictionary) -> String:
 	for k in cost: parts.append("%s %s" % [Coin.s(cost[k]) if String(k) == "gold" else str(int(cost[k])), Jobs.plural(String(DB.ITEMS[k][0]).to_lower(), int(cost[k])) if DB.ITEMS.has(k) else String(k)])
 	return ", ".join(parts)
 
-func goods_price(id: String) -> int: return Coin.q(int(DB.SELL_PRICE[id] * 2.2) + 2)
+func goods_price(id: String) -> int: return Coin.q(int(DB.HIDES[id]) if DB.HIDES.has(id) else int(DB.SELL_PRICE[id] * 2.2) + 2)
 
 func sell_card(card: Dictionary, biome: String, fee := 0.0) -> int:
 	var p := sell_price(card, biome, fee); market_sold(card, 0.25); remove_card(card); earn(p)
@@ -5069,6 +5071,16 @@ func lot_cards(c: Dictionary) -> Array: return ([c.card] if c.has("card") else [
 func lot_ticket(c: Dictionary) -> int: return Coin.q(c.get("price", 0)) + also_total(c) + goods_total(c.get("goods", []))      # every ticket added up
 func lot_price(c: Dictionary) -> int: return int(c.lot) if c.has("lot") else lot_ticket(c)
 func lot_worth(c: Dictionary) -> int: return lot_cards(c).reduce(func(n, k): return n + card_value(k), 0) + goods_total(c.get("goods", []))      # what the cards are worth, and the goods at their tickets
+func lot_today(c: Dictionary) -> int: return lot_cards(c).reduce(func(n, k): return n + ticket(k), 0) + goods_total(c.get("goods", []))      # what it all goes for in your shop today (2.1.3)
+func price_why(c: Dictionary) -> String:
+	## 2.1.3: why what they brought goes for less than it is worth today, or for more ("why is the highest haggle price lower than market?"): "lots" or "few" (copies of it you
+	## have sold lately), "slow" (a slow week for it), "low" (your prices are set to Bargain), "hot" (people are after it), "" when it goes for about what it is worth.
+	var w := 0.0; var t := 0.0; var glut := 0.0
+	for k in lot_cards(c): var v := float(card_value(k)); w += v; t += v * demand_of(k); glut += v * glut_of(mkey(k))
+	if w <= 0.0: return ""
+	var d := t / w; glut /= w
+	if d < 0.92: return "slow" if glut < 0.1 else ("lots" if glut >= 0.6 else "few")
+	return "low" if price_tier() == 0 else ("hot" if d > 1.12 else "")
 func lot_words(c: Dictionary) -> String:
 	## What the price is for, said after it: "" for one card.
 	var n := lot_cards(c).size()
@@ -5097,8 +5109,15 @@ func haggle_setup(c: Dictionary) -> void:
 	c["lot"] = Coin.q(float(lot_ticket(c)) * (1.0 + 0.01 * float(prof_level("charisma") - 1))); c["open"] = int(c.lot)      # Charisma: they open a little higher for someone they like dealing with
 	var likes: bool = c.has("card") and (c.get("fond", false) or People.fond(who, c.card))
 	var m: float = maxf(0.0, -0.05 + 0.42 * pow(randf(), 2.4) + (0.05 if c.get("exact", false) else 0.0) + 0.015 * float(hs) + (0.03 if has_study("bargain") else 0.0) + minf(0.03, prosperity() / 2000.0) + (0.05 if likes else 0.0) + perk("silver_tongue"))      # 2.1.2: "Its too easy to upsell the customers on price" (it was 0.06 to 0.28 and more on top: every ask of 16% was taken). Many have next to no room, a few have a lot
-	c["margin"] = m; c["looks"] = m + randf_range(-0.10, 0.10); c["limit"] = maxi(int(c.lot), Coin.down(float(c.lot) * (1.0 + m) + 5.0))      # in whole gold: on a cheap card there may be no room to go up at all
+	var under := clampf(float(lot_worth(c) - int(c.lot)), 0.0, float(c.lot) * 0.5) * 0.6 * clampf(m / 0.35, 0.0, 1.0)      # 2.1.3: with an offer under what it is worth, whoever would go higher goes higher still: they know what it is worth
+	c["margin"] = m; c["looks"] = m + randf_range(-0.10, 0.10); c["limit"] = maxi(int(c.lot), Coin.down(float(c.lot) * (1.0 + m) + under + 5.0))      # in whole gold: on a cheap card there may be no room to go up at all
 	c["pat"] = maxi(1, 2 + (1 if hs >= 3 else 0) + int(perk("patient_ear")) + (1 if kind in ["collector", "patron"] else 0) - (1 if kind == "kid" else 0)); c["pat0"] = int(c.pat)
+func haggle_asks(c: Dictionary) -> Array:
+	## The three prices you can name: 8%, 16% and 30% more than they offer. 2.1.3: with an offer under what it is all worth, the last is never under that ("why is the highest
+	## haggle price lower than market?"), and the first two go a quarter and half of the way there. In whole gold, each at least one piece above the one before.
+	var p := lot_price(c); var way := float(maxi(0, Coin.q(lot_worth(c)) - p)); var out := []
+	for i in 3: out.append(maxi(p + 10 * (1 + i), Coin.q(float(p) + maxf(float(p) * [0.08, 0.16, 0.30][i], minf(way * [0.25, 0.5, 1.0][i], float(p) * [0.15, 0.30, 99.0][i])))))
+	return out
 func haggle_mood(c: Dictionary) -> String:
 	## How keen they look: the one clue to how far they would go. 2.1.2: it is only how they look, and a little off either way.
 	var m := float(c.get("looks", c.get("margin", 0.0))); return "keen" if m >= 0.21 else ("interested" if m >= 0.10 else "lukewarm")
@@ -5107,7 +5126,7 @@ func haggle_range(c: Dictionary) -> Array:
 	var l := float(c.limit); return [maxi(int(c.lot), Coin.down(l * 0.95)), Coin.q(l * 1.06)]
 func haggle_ask(c: Dictionary, ask: int) -> Dictionary:
 	## You name a price. At or under their limit, they take it. 2.1.2: a little over it, they come half the way up; well over it, they stay where they are; far over it, they mind:
-	## whoever looks lukewarm leaves at once, and anybody else warns you once. Every no costs patience, and out of patience their last offer stands. (Before, whatever you
+	## whoever looks lukewarm leaves at once, and anybody else warns you once (2.1.3: but nobody minds a price up to what it is worth). Every no costs patience, and out of patience their last offer stands. (Before, whatever you
 	## asked, they came up part of the way, so asking for more never cost a thing.) On a cheap card one gold more is a lot in percent, and nobody minds that.
 	## Returns {"res": deal | close | mid | far | final | gone, "price"}.
 	haggle_setup(c)
@@ -5115,7 +5134,7 @@ func haggle_ask(c: Dictionary, ask: int) -> Dictionary:
 	if ask <= int(c.limit):
 		c["lot"] = ask; c["settled"] = true; c["deal"] = true
 		prof_gain("charisma", 4 + int(100.0 * (float(ask) / maxf(1.0, float(c.open)) - 1.0) / 3.0)); return {"res": "deal", "price": ask}
-	var more := ask - int(c.limit); var over := float(more) / float(c.limit); var res := "close" if over <= 0.06 or more <= 10 else ("mid" if over <= 0.18 or more <= 20 else "far")
+	var more := ask - int(c.limit); var over := float(more) / float(c.limit); var res := "close" if over <= 0.06 or more <= 10 else ("mid" if over <= 0.18 or more <= 20 or ask <= Coin.q(lot_worth(c)) else "far")
 	if res == "far": loyal_add(c.get("who", {}), "greedy"); c["pat"] = 0 if haggle_mood(c) == "lukewarm" or c.get("warned", false) else mini(1, int(c.pat)); c["warned"] = true
 	else: c["pat"] = int(c.pat) - 1
 	if res != "close": c["limit"] = maxi(int(c.lot), int(c.limit) - Coin.q(float(c.open) * 0.04))      # (and they are a little less willing than they were)

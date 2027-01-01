@@ -942,7 +942,9 @@ func sale_(what: String, cid: int, price: int, text: String) -> void:
 			air_on(SHOP)                                                # 2.1.0: the gold that rises, the till and what the customer says are seen and heard by whoever served them, too
 			match what:
 				"hold": c["serving"] = 1.2
-				"name", "greet", "chat", "ask": w.town.counter_do(c, what, price, text)      # said by a joiner, done here where the customer is
+				"name", "greet", "chat", "ask":
+					w.town.counter_do(c, what, price, text)                 # said by a joiner, done here where the customer is
+					if not w.town.queue.has(c): told_.rpc_id(from, "toast", [w.town.last_gone, "house"])      # (asked for far too much, they left)
 				"sell":
 					w.town.serve(c, price, true, String(peers.get(from, {}).get("name", "A friend")))      # at the price agreed here, whatever the joiner's screen last showed
 					told_.rpc_id(from, "toast", [w.town.last_sale, "gold"])

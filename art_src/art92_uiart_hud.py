@@ -81,6 +81,9 @@ MINI = {   # the round map's marks
     'm_home': (["oooo", "oTTo", "oTTo", "oooo"], {'o': O, 'T': C('magic_teal', 2)}),
     'm_hero': (["oooo", "oBBo", "oBBo", "oooo"], {'o': O, 'B': C('magic_blue', 3)}),
     'm_foe': (["oo", "oo"], {'o': C('magic_red', 2)}),
+    'm_digger': (["..ooo...", "oooSoo..", "oPPPOooo", "oYOOOoSo", "oOOOOSWS", "okskskSo", "oooooooo"], {'o': O, 'S': C('stone', 4), 'P': C('cloth_orange', 4), 'O': C('cloth_orange', 3), 'Y': C('gold', 5), 'W': C('ui_paper', 4), 'k': C('ui_walnut', 1), 's': C('stone', 3)}),      # 2.1.3: a digging machine
+    'm_drill': (["..ooo..", ".owwwo.", ".owSwo.", "owoSowo", "owoSowo", "owoWowo", "ooooooo"], {'o': O, 'w': C('wood', 4), 'S': C('stone', 4), 'W': C('ui_paper', 4)}),
+    'm_alert': (["ooooo", "oRWRo", "oRWRo", "oRWRo", "oRRRo", "oRWRo", "ooooo"], {'o': O, 'R': C('magic_red', 2), 'W': C('ui_paper', 5)}),      # something has stopped, and waits for you
     'm_life': (["oo", "oo"], {'o': C('ui_paper', 3)}),
 }
 MARKS = {   # the Map page's marks
@@ -100,6 +103,12 @@ MARKS = {   # the Map page's marks
     'mouth': (["oooooooooo", "oSSSSSSSSo", "oSSkkkkSSo", "oSkkkkkkSo", "oSkkkkkkSo", "oSkkkkkkSo", "oSkkkkkkSo", "oooooooooo"], {'o': C('ui_walnut', 1), 'S': C('stone', 3), 'k': C('ui_walnut', 0)}),
     'cave': (["...ooooo...", "..oLLLSSo..", ".oLLSSSSSo.", ".oLSkkkSSo.", "oLSkkkkkSso", "oSSkkkkkSso", "oSskkkkksso", "ooooooooooo"],
              {'o': C('ui_walnut', 1), 'L': C('stone', 4), 'S': C('stone', 3), 's': C('stone', 2), 'k': C('ui_walnut', 0)}),      # 1.10.2: a mound of rock with a way in
+    'digger': (["....oooo......", "....oSSo......", ".oooossooo....", "oPPPPPPPPoo...", "oPYYOOOOOoSoo.", "oOYYOOOOOoWSSo", "olllllllloSkWo", "oOOOOOOOOoSSSo", "ooooooooooWoo.", "osksksksksoo..", ".oooooooooo..."],
+               {'o': C('ui_walnut', 1), 'S': C('stone', 4), 's': C('stone', 3), 'P': C('cloth_orange', 4), 'O': C('cloth_orange', 3), 'Y': C('gold', 5), 'l': C('stone', 3), 'W': C('ui_paper', 4), 'k': C('ui_walnut', 1)}),      # 2.1.3: the machines
+    'drill': (["...ooooo...", "...owwwo...", "..owoSowo..", "..owoSowo..", ".owooSoowo.", ".owwwSwwwo.", ".owooSoowo.", "owo.oSo.owo", "owo.oWo.owo", "ooo..o..ooo"], {'o': C('ui_walnut', 1), 'w': C('wood', 4), 'S': C('stone', 4), 'W': C('ui_paper', 4)}),
+    'helper': (["....ooo....", "...oYYYo...", "...oYYYo...", "....oYo....", "ooooogooooo", "oRRoGGoBBPo", "obbbbbbbbbo", "obbbbbbbbbo", "ooSooooSooo", ".oSo..oSo..", "..o....o..."],
+               {'o': C('ui_walnut', 1), 'Y': C('cloth_yellow', 4), 'g': C('wood', 3), 'R': C('magic_pink', 3), 'G': C('leaf', 3), 'B': C('magic_blue', 3), 'P': C('cloth_orange', 4), 'b': C('sand', 4), 'S': C('stone', 4)}),
+    'alert': (["ooooooo", "oRRWRRo", "oRRWRRo", "oRRWRRo", "oRRWRRo", "oRRRRRo", "oRRWRRo", "ooooooo"], {'o': C('ui_walnut', 1), 'R': C('magic_red', 2), 'W': C('ui_paper', 5)}),
     'road': (["ooooooooooooooo", "WWWWWWWWWWWWWWW", "ooooooooooooooo"], {'o': C('ui_walnut', 1), 'W': C('ui_paper', 4)}),
     'track': (["o.o.o.o.o.o.o.o"], {'o': C('ui_walnut', 2)}),
 }

@@ -428,6 +428,7 @@ func _process(dt: float) -> void:
 	# Test 3: only now the map and the light, after everything that can change them this frame: a piece of the ground is drawn again once, in this very frame. It was
 	# drawn from the map of the frame before, so the last tile you laid was not to be seen until something else near it changed.
 	if map_dirty: map_dirty = false; map_tex.update(map_img)
+	if deep_by != G.lantern() and runs_in.is_empty(): _new_lantern()
 	if not runs_in.is_empty(): _light_in(dt)
 	elif shade_dirty: shade_dirty = false; shade_tex.update(shade_img)
 	for k in pieces:
@@ -525,12 +526,24 @@ func level_at(p: Vector2) -> int:
 	return clampi(1 + int((d - 26.0) / 36.0), 1, 4) if lv == 0 else DigThemes.level(lv) + (0 if d < 62.0 else (1 if d < 112.0 else 2))
 
 # ------------------------------------------------------------------ how far light gets into the rock
-## A light falls on open ground and on the face of the rock, and hardly at all on what lies behind: DEEP is how much of it gets so many tiles in.
-const DEEP := [1.0, 0.95, 0.83, 0.69, 0.55, 0.42, 0.30, 0.20, 0.13]
-const IN := 7                      # tiles in, at most; past that it is DEEP's last
+## A light falls on open ground and on the face of the rock, and hardly at all on what lies behind: how much of it gets so many tiles in, for each lantern you can carry.
+## 2.1.3: two tiles or so with the first ("there's too much terrain revealed around you from your light by default"), and with the best about what everybody saw before. Past that it is dark.
+const DEEPS := [[1.0, 0.86, 0.46, 0.12, 0.0], [1.0, 0.88, 0.56, 0.24, 0.06, 0.0], [1.0, 0.90, 0.65, 0.36, 0.15, 0.04, 0.0], [1.0, 0.92, 0.73, 0.48, 0.27, 0.11, 0.03, 0.0], [1.0, 0.94, 0.80, 0.61, 0.42, 0.25, 0.12, 0.04, 0.0]]
+const IN := 7                      # tiles in, at most
+var deep_by := 0                   # which lantern the shade was worked out for
+func _lit(j: int, d: int) -> float:
+	## How light a tile is that lies d tiles from open ground. A cavern nobody has found is dark, however near: it was drawn as solid rock, and then the wall broke and there was an opening
+	## ("its misleading though because a solid wall can break revealing an opening that wasnt shown").
+	if d > 0 and int(gen.mat[j]) == DigGen.OPEN and known[int(gen.cav[j])] == 0: return 0.0
+	var l: Array = DEEPS[deep_by]; return float(l[mini(d, l.size() - 1)])
+func _new_lantern() -> void:
+	## A better one in your hand: the same ground, lit deeper.
+	deep_by = G.lantern(); var by := PackedByteArray(); by.resize(W * H)
+	for j in W * H: by[j] = int(_lit(j, int(depth[j])) * 255.0)
+	shade_img = Image.create_from_data(W, H, false, Image.FORMAT_L8, by); shade_dirty = true
 var shade_img: Image; var shade_tex: ImageTexture; var shade_dirty := false; var shades: Array = []; var depth := PackedByteArray()
 func _shade_all() -> void:
-	depth.resize(W * H); depth.fill(IN + 1); shade_img = Image.create(W, H, false, Image.FORMAT_L8); shade_img.fill(Color(DEEP[IN + 1], DEEP[IN + 1], DEEP[IN + 1]))
+	deep_by = G.lantern(); depth.resize(W * H); depth.fill(IN + 1); shade_img = Image.create(W, H, false, Image.FORMAT_L8); shade_img.fill(Color.BLACK)
 	for y in range(1, H - 1):
 		for x in range(1, W - 1):
 			if standing(x, y): continue
@@ -542,7 +555,7 @@ func _shade_at(x: int, y: int) -> void:
 		for dx in range(-IN, IN + 1):
 			var d := int(round(sqrt(float(dx * dx + dy * dy)))); var j := (y + dy) * W + x + dx
 			if d > IN or x + dx < 0 or y + dy < 0 or x + dx >= W or y + dy >= H or int(depth[j]) <= d: continue
-			depth[j] = d; var v: float = DEEP[d]; shade_img.set_pixel(x + dx, y + dy, Color(v, v, v))
+			depth[j] = d; var v := _lit(j, d); shade_img.set_pixel(x + dx, y + dy, Color(v, v, v))
 	shade_dirty = true
 ## When a wall gives way the light doesn't stand in the whole cavern at once: it runs in from the hole, INTO tiles in a second.
 const INTO := 30.0

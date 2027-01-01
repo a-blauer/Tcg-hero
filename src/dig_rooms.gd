@@ -371,7 +371,7 @@ func t_hermit(c: Dictionary) -> void:
 func t_trader(c: Dictionary) -> void:
 	_put(c, "wagon", Vector2i(c.at) + Vector2i(-3, -1), 2.6); _thing(c, "trader", Vector2i(c.at) + Vector2i(1, 0)); _put(c, "lantern_post", Vector2i(c.at) + Vector2i(3, 1)); _put(c, "lantern_post", Vector2i(c.at) + Vector2i(-5, 1)); _some(c, ["crate", "crate_stack", "barrel", "d_sacks", "urn"], 6, 0, 1.4, Vector2(0.4, 9.0)); _put(c, "campfire", Vector2i(c.at) + Vector2i(0, 3), 1.4)
 func t_miner(c: Dictionary) -> void:
-	_thing(c, "miner", Vector2i(c.at)); _some(c, ["rock_cave", "spoil_heap", "rock_cave"], 4, 0, 1.4); _some(c, ["minecart", "crate"], 1, 0, 1.6); _put(c, "lantern_post", _spot(c, 0, 1.4))
+	_thing(c, "miner", Vector2i(c.at)); _some(c, ["rock_cave", "spoil_heap", "rock_cave"], 4, 0, 1.4); _some(c, ["minecart", "crate"], 1, 0, 1.6); _put(c, "lantern_post", _spot(c, 0, 1.4)); DigRescue.beset(self, c)
 func t_drill(c: Dictionary) -> void:
 	## A lode too big for a pick: it takes an Ore Drill (DigMachines).
 	_thing(c, "deeplode", Vector2i(c.at)); _some(c, th.stal, 3, 0, 1.8, Vector2(0.55, 9.0)); if reach(c) > 0: _band(c, [[_any("crawl"), 1 + reach(c) / 2]])

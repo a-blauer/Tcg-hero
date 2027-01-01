@@ -443,6 +443,16 @@ func _join() -> void:
 	say(await until(func(): return int(G.state.gold) > gold8 and (G.state.cards.size() < cards8 and G.state.cards.size() >= cards8 - 4 if rc.has("card") else G.state.cards.size() == cards8), 10.0), "ringing it up puts the gold in the shop's till and takes what was bought out of the case (gold %d to %d, %d cards)" % [gold8, int(G.state.gold), cards8 - G.state.cards.size()])
 	# a word with the staff, and with someone in the street: both are in the host's game, and the host is still away
 	var heard := [""]; G.toast.connect(func(text, _icon): heard[0] = String(text))
+	# 2.1.3: the next one is asked for far too much, and leaves: the joiner is told why, though it happens in the host's game
+	var cid8: int = int(rc.get("cid", 0))
+	if await until(func(): return not Net.till.is_empty() and int(Net.till.get("cid", 0)) != cid8 and Net.till.has("card"), 45.0):
+		p.position = w.town.till() - w.town.till_dir() * 14.0; await wait(0.3); var nx8: Dictionary = w.town.nearest()
+		if String(nx8.get("text", "")).begins_with("Serve the"):
+			nx8.cb.call(); await until(func(): return hud8.window is SaleWindow and hud8.window.c.has("limit"), 8.0); var cid9: int = int(Net.till.get("cid", 0)); var left9 := func(): return int(Net.till.get("cid", 0)) != cid9
+			for k9 in 3:
+				if not left9.call() and hud8.window is SaleWindow: hud8.window._do("ask", int(Net.till.get("limit", 100)) * 3); await until(left9, 3.0)
+			say(await until(left9, 6.0) and await until(func(): return heard[0].contains("far more than they wanted to pay"), 4.0) and await until(func(): return not hud8.window is SaleWindow, 4.0), "asked for far too much, the customer leaves, and the joiner is told why: %s" % heard[0])
+		hud8.close_window(false); p.position = w.town.till() + Vector2(0, 40); await wait(0.2)
 	var staff := func(): return Net.mirror.values().filter(func(s): return is_instance_valid(s) and s.has_meta("talk") and String(s.get_meta("talk")[0]) == "f")
 	say(await until(func(): return staff.call().size() == 1, 15.0), "the joiner sees the one the host hired, at work in the shop")
 	var sm: Sprite2D = staff.call()[0]; var sname := String(sm.get_meta("talk")[2]); var nt := [{}]

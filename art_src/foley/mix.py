@@ -45,7 +45,7 @@ SHEET = [      # kind, how loud, which
     ('wood', -20.0, 'build'), ('metal', -20.5, 'anvil till'), ('wood', -21.5, 'press seal place'), ('water', -22.5, 'bellows'), ('wood', -23.0, 'equip'), ('paper', -23.0, 'snip'),
     ('water', -23.0, 'plop'), ('own', -23.0, 'pour'), ('wood', -24.0, 'clack fumble'), ('paper', -24.5, 'card'), ('water', -25.5, 'water'), ('paper', -26.0, 'paper'), ('stone', -27.5, 'grind'), ('metal', -28.5, 'ratchet'), ('wood', -28.5, 'grab'),
     # made again for 1.29.2 (set_again.py), each shaped by hand: a coin is thin and a tear is crisp, so they are not weighed like the rest
-    ('own', -17.0, 'level_up'), ('own', -19.0, 'reward chest'), ('own', -21.0, 'burst'), ('own', -22.0, 'ray blink c_hurt'), ('own', -23.0, 'confirm coin'), ('own', -25.0, 'pickup'),
+    ('own', -17.0, 'level_up'), ('own', -19.0, 'reward chest'), ('own', -21.0, 'burst'), ('own', -22.0, 'ray blink c_hurt'), ('own', -23.0, 'confirm coin'), ('own', -25.0, 'pickup'), ('own', -22.0, 'learn'), ('own', -20.5, 'learn_fine'), ('own', -19.0, 'learn_grand'),
     # the windows
     ('low', -22.5, 'error'), ('paper', -26.5, 'ui_open'), ('paper', -27.5, 'ui_close'), ('wood', -28.0, 'ui_click'), ('paper', -38.0, 'ui_hover'),
     # digging under the shop

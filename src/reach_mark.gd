@@ -5,6 +5,9 @@ extends Node2D
 ## 1.20.0: only what the pointer is on (it used to light up whatever you happened to stand by). With a controller: what you squarely face.
 const RIM := Color("fff0b4")
 const WORDS := {"axe": "Click to chop", "pick": "Click to mine", "": "Click to pick"}
+func _armed(kind: String) -> String:
+	## 2.1.3: the tool it takes, while you have your weapon out underground, or "".
+	return World.needs_tool(kind) if w.dig != null and w.dig.on() and not w.player.tools_out else ""
 var w; var on_i := -1; var t := 0.0; var up := 0.0; var rims: Array = []; var tick_t := 0.0
 static var _flat: ShaderMaterial
 
@@ -66,6 +69,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-10, -10, 20, 20), Color(UIKit.NIGHT, 0.78 * a)); draw_rect(Rect2(-11, -9, 1, 18), Color(UIKit.NIGHT, 0.78 * a)); draw_rect(Rect2(10, -9, 1, 18), Color(UIKit.NIGHT, 0.78 * a))
 	draw_rect(Rect2(-10, -10, 20, 1), Color(RIM, 0.8 * a)); draw_rect(Rect2(-10, 9, 20, 1), Color(RIM, 0.35 * a)); draw_rect(Rect2(-2, 10, 5, 1), Color(UIKit.NIGHT, 0.78 * a)); draw_rect(Rect2(-1, 11, 3, 1), Color(UIKit.NIGHT, 0.78 * a))
 	var tex := DB.icon(icon); if tex != null: draw_texture(tex, Vector2(-8, -8), Color(1, 1, 1, a))
-	if int(G.state.stats.get("gathered", 0)) < 12 and not (w.hud != null and w.hud.place_lbl != null and w.hud.place_lbl.is_visible_in_tree() and w.hud.place_lbl.modulate.a > 0.05):      # said in words until you have done it a few times (and not across the name of a place)
-		var f: Font = DB.fonts["Jersey10-Regular"]; var s := String(WORDS.get(String(Player.TOOL_FOR.get(kind, "")), WORDS[""])); var tw := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var need := _armed(kind)
+	if (int(G.state.stats.get("gathered", 0)) < 12 or need != "") and not (w.hud != null and w.hud.place_lbl != null and w.hud.place_lbl.is_visible_in_tree() and w.hud.place_lbl.modulate.a > 0.05):      # said in words until you have done it a few times (and not across the name of a place)
+		var f: Font = DB.fonts["Jersey10-Regular"]; var s := String(WORDS.get(String(Player.TOOL_FOR.get(kind, "")), WORDS[""])) if need == "" else "Press %s for your %s" % [G.key_name("tools"), {"axe": "axe", "pick": "pickaxe"}[need]]; var tw := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		draw_string_outline(f, Vector2(-roundf(tw / 2.0), -14), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(UIKit.NIGHT, a)); draw_string(f, Vector2(-roundf(tw / 2.0), -14), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(RIM, a))

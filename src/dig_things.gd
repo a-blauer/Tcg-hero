@@ -22,7 +22,7 @@ func _note(q: Dictionary, s: Node2D, lines: Array, nm: String, up: float) -> voi
 func add(p: Dictionary, t: Dictionary) -> void:
 	if list.any(func(q): return q.id == p.id): return
 	var tl := Vector2i(int(t.x), int(t.y)); var kind := String(t.kind); list.append({"id": String(p.id), "kind": kind, "pos": Dig.p_of(tl) + Vector2(0, 4), "tile": tl, "t": t, "cave": int(p.cave), "nodes": []})
-	if kind in ["hatch", "gem", "player", "trader", "miner", "note"]: w.solid[Dig.world_i(tl.x, tl.y)] |= 2
+	if kind in ["hatch", "gem", "player", "trader", "miner", "note"] and not (kind == "miner" and DigRescue.over(String(p.id))): w.solid[Dig.world_i(tl.x, tl.y)] |= 2
 	if kind == "lift":
 		for x in range(-1, 2): w.solid[Dig.world_i(tl.x + x, tl.y)] |= 2
 	if kind == "deeplode":
@@ -53,8 +53,12 @@ func near() -> void:
 		elif e > 560.0 and not (q.nodes as Array).is_empty(): _hide(q)
 		elif q.kind == "deeplode" and not (q.nodes as Array).is_empty():      # (a drill is at it, perhaps, or a friend's)
 			for th in w.town.things: if str(th.get("poi", "")) == "own:" + String(q.id): var n := left(q); th["text"] = "%s  (%d left)" % [lode_name(), n] if n > 0 else "This lode is empty"
-func _gone(q: Dictionary) -> bool: return q.kind == "gem" and Dig.st().took.has(q.id)
+	for q in list.duplicate():
+		if q.kind == "miner": DigRescue.near(self, q, (q.pos as Vector2).distance_to(pp))
+		elif q.kind == "ladder" and not (q.nodes as Array).is_empty() and q.nodes[0].broken != DigRescue.broken(d, int(q.cave)): again.call_deferred(String(q.id))      # (a friend has mended it)
+func _gone(q: Dictionary) -> bool: return (q.kind == "gem" and Dig.st().took.has(q.id)) or (q.kind == "miner" and DigRescue.over(String(q.id)) and not q.has("just")) or (q.kind == "lostpack" and Dig.st().took.has("h2:" + String(q.of)))      # (whoever you helped has climbed out)
 func _hide(q: Dictionary) -> void:
+	q.erase("just"); q.erase("man")
 	for n in q.nodes: if is_instance_valid(n): n.queue_free()
 	q.nodes = []; w.town.things = w.town.things.filter(func(th): return str(th.get("poi", "")) != "own:" + String(q.id))
 func clear() -> void:
@@ -96,8 +100,10 @@ func _show(q: Dictionary) -> void:
 		"trader":
 			var who: Array = TRADERS[absi(hash(q.id)) % 3]; _man(q, String(who[0]), q.pos); _light(q, "lantern", q.pos + Vector2(16, -22), 0.9); _use(q, "Trade with %s" % String(who[1]), func(): w.hud.open(DigTrade.new(w.hud, String(who[0]), String(who[1]), String(q.id))), 36.0)
 		"miner": _miner(q)
+		"lostpack": DigRescue.show_pack(self, q)
 		"ladder":
-			var o := DigLadder.new(); o.goods = int(q.t.goods); o.position = q.pos; w.ents.add_child(o); q.nodes.append(o); _light(q, "lantern", q.pos + Vector2(-9, -54), 0.65); _light(q, "lantern", q.pos + Vector2(0, -4), 0.4)
+			var o := DigLadder.new(); o.goods = int(q.t.goods); o.broken = DigRescue.broken(d, int(q.cave)); o.position = q.pos; w.ents.add_child(o); q.nodes.append(o); _light(q, "lantern", q.pos + Vector2(0, -4), 0.4)
+			if not o.broken: _light(q, "lantern", q.pos + Vector2(-9, -54), 0.65)
 
 # ------------------------------------------------------------------ the hatch
 func _send_up(_q: Dictionary) -> void:
@@ -144,15 +150,5 @@ func _player(q: Dictionary) -> void:
 			Foil.add(tier); G.changed.emit(); again.call_deferred(String(q.id)); return ["You win a %s." % Foil.name_of(tier)]})), 34.0)
 # ------------------------------------------------------------------ somebody who has been down here too long
 func _miner(q: Dictionary) -> void:
-	var i := absi(hash([q.id, "m", Dig.lv])) % FOLK.size(); var nm := String(FOLK[(i + 3) % FOLK.size()][0]); var g := _man(q, String(FOLK[(i + 3) % FOLK.size()][1]) if ResourceLoader.exists("res://assets/actors/%s.png" % FOLK[(i + 3) % FOLK.size()][1]) else "villager_b", q.pos); _light(q, "lantern", q.pos + Vector2(-10, -18), 0.8); var helped: bool = Dig.st().took.has(q.id)
-	_use(q, "Help %s" % nm if not helped else "Talk to %s" % nm, func():
-		if Dig.st().took.has(q.id): Speech.say(g, nm, ["I'm resting my feet. Watch where you dig!", "Did you find those chests yet?", "Tell people upstairs I said hello."][int(G.state.day) % 3]); return
-		if G.have("food") < 2 and G.have("potion") < 1: Speech.say(g, nm, "I lost my way, and I haven't eaten in two days. Do you have any food, or a potion?"); return
-		if G.have("food") >= 2: G.bag_add("food", -2)
-		else: G.bag_add("potion", -1)
-		Dig.st().took[q.id] = 1; Sfx.play("reward", 0.8); G.teach(0.06); w.drop_item("gold", q.pos + Vector2(0, 14), {"n": 40 + 45 * DigThemes.level(Dig.lv)}); w.drop_item("old_card", q.pos + Vector2(6, 14), {}, true); w.drop_item("old_card", q.pos + Vector2(-6, 14), {}, true)
-		var found_ := 0
-		for c in d.gen.caves:
-			if found_ >= 4 or c.known or not (c.things as Array).any(func(th): return String(th.kind) == "chest"): continue
-			if absi(hash([int(c.id), int(G.state.seed)])) % 3 == 0: Dig.st().get_or_add("hints", []).append(int(c.id)); found_ += 1
-		Speech.say(g, nm, "You saved me! Take these. And I'll mark a few places on your map. I saw chests there."); again.call_deferred(String(q.id)), 34.0)
+	## 2.1.3: what is the matter with them, and what you have to do about it, is DigRescue's.
+	var f := DigRescue.who(String(q.id)); q["man"] = _man(q, String(f[1]) if ResourceLoader.exists("res://assets/actors/%s.png" % f[1]) else "villager_b", q.pos); _light(q, "lantern", q.pos + Vector2(-10, -18), 0.8); _use(q, DigRescue.words(self, q), DigRescue.use.bind(self, q), 34.0)

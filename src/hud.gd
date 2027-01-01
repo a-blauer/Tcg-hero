@@ -499,7 +499,8 @@ func _process(dt: float) -> void:
 	slots.weapon[0].texture = DB.icon(String(G.weapon_now().icon)) if not p.tooled() else DB.icon("pick_%d" % G.tool_grade())
 	slots.potion[1].text = str(G.carried("potion")); slots.essence[1].text = str(G.bag().packs.size()); slots.essence[1].add_theme_color_override("font_color", Color("f0c187") if G.bag().packs.size() >= G.essence_cap() else UIKit.CREAM)
 	slots.weapon[1].text = ""
-	for bit in bits: bit.visible = window == null and decor == null and not (bit == quest_panel and boss_box.visible and ui_k > 1.0)      # a window has the screen to itself, and so does the Decorate screen
+	var laying_out: bool = world != null and world.dig != null and world.dig.build != null and world.dig.build.on      # 2.1.3: (building under the shop has the screen to itself, too)
+	for bit in bits: bit.visible = window == null and decor == null and not laying_out and not (bit == quest_panel and boss_box.visible and ui_k > 1.0)      # a window has the screen to itself, and so does the Decorate screen
 	var map_on: bool = not (world.in_shop() or world.in_house() != "")      # 0.90.0: indoors there is nothing to map: the round map steps aside and the compass moves into the corner
 	if mini.visible and not map_on: mini.visible = false
 	if map_on != map_was or top_right.get_combined_minimum_size() != top_min: map_was = map_on; top_min = top_right.get_combined_minimum_size(); _lay_right()      # (at once when a line gets longer: it used to lie under the round map for a moment)
@@ -553,8 +554,8 @@ func _process(dt: float) -> void:
 	if window == null: tip_t -= dt
 	if not tip_queue.is_empty() and tip_t < -TIP_GAP and window == null and not boss_box.visible:                 # 1.8.0: hints wait until a boss fight is over
 		tip_label.text = tip_queue.pop_front(); tip_t = TIP_TIME; tip_box.reset_size(); Sfx.play("ui_open", 0.4)
-	tip_box.visible = tip_t > 0.0 and window == null and decor == null
-	hint.visible = decor == null; prompt_row.visible = prompt_row.visible and decor == null
+	tip_box.visible = tip_t > 0.0 and window == null and decor == null and not laying_out
+	hint.visible = decor == null and not laying_out; prompt_row.visible = prompt_row.visible and decor == null and not laying_out
 	if tip_box.visible: tip_box.position = Vector2(320.0 - tip_box.size.x * ui_k / 2.0, pdock_box.position.y - 3.0 * ui_k - tip_box.size.y * ui_k)      # 0.90.0: just above the prompt, never on it; tip_box.modulate.a = clampf(tip_t / 0.6, 0.0, 1.0)
 	if not get_tree().paused:
 		save_t += dt

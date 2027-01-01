@@ -23,6 +23,11 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - No ring round a boss, few rings of shots, and nothing may trap the hero. Every blow is seen coming: `CUE` is 0.42 s and nothing shortens it. Health of the easy card players is not lowered.
 - A damaged card is restored face up: dirt hides it, and wiping it off is how you find out what it is. He noticed at once when only its back was cleaned: work by hand must be done to the thing itself. Three steps (clean, flatten, mend) and nothing to paint: he did not like that part.
 - Whoever is underground shows how they got there: a ladder stands near them (`DigLadder`).
+- **Everything to build stands in one kind of list** (`BuildList`), in the shop and under it: it opens with what to do next and why, a page is about a screen long, and what is locked is only small pictures at its end. What something adds is told against what is there now.
+- Nobody gives anything for nothing: whoever is met underground needs something done first (`DigRescue`).
+- Wood takes an axe and rock a pickaxe, never a weapon (`World.needs_tool`).
+- The first lantern shows two tiles into the rock, and a cavern nobody has found is dark, never drawn as rock (`Dig.DEEPS`, `_lit`).
+- An upgrade is a real purchase: what opens at a rank costs a third of a day to a day and a half of what a shop earns then (`DB.MODEL_GOLD`; the earnings stand with it).
 - Nothing in the ground grows back. Whatever looks like a tree, a rock or a plant can be gathered. Resources are scarce and set into the rock.
 - Sounds are made from recordings of real things, bright and short; no synthesizer, no rising chimes, nothing muffled, no long horns.
 - Every rarity is worth printing, by demand and by how fast it sells, never by paper or time: a mix earns the most at every stage (`dev_tools/rarity.gd` measures it).
@@ -33,7 +38,7 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 - He looks at pictures of the running game. Finished work comes with them.
 
 ## Under the shop
-- `src/dig.gd` (`Dig`: the ground, layers, what a save keeps), `dig_gen.gd` (how a layer lies, from the save's seed), `dig_themes.gd` (all that differs between layers), `dig_rooms.gd` (what stands in each cavern), `dig_life.gd` (who lives there, chests, gates, bosses), `dig_things.gd` (lift, hatch, traders, card players, miners, lodes), `dig_danger.gd` (one danger a layer), `dig_build.gd`, `dig_machines.gd`, `dig_rails.gd`, `dig_lift.gd`, `dig_map.gd`, `dig_trade.gd`, `desk_seeds.gd`, `fights_deep.gd` (the last boss).
+- `src/dig.gd` (`Dig`: the ground, layers, what a save keeps), `dig_gen.gd` (how a layer lies, from the save's seed), `dig_themes.gd` (all that differs between layers), `dig_rooms.gd` (what stands in each cavern), `dig_life.gd` (who lives there, chests, gates, bosses), `dig_things.gd` (lift, hatch, traders, card players, miners, lodes), `dig_danger.gd` (one danger a layer), `dig_rescue.gd` (people who need help), `dig_build.gd` with `dig_menu.gd` and `dig_shelf.gd` (building), `dig_machines.gd`, `dig_rails.gd`, `dig_lift.gd`, `dig_map.gd`, `dig_trade.gd`, `desk_seeds.gd`, `fights_deep.gd` (the last boss).
 - `Dig.st()` is the open layer's part of the save (`G.state.dig` for layer 0, `G.state.dig.layers["n"]` for the rest). The ground itself is never saved, only what was dug, filled, laid, built and taken.
 - **Layer 0 must come out exactly as it always has** (saves): change nothing in `DigGen` that it draws lots for.
 - The lift goes one layer deeper when its lord is beaten and the next travel tool is won (`DigLift.why_not`). `G.state.lift` is how deep it went at once in a shop from before 2.0.0.
@@ -52,6 +57,7 @@ A pixel-art game in Godot 4.6.1 (GDScript): you run a trading-card shop in the t
 ## Where the rest is
 - Creatures and bosses: `art_src/art400_*.py` draw them, `src/clay.gd` reads them; whatever wants a picture asks `Clay.pic`. Bosses: `src/boss_book.gd` lists them, `src/boss_fight.gd` is the engine, `src/fights_*.gd` the fights.
 - People: `art_src/art400_people.py` (small), `art_src/art360_faces.py` (up close), `src/looks.gd` (what can be chosen).
+- Building: `src/build_list.gd` (the list every build menu is made of), `src/shop_list.gd`, `next_shelf.gd`, `station_shelf.gd`, `decor_shelf.gd` in `src/decor_screen.gd`; `src/station_guide.gd` (what each station is for, and what is worth building next).
 - The shop: `src/town.gd` (fixtures, customers), `src/buyers.gd` (who buys what), `src/people.gd` with `data/talk` (who they are and what they say), `src/desk_people.gd` (their page), `src/crew.gd` (staff: they work noon to 8, ask `Crew.here`), `src/half_done.gd` (a card half restored), `src/desk_*.gd` (pages), `src/work_*.gd` (work by hand), `src/ranks.gd` and `src/plans.gd` (what is unlocked), `src/grand_hall.gd`.
 - The clock and the week: `G.shop_hours`, `work_hours`, `weekend`; whatever is due some day asks `G.due_in(n)` (working days). Tests of anything else run with `G.all_week` and `G.all_hours` on.
 - The card game: `src/ring.gd` and `data/ring_cards.json` (written by `dev_tools/ring_cards.py`). Read `docs/card_rules.md` first, and run the balance checks it names after. He balances cards himself on the artifact "TCG Hero card balance" (`dev_tools/cardboard`).

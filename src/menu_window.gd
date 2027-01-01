@@ -124,7 +124,7 @@ class MapLegend extends Control:
 	var rows := []
 	var cols := 2
 	const SPR := {"road": "road", "track": "track", "sight": "ring", "goal": "flag", "camp": "camp", "mouth": "mouth", "boss": "boss", "dock": "blimp", "dock_far": "blimp_far",
-		"shop": "house_shop", "lot": "house_lot", "home": "house_home", "cave": "cave", "chest": "ring_on", "ink0": "ink0", "ink1": "ink1", "ink2": "ink2", "ink3": "ink3", "you": "you_0"}
+		"shop": "house_shop", "lot": "house_lot", "home": "house_home", "cave": "cave", "chest": "ring_on", "ink0": "ink0", "ink1": "ink1", "ink2": "ink2", "ink3": "ink3", "you": "you_0", "machine": "digger", "alert": "alert"}
 	func _draw() -> void:
 		var f: Font = DB.fonts["Jersey10-Regular"]; var half := floorf(size.x / 2.0)
 		for i in rows.size():

@@ -66,12 +66,30 @@ static func good_next(most := 3) -> Array:
 	## The few stations worth building next: open to you, and not in the shop yet.
 	var out := []; var ask := String({"restore": "restoration_table", "press": "paper_mill", "blank": "ink_vat", "tools": "smelter"}.get(String(DB.JOURNAL[int(G.state.journal)][0]) if int(G.state.journal) < DB.JOURNAL.size() else "", ""))
 	if ask != "" and built(ask) == 0 and G.build_lock(ask) == "": out.append(ask)      # what the goal in hand asks for comes first
-	for id in NEXT:
-		if out.has(id): continue
+	var order: Array = NEXT.slice(0, 4) + wanted().keys() + NEXT.slice(4)      # 2.1.3: then the line that makes the cards, then what makes the things you are waiting for
+	for id in order:
+		if out.has(id) or (id in ["cottage", "townhouse"] and (G.state.get("crew", []) as Array).is_empty()): continue      # (lockers for a staff of nobody)
 		if out.size() >= most: break
 		if built(id) == 0 and G.build_lock(id) == "": out.append(id)
 	return out
 
+static func maker(item: String) -> String:
+	## The station that makes this, or "".
+	if _makers.is_empty(): for g in GROUPS: for id in g[1]: for r in DB.BUILDINGS[id].get("recipes", []): for k in r.out: if not _makers.has(k): _makers[k] = String(id)
+	return String(_makers.get(item, ""))
+static var _makers := {}
+static func reason(item: String, what: String) -> String:
+	## "Leather for a better Card Press.", or only what it is for when that is too long for its line in the list.
+	var s := "%s for %s." % [Jobs.plural(item_name(item), 2), what]; return s if (DB.fonts["Jersey10-Regular"] as Font).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x <= 149.0 else "For %s." % what
+static func wanted() -> Dictionary:
+	## 2.1.3: the stations you don't have yet that make what a better machine or a bigger shop is waiting for, and why, in a few words: {"tannery": "Leather for a better Card Press."}
+	var out := {}; var see := func(cost: Dictionary, what: String) -> void:
+		for k in cost:
+			var id := maker(String(k)) if k != "gold" else ""
+			if id != "" and not out.has(id) and G.have(String(k)) < int(cost[k]) and built(id) == 0 and G.build_lock(id) == "": out[id] = reason(String(k), what)
+	for u in Plans.upgrades(): if int(Plans.kits().get(Plans.kit_key(u[0], u[1]), 0)) == 0: see.call(Plans.cost(u[0], u[1]), "a better %s" % String(DB.BUILDINGS[u[0]].name))
+	if int(G.state.hall_level) + 1 < DB.HALL_UPGRADES.size(): see.call(DB.HALL_UPGRADES[int(G.state.hall_level) + 1].cost, "a bigger shop")
+	return out
 static func short_of(id: String) -> Array:
 	## What you still lack for it: [[item, how many more], ...].
 	var out := []

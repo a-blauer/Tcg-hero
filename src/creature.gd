@@ -1267,6 +1267,13 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 
 func _die() -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; Net.air_on(Net.WORLD); _die_now(); Net.air_off(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+static func loot_odds(of: Dictionary, id: String, roams := false) -> float:
+	## How likely it leaves this behind. 2.1.3: an animal always leaves its hide, and an enemy that has one on it about half the time ("Leather seems kind of hard to come by": it was, by far
+	## the scarcest thing there is). Those that wander in later, of which there is no end, leave what they always did.
+	var foe: bool = of.get("enemy", false)
+	if id == "hide" and not roams: return 0.55 if foe else 1.0
+	return float(DB.PACE.loot_foe if foe else DB.PACE.loot_creature)
+static func loot_most(of: Dictionary, id: String) -> int: return 2 if id == "hide" and int(of.get("tier", 1)) >= 3 and not of.get("enemy", false) else 1      # a big one has two hides' worth on it
 func _die_now() -> void:
 	if habit != null:
 		if habit.dying(): return                                      # 1.8.0: a thing of bones: not yet
@@ -1289,7 +1296,7 @@ func _die_now() -> void:
 		if is_instance_valid(kd): kd.queue_free()
 	Sfx.play("c_die", 0.6); FoeVoice.cry(self, 0.5, 0.18); _death_fx()
 	for id in sp.drops:
-		if randf() < float(DB.PACE.loot_foe if is_foe else DB.PACE.loot_creature): world.drop_item(id, position)
+		for k in loot_most(sp, String(id)): if randf() < loot_odds(sp, String(id), inst.has("roams")): world.drop_item(id, position)
 	if is_foe and sp.plan == "humanoid":                               # folk keep tallies of what they take: there is paper and ink on most of them
 		var got := false
 		for id in ["paper", "ink_k"]:

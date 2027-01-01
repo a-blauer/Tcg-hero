@@ -117,9 +117,6 @@ func _go(s: String) -> void:
 	if s == "done":
 		done_btn.visible = true; print_btn.visible = _press() != null; skip_btn.visible = false
 		if print_btn.visible: done_btn.theme_type_variation = "Button"; done_btn.custom_minimum_size = Vector2(84, 0); done_btn.position = Vector2(324, 326)
-		var best := 0
-		for c in cards: best = max(best, int(c.v))
-		if best >= 3: Sfx.play("win", 0.8)
 
 func _start_next() -> void:
 	if made >= views.size(): _go("done"); return
@@ -135,17 +132,13 @@ func _take(i: int) -> void:
 		var a := -PI / 2.0 + randf_range(-1.9, 1.9)      # thrown up and outward, away from where the essence came down
 		parts.append([mid + Vector2(randf_range(-26, 26), randf_range(-40, 30)), Vector2.RIGHT.rotated(a) * randf_range(50, 130 + rar * 45), randf_range(0.35, 0.8 + rar * 0.15), (col if n % 2 == 0 else ecol).lerp(Color.WHITE, randf() * 0.5), float(randi_range(1, 2 + mini(rar, 2)))])
 	shake = 1.5 + rar * 1.5; flash = 0.12 + 0.14 * rar
-	Sfx.play("thud", 0.6)
+	Sfx.play(["learn", "learn_fine", "learn_fine", "learn_grand", "learn_grand"][clampi(rar, 0, 4)], 0.95 if speed < 3.0 else 0.6)      # 2.1.3: one sound, made for this (it was a thud, the tune of a match won and a harp or a swell of strings, all at once)
 	if found[i]:                                                     # 1.0.2: the first of its kind: a burst of gold, and it is called out
 		pops.append([i, 0.0]); flash = maxf(flash, 0.35); shake = maxf(shake, 3.0)
 		for n in 36:
 			var a2 := randf() * TAU
 			parts.append([mid + Vector2(0, -40), Vector2.RIGHT.rotated(a2) * randf_range(60, 170), randf_range(0.5, 1.1), Color("ffd24a").lerp(Color.WHITE, randf() * 0.6), float(randi_range(2, 3))])
-		Sfx.play("win", 0.7)
-	if String(cards[i].get("finish", "")) != "": Sfx.play("seal", 0.8, 0.0); flash = maxf(flash, 0.3)      # 1.5.0: holographic
-	if rar >= 2: Sfx.play("summon", 0.8, 0.0)
-	elif rar == 1: Sfx.play("reward", 0.5, 0.0)
-	else: Sfx.play("pickup", 0.6, 0.1)
+	if String(cards[i].get("finish", "")) != "": flash = maxf(flash, 0.3)      # 1.5.0: holographic
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _advance(); accept_event()

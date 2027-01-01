@@ -10,7 +10,7 @@ func _process(dt: float) -> void:
 	tick -= dt
 	if tick <= 0.0:
 		tick = 0.04; var p: Player = dig.w.player
-		tiles = dig.look(p) if p != null and not p.dead and not (dig.w.hud != null and dig.w.hud.blocking()) and p.dig_ready() else []
+		tiles = dig.look(p) if p != null and not p.dead and not (dig.w.hud != null and dig.w.hud.blocking()) and not p.laying() and p.dig_ready() else []
 	queue_redraw()
 func _draw() -> void:
 	_gleams()

@@ -5,27 +5,29 @@ extends Control
 ## the mouse). Pick a piece to place it, as many as you like; click one in the shop to move, turn, paint, flip or put it away; drag one to
 ## move it. The view pans with WASD, the arrow keys, the middle mouse button or by dragging the floor, and the mouse wheel steps it in and out.
 
-const TOP_H := 26.0
+const TOP_H := BuildList.TOP_H
 const FOLD_W := 0.0                      # 1.21.0: what is left of the list when it is folded away: only its tab
 static var folded := false
 const PAN := 240.0                       # pixels a second, at zoom 1
 
-static var tab := "stations"             # "stations", "decor", "outside" or "rooms"
-static var kind := ""                    # Decor: the kind of piece shown ("" for every kind)
-static var theme_set := ""               # Decor: the set shown ("" for every set)
-static var stored_only := false          # Decor and Outside: only what you have put away
+static var tab := "next"                 # "next", "stations", "decor", "outside" or "rooms"
+static var kind := ""                    # Decor: the kind of piece shown ("": what would do the most now, "sets", "stored")
+static var theme_set := ""               # Decor: the set shown, or ""
 static var out_part := "street"          # Outside: "street", "window" or "front"
 static var room_id := "front"            # Rooms: whose walls and floor
 
-const DECOR_KINDS := [["", "All"], ["furniture", "Furniture"], ["wall", "On walls"], ["rug", "Rugs"], ["plant", "Plants"], ["light", "Lights"], ["showpiece", "Showpieces"], ["part", "Walls and pillars"], ["over", "Ceiling"]]
-const TABS := [["stations", "Stations"], ["decor", "Decor"], ["outside", "Outside"], ["rooms", "Rooms"]]
+const DECOR_KINDS := [["", "Best now"], ["furniture", "Furniture"], ["wall", "Walls"], ["rug", "Rugs"], ["plant", "Plants"], ["light", "Lights"], ["showpiece", "Showpieces"], ["over", "Ceiling"], ["sets", "Sets"], ["stored", "Stored"]]
+const TABS := [["next", "Next up"], ["stations", "Stations"], ["decor", "Decor"], ["outside", "Outside"], ["rooms", "Rooms"]]
 
 var hud
 var world
 var town
 var top: PanelContainer
-var stations: StationShelf              # 1.7.0: the Stations page: a list down the side
-var shelf: DecorShelf                   # 1.10.1: and the same for Decor, Outside and Rooms
+var page: ShopList                      # 2.1.3: the list down the side, whichever page is open (BuildList: the same in every build menu)
+var stations: StationShelf:             # it, when it is the Stations page
+	get: return page as StationShelf
+var shelf: DecorShelf:                  # and when it is Decor, Outside or Rooms
+	get: return page as DecorShelf
 var try_bar: PanelContainer             # 1.10.1: a finish being tried on: what it is, what it costs, Confirm and Cancel
 var hint: Label
 var hint_bg: PanelContainer
@@ -101,13 +103,13 @@ func _camera_close() -> void:
 	has_view = false; var cam: Camera2D = world.cam; cam.position = Vector2.ZERO; cam.zoom = keep_zoom
 	if keep_limits.size() == 4: cam.limit_left = keep_limits[0]; cam.limit_top = keep_limits[1]; cam.limit_right = keep_limits[2]; cam.limit_bottom = keep_limits[3]
 	world._limits()
-func side_w() -> float: return FOLD_W if folded else StationShelf.W
+func side_w() -> float: return FOLD_W if folded else BuildList.W
 func fold(on: bool) -> void:
 	## 1.21.0: the list folds away, so the whole shop can be seen and reached (Tab, or the tab at its edge).
 	if folded == on: return
 	var was := side_w(); folded = on; Sfx.play("ui_click", 0.8 if on else 1.0); _fold_look(); world.cam.position.x += (was - side_w()) / 2.0 / zoom; _apply_zoom(zoom)
 func _fold_look() -> void:
-	for s in [stations, shelf]: if s != null: s.visible = not folded
+	if page != null: page.visible = not folded
 	move_child(fold_btn, 0)                                          # under the card beside the list
 	fold_btn.text = ">" if folded else "<"; fold_btn.position = Vector2(side_w() + (2.0 if folded else 1.0), 172); fold_btn.tooltip_text = "Show the list (Tab)" if folded else "Hide the list (Tab)"
 func zoom_steps() -> Array: return G.scale_steps(0.5, 2.0)
@@ -144,14 +146,8 @@ func show_px(r: Rect2) -> void:
 
 # ------------------------------------------------------------------ the band along the top
 func _build_top() -> void:
-	top = PanelContainer.new(); top.theme_type_variation = "HeroSlim"; top.position = Vector2(0, 0); top.size = Vector2(640, TOP_H); top.custom_minimum_size = top.size; top.mouse_filter = Control.MOUSE_FILTER_STOP; top.mouse_force_pass_scroll_events = false; add_child(top)
-	var row := UIKit.hbox(2); top.add_child(row)
-	var ttl := UIKit.label("Build", "LightStrong"); ttl.add_theme_font_size_override("font_size", 16); ttl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ttl); row.add_child(UIKit.spacer(8))
-	for t in TABS:
-		var b := Button.new(); b.text = String(t[1]); b.theme_type_variation = "Tab"; b.toggle_mode = true; b.focus_mode = Control.FOCUS_NONE
-		b.set_pressed_no_signal(tab == t[0]); b.pressed.connect(set_tab.bind(String(t[0]))); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(b); tab_btns[String(t[0])] = b
-	row.add_child(UIKit.spacer()); row.get_child(row.get_child_count() - 1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meter = Control.new(); meter.custom_minimum_size = Vector2(212, 22); meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER; meter.mouse_filter = Control.MOUSE_FILTER_STOP; meter.draw.connect(_draw_meter); row.add_child(meter)
+	var bd := BuildList.band(TABS, tab, set_tab); top = bd[0]; add_child(top); var row: HBoxContainer = bd[1]; tab_btns = bd[2]
+	meter = Control.new(); meter.custom_minimum_size = Vector2(186, 22); meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER; meter.mouse_filter = Control.MOUSE_FILTER_STOP; meter.draw.connect(_draw_meter); row.add_child(meter)
 	row.add_child(UIKit.spacer(6))
 	undo_btn = UIKit.button("Undo", undo, "Ghost"); undo_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; undo_btn.tooltip_text = "Undo the last change (Ctrl+Z)"; row.add_child(undo_btn)
 	var done := UIKit.button("Done", close, "GoldButton"); done.size_flags_vertical = Control.SIZE_SHRINK_CENTER; done.tooltip_text = "Back to the shop (B or Esc)"; row.add_child(done)
@@ -178,30 +174,24 @@ func _refresh_meter() -> void:
 # ------------------------------------------------------------------ the list down the side
 func set_tab(t: String) -> void:
 	if town.placing != "": town.stop_placing()
-	drop_try(); tab = t; picked = ""; deselect()
+	drop_try(); tab = t; picked = ""; deselect(); fitting = []      # (another page lets go of whatever was in hand, as it does under the shop; a better machine that is made waits on its row)
 	for k in tab_btns: tab_btns[k].set_pressed_no_signal(k == t)
 	if t == "outside" and not floor_up: look_at_px(Vector2(float(town.street_rect().get_center().x) * DB.TILE, float(world.shop_rect().end.y) * DB.TILE))
 	if t == "rooms": _look_room()
 	_apply_zoom(zoom)
 	Sfx.play("ui_click", 0.7); refresh_tray(); marks.queue_redraw()
 
-func _pill(text: String, on: bool, cb: Callable, tip := "") -> Button:
-	var b := Button.new(); b.text = text; b.theme_type_variation = "Pill"; b.toggle_mode = true; b.focus_mode = Control.FOCUS_NONE; b.set_pressed_no_signal(on)
-	b.add_theme_font_size_override("font_size", 12); b.pressed.connect(cb); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; b.tooltip_text = tip; return b
-
 func refresh_tray() -> void:
 	## The list for the page you are on, made again.
-	var was := stations.shown if stations != null else ""; var was2 := shelf.shown if shelf != null else ""
-	if stations != null: stations.queue_free(); remove_child(stations); stations = null
-	if shelf != null: shelf.queue_free(); remove_child(shelf); shelf = null
-	if tab == "stations": stations = StationShelf.new(self); stations.shown = was; add_child(stations); move_child(stations, 0); _show_info()
-	else: shelf = DecorShelf.new(self); shelf.shown = was2; add_child(shelf); move_child(shelf, 0)
+	var was := page.shown if page != null else ""
+	if page != null: page.queue_free(); remove_child(page); page = null
+	page = NextShelf.new(self) if tab == "next" else (StationShelf.new(self) if tab == "stations" else DecorShelf.new(self)); page.shown = was; add_child(page); move_child(page, 0)
 	if fold_btn != null: _fold_look()
 
 # ------------------------------------------------------------------ 1.10.1: trying a finish on
 func try_on(part: String, id: String) -> void:
 	## The shop as it would look, before anything is paid. part: "wall" or "floor" of the room chosen, or the front's "paint", "frame" or "awning".
-	deselect()
+	deselect(); fitting = []
 	if DecorShelf.real(part) == id: drop_try(); return                 # what is there already: back to it
 	Decor.trying = {"part": part, "id": id, "room": room_id if part in ["wall", "floor"] else ""}; Sfx.play("ui_click", 1.1); _repaint(); _fill_try(); _redraw_tiles()
 	if part in ["wall", "floor"]: _look_room()
@@ -242,21 +232,22 @@ func _look_front() -> void:
 	var r: Rect2i = world.shop_rect(); show_px(Rect2(Vector2(r.position.x, r.end.y - 2) * DB.TILE, Vector2(r.size.x, 4) * DB.TILE))
 
 func decor_ids() -> Array:
-	## The pieces the tab and its filters show: those you can place first, then by appeal.
+	## The pieces of the page you are on, by what they add.
 	var out := []
 	for id in Decor.CATALOG:
 		var c: Dictionary = Decor.CATALOG[id]; var cat := String(c.cat)
 		if tab == "outside":
 			if Decor.spot(id) != out_part: continue
-		elif cat in ["window", "outside"] or (kind != "" and cat != kind): continue
-		if theme_set != "" and tab == "decor" and String(c.theme) != theme_set: continue
-		if stored_only and G.stored(id) <= 0: continue
+		elif theme_set != "":
+			if String(c.theme) != theme_set: continue
+		elif kind == "stored":
+			if G.stored(id) <= 0: continue
+		elif cat != kind and not (kind == "wall" and cat == "part"): continue
 		out.append(id)
 	out.sort_custom(func(a, b):
-		var ka := [0 if G.stored(a) > 0 else 1, 1 if G.build_lock(a) != "" else 0, Decor.CAT_ORDER.find(String(Decor.CATALOG[a].cat)), -int(Decor.CATALOG[a].appeal), String(Decor.CATALOG[a].name)]
-		var kb := [0 if G.stored(b) > 0 else 1, 1 if G.build_lock(b) != "" else 0, Decor.CAT_ORDER.find(String(Decor.CATALOG[b].cat)), -int(Decor.CATALOG[b].appeal), String(Decor.CATALOG[b].name)]
+		var ka := [-int(Decor.CATALOG[a].appeal), String(Decor.CATALOG[a].name)]; var kb := [-int(Decor.CATALOG[b].appeal), String(Decor.CATALOG[b].name)]
 		return ka < kb)
-	if tab == "decor" and not stored_only and theme_set == "" and kind in ["", "rug"]: out.append_array(BuildWindow.FLOORING)
+	if tab == "decor" and kind == "rug" and theme_set == "": out.append_array(BuildWindow.FLOORING)
 	return out
 
 var fitting: Array = []                   # 1.7.0: a better machine waiting to go where an old one stands: [type, model]
@@ -288,14 +279,8 @@ func pick(id: String) -> void:
 	if G.stored(id) <= 0 and not G.can_pay(DB.BUILDINGS[id].cost): G.toast.emit("You need more materials for the %s." % String(DB.BUILDINGS[id].name), "house"); Sfx.play("error"); return
 	if town.placing == id: town.stop_placing(); picked = ""; _redraw_tiles(); return
 	if town.placing != "": town.stop_placing()
-	picked = id; town.start_placing(id); Sfx.play("ui_click", 1.1); _redraw_tiles(); _show_info()
-func _redraw_tiles() -> void:
-	if stations != null: for r in stations.rows: r.queue_redraw()
-	if shelf != null: for r in shelf.rows: r.queue_redraw()
-
-# ------------------------------------------------------------------ the card about a piece
-func _show_info() -> void:
-	if stations != null and not sel.is_empty() and StationGuide.INFO.has(String(sel.type)): stations.explain(String(sel.type))
+	picked = id; town.start_placing(id); Sfx.play("ui_click", 1.1); _redraw_tiles()
+func _redraw_tiles() -> void: if page != null: page.redraw()
 func _where(id: String) -> String:
 	var at: Dictionary = DB.fix(id, 0)
 	if Decor.is_decor(id):
@@ -314,10 +299,10 @@ func _build_sel() -> void:
 	sel_bar = PanelContainer.new(); sel_bar.theme_type_variation = "HeroSlim"; sel_bar.visible = false; sel_bar.mouse_filter = Control.MOUSE_FILTER_STOP; sel_bar.mouse_force_pass_scroll_events = false; add_child(sel_bar)
 func select(b: Dictionary) -> void:
 	if b.is_empty(): deselect(); return
-	sel = b; Sfx.play("ui_click", 1.2); _fill_sel(); _show_info(); marks.queue_redraw()
+	sel = b; Sfx.play("ui_click", 1.2); _fill_sel(); marks.queue_redraw()
 func deselect() -> void:
 	if sel.is_empty(): return
-	sel = {}; sel_bar.visible = false; _show_info(); marks.queue_redraw()
+	sel = {}; sel_bar.visible = false; marks.queue_redraw()
 func _fill_sel() -> void:
 	UIKit.clear(sel_bar); var v := UIKit.vbox(2); sel_bar.add_child(v); var row := UIKit.hbox(2); v.add_child(row)
 	var b := sel; var type := String(b.type); var deco := Decor.is_decor(type); var counter := type == "town_hall"
@@ -385,7 +370,7 @@ func handle(e: InputEvent) -> void:
 	if e.is_action_pressed("pause") or (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE):
 		if not fitting.is_empty(): fitting = []; marks.queue_redraw(); _redraw_tiles()
 		elif not Decor.trying.is_empty(): drop_try()
-		elif town.placing != "": town.stop_placing(); picked = ""; _redraw_tiles(); _show_info()
+		elif town.placing != "": town.stop_placing(); picked = ""; _redraw_tiles()
 		elif not sel.is_empty(): deselect()
 		else: close()
 		get_viewport().set_input_as_handled(); return
@@ -423,7 +408,7 @@ func handle(e: InputEvent) -> void:
 			MOUSE_BUTTON_RIGHT:
 				if not fitting.is_empty(): fitting = []; marks.queue_redraw(); _redraw_tiles()
 				elif not Decor.trying.is_empty(): drop_try()
-				elif town.placing != "": town.stop_placing(); picked = ""; _redraw_tiles(); _show_info()
+				elif town.placing != "": town.stop_placing(); picked = ""; _redraw_tiles()
 				else: deselect()
 			MOUSE_BUTTON_WHEEL_UP:
 				if town.placing != "" and town.can_turn(town.placing): town.turn_placing(-1)
@@ -436,7 +421,7 @@ func handle(e: InputEvent) -> void:
 		world.cam.position -= e.relative / zoom; _clamp_view(); get_viewport().set_input_as_handled()
 func _after_place() -> void:
 	if town.placing == "": picked = ""
-	_redraw_tiles(); _show_info()
+	_redraw_tiles()
 
 func _process(dt: float) -> void:
 	if not is_instance_valid(world) or world.player == null: return
@@ -457,7 +442,7 @@ func _process(dt: float) -> void:
 		else: _place_sel(); marks.queue_redraw()
 	var t := String(hud.hint.text)
 	if town.placing == "":
-		t = {"decor": "Click a piece in the list to place it, or one in the shop to move or store it.",
+		t = {"next": "Click something in the list to build it, or a piece in the shop to move or store it.", "decor": "Click a piece in the list to place it, or one in the shop to move or store it.",
 			"stations": "Click a station in the list to place it, or one in the shop to move or remove it.",
 			"outside": "Click a piece in the list to place it in front of your shop." if out_part != "front" else "Click a color to preview it. You only pay when you confirm.",
 			"rooms": "Click a finish to preview it. You only pay when you confirm."}[tab]
@@ -486,13 +471,12 @@ func undo() -> void:
 	if undo_stack.is_empty(): Sfx.play("error"); return
 	deselect(); var rec: Dictionary = undo_stack.pop_back(); var why: String = town.undo(rec)
 	if why != "": G.toast.emit(why + ".", "house"); Sfx.play("error")
-	_refresh_meter(); _redraw_tiles(); _show_info()
+	_refresh_meter(); _redraw_tiles()
 func _changed() -> void:
 	if meter != null: meter.queue_redraw()
-	if shelf != null and is_inside_tree() and not refill: refill = true; _refill.call_deferred()
-	else: _redraw_tiles()
+	if page != null and is_inside_tree() and not refill: refill = true; _refill.call_deferred()
 var refill := false
 func _refill() -> void:
 	## What each piece would add, and what you can place, as things now stand.
 	refill = false
-	if shelf != null and is_instance_valid(shelf): var at := shelf.sc.scroll_vertical if shelf.sc != null else 0; shelf.fill(); if shelf.sc != null: shelf.sc.set_deferred("scroll_vertical", at)
+	if page != null and is_instance_valid(page): var at := page.sc.scroll_vertical; page.again(); page.sc.set_deferred("scroll_vertical", at)

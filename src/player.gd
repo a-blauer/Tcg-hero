@@ -442,12 +442,12 @@ func _tick(dt: float) -> void:
 		if auto_aim != Vector2.ZERO: aim = auto_aim
 		if pressed.call("attack"): buffered = 0.18; press_age = 0.0; held_on = true      # 1.13.0: whether this is a tap or the start of a charge is known when it is let go (_still_down)
 		if pressed.call("dash") and state != CHANNEL: _try_dash(inp)
-		if Input.is_action_just_pressed("potion"): _potion()
-		for i in G.BAR:
-			if Input.is_action_just_pressed("skill%d" % (i + 1)) and not (hands_off and world.dig != null and world.dig.build.on): try_skill(i)      # (the number keys choose what to build while you build down there)
-		if Input.is_action_just_pressed("swap") and state == MOVE and not tooled(): _swap()
-		if Input.is_action_just_pressed("interact") and state == MOVE: world.town.interact()
-		if Input.is_action_just_pressed("work") and state == MOVE: world.town.work_here()
+		if not laying():                                              # (with the build menu open down there, these keys are its own: Q and E turn its pages, a number picks from the page)
+			if Input.is_action_just_pressed("potion"): _potion()
+			for i in G.BAR: if Input.is_action_just_pressed("skill%d" % (i + 1)): try_skill(i)
+			if Input.is_action_just_pressed("swap") and state == MOVE and not tooled(): _swap()
+			if Input.is_action_just_pressed("interact") and state == MOVE: world.town.interact()
+			if Input.is_action_just_pressed("work") and state == MOVE: world.town.work_here()
 	kn.tick(dt, inp); _run_tick(dt, inp, locked); _tools_tick(dt, locked)
 	var special: bool = not locked and Input.is_action_pressed("special") and not (ease or hands_off and state == MOVE)
 	var sp_kind: String = wdef().special
@@ -679,7 +679,7 @@ func take_up(tools: bool) -> void:
 	Sfx.play("equip", 0.45)
 func _tools_tick(dt: float, locked: bool) -> void:
 	tools_key = maxf(0.0, tools_key - dt)
-	if not locked and Input.is_action_just_pressed("tools"):
+	if not locked and Input.is_action_just_pressed("tools") and not laying():      # (R turns what you are placing, while you build)
 		if world.dig == null or not world.dig.on(): world.number(position, "Only in the basement", Color("ffd0a0")); Sfx.play("error", 0.25)
 		else: tools_key = 0.5
 	if tools_key > 0.0 and state in [MOVE, ATTACK, CHARGE] and not dead and not atk_full: take_up(not tools_out)
@@ -859,6 +859,7 @@ func _begin_sweep(coef: float, reach: float) -> void:
 	Sfx.play("swing_heavy", 0.9); world.shake = 2.0
 	world.fx("ring", 5, position + Vector2(0, -8), 0, Color("d8f4ff"), 22.0, reach / 15.0)
 
+func laying() -> bool: return world.dig != null and is_instance_valid(world.dig.build) and world.dig.build.on      # the build menu under the shop is open (on the way to another layer there is none)
 var hands_off := false                  # the pointer is on a panel that stays open while you play (Yard): a click there is not a swing
 var arms := Arms.new(self)         # 1.12.0: bows, axes, cannons, staffs, wands, and every charged attack that is one weapon's own
 var reload_all := 1.0              # how long the reload under way takes in all
@@ -925,7 +926,7 @@ func _attack_tick(dt: float) -> void:
 		if not atk_props_done:
 			atk_props_done = true
 			if tool != "" and digging: world.dig.strike(self, atk_dir)
-			else: world.hit_props(origin, atk_dir, float(atk[3]) * 0.8, half)
+			else: world.hit_props(origin, atk_dir, float(atk[3]) * 0.8, half, tool != "")
 	elif atk_t > swing + rec and not arms.chain.is_empty(): _chain()
 	elif atk_t > swing + rec * 0.45 and (buffered > 0.0 or (held_on and press_age >= TAP)) and not arms.shoots() and arms.chain.is_empty() and tool == "":
 		_next_attack()

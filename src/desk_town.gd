@@ -135,12 +135,12 @@ static func market(win, t: Dictionary, sh: Dictionary) -> void:
 	## The stall: what is for sale today on the table, a slate with what Hesper pays, and your open bag beside it.
 	var st := Desk.page(win, "shop_market"); _keeper(st, sh); var i := _note(st); Desk.words(i, "You have %s gold" % Coin.s(int(G.funds())), Vector2(12, 7), 154, "Strong", 15); Desk.text(i, "New stock every morning. Materials sell for little, cooked dishes for full price.", Vector2(12, 27), 154, "Soft", 13, 4)
 	Desk.words(st, "For sale today", Vector2(208, 30), 180, "LightStrong", 15); var ids: Array = t.goods.keys(); var y := 51.0
-	for q in ids.slice(0, 2):
-		var id := String(q); var price := int(G.goods_price(id) * (1.0 + win.fee)); var left := int(t.goods[id]); var r := Desk.box(st, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0), Vector2(207, y), Vector2(186, 45)); y += 49.0; var big: Texture2D = DB.icon24(id)
-		Desk.paint(r, Vector2(6, 5), Vector2(35, 35), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 35, 35)); ci.draw_texture(big if big != null else DB.icon(id), Vector2(5, 5) if big != null else Vector2(9, 9), Color.WHITE if left > 0 else Color(1, 1, 1, 0.35)))
-		Desk.words(r, String(DB.ITEMS[id][0]), Vector2(49, 7), 66, "Strong", 15); Desk.words(r, "%d left" % left if left > 0 else "Sold out", Vector2(49, 24), 66, "Soft" if left > 0 else "Warn", 13)
+	var many := mini(4, ids.size()); var hh := 45.0 if many <= 2 else floorf(98.0 / many) - 3.0      # (2.1.3: three or four things now, so the rows are lower)
+	for q in ids.slice(0, 4):
+		var id := String(q); var price := int(G.goods_price(id) * (1.0 + win.fee)); var left := int(t.goods[id]); var r := Desk.box(st, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0), Vector2(207, y), Vector2(186, hh)); y += hh + 3.0
+		Desk.icon(r, id, Vector2(6, floorf((hh - 16.0) / 2.0)), "", Color.WHITE if left > 0 else Color(1, 1, 1, 0.35)); Desk.words(r, String(DB.ITEMS[id][0]), Vector2(27, floorf(hh / 2.0) - 9.0), 58, "Strong", 14); Desk.words(r, "%d left" % left if left > 0 else "Sold out", Vector2(84, floorf(hh / 2.0) - 8.0), 38, "Soft" if left > 0 else "Warn", 13)
 		var b := Desk.key(r, "Buy  %s" % Coin.s(price), func():
-			if G.funds() >= Coin.q(price) and int(t.goods[id]) > 0 and G.bag_room(id) > 0: G.spend(price); t.goods[id] = int(t.goods[id]) - 1; G.bag_add(id, 1); Sfx.play("coin", 0.6), Vector2(-8, 12), Vector2(66, 21), "Small", "Your bag is full." if G.bag_room(id) <= 0 else ("Sold out until tomorrow." if left <= 0 else ("" if G.funds() >= Coin.q(price) else "You need %s gold." % Coin.s(price))), "%s gold each. It goes in your bag." % Coin.s(price)); b.icon = DB.icon("gold")
+			if G.funds() >= Coin.q(price) and int(t.goods[id]) > 0 and G.bag_room(id) > 0: G.spend(price); t.goods[id] = int(t.goods[id]) - 1; G.bag_add(id, 1); Sfx.play("coin", 0.6), Vector2(-5, floorf((hh - minf(21.0, hh - 3.0)) / 2.0)), Vector2(58, minf(21.0, hh - 3.0)), "Small", "Your bag is full." if G.bag_room(id) <= 0 else ("Sold out until tomorrow." if left <= 0 else ("" if G.funds() >= Coin.q(price) else "You need %s gold." % Coin.s(price))), "It goes in your bag.")
 	# ---- the slate: what is worth bringing, the best paid first
 	Desk.words(st, "What she pays", Vector2(214, 156), 120, "LightTitle", 15); Desk.words(st, "in gold", Vector2(300, 158), 86, "Dim", 12, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(st, Vector2(213, 175), 174, Color(1, 1, 1, 0.22)); var own: Array = []; var rest: Array = []; var k := 0
 	for id in DB.ITEM_ORDER:

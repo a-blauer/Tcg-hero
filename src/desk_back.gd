@@ -117,20 +117,28 @@ static func _recipe(win, c: Control) -> void:
 	var list := Control.new(); list.custom_minimum_size = Vector2(RW - 12, n * (h + 4.0)); list.mouse_filter = Control.MOUSE_FILTER_PASS; var full: bool = n * (h + 4.0) - 4.0 > RH - y0; var w := RW - (12.0 if full else 2.0); var col := 118.0
 	for rc in d.recipes: col = maxf(col, _wide(rc["in"], true) + 12.0)
 	col = minf(col, 188.0)                                              # the products stand under one another
+	var order: Array = range(n); var key := "order_%s" % String(b.type)      # 2.1.3: a list that has to be scrolled begins with what you can make right now, and stays as it is while the page is open
+	if full:
+		if not win.has_meta(key): order.sort_custom(func(p, q): return int(_enough(b, p) == 0) * 100 + p < int(_enough(b, q) == 0) * 100 + q); win.set_meta(key, order)
+		order = win.get_meta(key)
 	for i in n:
-		var rc: Dictionary = d.recipes[i]; var on: bool = int(b.get("recipe", 0)) == i; var y := i * (h + 4.0); var card := Desk.box(list, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0, UIKit.BRASS if on else Color(0, 0, 0, 0)), Vector2(0, y), Vector2(w, h)); var x := 9.0; var my := roundf(h / 2.0) - 8.0; var most := 1 << 30; var named: bool = _wide(rc["in"], true) + 9.0 <= col
-		for k in rc["in"]: most = mini(most, (G.count(k) + (Loads.n(b, k) if on else 0)) / maxi(1, int(rc["in"][k])))
+		var rc: Dictionary = d.recipes[i]; var on: bool = int(b.get("recipe", 0)) == i; var y := order.find(i) * (h + 4.0); var card := Desk.box(list, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0, UIKit.BRASS if on else Color(0, 0, 0, 0)), Vector2(0, y), Vector2(w, h)); var x := 9.0; var my := roundf(h / 2.0) - 8.0; var most := _enough(b, i); var named: bool = _wide(rc["in"], true) + 9.0 <= col
 		for k in rc["in"]: x = _part(card, String(k), int(rc["in"][k]), x, my, true, named)
 		arrow(card, Vector2(col + 1, my - 6)); x = col + 23.0; var out := String(rc.out.keys()[0]); var pw := w - 80.0 - x
 		for k in rc.out: x = _part(card, String(k), int(rc.out[k]), x, my, false, true, pw if rc.out.size() == 1 else 0.0)
 		Desk.words(card, "Enough for %d" % most if most > 0 else "Not enough for one yet", Vector2(10, my + 8), col - 12, "Green" if most > 0 else "Red", 13); Desk.words(card, "%d in stock" % G.count(out), Vector2(col + 41, my + 8), pw - 18, "Soft", 13)
 		Desk.key(card, "Making this" if on else "Make this", func(): Loads.choose(b, i), Vector2(w - 76, roundf(h / 2.0) - 10), Vector2(70, 19), "Small", "Staff make this now." if on else "")
-	if full: var sc := Desk.scroll(c, list, Vector2(0, y0), Vector2(RW, RH - y0)); win.keep_scroll(sc, float(int(b.get("recipe", 0))) * (h + 4.0) - 30.0)
+	if full: var sc := Desk.scroll(c, list, Vector2(0, y0), Vector2(RW, RH - y0)); win.keep_scroll(sc, float(order.find(int(b.get("recipe", 0)))) * (h + 4.0) - 30.0)
 	else: Desk.put(c, list, Vector2(0, y0), Vector2(RW, RH - y0))
 	var end := y0 + n * (h + 4.0); var good := String(d.recipes[0].out.keys()[0])
 	if RH - end >= 50.0 and DB.GOODS.has(good):                          # room to spare: what it all is for
 		var s := Desk.sheet(c, "note_kraft", Vector2(0, end + 2), Vector2(w, 52)); Desk.pic(s, UIKit.smooth(DB.icon(good), 2), Vector2(12, 10)); var rack := G.rack_level() > 0
 		Desk.words(s, "A %s sells for %s gold" % [name_for(good, 1), Coin.s(G.good_price(good))], Vector2(54, 8), w - 70, "Title", 16); Desk.words(s, "They sell from your Goods Rack, along with the cards." if rack else "They sell from a Goods Rack. You have not built one yet.", Vector2(54, 27), w - 70, "Soft" if rack else "Warn", 13)
+static func _enough(b: Dictionary, i: int) -> int:
+	## How many batches of a station's recipe there are materials for, with what is loaded for the one it is making.
+	var need: Dictionary = DB.BUILDINGS[b.type].recipes[i]["in"]; var most := 1 << 30; var on: bool = int(b.get("recipe", 0)) == i
+	for k in need: most = mini(most, (G.count(k) + (Loads.n(b, k) if on else 0)) / maxi(1, int(need[k])))
+	return most
 static func arrow(into: Control, at: Vector2) -> void:
 	Desk.paint(into, at, Vector2(18, 12), func(ci): ci.draw_rect(Rect2(1, 5, 10, 2), UIKit.BRASS); ci.draw_colored_polygon(PackedVector2Array([Vector2(10, 1), Vector2(17, 6), Vector2(10, 11)]), UIKit.BRASS))
 static func name_for(id: String, n: int) -> String:

@@ -4,6 +4,21 @@ You have inherited a card shop in the city of Inkhaven, and there is a door by t
 from it, print them, and sell them. Go down layer by layer, twelve of them, each stranger than the one above. Grow a garden for paper and ink, build machines that dig for you, and find out how far
 your grandmother got. Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
+**Changes in 2.1.3: One build menu that shows you what's next, digging machines that dig, and upgrades worth saving for.**
+
+- **One build menu, in your shop and under it.** It opens on "Next up": what is worth building next and why, what you still need for it, the better machines you know, and what adds the most appeal. A page is about one screen long. What is still locked sits at the bottom, as small pictures under the level that opens it.
+- **Underground it works the same way.** Pick something from the list and click where it goes. Click something you built to move it, turn it or take it down.
+- **Colors tell you what they really add.** Every wall, floor, awning and window frame is compared with the one you have now, so once a wall is painted, the others say "Same", more or less.
+- **The counter shows what a card is worth,** and if it goes for less today, why: you sold a lot of them this week, few people want it, or your prices are set to Bargain. The highest price you can ask is never below what the card is worth, and nobody walks out over a price up to that.
+- **Digging machines dig.** Set one down anywhere: it rolls to the rock by itself and digs on. It cuts through slate, only slower. Arrows show where it will go, and R turns it. Pick it up whole and set it down somewhere else for free. Your machines are on the map, with a red mark beside one that has stopped.
+- **People underground need real help.** Their ladder is broken, creatures have them cornered, or they lost their pack and it has to be found. Then they thank you and climb out.
+- **Your light shows less of the ground:** about two tiles into the rock with your first lantern, and more with every better one. A cavern you haven't found is dark now. It no longer looks like solid rock.
+- **Trees take an axe and rocks take a pickaxe.** A weapon still breaks crates and jars.
+- **Leather is easier to come by.** Animals always leave their hide and enemies do about half the time, one hide makes one piece of leather, the Tannery costs 4 hides, and Hesper's Stall sells hides.
+- **Upgrades cost real money.** A better machine costs between a third of a day and a day and a half of what your shop earns when it opens. The second press is 250 gold (it was 7). A bigger shop, signs, studies and side businesses follow the same rule.
+- **A new sound when you learn a card:** one short sound, where up to four played at once.
+- **Smaller things:** a long list of recipes starts with what you can make right now. In a game together, whoever stands at the counter is told when a customer leaves over the price. Card masters take their turns faster.
+
 **Changes in 2.1.2: Eight cards, no more painting, and customers who say no.**
 
 - **Restoring a card takes three steps now:** clean it, flatten it, mend it. The painting step is gone. If you left a card at the painting step, it is finished as soon as you go back to it.

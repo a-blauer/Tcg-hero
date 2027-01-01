@@ -1060,10 +1060,13 @@ static func clone(s: Dictionary) -> Dictionary:
 		"mark": [s.mark[0].duplicate(), s.mark[1].duplicate()], "prep": s.prep.duplicate(), "used": [s.used[0].duplicate(), s.used[1].duplicate()], "truce": s.truce, "pick": s.pick.duplicate(), "took": s.took.duplicate(), "left": s.left}
 	for side in 2:
 		for l in LANES:
-			if s.units[side][l] != null:
-				var u: Dictionary = s.units[side][l].duplicate(); u.kw = (u.kw as Array).duplicate(); u.tmp = (u.tmp as Array).duplicate(); c.units[side][l] = u
-				if u.held != null: u.held = (u.held as Dictionary).duplicate()
+			if s.units[side][l] != null: c.units[side][l] = _twin(s.units[side][l])
 	return c
+static func _twin(v: Dictionary) -> Dictionary:
+	## A copy of a creature, with whatever it has swallowed, and what that has swallowed (2.1.3: a toad inside a toad was still the real one, and the computer's trying things out changed it).
+	var u := v.duplicate(); u.kw = (u.kw as Array).duplicate(); u.tmp = (u.tmp as Array).duplicate()
+	if u.held != null: u.held = _twin(u.held)
+	return u
 
 static func _score(s: Dictionary, side: int) -> float:
 	## Who is ahead, as `side` sees it: health, what stands on the field, what stays in play, and cards and spirit in hand.
@@ -1136,11 +1139,17 @@ static func _kw_worth(s: Dictionary, side: int, u: Dictionary, a: int) -> float:
 static func _after(s: Dictionary, side: int) -> float:
 	var c := clone(s); resolve(c); return _score(c, side)
 
-static func moves(s: Dictionary, side: int) -> Array:
-	## Everything `side` could play right now: ["summon", hand index, lane] and ["cast", hand index, [side, lane]].
-	var out := []
+static func same_as(card: Dictionary) -> String: return "s:" + String(card.spell) if is_spell(card) else "%s%s%s" % [card.sp, card.get("tok", ""), card.get("back", "")]      # two cards in hand with the same one do the same
+static func moves(s: Dictionary, side: int, once := false) -> Array:
+	## Everything `side` could play right now: ["summon", hand index, lane] and ["cast", hand index, [side, lane]]. once: a second copy of a card in hand is left out, as
+	## there is nothing it does that the first does not (whoever thinks without mistakes has less to think about).
+	var out := []; var had := {}
 	for hi in s.hand[side].size():
 		var card: Dictionary = s.hand[side][hi]
+		if once:
+			var k := same_as(card)
+			if had.has(k): continue
+			had[k] = true
 		if is_spell(card):
 			if cost_of(s, side, card) > int(s.spirit[side]): continue
 			var ts := targets(s, side, card); if not ts.is_empty() and int(ts[0][0]) < -1: ts = [[-1, -1]]      # (a card to choose is chosen by the game itself: `worst`, or the biggest of the dead)
@@ -1164,38 +1173,44 @@ static func _look(s: Dictionary, side: int, deep: int) -> float:
 			for u in c.units[sd]:
 				if u != null: _lapse(u)
 		var scratch := RandomNumberGenerator.new(); scratch.seed = int(s.seed) + int(s.round) * 31
-		_greedy(c, side, 1.0, scratch, 0); resolve(c); v = (1.0 - T_BLEND) * v + T_BLEND * _score(c, side)
+		_greedy(c, side, 1.0, scratch, 0, true); resolve(c); v = (1.0 - T_BLEND) * v + T_BLEND * _score(c, side)
 	return v
 
-static func _greedy(s: Dictionary, side: int, skill: float, rng: RandomNumberGenerator, deep: int) -> Array:
+static func _greedy(s: Dictionary, side: int, skill: float, rng: RandomNumberGenerator, deep: int, plain := false) -> Array:
 	## Plays cards one at a time, each time the one that leaves the round looking best, until nothing helps. Returns what was played:
-	## [["summon", lane, card] or ["cast", [side, lane], card], ...].
-	var done := []
+	## [["summon", lane, card] or ["cast", [side, lane], card], ...]. plain: a master picturing the next round does not look for what one card makes room for (a hand
+	## full of such cards took a whole second; it plays 35 turns in 1000 differently for it, and 0.35 s is the longest).
+	var done := []; var once := skill >= 1.0; var stands := NAN            # (stands: what the table is worth as it is, when the play before this one has been weighed already)
 	for step in 8:
+		var copies := {}; for card in s.hand[side]: var k := same_as(card); copies[k] = int(copies.get(k, 0)) + 1
 		var hid: Array = s.trap[1 - side]; s.trap[1 - side] = []          # a trap lies face down: nobody plans round one they cannot see
-		var base := _look(s, side, deep); var best_v := base + 0.35; var best := []; var plans := []
-		for m in moves(s, side): var c0 := clone(s); play(c0, side, m); plans.append([m, c0, _look(c0, side, mini(deep, 1))])
+		var base := stands if not is_nan(stands) else _look(s, side, deep); var best_v := base + 0.35; var best := []; var plans := []; var then_ := NAN
+		for m in moves(s, side, once): var c0 := clone(s); play(c0, side, m); plans.append([m, c0, _look(c0, side, mini(deep, 1)), int(copies[same_as(s.hand[side][int(m[1])])]) if once else 1])
 		if deep >= 2:                                                      # 1.27.0: only the plays that look best after this round are followed into the next
-			plans.sort_custom(func(a, b): return a[2] > b[2]); plans = plans.slice(0, T_SHORT)
+			plans.sort_custom(func(a, b): return a[2] > b[2]); var short := []; var taken := 0
+			for q in plans:                                               # (2.1.3: every copy of a card counts here, so that nobody thinks further than before, only faster)
+				if taken >= T_SHORT: break
+				short.append(q); taken += int(q[3])
+			plans = short
 			for q in plans: q[2] = _look(q[1], side, deep)
 		for q in plans:
 			var m: Array = q[0]; var c: Dictionary = q[1]; var v: float = float(q[2]) - T_HOLD + rng.randf_range(-1.0, 1.0) * (1.0 - skill) * T_NOISE
-			if String(m[0]) == "cast":
+			if String(m[0]) == "cast" and not plain:
 				var md: Dictionary = SPELLS[s.hand[side][int(m[1])].spell]
 				if String(md.op) in ["spirit", "surge", "sacrifice", "bounce", "hurt_spirit", "combo_spirit", "rummage", "tutor_el", "tutor_spell", "prep", "shift"] and (String(md.on) != "foe"):      # a card that makes room for another: judged with the best card it lets you play after it
 					var after := -INF; var then = null
-					for m2 in moves(c, side):
+					for m2 in moves(c, side, once):
 						var c2 := clone(c); play(c2, side, m2); var v2 := _look(c2, side, mini(deep, 1)) - 2.0 * T_HOLD
 						if v2 > after: after = v2; then = c2
 					if then != null and deep >= 2: after = _look(then, side, deep) - 2.0 * T_HOLD
 					if after > -INF: v = maxf(v, after + rng.randf_range(-1.0, 1.0) * (1.0 - skill) * T_NOISE)
 				elif String(md.op) == "pact" and s.hand[side].size() <= 3 and int(s.hp[side]) >= 8 + int(md.lose): v += 1.6 * float(md.lose) + 0.6 * float(md.n)      # health for cards: worth it with an empty hand and health to spare
-			if v > best_v: best_v = v; best = m
+			if v > best_v: best_v = v; best = m; then_ = float(q[2])
 		s.trap[1 - side] = hid
 		if best.is_empty(): break
 		if deep == 0 and rng.randf() > 0.6 + 0.4 * skill: break           # a beginner sometimes just stops
 		var card: Dictionary = s.hand[side][int(best[1])]
-		play(s, side, best); done.append([best[0], best[2], card])
+		play(s, side, best); done.append([best[0], best[2], card]); stands = then_ if hid.is_empty() else NAN      # (a trap may have changed what came of it)
 	return done
 
 static func ai_turn(s: Dictionary, side: int, skill: float, rng: RandomNumberGenerator, deep := 0) -> Array:

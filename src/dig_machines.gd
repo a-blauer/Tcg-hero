@@ -1,12 +1,14 @@
 class_name DigMachines
 extends Node2D
 ## What you build under the shop that works by itself. Kept in Dig.st().mach, a list:
-##   digger   {k, x, y, dir (0 right, 1 down, 2 left, 3 up), coal, hold {what: how many}, t, stop}: digs straight on, one tile after another, a piece of coal for every EIGHT of them, and keeps what it finds
+##   digger   {k, x, y, dir (0 right, 1 down, 2 left, 3 up), coal, hold {what: how many}, t, stop, met, told}: digs straight on, one tile after another, a piece of coal for every EIGHT of them, and keeps what it finds.
+##            2.1.3: over open ground it rolls until it comes to rock, wherever it was set down (it took the floor of the basement for a cavern it had broken into, and never moved)
 ##   drill    {k, x, y, lode, coal, hold, t}: takes a deep lode apart, slowly, for as long as there is coal
 ##   helper   {k, x, y}: picks what is ripe in the garden beds round it, whoever is there or not, and sends it to the shop's stock
 ## They go on while you are away: what a digger or a drill has done in the meantime is worked out as you come back (catch_up).
-const EIGHT := 8; const DIG_T := 2.0; const DRILL_T := 5.0; const HOLD := 60; const HELPS := 9.0
+const EIGHT := 8; const DIG_T := 2.0; const ROLL_T := 0.4; const HARD := 2.2; const DRILL_T := 5.0; const HOLD := 60; const HELPS := 9.0
 const DIRS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+const WAITS := {"digger": {"coal": "needs coal", "full": "is full", "rock": "can't get any farther", "cave": "found a cavern", "way": "something is in its way"}, "drill": {"coal": "needs coal", "full": "is full", "empty": "nothing left here"}, "helper": {}}      # what each says on the map when it has stopped
 var d: Dig; var w: World; var list: Array = []; var nodes := {}; var kegs: Array = []; var help_t := 2.0; var t := 0.0
 func setup(dig: Dig) -> void:
 	d = dig; w = d.w; list = Dig.st().get_or_add("mach", []); var alone := not Dig.others_in(Dig.lv)
@@ -33,13 +35,31 @@ func match_list() -> void:
 		if str(th.get("poi", "")).begins_with("mach:"): for m in list: if "mach:" + _key(m) == str(th.poi): th["m"] = m; th["cb"] = _use.bind(m)
 static func clock() -> float: return DigBuild.now() * DB.DAY_LEN
 func _at(m: Dictionary) -> Vector2: return Dig.p_of(Vector2i(int(m.x), int(m.y)))
-func pace_(m: Dictionary) -> float: return DIG_T * float(d.th.tough) / float(Dig.BITE[mini(G.tool_grade(), Dig.BITE.size() - 1)]) + 0.5 if String(m.k) == "digger" else DRILL_T
+func pace_(m: Dictionary) -> float:
+	if String(m.k) != "digger": return DRILL_T
+	var to := _next(m); var r := d.rock_at(to) if DigGen.inside(to.x, to.y) else DigGen.BED; if r == DigGen.OPEN: return ROLL_T
+	return DIG_T * float(d.th.tough) * (HARD if r == DigGen.SLATE else 1.0) / float(Dig.BITE[mini(G.tool_grade(), Dig.BITE.size() - 1)]) + 0.5
+static func _next(m: Dictionary) -> Vector2i: return Vector2i(int(m.x), int(m.y)) + DIRS[posmod(int(m.dir), 4)]
 
 # ------------------------------------------------------------------ setting them down
 func face(p: Vector2i) -> int:
 	## The way a digging machine set down here would go: away from you.
 	var v := Dig.p_of(p) - w.player.position; return (0 if absf(v.x) > absf(v.y) else 1) if (v.x if absf(v.x) > absf(v.y) else v.y) > 0.0 else (2 if absf(v.x) > absf(v.y) else 3)
-func why_not(id: String, p: Vector2i) -> String:
+func cuts(t0: Vector2i) -> bool: return not d.rock_at(t0) in [DigGen.OPEN, DigGen.BED, DigGen.BRICK]      # its saw goes through the hardest rock of any layer, slowly, whatever tools you have ("theres a ton of slate in the topsoil so it cant get very far")
+static func looks(dir: int, second := false) -> Array: return [[0, 1, 0, 2][dir] * 2 + int(second), dir == 2]      # its picture seen from this side: [which, mirrored]
+func ahead(p: Vector2i, dir: int, own := -1) -> Dictionary:
+	## What a digging machine at p would find, the way it faces: {n: open tiles it rolls over first, why: "" when there is rock to dig behind them, or what stops it before that}.
+	var q := p; var n := 0
+	while true:
+		q += DIRS[dir]
+		if not DigGen.inside(q.x, q.y): return {"n": n, "why": "Nothing to dig that way. R turns it"}
+		if d.standing(q.x, q.y): return {"n": n, "why": "" if d.rock_at(q) == DigGen.OPEN or cuts(q) else ("It can't get through brick. R turns it" if d.rock_at(q) == DigGen.BRICK else "It can't get through bedrock. R turns it")}
+		var i := Dig.world_i(q.x, q.y)
+		if DigGen.wet(int(d.gen.floor_[q.y * Dig.W + q.x])): return {"n": n, "why": "It can't cross that. R turns it"}
+		if (w.solid[i] & 2) != 0 and i != own: return {"n": n, "why": "Something is in its way. R turns it"}
+		n += 1
+	return {}
+func why_not(id: String, p: Vector2i, dir := -1, own := -1) -> String:
 	if d.build._taken(p) or list.any(func(m): return int(m.x) == p.x and int(m.y) == p.y): return "Something is in the way"
 	if DigGen.wet(int(d.gen.floor_[p.y * Dig.W + p.x])): return "Build a way over it first"
 	if p == Dig.t_of(w.player.position): return "You are standing there"
@@ -47,13 +67,13 @@ func why_not(id: String, p: Vector2i) -> String:
 		var q: Dictionary = d.life.own.lode_by(p)
 		if q.is_empty(): return "This goes next to a deep lode"
 		if list.any(func(m): return String(m.k) == "drill" and String(m.lode) == String(q.id)): return "This lode has a drill already"
+	if id == "digger": return String(ahead(p, dir if dir >= 0 else face(p), own).why)
 	return ""
-func put(id: String, p: Vector2i) -> void:
+func put(id: String, p: Vector2i, dir := -1) -> void:
 	var m := {"uid": G.uid(), "k": id, "x": p.x, "y": p.y, "coal": 6 if id != "helper" else 0, "hold": {}, "t": clock(), "stop": ""}
-	if id == "digger": m["dir"] = [0, 1, 2, 3][_dir(p)]
+	if id == "digger": m["dir"] = dir if dir >= 0 else face(p)
 	if id == "drill": m["lode"] = String(d.life.own.lode_by(p).id)
 	list.append(m); G.state.stats["machines"] = int(G.state.stats.get("machines", 0)) + 1; G.flag("machine"); _block(m, true); G.tip("mach_" + id, {"digger": "It burns coal. Stand next to it and press %s to fill it, or to take what it found." % G.key_name("interact"), "drill": "The drill burns coal, and holds %d pieces of ore. Come back and empty it now and then." % HOLD, "helper": "The helper picks ripe beds within %d tiles of it, day and night." % int(HELPS)}[id])
-func _dir(p: Vector2i) -> int: var f := face(p); return f
 func thing_at(at: Vector2) -> Dictionary:
 	for m in list:
 		var n = nodes.get(_key(m))
@@ -65,11 +85,14 @@ func lift(th: Dictionary) -> void:
 	var m: Dictionary = th.m; _empty(m)
 	if int(m.coal) > 0: d.build._back({"coal": int(m.coal)}, th.t)
 	_forget(m); list.erase(m); _block(m, false)
-func move(th: Dictionary, p: Vector2i) -> void:
-	var m: Dictionary = th.m; var why := why_not(String(m.k), p) if String(m.k) != "drill" else ("" if String(d.life.own.lode_by(p).get("id", "")) == String(m.get("lode", "")) else "This goes next to its lode")
+func turn(m: Dictionary, dir := -1) -> void:
+	## 2.1.3: the way it digs is yours to say ("rotating the digging machine doesnt really work").
+	m.dir = posmod(dir if dir >= 0 else int(m.dir) + 1, 4); m.stop = ""; m.erase("told"); m.t = clock(); Sfx.play("ui_click", 1.0); G.changed.emit()
+func move(th: Dictionary, p: Vector2i, dir := -1) -> void:
+	var m: Dictionary = th.m; var why := why_not(String(m.k), p, dir if dir >= 0 else int(m.get("dir", 0)), Dig.world_i(int(m.x), int(m.y))) if String(m.k) != "drill" else ("" if String(d.life.own.lode_by(p).get("id", "")) == String(m.get("lode", "")) else "This goes next to its lode")
 	if why != "": G.toast.emit(why + ".", "lock"); Sfx.play("error", 0.5); return
-	_forget(m); m.x = p.x; m.y = p.y; m.t = clock(); m.stop = ""; _block(m, true)
-	if String(m.k) == "digger": m.dir = face(p)
+	_forget(m); m.x = p.x; m.y = p.y; m.t = clock(); m.stop = ""; m.erase("told"); _block(m, true)
+	if String(m.k) == "digger" and dir >= 0: m.dir = dir
 
 # ------------------------------------------------------------------ what they do
 func keep(q: Array) -> void:
@@ -85,18 +108,32 @@ func _step(m: Dictionary, far := false) -> bool:
 	## One tile farther. False: it has come to a stop, and says why in `stop`.
 	if int(m.coal) <= 0: m.stop = "coal"; return false
 	if _held(m) >= HOLD: m.stop = "full"; return false
-	var to: Vector2i = Vector2i(int(m.x), int(m.y)) + DIRS[int(m.dir)]; var i := to.y * Dig.W + to.x
+	var to := _next(m); var i := to.y * Dig.W + to.x
 	if not DigGen.inside(to.x, to.y): m.stop = "rock"; return false
 	var r := d.rock_at(to)
 	if r != DigGen.OPEN:
-		if not d.breaks(to): m.stop = "rock"; return false
-		busy = m; d.holding = self; d.break_tile(to, -Vector2(DIRS[int(m.dir)])); d.holding = null; busy = null
+		if not cuts(to): m.stop = "rock"; return false
+		var behind := _unfound(to); busy = m; d.holding = self; d.break_tile(to, -Vector2(DIRS[int(m.dir)])); d.holding = null; busy = null
+		if behind > 0: m["met"] = behind
 		m["n"] = int(m.get("n", 0)) + 1
 		if int(m.n) % EIGHT == 0: m.coal = int(m.coal) - 1
-	elif int(d.gen.cav[i]) > 0: m.stop = "cave"; return false
+	elif int(d.gen.cav[i]) > 0 and int(d.gen.cav[i]) == int(m.get("met", 0)): m.erase("met"); m.stop = "cave"; return false      # a cavern it has just broken into: it waits for you there, and goes on across it when you send it
 	if DigGen.wet(int(d.gen.floor_[i])) or (w.solid[Dig.world_i(to.x, to.y)] & 2) != 0: m.stop = "way"; return false
 	if not far and Dig.t_of(w.player.position) == to: return true      # (it waits for you to get out of the way)
 	m.x = to.x; m.y = to.y; _block(m, true); return true
+func _unfound(t0: Vector2i) -> int:
+	## Which cavern nobody has found lies right behind this tile, or 0.
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var q := t0 + Vector2i(dx, dy); if not DigGen.inside(q.x, q.y): continue
+			var c := int(d.gen.cav[q.y * Dig.W + q.x]); if c > 0 and d.known[c] == 0 and int(d.gen.mat[q.y * Dig.W + q.x]) == DigGen.OPEN: return c
+	return 0
+func _free_again(m: Dictionary) -> bool:
+	## Whether what stopped it is gone: the bed in its way has been moved, or your tools are better now.
+	var to := _next(m)
+	if String(m.k) != "digger" or not DigGen.inside(to.x, to.y): return false
+	if String(m.stop) == "rock": return d.rock_at(to) == DigGen.OPEN or cuts(to)
+	return String(m.stop) == "way" and (d.rock_at(to) != DigGen.OPEN or (not DigGen.wet(int(d.gen.floor_[to.y * Dig.W + to.x])) and (w.solid[Dig.world_i(to.x, to.y)] & 2) == 0))
 func _bore(m: Dictionary) -> bool:
 	if int(m.coal) <= 0: m.stop = "coal"; return false
 	if _held(m) >= HOLD: m.stop = "full"; return false
@@ -110,15 +147,23 @@ func _bore(m: Dictionary) -> bool:
 func _catch_up(m: Dictionary) -> void:
 	## What it did while nobody was here.
 	if String(m.stop) != "": m.t = clock(); return
-	var n := mini(400, int((clock() - float(m.t)) / pace_(m))); m.t = clock()
-	for k in n: if not (_step(m, true) if String(m.k) == "digger" else _bore(m)): break
+	var left := clock() - float(m.t)
+	for k in 400:                                                      # (each step takes as long as it would have: rolling is quick, and rock is slow)
+		var need := pace_(m)
+		if left < need: break
+		left -= need
+		if not (_step(m, true) if String(m.k) == "digger" else _bore(m)): break
+	m.t = clock()
 func tick(dt: float) -> void:
 	t += dt; _kegs(dt); var pp: Vector2 = w.player.position; var run := runs(); Net.air_on(Net.WORLD)
+	var mine: Array = [d.build.sel.get("m"), d.build.carry.get("m")] if d.build != null and d.build.on else []      # (the one you have picked out holds still)
 	for m in list.duplicate():
+		if mine.any(func(o): return is_same(o, m)): m.t = clock(); _show(m, pp); continue
+		if run and String(m.stop) in ["way", "rock"] and clock() - float(m.t) >= 1.5: m.t = clock(); if _free_again(m): m.stop = ""
 		if run and String(m.k) != "helper" and String(m.stop) == "" and clock() - float(m.t) >= pace_(m):
-			m.t = clock(); var ok := _step(m) if String(m.k) == "digger" else _bore(m); var e := _at(m).distance_to(pp)
-			if ok and e < 220.0: Sfx.src = _at(m); Sfx.play("dig_soil" if String(m.k) == "digger" else "dig_stone", 0.32); Sfx.src = Vector2.INF
-			if not ok and e < 700.0: G.toast.emit({"coal": "Your %s has run out of coal.", "full": "Your %s is full.", "rock": "Your %s has hit rock it can't break.", "cave": "Your %s has broken into a cavern.", "way": "Something is in the way of your %s.", "empty": "Your %s has taken the whole lode."}[String(m.stop)] % String(DigBuild.kind_of(String(m.k)).name).to_lower(), "hammer")
+			var digs := String(m.k) != "digger" or pace_(m) > ROLL_T; m.t = clock(); var ok := _step(m) if String(m.k) == "digger" else _bore(m); var e := _at(m).distance_to(pp); var tell := "%s:%d:%d" % [m.stop, int(m.x), int(m.y)]
+			if ok and digs and e < 220.0: Sfx.src = _at(m); Sfx.play("dig_soil" if String(m.k) == "digger" else "dig_stone", 0.32); Sfx.src = Vector2.INF
+			if not ok and e < 700.0 and str(m.get("told", "")) != tell: m["told"] = tell; G.toast.emit({"coal": "Your %s has run out of coal.", "full": "Your %s is full.", "rock": "Your %s has hit rock it can't get through.", "cave": "Your %s has broken into a cavern.", "way": "Something is in the way of your %s.", "empty": "Your %s has taken the whole lode."}[String(m.stop)] % String(DigBuild.kind_of(String(m.k)).name).to_lower(), "hammer")
 		_show(m, pp)
 	Net.air_off()
 func _show(m: Dictionary, pp: Vector2) -> void:
@@ -131,7 +176,7 @@ func _show(m: Dictionary, pp: Vector2) -> void:
 	var goes: bool = String(m.stop) == "" or String(m.k) == "helper"; var fr := int(t * 7.0) % 2 if goes else 0; var s2: Sprite2D = n.s; s2.position = s2.position.move_toward(at + Vector2(0, 5), 0.7) if s2.position.distance_to(at) < 40.0 else at + Vector2(0, 5)
 	match String(m.k):
 		"digger":
-			var side: int = [0, 1, 0, 2][int(m.dir)]; s2.texture = DigThings.thing_tex("dg_digger", side * 2 + fr); s2.flip_h = int(m.dir) == 2; s2.offset.y = -s2.texture.get_height() + 5 - (fr if goes else 0)
+			var lk := looks(int(m.dir), fr == 1); s2.texture = DigThings.thing_tex("dg_digger", int(lk[0])); s2.flip_h = lk[1]; s2.offset.y = -s2.texture.get_height() + 5 - (fr if goes else 0)
 			if goes and randf() < 0.05: w.puff(s2.position + Vector2(0, -30), 1, Color("8a8490"), 4.0, 0.9)
 		"drill": s2.texture = DigThings.thing_tex("dg_drill", int(t * 6.0) % 4 if goes else 0)
 		"helper": s2.texture = DigThings.thing_tex("dg_helper", int(t * 2.0) % 2)
@@ -142,7 +187,8 @@ func _words(m: Dictionary) -> String:
 	if String(m.k) == "helper": return "Garden Helper"
 	if held > 0 and (String(m.stop) != "" or held >= 6 or int(m.coal) >= 6): return "Empty the %s  (%d)" % [nm.to_lower(), held]
 	if int(m.coal) < 20 and G.have("coal") > 0: return "Put coal in the %s  (%d)" % [nm.to_lower(), int(m.coal)]
-	if String(m.stop) in ["rock", "cave", "way", "empty"]: return "%s  (%s)" % [nm, {"rock": "hit hard rock", "cave": "found a cavern", "way": "blocked", "empty": "nothing left here"}[String(m.stop)]]
+	if String(m.stop) == "cave" and int(m.coal) > 0: return "Send the %s on" % nm.to_lower()
+	if String(m.stop) in ["rock", "cave", "way", "empty"]: return "%s  (%s)" % [nm, {"rock": "it can't get through", "cave": "found a cavern", "way": "something is in its way", "empty": "nothing left here"}[String(m.stop)]]
 	return "%s  (%d coal)" % [nm, int(m.coal)] if int(m.coal) > 0 else "%s  (needs coal)" % nm
 func _use(m: Dictionary) -> void:
 	if String(m.k) == "helper": Sfx.play("ui_click", 0.5); return
@@ -156,7 +202,7 @@ func _use(m: Dictionary) -> void:
 			m.coal = int(m.coal) + n; Sfx.play("grab", 0.8)
 			if String(m.stop) == "coal": m.stop = ""; m.t = clock()
 	else: Sfx.play("ui_click", 0.4)
-	if String(m.stop) == "cave" and _held(m) == 0 and int(m.coal) > 0: m.stop = ""; m.t = clock() + 1.0      # (once it has been seen to, it goes on through the cavern's far wall if there is one ahead)
+	if String(m.stop) == "cave" and _held(m) == 0 and int(m.coal) > 0: m.stop = ""; m.t = clock() + 0.5      # (once it has been seen to, it rolls across the cavern, and digs on through its far wall)
 func _empty(m: Dictionary) -> void:
 	for k in m.hold:
 		var id := String(k).get_slice(":", 0); var n := int(m.hold[k])

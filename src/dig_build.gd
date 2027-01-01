@@ -4,8 +4,8 @@ extends Node2D
 ## A garden bed stands on a laid floor, and grows only where there is light. It gives its crop once a day, for good: this is where a shop's paper and ink come
 ## from when the wild plants round it have all been picked.
 
-## What the bar holds, a page at a time (TABS). prop: its picture among the world's pieces; lit: how far it lights, in tiles; solid: nobody walks through it; danger: only offered where the layer has it, or once you have the travel tool that goes with it.
-const TABS := [["light", "Lights"], ["floor", "Floors"], ["garden", "Garden"], ["work", "Tunnels"], ["mach", "Machines"], ["decor", "Decor"]]
+## 2.1.3: the menu is the shop's own (DigMenu, DigShelf, BuildList). Here is what can be built, where it may stand, and what the mouse does with it.
+## What the menu holds, a page at a time (DigMenu.TABS). prop: its picture among the world's pieces; lit: how far it lights, in tiles; solid: nobody walks through it; danger: only offered where the layer has it, or once you have the travel tool that goes with it.
 const KINDS := [
 	{"id": "torch", "tab": "light", "name": "Torch", "cost": {"wood": 1}, "say": "Light to see and grow by.", "prop": "torch", "lit": 6.5},
 	{"id": "lamp", "tab": "light", "name": "Lamp Post", "cost": {"wood": 2, "ingot": 1}, "say": "Lights up twice as far as a torch.", "prop": "lantern_post", "lit": 12.0, "solid": true},
@@ -54,7 +54,7 @@ const KINDS := [
 	{"id": "cool", "tab": "work", "name": "Cooling Charge", "cost": {"stone": 2, "salt": 1}, "say": "Turns lava to rock you can walk on.", "danger": "lava", "tool": "volcanic"},
 	{"id": "rod", "tab": "work", "name": "Lightning Rod", "cost": {"ingot": 2}, "say": "Draws off all the lightning around it.", "prop": "dg_rod", "solid": true, "danger": "lightning", "tool": "crystal"},
 	{"id": "hatch", "tab": "mach", "name": "Stock Hatch", "cost": {"wood": 10, "ingot": 3}, "say": "Sends what you carry up to your shop from here.", "prop": "dg_hatch", "solid": true},
-	{"id": "digger", "tab": "mach", "name": "Digging Machine", "plan": "dig:digger", "cost": {"ingot": 8, "wood": 10, "gold": 800}, "say": "Digs a straight tunnel away from you, on coal, even while you're gone.", "machine": true},
+	{"id": "digger", "tab": "mach", "name": "Digging Machine", "plan": "dig:digger", "cost": {"ingot": 8, "wood": 10, "gold": 800}, "say": "Rolls to the rock and digs straight on, even while you're gone. It burns coal.", "machine": true},
 	{"id": "drill", "tab": "mach", "name": "Ore Drill", "plan": "dig:drill", "cost": {"ingot": 12, "wood": 10, "gold": 1500}, "say": "Goes next to a deep lode, and digs the ore out for you.", "machine": true},
 	{"id": "helper", "tab": "mach", "name": "Garden Helper", "plan": "dig:helper", "cost": {"ingot": 5, "wood": 10, "gel": 4, "gold": 1000}, "say": "Picks ripe beds around it and sends the crop to your shop's stock.", "machine": true},
 	{"id": "bench", "tab": "decor", "name": "Log Bench", "cost": {"wood": 2}, "say": "Somewhere to sit down.", "prop": "bench_log"},
@@ -65,9 +65,7 @@ const KINDS := [
 	{"id": "banner", "tab": "decor", "name": "Banner", "cost": {"wood": 1, "cloth": 1}, "say": "Red and gold.", "prop": "in_banner_red", "solid": true},
 	{"id": "sign", "tab": "decor", "name": "Signpost", "cost": {"wood": 2}, "say": "It shows on your map.", "prop": "d_signpost", "solid": true},
 	{"id": "statue", "tab": "decor", "name": "Statue", "cost": {"stone": 12}, "say": "Somebody who dug here before you.", "prop": "statue", "solid": true},
-	{"id": "fountain", "tab": "decor", "name": "Fountain", "cost": {"stone": 20, "ingot": 2}, "say": "You can hear it all through the tunnels.", "prop": "fountain", "solid": true},
-	{"id": "move", "tab": "", "name": "Move", "cost": {}, "say": "Click something you built, then click its new spot."},
-	{"id": "take", "tab": "", "name": "Take Down", "cost": {}, "say": "Click something you built to get its materials back."}]
+	{"id": "fountain", "tab": "decor", "name": "Fountain", "cost": {"stone": 20, "ingot": 2}, "say": "You can hear it all through the tunnels.", "prop": "fountain", "solid": true}]
 const KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL]      # the key for each of them
 const FLOORS := {"plank": 6, "slab": 7, "tile": 16, "cobble": 17, "brick": 18, "marble": 19, "red": 20, "blue": 21, "green": 22, "grass": 23, "deck": 24, "rope": 25, "cool": 26, "dark": 27}      # DigGen's numbers
 const OVER_WHAT := {"deck": [DigGen.F_WATER, DigGen.F_MUD], "rope": [DigGen.F_DEEP], "cool": [DigGen.F_LAVA]}      # what a way over goes over
@@ -83,21 +81,26 @@ static func kind_of(id: String) -> Dictionary:
 		for k in KINDS: _by[String(k.id)] = k
 		_by["bonfire"] = BONFIRE
 	if id == "keg" and G.have("dig_keg") > 0: return (_by.keg as Dictionary).merged({"cost": {"dig_keg": 1}}, true)      # (one you found or bought goes first)
+	if id in ["digger", "drill", "helper"] and G.have("dig_" + id) > 0: return (_by[id] as Dictionary).merged({"cost": {"dig_" + id: 1}}, true)      # 2.1.3: (and a machine you picked up)
 	return _by.get(id, {})
 static func shut(id: String) -> String:
 	## Whose plans it still takes, in a few words, or "".
-	var p := String(kind_of(id).get("plan", "")); return "" if p == "" or Plans.known(p) else "%s has the plans" % String(BossBook.ALL[Plans.from(p)].name)
+	var p := String(kind_of(id).get("plan", "")); return "" if p == "" or Plans.known(p) or G.have("dig_" + id) > 0 else "%s has the plans" % String(BossBook.ALL[Plans.from(p)].name)
 static func offered(k: Dictionary) -> bool:
 	## Whether the bar shows it here: ways over things, and what goes with a danger, only once they are any use.
 	if not k.has("danger"): return true
 	return String(DigThemes.of(Dig.lv).danger) == String(k.danger) or Travel.mine(String(k.tool))
 const GROW := 1.0                 # days from planting, or from the last picking, to a full crop
-const ARM := 118.0                # how far from you you can build
+const ARM := 176.0                # how far from you you can build (2.1.3: eleven tiles, about all there is to see beside the list: seven fell short of the other end of the basement)
 
 var d: Dig; var w: World
-var on := false; var pick := 0; var at := Vector2i(-1, -1); var why := ""
+var on := false; var at := Vector2i(-1, -1); var why := ""
+var hand := ""                    # what you took from the list and are placing, or ""
+var sel := {}                     # what you clicked: a small bar over it says what can be done with it (DigMenu.pick_out)
+var menu: DigMenu
+var turned := -1                  # the way a digging machine will face, once you have turned it (R); until then away from you, or whichever way there is something to dig
 var just := Vector2i(-1, -1)      # where the last piece went: nothing is said about it while the pointer is still there
-var bar: PanelContainer; var line: Label; var cells: Array = []; var laying := false
+var laying := false; var drag := false; var press_at := Vector2.INF
 var beds := {}                    # tile -> its sprite
 var over := {}                    # test 3: what the pointer is on: {kind: "light", "bed" or "floor", key, t (its tile), name, node, prop}
 var carry := {}                   # what is being moved. It stays where it was until it is put down somewhere else
@@ -105,7 +108,9 @@ var taking := ""; var took := ""  # what sort of thing is being taken down while
 var rims: Array = []; var rim_on = null
 var t := 0.0; var grow_t := 0.0
 
-func setup(dig: Dig) -> void: d = dig; w = d.w; z_index = 42
+var pen: Node2D                     # what is drawn while you build lies over the dark (2.1.3: with less light, a reason could not be read, nor could you see what you held)
+func setup(dig: Dig) -> void:
+	d = dig; w = d.w; var cl := CanvasLayer.new(); cl.layer = 4; cl.follow_viewport_enabled = true; add_child(cl); pen = Node2D.new(); cl.add_child(pen); pen.draw.connect(_draw_over)
 static func now() -> float: return float(G.state.day) + float(G.state.time) / DB.DAY_LEN
 
 # ------------------------------------------------------------------ light
@@ -162,7 +167,7 @@ func tick(dt: float) -> void:
 			var b: Dictionary = Dig.st().beds[q]; var i := int(q)
 			if String(b.k) != "" and grown(b) < 1.0 and not lit(Vector2i(i % Dig.W, i / Dig.W)): b.t = float(b.t) + 1.0 / DB.DAY_LEN      # in the dark nothing grows
 			_bed_look(q)
-	if on: _aim(); queue_redraw()
+	if on: _aim(); pen.queue_redraw()
 
 func near_bed() -> Dictionary:
 	## The bed you are standing by, for the interact key: ripe, you pick it and every other ripe one close by.
@@ -188,79 +193,107 @@ func pick_all() -> void:
 # ------------------------------------------------------------------ putting things down
 func open() -> void:
 	if on: close(); return
-	_first(); on = true; w.player.hands_off = true; _make_bar(); Sfx.play("ui_open", 0.6); G.tip("digbuild", "Click to place, right-click to take down. Build a farm down here for paper and ink.")
-func _first() -> void:
-	## Test 2: what the bar opens on: while a garden is the goal, the garden bed, and then the seeds you have, so that nobody has to look for them.
-	var i := int(G.state.journal); var goal := String(DB.JOURNAL[i][0]) if i < DB.JOURNAL.size() else ""
-	var bare: bool = (Dig.st().beds as Dictionary).values().any(func(b): return String(b.k) == ""); var seed_ := ""
-	for k in KINDS: if String(k.id).begins_with("seed_") and G.have(String(k.id)) > 0 and (seed_ == "" or seed_ == "seed_fiber"): seed_ = String(k.id)
-	if bare and seed_ != "": pick = _at_id(seed_)
-	elif goal == "bed": pick = _at_id("bed")
-	tab = String(KINDS[pick].tab) if String(KINDS[pick].tab) != "" else tab
-static func _at_id(id: String) -> int: return KINDS.find_custom(func(k): return String(k.id) == id)
-var tab := "light"
-func shelf() -> Array:
-	## The numbers of what the open page of the bar holds; the two tools stand at its end.
-	var out := []
-	for i in KINDS.size(): if String(KINDS[i].tab) == tab and offered(KINDS[i]) and (not String(KINDS[i].id).begins_with("seed_") or G.have(String(KINDS[i].id)) > 0 or String(KINDS[i].id) in ["seed_fiber", "seed_woad", "seed_berries", "seed_marigold"]): out.append(i)
-	return out + [_at_id("move"), _at_id("take")]
-func _turn(n: int) -> void:
-	var k := 0
-	for i in TABS.size(): if String(TABS[i][0]) == tab: k = i
-	_open_tab(String(TABS[posmod(k + n, TABS.size())][0]))
-func _open_tab(t_: String) -> void: tab = t_; _carry({}); pick = int(shelf()[0]); Sfx.play("ui_click", 0.8); _make_bar()
+	on = true; w.player.hands_off = true; hand = ""; sel = {}; carry = {}; laying = true; taking = "-"; menu = DigMenu.new(self); w.hud.root.add_child(menu); Sfx.play("ui_open", 0.6); G.tip("digbuild", "Pick something, then click where it goes. Right-click what you built to take it down.")
 func close() -> void:
 	if not on: return
-	_carry({}); over = {}; _rim(null, false); on = false; laying = false; taking = ""; w.hud.dock_box.visible = true; w.hud.pdock_box.visible = true
+	_carry({}); hand = ""; sel = {}; over = {}; _rim(null, false); on = false; laying = false; drag = false; taking = ""
 	if w.player != null: w.player.hands_off = false
-	if bar != null: bar.get_parent().queue_free(); bar = null
-	Sfx.play("ui_close", 0.5); queue_redraw()
-func _choose(i: int) -> void: _carry({}); pick = i; Sfx.play("ui_click", 0.8); _fill()
-func _step(n: int) -> void: var s := shelf(); _choose(int(s[posmod(s.find(pick) + n, s.size())]))
+	if menu != null and is_instance_valid(menu): menu.leave()
+	menu = null; Sfx.play("ui_close", 0.5); pen.queue_redraw()
+func take_in_hand(id: String) -> void:
+	## A click on something in the list: it is in your hand until you let it go.
+	var same := hand == id; let_go()
+	if same: Sfx.play("ui_close", 0.5); return
+	if shut(id) != "": G.toast.emit("Beat %s to get the plans." % String(BossBook.ALL[Plans.from(String(kind_of(id).plan))].name), "lock"); Sfx.play("error"); return
+	if not G.can_pay(kind_of(id).cost, true): G.toast.emit("You have no %s." % String(kind_of(id).name).to_lower() if id.begins_with("seed_") else "You need more materials for the %s." % String(kind_of(id).name).to_lower(), "house"); Sfx.play("error"); return
+	hand = id; Sfx.play("ui_click", 1.1); _fill()
+func let_go() -> void: _carry({}); deselect(); hand = ""; turned = -1; drag = false; just = Vector2i(-1, -1); _fill(); pen.queue_redraw()
+func select(th: Dictionary) -> void: sel = th; Sfx.play("ui_click", 1.2); menu.pick_out()
+func deselect() -> void:
+	press_at = Vector2.INF
+	if not sel.is_empty(): sel = {}; if menu != null: menu.pick_out()
+func carry_it(th: Dictionary) -> void:
+	## What you clicked is moved: it goes with the pointer until you put it down.
+	if th.is_empty() or String(th.kind) in ["floor", "rail"]: return
+	deselect(); hand = ""; turned = int(th.m.dir) if String(th.id) == "digger" else -1; laying = true; _carry(th); Sfx.play("grab", 0.8); _fill()
+func turn_it() -> void:
+	## R: the digging machine in your hand, or the one you clicked, digs another way.
+	if hand == "digger" or String(carry.get("id", "")) == "digger": turned = (faces(at) + 1) % 4; Sfx.play("ui_click", 1.0); return
+	if String(sel.get("id", "")) == "digger": mach.turn(sel.m)
+func faces(p: Vector2i) -> int:
+	## The way a digging machine set down here will dig: as you turned it, or away from you, or else the first way there is something to dig.
+	if turned >= 0: return turned
+	var f := mach.face(p); var own := _own_i()
+	for k in 4: if String(mach.ahead(p, (f + k) % 4, own).why) == "": return (f + k) % 4
+	return f
+func _own_i() -> int: return Dig.world_i(int(carry.m.x), int(carry.m.y)) if String(carry.get("kind", "")) == "machine" else -1
 
 func input(e: InputEvent) -> bool:
 	## The keys and the mouse while building. True: it was meant for this.
 	if not on: return false
 	if e is InputEventKey and e.pressed and not e.echo and KEYS.has(e.physical_keycode):
-		var s := shelf(); var n := KEYS.find(e.physical_keycode); if n < s.size(): _choose(int(s[n]))
+		var s := menu.page.rows; var n := KEYS.find(e.physical_keycode); if n < s.size(): menu.page.explain(s[n].id); take_in_hand(s[n].id)
 		return true
-	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_TAB: _turn(-1 if e.shift_pressed else 1); return true
-	if e.is_action_pressed("ui_cancel") and not carry.is_empty(): _carry({}); Sfx.play("ui_close", 0.5); return true
-	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("build"): close(); return true
-	if e is InputEventMouseButton and e.pressed:
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP: _step(-1); return true
-		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: _step(1); return true
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_TAB: menu.fold(not DigMenu.folded); return true
+			KEY_Q: menu.turn_tab(-1); return true
+			KEY_E: menu.turn_tab(1); return true
+			KEY_R: turn_it(); return true
+			KEY_DELETE, KEY_BACKSPACE: if not sel.is_empty(): take_down(sel); deselect(); return true
+	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("pause"):
+		if hand != "" or not carry.is_empty() or not sel.is_empty(): let_go(); Sfx.play("ui_close", 0.5)
+		else: close()
+		return true
+	if e.is_action_pressed("build"): close(); return true
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if hand == "digger" or not carry.is_empty(): turn_it()
+		return true
 	return false
 
 func _aim() -> void:
-	if w.hud.blocking() or not d.on(): close(); return
-	var m := w.get_global_mouse_position(); var id := String(KINDS[pick].id); var tool: bool = id in ["move", "take"]; var held := not carry.is_empty()
-	if held: id = String(carry.id)
-	var p := Dig.t_of(m - Vector2(8 if id == "bed" else 0, 0)); at = p; over = {} if held else thing_at(m); why = why_not(id, p, held) if held or not tool else ("" if not over.is_empty() and near(over) else "Too far away")
-	var free: bool = bar == null or not bar.get_global_rect().has_point(bar.get_global_mouse_position())      # (a click on the bar chooses, and builds nothing)
-	var lb := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and free; var rb := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and free
-	if held:                                                           # something is in your hands: here it goes, or back where it was
-		if rb: _carry({}); taking = "-"; Sfx.play("ui_close", 0.5)
-		elif lb and not laying:
+	if w.hud.blocking() or not d.on() or menu == null: close(); return
+	var m := w.get_global_mouse_position(); var held := not carry.is_empty(); var id := String(carry.id) if held else hand
+	var p := Dig.t_of(m - Vector2(8 if id == "bed" else 0, 0)); at = p; over = {} if held else thing_at(m); why = why_not(id, p, held) if id != "" else ""
+	var free: bool = not menu.over_ui(); var lb := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT); var rb := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and free      # (a click on the menu chooses, and builds nothing)
+	if held:                                                           # something you built is in your hands: here it goes, or back where it was
+		if rb: let_go(); taking = "-"; Sfx.play("ui_close", 0.5)
+		elif drag:
+			if lb: return
+			drag = false; laying = false
+			if p == carry.t or why != "":
+				if p != carry.t: Sfx.play("error", 0.4)
+				let_go()
+			else: _set_down(p)
+		elif lb and free and not laying:
 			laying = true
 			if why == "": _set_down(p)
 			else: Sfx.play("error", 0.4)
 		elif not lb: laying = false
-	elif rb or (lb and id == "take"):
-		if taking == "": taking = String(over.get("kind", "-")); took = ""
+	elif id != "":                                                     # something from the list is
+		if rb and taking == "": let_go(); taking = "-"; Sfx.play("ui_close", 0.5)
+		elif lb and free:
+			if why == "": place(id, p); laying = true; just = p; if kind_of(id).get("machine", false) or id in ["hatch", "cart"]: let_go()      # (these are set down one at a time)
+			elif not laying: laying = true; Sfx.play("error", 0.4)
+		elif not lb: laying = false
+	elif rb:                                                           # nothing is: what you built comes down, and more of its kind for as long as you hold the button
+		if taking == "": taking = String(over.get("kind", "-")); took = ""; deselect()
 		if String(over.get("kind", "")) == taking and String(over.key) != took and near(over): took = String(over.key); take_down(over)
-	elif lb and id == "move":
-		if not laying and not over.is_empty() and not String(over.kind) in ["floor", "rail"] and near(over): _carry(over); Sfx.play("grab", 0.8)
-		elif not laying: Sfx.play("error", 0.4)
+	elif lb and free and not laying:
 		laying = true
-	elif lb:
-		if why == "": place(id, p); laying = true; just = p
-		elif not laying: laying = true; Sfx.play("error", 0.4)
-	else: laying = false; taking = ""
-	if not lb and not rb: taking = ""
+		if over.is_empty() or not near(over): deselect()
+		else: select(over); press_at = get_viewport().get_mouse_position()
+	elif lb and press_at != Vector2.INF and not sel.is_empty() and get_viewport().get_mouse_position().distance_to(press_at) > 5.0 and not String(sel.kind) in ["floor", "rail"]: carry_it(sel); drag = true
+	elif not lb: laying = false; press_at = Vector2.INF
+	if not lb and not rb and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): taking = ""
 	if p != just: just = Vector2i(-1, -1)
-	var show_it: bool = tool or (not over.is_empty() and not String(over.kind) in ["floor", "rail"] and why != "")
-	_rim(over.get("node") if show_it and not over.is_empty() and near(over) and not (id == "move" and String(over.kind) in ["floor", "rail"]) else null, id == "take")
+	if not sel.is_empty() and sel.get("node") != null and not is_instance_valid(sel.node): deselect()
+	var lit_: Dictionary = over if id == "" and free and not over.is_empty() and not String(over.kind) in ["floor", "rail"] and near(over) else (sel if not sel.is_empty() and not String(sel.kind) in ["floor", "rail"] else {})
+	_rim(lit_.get("node"), false)
+func box_of(th: Dictionary) -> Rect2:
+	## Where its picture is, in the world.
+	if String(th.get("kind", "floor")) in ["floor", "rail"] or th.get("node") == null or not is_instance_valid(th.node): return Rect2(Dig.p_of(th.get("t", Vector2i.ZERO)) - Vector2(8, 8), Vector2(16, 16))
+	var s: Sprite2D = th.node; return Rect2(s.position + s.offset + (Vector2(2, 12) if String(th.kind) == "bed" else Vector2.ZERO), Vector2(36, 28) if String(th.kind) == "bed" else s.texture.get_size())
 
 func near(th: Dictionary) -> bool: return Dig.p_of(th.t).distance_to(w.player.position) <= ARM
 func thing_at(m: Vector2) -> Dictionary:
@@ -312,7 +345,7 @@ func why_not(id: String, p: Vector2i, moving := false) -> String:
 	if FLOORS.has(id): return "That is there already" if f == int(FLOORS[id]) else ("Build a way over it first" if DigGen.wet(f) else ("That's a bridge" if f in [24, 25, 26] else ""))
 	if id in ["rail", "cart"]: return d.rails.why_not(id, p)
 	if id == "earth": return "Something is in the way" if _taken(p) or Dig.st().floor.has(str(i)) else ("You are standing there" if p == Dig.t_of(w.player.position) or w.creatures.any(func(o): return is_instance_valid(o) and Dig.t_of(o.position) == p) else ("Not here" if DigGen.wet(f) or int(d.gen.cav[i]) in [1, 2] else ""))
-	if kind_of(id).get("machine", false) and mach != null: return mach.why_not(id, p)
+	if kind_of(id).get("machine", false) and mach != null: return mach.why_not(id, p, faces(p) if id == "digger" else -1, _own_i())
 	var feet := Dig.t_of(w.player.position)
 	if id == "bed":
 		for o in 2:
@@ -343,7 +376,7 @@ func place(id: String, p: Vector2i) -> void:
 	elif id == "rail": d.rails.lay(p); Sfx.play("place", 0.55)
 	elif id == "cart": d.rails.set_cart(p); Sfx.play("build", 0.7)
 	elif id == "keg": mach.keg(p); Sfx.play("place", 0.8)
-	elif kind_of(id).get("machine", false): mach.put(id, p); Sfx.play("build", 0.7)
+	elif kind_of(id).get("machine", false): mach.put(id, p, faces(p) if id == "digger" else -1); Sfx.play("build", 0.7)
 	elif id == "bed":
 		Dig.st().beds[key] = {"k": "", "t": 0.0}; Sfx.play("build", 0.5)
 		if w.chunks.has(k): _bed_node(key, k)
@@ -396,13 +429,13 @@ func _lift(th: Dictionary) -> void:
 	w.take_away(pr); pr.alive = false; if w.chunk_props.has(k): w.chunk_props[k].erase(pr)
 func _set_down(p: Vector2i) -> void:
 	## What was being moved stands here now, and costs nothing. A bed keeps what grows in it.
-	var th := carry; _carry({})
-	if p == th.t: Sfx.play("place", 0.6); return
+	var th := carry; var way := faces(p) if String(th.id) == "digger" else -1; _carry({}); turned = -1
+	if p == th.t: Sfx.play("place", 0.6); if way >= 0: mach.turn(th.m, way); return
 	var c := Dig.p_of(p); Sfx.src = c
 	if String(th.kind) == "bed":
 		var b: Dictionary = Dig.st().beds[th.key]; _lift(th); var key := str(p.y * Dig.W + p.x); Dig.st().beds[key] = b; var k := Vector2i((p.x + Dig.X0) >> 4, (p.y + Dig.Y0) >> 4)
 		if w.chunks.has(k): _bed_node(key, k)
-	elif String(th.kind) == "machine": mach.move(th, p)
+	elif String(th.kind) == "machine": mach.move(th, p, way)
 	elif String(th.kind) == "cart": th.m.x = p.x; th.m.y = p.y
 	else: _lift(th); _stand(String(th.id), p)
 	Sfx.play("place", 0.8); w.fx("dust", 4, c, 0, Color.WHITE, 12.0, 0.8); Sfx.src = Vector2.INF; G.changed.emit(); _fill()
@@ -425,6 +458,10 @@ func take_down(th: Dictionary) -> void:
 	## What stands here, or the floor you laid, comes up, and what it was made of comes back. A plant in a bed leaves its seeds.
 	if th.is_empty() or not near(th): return
 	var p: Vector2i = th.t
+	if String(th.kind) == "machine":                                  # 2.1.3: a machine is picked up whole, and set down again wherever you like ("is there an easy way to transport the digging machine back")
+		var bag := "dig_" + String(th.id)
+		if G.bag_room(bag) <= 0: G.toast.emit("Your bag is full. Make room first.", "bag"); Sfx.play("error", 0.5); return
+		_lift(th); G.bag_add(bag, 1); over = {}; Sfx.play("grab", 0.9); G.toast.emit("The %s is in your bag. Set it down anywhere, for free." % String(th.name).to_lower(), bag); G.changed.emit(); _fill(); return
 	if String(th.kind) == "floor":
 		if DigGen.wet(int(d.under[int(th.key)])) and (Dig.t_of(w.player.position) - p).length() < 1.5: Sfx.play("error", 0.4); return      # (not the plank you stand on)
 		Dig.st().floor.erase(th.key); d.lay(p, int(d.under[int(th.key)]))
@@ -433,31 +470,7 @@ func take_down(th: Dictionary) -> void:
 		if grew != "": _back({"seed_" + grew: 1}, p)
 	_back(th.cost, p); over = {}; Sfx.play("grab", 0.9); G.changed.emit(); _fill()
 
-# ------------------------------------------------------------------ the bar at the foot of the screen
-var on_bar: Array = []             # what it shows now
-func _make_bar() -> void:
-	if bar != null: bar.get_parent().queue_free(); bar = null
-	var holder := CenterContainer.new(); holder.position = Vector2(0, 294); holder.size = Vector2(640, 64); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE; w.hud.root.add_child(holder); holder.pivot_offset = Vector2(320, 64); holder.scale = w.hud.dock_box.scale
-	w.hud.dock_box.visible = false; w.hud.pdock_box.visible = false                      # it stands where the belt and the abilities are
-	bar = PanelContainer.new(); bar.add_theme_stylebox_override("panel", UIKit.piece("hud_belt", 12, 6, 12, 6, 11, 2, 11, 3, true)); holder.add_child(bar); var v := UIKit.vbox(0); bar.add_child(v)
-	var heads := UIKit.hbox(2); heads.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(heads)
-	for q in TABS:
-		var b := Button.new(); b.text = String(q[1]); b.focus_mode = Control.FOCUS_NONE; b.flat = true; b.add_theme_font_size_override("font_size", 13); b.custom_minimum_size = Vector2(46, 14); var on_: bool = String(q[0]) == tab
-		for st_ in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st_, StyleBoxEmpty.new())
-		b.add_theme_color_override("font_color", Color("ffe08a") if on_ else Color("c9a88a")); b.add_theme_color_override("font_hover_color", Color("fff3d0")); b.pressed.connect(_open_tab.bind(String(q[0]))); heads.add_child(b)
-	var tk := UIKit.label("Tab", "Light"); tk.add_theme_font_size_override("font_size", 11); tk.modulate.a = 0.6; tk.tooltip_text = "Press Tab for the next page"; heads.add_child(tk)
-	line = UIKit.label("", "Light"); line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; line.custom_minimum_size = Vector2(300, 13); line.add_theme_font_size_override("font_size", 12); v.add_child(line)
-	var row := UIKit.hbox(4); row.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(row); cells.clear(); on_bar = shelf()
-	for n_ in on_bar.size():
-		var i: int = on_bar[n_]
-		if String(KINDS[i].id) == "move": var gap := ColorRect.new(); gap.color = Color("411907"); gap.custom_minimum_size = Vector2(1, 18); gap.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(gap)
-		var c := Control.new(); c.custom_minimum_size = Vector2(24, 24); c.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(c); var k: Dictionary = KINDS[i]
-		var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UIKit.piece("hud_pouch", 4, 4, 4, 4, 0, 0, 0, 0)); p.size = Vector2(24, 24); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(p)
-		var ic := TextureRect.new(); ic.texture = _icon(String(k.id)); ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.position = Vector2(3, 3); ic.size = Vector2(18, 18); ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(ic)
-		var n := UIKit.label("", "Light"); n.add_theme_font_size_override("font_size", 11); n.add_theme_constant_override("outline_size", 3); n.add_theme_color_override("font_outline_color", UIKit.NIGHT); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; n.position = Vector2(-8, 12); n.size = Vector2(32, 13); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(n)
-		var ring := ReferenceRect.new(); ring.editor_only = false; ring.border_color = Color("ffe08a"); ring.border_width = 1.0; ring.size = Vector2(24, 24); ring.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(ring)
-		c.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _choose(i)); c.tooltip_text = String(k.name); cells.append([c, ic, n, ring])
-	_fill()
+# ------------------------------------------------------------------ what is seen of it
 func _icon(id: String) -> Texture2D:
 	if id.begins_with("seed_"): return DB.icon(id)
 	if kind_of(id).has("prop"): return DB.prop_tex(String(kind_of(id).prop))
@@ -466,46 +479,41 @@ func _icon(id: String) -> Texture2D:
 	if id == "cart": return DB.atlas("dig/rails", Rect2(66, 22, 28, 22))
 	if id == "earth": return DB.atlas("dig/%s_tops" % d.gen.z, Rect2(270, 14, 28, 28))
 	if id == "bed": return DB.atlas("dig/beds", Rect2(3, 179, 34, 21))
-	if id in ["move", "take"]: return DB.atlas("dig/tools", Rect2(0 if id == "move" else 18, 0, 18, 18))
 	return DB.atlas("dig/laid", Rect2(laid_at(int(FLOORS[id])) * 256, 0, 32, 32))
 static func laid_at(fl: int) -> int: return fl - 6 if fl < 9 else fl - 13      # its square in assets/dig/laid.png
-func _fill() -> void:
-	if bar == null: return
-	for n_ in on_bar.size():
-		var i: int = on_bar[n_]; var k: Dictionary = kind_of(String(KINDS[i].id)); var c: Array = cells[n_]; var many := 99999
-		for m in k.cost: many = mini(many, G.have(String(m)) / int(k.cost[m]) if String(m) != "gold" else G.funds() / maxi(1, Coin.q(int(k.cost[m]))))
-		if shut(String(k.id)) != "": many = 0
-		(c[2] as Label).text = "" if k.cost.is_empty() or shut(String(k.id)) != "" else (str(many) if many < 1000 else "999"); (c[1] as TextureRect).modulate = (Color.WHITE if many > 0 else Color(0.5, 0.45, 0.45, 0.8)) if shut(String(k.id)) == "" else Color(0.12, 0.08, 0.10, 0.9); (c[3] as Control).visible = i == pick
-	var kk: Dictionary = kind_of(String(KINDS[pick].id))
-	if shut(String(kk.id)) != "": line.text = "%s.  Beat %s to get the plans." % [String(kk.name), String(BossBook.ALL[Plans.from(String(kk.plan))].name)]; return
-	line.text = "%s.  %s" % [String(kk.name) if String(kk.id).begins_with("seed_") or kk.cost.is_empty() else "%s: %s" % [String(kk.name), G.cost_words(kk.cost)], String(kk.say)]
+func _fill() -> void: if menu != null and menu.page != null: menu.page.redraw()
 
 func _say(words: String, at_: Vector2, col := Color("ffb0a0")) -> void:
-	draw_string_outline(DB.fonts["Jersey10-Regular"], at_ + Vector2(-120, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 240, 16, 4, Color("1a1220")); draw_string(DB.fonts["Jersey10-Regular"], at_ + Vector2(-120, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 240, 16, col)
-func _draw() -> void:
+	pen.draw_string_outline(DB.fonts["Jersey10-Regular"], at_ + Vector2(-120, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 240, 16, 4, Color("1a1220")); pen.draw_string(DB.fonts["Jersey10-Regular"], at_ + Vector2(-120, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 240, 16, col)
+func _draw_over() -> void:
 	## Where the next piece would go: its own picture, seen through, or red with the reason it can't. With one of the two tools: what the pointer is on, and what a click does to it.
-	if not on or at.x < 0: return
-	var id := String(KINDS[pick].id); var held := not carry.is_empty(); var o := Dig.p_of(at) - Vector2(8, 8)
-	var top := o + Vector2(8, -8)
-	if not over.is_empty(): top = Dig.p_of(over.t) + Vector2(0, -14) if String(over.kind) in ["floor", "rail"] else (over.node.position + over.node.offset + Vector2(20 if String(over.kind) == "bed" else over.node.texture.get_width() / 2.0, 6 if String(over.kind) == "bed" else -5) if is_instance_valid(over.node) else top)
-	if held: id = String(carry.id)
-	elif id in ["move", "take"]:
-		if over.is_empty() or (id == "move" and String(over.kind) in ["floor", "rail"]): return
-		if not near(over): _say("Too far away", top); return
-		if String(over.kind) in ["floor", "rail"]: draw_rect(Rect2(Dig.p_of(over.t) - Vector2(8, 8), Vector2(16, 16)), Color("ff6a5a"), false, 1.0)
-		_say(("Click to move the %s" if id == "move" else "Click to take down the %s") % String(over.name).to_lower(), top, Color("fff0b4") if id == "move" else Color("ffb0a0")); return
-	elif at == just and why != "": return
+	if not on or at.x < 0 or menu == null: return
+	var held := not carry.is_empty(); var id := String(carry.id) if held else hand; var o := Dig.p_of(at) - Vector2(8, 8)
+	if id == "":
+		if String(sel.get("id", "")) == "digger" and String(sel.kind) == "machine": _way(Vector2i(int(sel.m.x), int(sel.m.y)), int(sel.m.dir), Dig.world_i(int(sel.m.x), int(sel.m.y)))
+		if not sel.is_empty() and String(sel.kind) in ["floor", "rail"]: pen.draw_rect(box_of(sel), Color("ffd76a"), false, 1.0)
+		return
+	if menu.over_ui() or (at == just and why != ""): return
 	var ok := why == ""; var c := Color(0.75, 1.0, 0.7, 0.75) if ok else Color(1.0, 0.45, 0.4, 0.6); var r := Rect2(o, Vector2(32 if id == "bed" else 16, 16))
-	if FLOORS.has(id): draw_texture_rect_region(DB.t("dig/laid"), r, Rect2(laid_at(int(FLOORS[id])) * 256 + posmod(at.x, 16) * 16, posmod(at.y, 16) * 16, 16, 16), c)
-	elif id == "bed": draw_texture_rect_region(DB.t("dig/beds"), Rect2(o + Vector2(-4, -23), Vector2(40, 40)), carry.node.region_rect if held and is_instance_valid(carry.node) else Rect2(0, 160, 40, 40), c)
-	elif kind_of(id).get("machine", false): var mx: Texture2D = DigThings.thing_tex("dg_" + id, mach.face(at) if id == "digger" else 0); draw_texture(mx, o + Vector2(8 - mx.get_width() / 2, 14 - mx.get_height()), c)
-	elif id == "rail": draw_texture_rect_region(DB.t("dig/rails"), r, Rect2(d.rails.joins(at) * 16, 0, 16, 16), c)
-	elif id == "cart": var sd: int = 2 if (d.rails.joins(at) & 10) != 0 or d.rails.joins(at) == 0 else 6; for h in 2: draw_texture_rect_region(DB.t("dig/rails"), Rect2(o + Vector2(-8, -10), Vector2(32, 28)), Rect2((sd - 2 + h * 2) * 32, 16, 32, 28), c)
-	elif id == "earth": draw_texture_rect_region(DB.t("dig/%s_tops" % d.gen.z), r, Rect2(256 + posmod(at.x, 16) * 16, posmod(at.y, 16) * 16, 16, 16), c)
-	elif kind_of(id).has("prop"): var tx := DB.prop_tex(String(kind_of(id).prop)); draw_texture(tx, o + Vector2(8 - tx.get_width() / 2, 13 - tx.get_height() + 2), c)
-	else: draw_texture(DB.icon(id), o + Vector2(0, -10), c)
-	draw_rect(r, Color(c.r, c.g, c.b, 0.9), false, 1.0)
-	if kind_of(id).has("lit") or id == "beam" or id == "rod": draw_arc(o + Vector2(8, 8), float(kind_of(id).get("lit", 5.0 if id == "beam" else 9.0)) * 16.0, 0, TAU, 64, Color(1.0, 0.86, 0.5, 0.22), 1.0)
-	if held: _say(why if not ok else "Click to put it here", o + Vector2(8, -28), Color("ffb0a0") if not ok else Color("c8ffb8"))
-	elif not ok and not over.is_empty() and not String(over.kind) in ["floor", "rail"] and near(over) and not id.begins_with("seed_"): _say("Right-click to take down the %s" % String(over.name).to_lower(), top)
-	elif not ok: _say(why, o + Vector2(8, -14))
+	if FLOORS.has(id): pen.draw_texture_rect_region(DB.t("dig/laid"), r, Rect2(laid_at(int(FLOORS[id])) * 256 + posmod(at.x, 16) * 16, posmod(at.y, 16) * 16, 16, 16), c)
+	elif id == "bed": pen.draw_texture_rect_region(DB.t("dig/beds"), Rect2(o + Vector2(-4, -23), Vector2(40, 40)), carry.node.region_rect if held and is_instance_valid(carry.node) else Rect2(0, 160, 40, 40), c)
+	elif kind_of(id).get("machine", false):
+		var lk: Array = DigMachines.looks(faces(at)) if id == "digger" else [0, false]; var mx: Texture2D = DigThings.thing_tex("dg_" + id, int(lk[0])); var mr := Rect2(o + Vector2(8 - mx.get_width() / 2, 14 - mx.get_height()), mx.get_size())
+		if id == "digger" and Dig.p_of(at).distance_to(w.player.position) <= ARM: _way(at, faces(at), _own_i())
+		if lk[1]: pen.draw_set_transform(Vector2(mr.position.x * 2.0 + mr.size.x, 0), 0.0, Vector2(-1, 1))
+		pen.draw_texture_rect(mx, mr, false, c); pen.draw_set_transform(Vector2.ZERO)
+	elif id == "rail": pen.draw_texture_rect_region(DB.t("dig/rails"), r, Rect2(d.rails.joins(at) * 16, 0, 16, 16), c)
+	elif id == "cart": var sd: int = 2 if (d.rails.joins(at) & 10) != 0 or d.rails.joins(at) == 0 else 6; for h in 2: pen.draw_texture_rect_region(DB.t("dig/rails"), Rect2(o + Vector2(-8, -10), Vector2(32, 28)), Rect2((sd - 2 + h * 2) * 32, 16, 32, 28), c)
+	elif id == "earth": pen.draw_texture_rect_region(DB.t("dig/%s_tops" % d.gen.z), r, Rect2(256 + posmod(at.x, 16) * 16, posmod(at.y, 16) * 16, 16, 16), c)
+	elif kind_of(id).has("prop"): var tx := DB.prop_tex(String(kind_of(id).prop)); pen.draw_texture(tx, o + Vector2(8 - tx.get_width() / 2, 13 - tx.get_height() + 2), c)
+	else: pen.draw_texture(DB.icon(id), o + Vector2(0, -10), c)
+	pen.draw_rect(r, Color(c.r, c.g, c.b, 0.9), false, 1.0)
+	if kind_of(id).has("lit") or id == "beam" or id == "rod": pen.draw_arc(o + Vector2(8, 8), float(kind_of(id).get("lit", 5.0 if id == "beam" else 9.0)) * 16.0, 0, TAU, 64, Color(1.0, 0.86, 0.5, 0.22), 1.0)
+	if not ok: _say(why, o + Vector2(8, -14 if id != "digger" else -30))
+func _way(p: Vector2i, dir: int, own: int) -> void:
+	## Where a digging machine will go from here: over open ground to the first rock, and on into it.
+	var a := mach.ahead(p, dir, own); var ok := String(a.why) == ""; var v := Vector2(DigMachines.DIRS[dir]); var side := Vector2(-v.y, v.x); var n := mini(int(a.n), 60); var run := fposmod(t * 1.6, 1.0)
+	for k in range(1, n + (5 if ok else 1)):
+		var q := Dig.p_of(p) + v * (k * 16.0 + run * 16.0 - 8.0); var c := Color("ffd76a") if ok else Color("ff8a78"); c.a = clampf(1.0 - maxf(0.0, k - n) * 0.24, 0.0, 1.0) * (0.95 if k <= n else 0.8)
+		for z in [[Vector2(0, 1), Color(0.08, 0.05, 0.10, c.a * 0.8)], [Vector2.ZERO, c]]: pen.draw_polyline(PackedVector2Array([q - v * 2.0 - side * 3.0 + z[0], q + v * 1.0 + z[0], q - v * 2.0 + side * 3.0 + z[0]]), z[1], 1.5)
+	var end := Dig.p_of(p + DigMachines.DIRS[dir] * (n + 1)); pen.draw_rect(Rect2(end - Vector2(8, 8), Vector2(16, 16)), Color("ffd76a", 0.9) if ok else Color("ff6a5a", 0.95), false, 1.0)

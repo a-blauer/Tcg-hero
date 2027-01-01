@@ -850,7 +850,7 @@ func counter_do(c: Dictionary, what: String, n := 0, text := "") -> void:
 			if not c.has("card"): return
 			var out := G.haggle_ask(c, n)
 			if String(out.res) == "gone":                                 # 2.1.2: asked for far too much, and they put it back
-				who["soured"] = true; G.today()["lost"] = int(G.today().lost) + 1; G.add_rep(-1); G.toast.emit("%s left. That was far more than they wanted to pay." % G.who_name(who, kind), "house"); walk_out(c, "gone"); return
+				who["soured"] = true; G.today()["lost"] = int(G.today().lost) + 1; G.add_rep(-1); last_gone = "%s left. That was far more than they wanted to pay." % G.who_name(who, kind); G.toast.emit(last_gone, "house"); walk_out(c, "gone"); return
 			c["said"] = People.say(who, String(out.res), {"price": "%s gold%s" % [Coin.s(int(out.price)), G.lot_words(c)]}); c["last"] = String(out.res); bubble(c)
 			if String(out.res) == "far": who["soured"] = true             # they will think of it next time
 
@@ -890,7 +890,7 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 	if by_player and who == "": G.toast.emit("Sold: %s for %s gold." % [what, Coin.s(price)], "gold")
 	elif who != "": G.toast.emit("%s sold %s for %s gold." % [who, what, Coin.s(price)], "gold"); last_sale = "Sold: %s for %s gold." % [what, Coin.s(price)]
 
-var last_sale := ""
+var last_sale := ""; var last_gone := ""
 func walk_out(c: Dictionary, text: String) -> void:
 	if c.get("remote", false): Net.sale_.rpc_id(1, "out", int(c.cid), 0, text); return
 	if not queue.has(c): return

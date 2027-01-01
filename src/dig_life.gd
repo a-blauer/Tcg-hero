@@ -106,7 +106,7 @@ func _folk() -> void:
 	var all := d.crew(); var home := {}
 	if Net.on: for o in w.creatures: if is_instance_valid(o) and o.state != Creature.S_DEAD and String(o.inst.get("dig", "")) != "": home[String(o.inst.dig)] = o      # (brought by whoever ran the layer before)
 	for c in d.gen.caves:
-		if not c.known or (c.folk as Array).is_empty(): continue
+		if not c.known or (c.folk as Array).is_empty() or (String(c.kind) == "miner" and DigRescue.over(DigRescue.name_of(c))): continue
 		var far := 620.0 + maxf(c.r.x, c.r.y) * 16.0; var mid := Dig.p_of(Vector2i(c.at))
 		if not all.any(func(p): return mid.distance_to(p) <= far): continue
 		for n in (c.folk as Array).size():

@@ -29,6 +29,14 @@ def pack(sec,names,d,M,tag):
         ix[k]={'t':t,'g':round(M['sfx'][k]+db(ASK[k]),1)}
     if not buf: return ix
     a=np.concatenate(buf); w=wave.open(OUT+'audio/%s-%s.wav'%(tag,sec),'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes(a.astype('<i2').tobytes()); w.close(); return ix
+def heap(k,parts):
+    """What was heard before where several sounds were played at once: them laid over one another, as loud as the game had them. parts: [(sound, at what volume), ...]."""
+    L=[]
+    for n,v in parts: L.append(rd(NEW+n+'.wav').astype(float)/32768*10**(MN['sfx'][n]/20)*v)
+    y=np.zeros(max(len(x) for x in L))
+    for x in L: y[:len(x)]+=x
+    f=.89/np.abs(y).max(); MO['sfx'][k]=round(-db(f)-db(ASK[k]),1); w=wave.open(OLD+k+'.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes(np.round(y*f*32767).astype('<i2').tobytes()); w.close()
+heap('learn',[('thud',.6),('win',.7),('pickup',.6)]); heap('learn_fine',[('thud',.6),('win',.7),('reward',.5)]); heap('learn_grand',[('thud',.6),('win',.7),('summon',.8)])
 def mp3(src,dst,loop):
     b=subprocess.run(['ffmpeg','-v','error','-i',src,'-f','f32le','-ac','2','-ar','44100','-'],capture_output=True,check=True).stdout; x=np.frombuffer(b,'<f4').reshape(-1,2); n=len(x)
     if loop: x=np.concatenate([x,x[:44100//2]])

@@ -30,7 +30,9 @@ static func tag() -> Label:
 static func put(l: Label, words: String) -> void:
 	l.text = words; l.reset_size(); l.position = Vector2(-roundf(l.size.x / 2.0), -44.0 - l.size.y); l.visible = true; l.queue_redraw()
 
+var pen: Node2D                     # 2.1.3: the bubble lies over the dark and over every light (it was dim in a dark cavern, and under a torch the words went pale)
 func _ready() -> void:
+	var cl := CanvasLayer.new(); cl.layer = 6; cl.follow_viewport_enabled = true; add_child(cl); pen = Node2D.new(); cl.add_child(pen); pen.draw.connect(_draw_over)
 	font = DB.fonts["Jersey10-Regular"]; name_font = DB.fonts["Jersey15-Regular"]; life = 2.2 + text.length() * 0.055
 	var row := ""
 	for w in text.split(" "):
@@ -47,7 +49,7 @@ func _process(dt: float) -> void:
 	if up_by != 44.0 or over != null:
 		if not is_instance_valid(over): queue_free(); return
 		lift = move_toward(lift, _above(), dt * 220.0) if t > 0.0 else _above(); position = over.position + Vector2(0, -up_by - lift)
-	t += dt; modulate.a = clampf(t / 0.12, 0.0, 1.0) * clampf((life - t) / 0.35, 0.0, 1.0); queue_redraw()
+	t += dt; modulate.a = clampf(t / 0.12, 0.0, 1.0) * clampf((life - t) / 0.35, 0.0, 1.0); pen.transform = get_global_transform(); pen.modulate.a = modulate.a; pen.visible = is_visible_in_tree(); pen.queue_redraw()
 	if t >= life: queue_free()
 
 func _above() -> float:
@@ -70,17 +72,17 @@ static func aside(tf: Transform2D, r: Rect2) -> float:
 	elif at.x + sz.x > 636.0: dx = 636.0 - at.x - sz.x
 	return roundf(clampf(dx / k, -r.size.x / 2.0 - 20.0, r.size.x / 2.0 + 20.0))
 
-func _draw() -> void:
+func _draw_over() -> void:
 	var tf := get_global_transform_with_canvas(); var over := 8.0 - (tf * box.position).y      # never off the top of the screen
-	if over > 0.0: draw_set_transform(Vector2(0, over / maxf(0.1, tf.get_scale().y)))
+	if over > 0.0: pen.draw_set_transform(Vector2(0, over / maxf(0.1, tf.get_scale().y)))
 	var r := box; var ink := Color("3a2418"); var paper := Color("f7ecd2"); dx = aside(tf, r); r.position.x += dx; var tx := clampf(0.0, r.position.x + 9.0, r.end.x - 9.0)
-	draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0.05, 0.03, 0.08, 0.28))      # its shade
-	draw_rect(Rect2(r.position.x + 1, r.position.y, r.size.x - 2, r.size.y), ink); draw_rect(Rect2(r.position.x, r.position.y + 1, r.size.x, r.size.y - 2), ink)
-	draw_rect(Rect2(r.position + Vector2.ONE, r.size - Vector2(2, 2)), paper); draw_rect(Rect2(r.position.x + 2, r.end.y - 3, r.size.x - 4, 1), Color("dcc9a0"))
-	for i in 6: draw_rect(Rect2(tx - 6 + i, r.end.y - 1 + i, 12 - i * 2, 1), ink)
-	for i in 5: draw_rect(Rect2(tx - 5 + i, r.end.y - 2 + i, 10 - i * 2, 1), paper)
+	pen.draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0.05, 0.03, 0.08, 0.28))      # its shade
+	pen.draw_rect(Rect2(r.position.x + 1, r.position.y, r.size.x - 2, r.size.y), ink); pen.draw_rect(Rect2(r.position.x, r.position.y + 1, r.size.x, r.size.y - 2), ink)
+	pen.draw_rect(Rect2(r.position + Vector2.ONE, r.size - Vector2(2, 2)), paper); pen.draw_rect(Rect2(r.position.x + 2, r.end.y - 3, r.size.x - 4, 1), Color("dcc9a0"))
+	for i in 6: pen.draw_rect(Rect2(tx - 6 + i, r.end.y - 1 + i, 12 - i * 2, 1), ink)
+	for i in 5: pen.draw_rect(Rect2(tx - 5 + i, r.end.y - 2 + i, 10 - i * 2, 1), paper)
 	var y := r.position.y + 12.0
-	if who != "": draw_string(name_font, Vector2(r.position.x + 7, y), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("9a5a1e")); y += 12.0
+	if who != "": pen.draw_string(name_font, Vector2(r.position.x + 7, y), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("9a5a1e")); y += 12.0
 	var left := int(t * 70.0)
 	for l in lines:
-		draw_string(font, Vector2(r.position.x + 7, y), l.substr(0, maxi(0, left)), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink); left -= l.length(); y += 12.0
+		pen.draw_string(font, Vector2(r.position.x + 7, y), l.substr(0, maxi(0, left)), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink); left -= l.length(); y += 12.0

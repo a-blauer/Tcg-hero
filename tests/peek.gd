@@ -987,7 +987,7 @@ func _ready() -> void:
 		DecorScreen.tab = "stations"; p.position = Vector2(w.shop_rect().get_center()) * 16.0; w._limits(); hud.open_decor(); await wait(0.8); await shot("pl_build")
 		var ups: Array = Plans.upgrades(); print("UPGRADES ", ups)
 		if not ups.is_empty():
-			var u: Array = ups[0]; hud.decor.stations.explain_up(u[0], u[1]); await wait(0.4); await shot("pl_build_up"); hud.decor.pick_up(u[0], u[1]); await wait(0.5); await shot("pl_build_fit")
+			var u: Array = ups[0]; hud.decor.stations.explain("up:%s:%d" % [u[0], u[1]]); await wait(0.4); await shot("pl_build_up"); hud.decor.pick_up(u[0], u[1]); await wait(0.5); await shot("pl_build_fit")
 		get_tree().quit(); return
 	if only_has("open280"): await _open280(main.world); get_tree().quit(); return      # 1.18.0: what is free in the open country, for art283_strew.py
 	if only_has("scenes280"):                                          # 1.18.0: the small places of the open country (data/scenes): what of each could not be laid, and a picture of each: --zones=meadow,forest [--ids=a,b] [--night] [--wide] [--nolook]
@@ -4344,7 +4344,7 @@ func _decor93(w, hud, p) -> void:
 	p.position = Vector2(fr.get_center()) * 16.0; w._limits(); await wait(0.4)
 	DecorScreen.tab = "decor"; hud.open_decor(); await wait(0.6); var ds = hud.decor
 	get_viewport().warp_mouse(Vector2(320, 120)); await wait(0.3); await shot("d93_screen_decor")
-	var tl = ds.shelf_box.get_child(2) if ds.shelf_box.get_child_count() > 2 else null
+	var tl = ds.shelf.rows[2] if ds.shelf.rows.size() > 2 else null
 	if tl != null: get_viewport().warp_mouse(tl.get_global_rect().get_center()); await wait(0.4); await shot("d93_screen_hover")
 	var pick := {}
 	for b in G.state.buildings: if b.type == "d_half_wall": pick = b

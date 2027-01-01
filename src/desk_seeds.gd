@@ -29,7 +29,7 @@ static func kinds() -> int:
 
 static func page(win, t: Dictionary, sh: Dictionary) -> void:
 	if tab == 1: DeskTown.market(win, t, sh); _slip(win, win.find_child("Desk", true, false), "Materials sell for little, cooked dishes for full price."); return
-	var st := Desk.page(win, "shop_seeds"); DeskTown._keeper(st, sh, "Plant them in the light, on a proper floor. They grow back every day."); _slip(win, st, "Everything here is new every morning.")
+	var st := Desk.page(win, "shop_seeds"); DeskTown._keeper(st, sh, "Plant them in the light, on a proper floor. They grow back every day."); _slip(win, st, "One packet fills one garden bed. New stock every morning.")
 	shelf = clampi(shelf, 0, (ROWS.size() - 1) / 4)
 	for s in 2:                                                       # the arrows at the ends of the shelf: she has more kinds than fit on it
 		var to := shelf + (-1 if s == 0 else 1); if to < 0 or to > (ROWS.size() - 1) / 4: continue
@@ -43,12 +43,12 @@ static func page(win, t: Dictionary, sh: Dictionary) -> void:
 			Desk.draw_words(ci, String(q[4]), Vector2(4, 78), 76.0, 15, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER, true); var w := Desk.wide("for " + String(q[3]), "", 13); var sx := roundf((84.0 - w - 17.0) / 2.0); ci.draw_texture(DB.icon(String(q[2])), Vector2(sx, 95), m); Desk.draw_words(ci, "for " + String(q[3]), Vector2(sx + 17, 96), 66.0, 13, UIKit.INK)
 			Desk.draw_words(ci, ("%d a day" if not DigBuild.SLOW.has(String(q[1])) else "%d every 2 days") % int(DigBuild.CROPS[q[1]]), Vector2(4, 108), 76.0, 12, Color(UIKit.INK, 0.62), HORIZONTAL_ALIGNMENT_CENTER), "%s\n%s\nA bed gives %d %s.\nYou have %d. %d left today." % [String(DB.ITEMS[id][0]), String(DB.ITEMS[id][1]), int(DigBuild.CROPS[q[1]]), "every other day" if DigBuild.SLOW.has(String(q[1])) else "every day", have, n])
 		var b := Desk.key(st, "%s gold" % Coin.s(PRICE[id]) if n > 0 else ("Not yet" if late(id) else "Sold out"), func(): Sfx.play("coin", 0.6) if buy(id) else Sfx.play("error"), Vector2(x + 7, 176), Vector2(84, 21), "GoldButton", no, "It goes in your bag. You have %d." % have); b.name = "buy_" + id
-	var i := 0
-	for id in (t.goods.keys() as Array).slice(0, 2):
-		var price := int(G.goods_price(String(id)) * (1.0 + win.fee)); var n := int(t.goods[id]); var r := Desk.box(st, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0), Vector2(210 + i * 122, 229), Vector2(116, 56)); i += 1
-		Desk.icon(r, String(id), Vector2(8, 8)); Desk.words(r, String(DB.ITEMS[id][0]), Vector2(28, 3), 82, "Strong", 14); Desk.words(r, "%d left" % n if n > 0 else "Sold out", Vector2(28, 17), 82, "Soft" if n > 0 else "Warn", 13)
-		Desk.key(r, "%s gold" % Coin.s(price), func(): if G.funds() >= Coin.q(price) and int(t.goods[id]) > 0 and G.bag_room(String(id)) > 0: G.spend(price); t.goods[id] = int(t.goods[id]) - 1; G.bag_add(String(id), 1); Sfx.play("coin", 0.6), Vector2(8, 33), Vector2(100, 19), "Small", "Your bag is full." if G.bag_room(String(id)) <= 0 else ("Sold out until tomorrow." if n <= 0 else ("" if G.funds() >= Coin.q(price) else "You need %s gold." % Coin.s(price))), "It goes in your bag.")
-	var s := Desk.sheet(st, "note_mint", Vector2(456, 227), Vector2(134, 60)); Desk.text(s, "One packet fills one garden bed. Build beds in your basement (%s)." % G.key_name("build"), Vector2(8, 6), 118, "", 13, 4)
+	var ids: Array = (t.goods.keys() as Array).slice(0, 4); var gw := floorf((380.0 - 6.0 * (ids.size() - 1)) / maxi(1, ids.size()))      # 2.1.3: and hides, for leather
+	for i in ids.size():
+		var id := String(ids[i]); var price := int(G.goods_price(id) * (1.0 + win.fee)); var n := int(t.goods[id]); var r := Desk.box(st, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0), Vector2(210 + i * (gw + 6.0), 229), Vector2(gw, 56)); r.tooltip_text = "%s\nYou have %d." % [String(DB.ITEMS[id][1]), G.have(id)]
+		Desk.icon(r, id, Vector2(6, 9)); Desk.words(r, String(DB.ITEMS[id][0]), Vector2(26, 3), gw - 30.0, "Strong", 14); Desk.words(r, "%d left" % n if n > 0 else "Sold out", Vector2(26, 17), gw - 30.0, "Soft" if n > 0 else "Warn", 13)
+		var b := Desk.key(r, "%s gold" % Coin.s(price), func(): if G.funds() >= Coin.q(price) and int(t.goods[id]) > 0 and G.bag_room(id) > 0: G.spend(price); t.goods[id] = int(t.goods[id]) - 1; G.bag_add(id, 1); Sfx.play("coin", 0.6), Vector2(6, 33), Vector2(gw - 12.0, 19), "Small", "Your bag is full." if G.bag_room(id) <= 0 else ("Sold out until tomorrow." if n <= 0 else ("" if G.funds() >= Coin.q(price) else "You need %s gold." % Coin.s(price))), "It goes in your bag.")
+		b.name = "good_" + id
 
 static func _slip(win, st: Control, says: String) -> void:
 	## The slip at the left: your gold, and the two things to do here.

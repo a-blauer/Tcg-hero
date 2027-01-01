@@ -272,6 +272,7 @@ var player: Player
 var town: Town
 var dig: Dig                       # what lies under the shop (src/dig.gd)
 var cam: Camera2D
+var aside := Vector2.ZERO          # 2.1.3: how far the view stands to one side, for a list down the side of the screen (DigMenu)
 var look_v := Vector2.ZERO       # how far the view leans toward a boss
 var look_t := 0.0
 func look_at_boss(who, secs: float) -> void: boss = who; look_t = secs
@@ -1933,6 +1934,7 @@ func _process(dt: float) -> void:
 		shake = max(0.0, shake - dt * 16.0)
 		cam.offset = (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * minf(shake, 5.0) * 0.5 * sk + kick_v * 0.5 * sk + look_v).round()      # 1.13.1: half of what it was, never more than a few pixels, and as much as you like (Settings, Effects)
 	else: cam.offset = (kick_v * 0.5 * sk + look_v).round()
+	if aside != Vector2.ZERO: cam.offset += (aside / cam.zoom.x).round()
 
 func _physics_process(dt: float) -> void:
 	if player == null or get_tree().paused: return
@@ -2494,10 +2496,21 @@ func prop_index(origin: Vector2, dir: Vector2, reach: float, half_angle: float) 
 static func across(m: Dictionary) -> Array:
 	## The tiles either side of its own that a wide thing to gather lies on: a big ore rock, and ("across" in its entry) the great pieces of the open country.
 	return [-1, 1] if m.has("chips") else m.get("across", [])
-func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -> bool:
+static func needs_tool(kind: String) -> String:
+	## 2.1.3: what it takes to gather this: "axe", "pick", or "" for anything at all ("wood is still able to be harvested with a weapon- it should require an axe"). A crate or a jar breaks under any blow.
+	return "" if kind == "loot" else String(Player.TOOL_FOR.get(kind, ""))
+var dull_at := -9999
+func _dull(i: int) -> void:
+	## A weapon has struck what only a tool brings down: it shakes, and says what it takes.
+	var p: Dictionary = prop_at[i]; var need := needs_tool(String(DB.props[p.id].get("harvest", ""))); var pos := Vector2(p.tx * T + 8, p.ty * T + 6); Sfx.src = pos; Sfx.play("thud", 0.3, 0.1, 1.4); Sfx.src = Vector2.INF
+	if Time.get_ticks_msec() - dull_at < 1400: return
+	dull_at = Time.get_ticks_msec(); number(pos + Vector2(0, -16), "Needs %s" % ("an axe" if need == "axe" else "a pickaxe"), Color("ffd0a0"))
+	if dig != null and dig.on(): G.tip("needtool", "Weapons don't cut wood or break rock. Press %s to take out your tools." % G.key_name("tools"))
+func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float, by_tool := false) -> bool:
+	## by_tool: with the axe, the pick or the sickle in hand, and not with a weapon.
 	var struck := false if zone.is_empty() else _strike_things(origin, dir, reach, half_angle)
 	if dig != null and dig.on() and dig.danger != null and dig.danger.cut(origin, dir, reach, half_angle): struck = true
-	var hit_big := []; var c := tile_of(origin); var rt := int(ceil(reach / T)) + 1
+	var hit_big := []; var dull := -1; var c := tile_of(origin); var rt := int(ceil(reach / T)) + 1
 	for ty in range(c.y - rt, c.y + rt + 1):
 		for tx in range(c.x - rt, c.x + rt + 1):
 			if tx < 0 or ty < 0 or tx >= N or ty >= NH: continue
@@ -2508,10 +2521,12 @@ func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -
 			var pos := Vector2(tx * T + 8, ty * T + 8); var to := pos - origin
 			if to.length() > reach + 6.0: continue
 			if to.length() > 10.0 and abs(dir.angle_to(to)) > half_angle + 0.25: continue
+			if not by_tool and needs_tool(str(DB.props[p.id].get("harvest", ""))) != "": dull = i; continue
 			if not across(DB.props[p.id]).is_empty():                    # once a swing, however many of its tiles are in reach
 				if hit_big.has(p.ty * N + p.tx): continue
 				hit_big.append(p.ty * N + p.tx)
 			struck = true; _damage_prop(i, p)
+	if dull >= 0 and not struck: _dull(dull)
 	return struck
 
 func fell_near(at: Vector2, r: float) -> void:

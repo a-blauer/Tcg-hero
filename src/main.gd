@@ -60,7 +60,7 @@ func _input(e: InputEvent) -> void:
 		G.toggle_fullscreen(); get_viewport().set_input_as_handled()
 
 func _process(_dt: float) -> void:
-	var aim: bool = G.get_meta("aim", false) and world != null
+	var aim: bool = G.get_meta("aim", false) and world != null and not (is_instance_valid(world.player) and world.player.laying())      # (with the build menu open, the pointer is a pointer)
 	cursor.texture = DB.t("ui/crosshair") if aim else DB.t("ui/cursor")
 	cursor.position = get_viewport().get_mouse_position() - (Vector2(7, 7) if aim else Vector2.ZERO)
 

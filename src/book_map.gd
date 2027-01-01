@@ -53,7 +53,9 @@ static func _dig(win, w) -> void:
 		right.add_child(UIKit.section("Bosses")); var bx := Control.new(); bx.custom_minimum_size = Vector2(172, 78); right.add_child(bx); var y := 0.0
 		for id in BossBook.of_zone(w.dig.gen.z): _row(win, bx, String(id), Vector2(0, y), 172.0, true); y += 26.0
 	else: right.add_child(HSeparator.new())
-	var lg := MenuWindow.MapLegend.new(); lg.rows = [["you", "You"], ["home", "The lift"], ["camp", "Camp"], ["boss", "Boss"], ["ink0", "Water, plants"], ["cave", "Old place"], ["chest", "Chest"], ["goal", "Your flag"]]; lg.cols = 2; lg.custom_minimum_size = Vector2(0, 62); right.add_child(lg)
+	var lg := MenuWindow.MapLegend.new(); lg.rows = [["you", "You"], ["home", "The lift"], ["camp", "Camp"], ["boss", "Boss"], ["ink0", "Water, plants"], ["cave", "Old place"], ["chest", "Chest"], ["goal", "Your flag"]]; lg.cols = 2
+	if not (Dig.st_of(l).get("mach", []) as Array).is_empty(): lg.rows += [["machine", "Your machine"], ["alert", "Needs you"]]      # 2.1.3
+	lg.custom_minimum_size = Vector2(0, 2 + 15 * ceili(lg.rows.size() / 2.0)); right.add_child(lg)
 static func _row(win, pn: Control, id: String, at: Vector2, wide: float, known: bool) -> void:
 	## A boss in a list: its face, its name, how strong it is or that it is beaten. A click opens its page.
 	var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; var on: bool = win.map_boss == id

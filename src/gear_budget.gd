@@ -53,6 +53,6 @@ static func problems() -> Array:
 		for t in range(2, (DB.MODEL_BATCH[st] as Array).size() + 1):
 			var a2: float = float(DB.MODEL_BATCH[st][t - 2]) * float(DB.TIER_SPEED[t - 1]); var b2: float = float(DB.MODEL_BATCH[st][t - 1]) * float(DB.TIER_SPEED[t])
 			if b2 <= a2: out.append("%s: model %d turns out no more an hour than model %d" % [st, t, t - 1])
-		for t in range(1, DB.TIER_GOLD.size()):
-			if int(DB.TIER_GOLD[t]) <= int(DB.TIER_GOLD[t - 1]): out.append("machines: model %d costs no more than model %d" % [t + 1, t])
+		for t in range(3, 6 if DB.MODEL_GOLD.has(st) else 4):
+			if DB.model_gold(st, t) <= DB.model_gold(st, t - 1): out.append("%s: model %d costs no more than model %d" % [st, t, t - 1])
 	return out

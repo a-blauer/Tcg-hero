@@ -4,6 +4,7 @@ extends Node2D
 ## through the hole. Whoever brought goods along (a trader, somebody with a stall) has a rope with a hook beside it. Only a picture: you cannot climb it.
 ## Pictures: art_src/art521_ladder.py. Where it stands is worked out from what else stands in the cavern (`spot`), never drawn lots for, so that nothing in a layer moves.
 const H := 176.0
+var broken := false                # 2.1.3: it has given way: its lower half lies at its foot, and whoever came down it is stuck (DigRescue)
 var goods := 0                    # which side the hook hangs on: -1, 1, or 0 for none
 var t := randf() * 9.0; var beam := Node2D.new()
 func _ready() -> void:
@@ -32,7 +33,8 @@ func _draw() -> void:
 	if goods != 0:
 		var g := roundf(sin(t * 0.7) * 1.6); draw_set_transform(Vector2(28.0 * goods, 1.0), 0.0, Vector2(1.0, 0.36)); draw_circle(Vector2.ZERO, 9.0, Color(0.06, 0.04, 0.08, 0.30)); draw_set_transform(Vector2.ZERO)
 		for j in 11: draw_texture_rect_region(tex, Rect2(28.0 * goods - 12.0 + roundf(g * j / 10.0), -H - 4.0 + j * 16.0, 24, 16), Rect2(31, j * 16.0, 24, 16))
-	for j in 11: draw_texture_rect_region(tex, Rect2(-15.0 + _sway(j * 16.0, 1.6), -H + j * 16.0, 30, 16), Rect2(0, j * 16.0, 30, 16))
+	for j in (5 if broken else 11): draw_texture_rect_region(tex, Rect2(-15.0 + _sway(j * 16.0, 1.6), -H + j * 16.0, 30, 16), Rect2(0, j * 16.0, 30, 16))
+	if broken: draw_texture_rect_region(tex, Rect2(-15.0 + _sway(80.0, 1.6), -H + 80.0, 30, 34), Rect2(104, 0, 30, 34)); draw_texture_rect_region(tex, Rect2(-27, -14, 54, 26), Rect2(104, 40, 54, 26))
 
 # ------------------------------------------------------------------ where it stands
 static func _held(d: Dig, c: Dictionary) -> Array:
