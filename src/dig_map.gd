@@ -46,7 +46,7 @@ func marks() -> Array:
 	for c in d.gen.caves:
 		if not c.known: continue
 		match String(c.kind):
-			"camp": var won: bool = G.state.poi.has(Dig.pid("camp", str(int(c.id)))); out.append([c.at, "camp", "", "Enemy camp" + (" (cleared)" if won else "")])
+			"camp": var won: bool = G.state.poi.has(Dig.pid("camp", str(int(c.id)))); out.append([c.at, "camp", "", ("Enemy camp" if not c.has("site") else String(d.sites[int(c.site)].name)) + (" (cleared)" if won else "")])
 			"king", "chief", "lair":
 				var id := d.life.boss_of(c); if bk.has(id): out.append([c.at, "boss_done" if Plans.beaten(id) else "boss", "m_goal" if not Plans.beaten(id) else "", String(bk[id].name)])
 			"hall": if not G.state.poi.has(Dig.gate_key()): out.append([Vector2(d.gen.caves[1].gate), "mouth", "m_goal", "A locked gate"])
@@ -55,9 +55,13 @@ func marks() -> Array:
 			"shrine": out.append([c.at, "pillar", "", "Old statue"])
 			"mine", "wagon", "cavern", "vault", "cursed", "drill", "trader", "hermit", "miner": out.append([c.at, "cave", "", {"mine": "Old mine", "wagon": "A card seller's wagon", "cavern": "Great cavern", "vault": "Strongroom", "cursed": "An old grave", "drill": "Deep lode", "trader": "Trader", "hermit": "Card player", "miner": "Somebody who needs help" if not DigRescue.over(DigRescue.name_of(c)) else "Somebody's diggings"}[c.kind]])
 			"scene": if c.has("scene"): out.append([c.at, "cave", "", d.life.own.scene_name(String(c.scene))])
+	for s in d.sites:                                                # 2.4.0: the places where people live who attack you: found, or only heard
+		if int(s.camp) > 0: continue
+		if DigSites.known(d, s): out.append([DigSites.mark_at(s), {"town": "town", "hold": "fort", "works": "works"}.get(String(s.kind), "camp"), "m_town" if not DigSites.won(int(s.k)) else "", String(s.name) + (" (cleared)" if DigSites.won(int(s.k)) else "")])
+		elif (Dig.st().get("heard", []) as Array).any(func(q): return int(q) == int(s.k)): out.append([DigSites.mark_at(s), "ring_on", "m_town", "Somebody lives here"])
 	for q in d.life.own.list: if String(q.kind) == "lostpack" and not Dig.st().took.has("h2:" + String(q.of)): out.append([Vector2(q.tile) + Vector2(0.5, 0.5), "ring_on", "m_goal", "%s's pack" % DigRescue.short(String(q.of))])
 	for id in Dig.st().get("hints", []):
-		if int(id) <= d.gen.caves.size() and not d.gen.caves[int(id) - 1].known: out.append([d.gen.caves[int(id) - 1].at, "ring_on", "m_chest", "The miner saw a chest here"])
+		if int(id) <= d.gen.caves.size() and not d.gen.caves[int(id) - 1].known and String(d.gen.caves[int(id) - 1].kind) != "gone": out.append([d.gen.caves[int(id) - 1].at, "ring_on", "m_chest", "The miner saw a chest here"])
 	for p in d.zone.pois:
 		if String(p.kind) == "chest" and not G.state.poi.has("c%s" % str(p.id)): out.append([Vector2(int(p.tx) - Dig.X0, int(p.ty) - Dig.Y0) + Vector2(0.5, 0.5), "ring_on", "m_chest", "Chest" + (" (locked)" if p.has("lock") and not G.state.poi.has(String(p.lock)) else "")])
 	for m in Dig.st().get("mach", []):                               # 2.1.3: your machines, and which of them have stopped ("if it stopped there should be a symbol next to it like it needs attention")
@@ -87,7 +91,7 @@ func mini(hud) -> void:
 		if String(m[2]) == "": continue
 		var o: Vector2 = (m[0] as Vector2) - pp; var far := o.length() >= 25.0
 		var calls: bool = m.size() > 4 and m[4]
-		if far and (String(m[2]) == "m_chest" or (m.size() > 4 and not calls)): continue
+		if far and (String(m[2]) == "m_chest" or (String(m[2]) == "m_town" and o.length() > 48.0) or (m.size() > 4 and not calls)): continue
 		var mp := Vector2(31, 31) + o.limit_length(23.0); hud._mspr(String(m[2]), mp)
 		if calls and Time.get_ticks_msec() % 1100 < 800: hud._mspr("m_alert", mp + Vector2(6, -4))
 	hud._mini_you()

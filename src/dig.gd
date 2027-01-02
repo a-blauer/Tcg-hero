@@ -136,6 +136,8 @@ var pieces := {}                 # chunk -> {img, tex, dirty}
 var known := PackedByteArray()   # a cavern's id -> 1 once it has been found
 var hurt := {}                   # tile -> blows it has taken
 var life: DigLife; var build: DigBuild; var loose := {}      # damaged cards lying about: which -> where
+var sites: Array = []            # 2.4.0: the places where people live who attack you (DigSites)
+var plain := false               # (tests: a layer as it is without them)
 var map: DigMap                  # made the first time it is looked at
 func chart() -> DigMap:
 	if map == null and not away: map = DigMap.new(self)
@@ -201,7 +203,7 @@ func prepare(l: int) -> void:
 	lv = l; th = DigThemes.of(l); gen = DigGen.new().make(int(G.state.seed), l); few_cards(gen, l); known = PackedByteArray(); known.resize(256); known.fill(0); known[0] = 1; bits = PackedByteArray(); hurt = {}; fill = {}; dug = 0; loose = {}; map = null; map_dirty = false; depth = PackedByteArray()
 	for id in st().caves: if int(id) <= gen.caves.size(): gen.caves[int(id) - 1].known = true
 	for c in gen.caves: known[int(c.id)] = 1 if c.known else 0
-	DigRooms.furnish(self); under = gen.floor_.duplicate(); _recall(); danger = DigDanger.new(); danger.lay(self)
+	DigRooms.furnish(self); DigSites.lay(self); under = gen.floor_.duplicate(); _recall(); DigSites.crossed(self); danger = DigDanger.new(); danger.lay(self)
 	map_img = Image.create(W, H, false, Image.FORMAT_RGBA8)
 	for y in H:
 		for x in W: _dot(x, y)
@@ -305,11 +307,13 @@ func _cell(im: Image, i: int, j: int, x0: int, y0: int) -> void:
 	im.blit_rect(edge, Rect2i(c * 16, posmod((x0 + i) * 7 + (y0 + j) * 13, 4) * 16, 16, 16), Vector2i(i * 16 + 8, j * 16 + 8))
 
 func dropped(k: Vector2i) -> void: pieces.erase(k)
+const FLAT := ["dig_pit", "dig_pit_slate", "grave_open", "furrow1", "furrow4", "in2_rug", "corral"]
 func dress(p: Dictionary) -> void:
 	## A piece of the caverns, once it stands there: moved to where somebody put it by hand, and with a shadow under its foot so that it stands on the ground.
 	if p.get("node") == null or not is_instance_valid(p.node): return
 	var i: int = p.ty * World.N + p.tx; var s: Sprite2D = p.node; var m: Dictionary = DB.props[p.id]
 	if life != null and life.nudge.has(i): var nd: Array = life.nudge[i]; s.position += nd[0]; s.flip_h = nd[1]
+	if (String(p.id).begins_with("rug_") or FLAT.has(String(p.id))): s.z_index = -6      # (it lies under everybody's feet)
 	if String(p.id).begins_with("clump_") or String(p.id).begins_with("tree_"): s.flip_h = absi(hash([p.tx, p.ty])) % 2 == 0
 	if int(m.w) >= 12 and not m.get("wild", {}).has("lies") and (bool(m.solid) or String(p.id).begins_with("tree_")): var sh := Looks.shadow(int(clampf(float(m.w) * 0.72, 10.0, 60.0)), int(clampf(float(m.w) * 0.16, 4.0, 11.0))); sh.show_behind_parent = true; s.add_child(sh)
 func _wet(k: Vector2i) -> bool:
@@ -429,7 +433,7 @@ func _process(dt: float) -> void:
 	if mark != null and mark.get_parent() == null and w.lighting != null: w.lighting.halo_layer.add_child(mark); shadow_in(w.lighting)
 	for q in shades: if is_instance_valid(q): q.visible = on()
 	below = on(); mach.idle(dt); if not below: mach.tick_away(dt)
-	if on() and not away: _find_near(dt); life.tick(dt); build.tick(dt); danger.tick(dt); mach.tick(dt); rails.tick(dt); was_on = true
+	if on() and not away: _find_near(dt); life.tick(dt); build.tick(dt); danger.tick(dt); mach.tick(dt); rails.tick(dt); DigSites.tick(self, dt); was_on = true
 	elif was_on and not away: was_on = false; build.close(); rails.clear(); life.clear(); danger.stop(); mach.hide_all()              # (up the ladder, knocked out, or off to bed)
 	# Test 3: only now the map and the light, after everything that can change them this frame: a piece of the ground is drawn again once, in this very frame. It was
 	# drawn from the map of the frame before, so the last tile you laid was not to be seen until something else near it changed.
@@ -465,7 +469,7 @@ var tuned := 0; var tune_t := 0.0
 func tune(p: Vector2) -> String:
 	## Which of the layer's two tunes: the quiet one to dig by, the darker one far from the landing and in the halls of whoever lives there. It doesn't change back and forth at an edge.
 	var t := t_of(p); var id := int(gen.cav[t.y * W + t.x]) if DigGen.inside(t.x, t.y) else 0; var far := DigGen.far(t.x, t.y)
-	var dark := far > (78.0 if tuned == 0 else 70.0) or (id > 0 and String(gen.caves[id - 1].kind) in ["camp", "bigcamp", "chief", "lair", "king", "vault", "hall"])
+	var dark := far > (78.0 if tuned == 0 else 70.0) or (id > 0 and String(gen.caves[id - 1].kind) in ["camp", "bigcamp", "chief", "lair", "king", "vault", "hall", "site"])
 	if far > 84.0 and not G.tips_seen().has("wayhome"): G.tip("wayhome", "Far from the lift? Open the map (%s) and press Back to the lift to go straight there." % G.key_name("map"))
 	if dark != (tuned == 1):
 		tune_t += 1.0
@@ -529,6 +533,9 @@ func lay(t: Vector2i, f: int) -> void:
 func level_at(p: Vector2) -> int:
 	## How dangerous it is here: 1 round the basement, 4 out by the edge.
 	var t := t_of(p); var d := DigGen.far(t.x, t.y)
+	if gen != null and DigGen.inside(t.x, t.y):                         # 2.4.0: a town or a fort has one level, wherever in it you stand
+		var id := int(gen.cav[t.y * W + t.x])
+		if id > 0 and gen.caves[id - 1].has("far"): d = float(gen.caves[id - 1].far)
 	return clampi(1 + int((d - 26.0) / 36.0), 1, 4) if lv == 0 else DigThemes.level(lv) + (0 if d < 62.0 else (1 if d < 112.0 else 2))
 
 # ------------------------------------------------------------------ how far light gets into the rock
@@ -718,11 +725,12 @@ func find(id: int, at := Vector2.INF, theirs := false, way := Vector2.INF) -> vo
 	## A wall has given way and there is a cavern behind it: all of it can be seen from now on. (at: where; without it, it was walked into, and nothing is said.
 	## theirs: a friend found it, whose game has written it down. way: where it opens into a cavern you know, when it was not dug into: the light comes in from there.)
 	if known[id] == 1: return
+	var room: bool = gen.caves[id - 1].has("site") and DigSites.found(self, gen.caves[id - 1])      # 2.4.0: (one more room of a fort you have found already counts for nothing)
 	known[id] = 1; var c: Dictionary = gen.caves[id - 1]; c.known = true; var hole := at if at != Vector2.INF else way; var was: Image = shade_img.duplicate() if hole != Vector2.INF else null
 	if not theirs and not st().caves.any(func(q): return int(q) == id):
 		st().caves.append(id)
-		if id > 1: G.state.stats["caverns"] = int(G.state.stats.get("caverns", 0)) + 1; G.note("caves")
-	G.teach(float(DB.LEARN.cave) if id > 1 else 0.0); var x0 := W; var y0 := H; var x1 := 0; var y1 := 0
+		if id > 1 and not room: G.state.stats["caverns"] = int(G.state.stats.get("caverns", 0)) + 1; G.note("caves")
+	G.teach(float(DB.LEARN.cave) if id > 1 and not room else 0.0); var x0 := W; var y0 := H; var x1 := 0; var y1 := 0
 	var bx := int(maxf(c.r.x, 3.0) * 1.6) + 4; var by := int(maxf(c.r.y, 3.0) * 1.6) + 9; var box := Rect2i(Vector2i(c.at) - Vector2i(bx, by), Vector2i(bx, by) * 2)
 	if c.has("line"):
 		for q in c.line: box = box.merge(Rect2i(Vector2i(q) - Vector2i(4, 4), Vector2i(8, 8)))
@@ -755,8 +763,9 @@ func _find_near(dt: float) -> void:
 	for l in gen.links:
 		var a := int(l[0]); var b := int(l[1])
 		if known[a] == known[b] or ((a == 2 or b == 2) and not G.state.poi.has(gate_key())): continue      # (the Slime King's chamber lies behind its gate)
+		var near: int = mini(int(gen.caves[a - 1].get("near", 14)), int(gen.caves[b - 1].get("near", 14)))      # 2.4.0: (the next room of a fort is found at its door, not through the wall)
 		for q in l[2]:
-			if (q as Vector2i - here).length_squared() < 196: find(a if known[a] == 0 else b, Vector2.INF, false, p_of(q)); break
+			if (q as Vector2i - here).length_squared() < near * near: find(a if known[a] == 0 else b, Vector2.INF, false, p_of(q)); break
 
 class DigShade extends Sprite2D:
 	var follow: Node2D

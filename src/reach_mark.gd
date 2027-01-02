@@ -62,7 +62,7 @@ func _take(j: int) -> void:
 
 func _draw() -> void:
 	if on_i < 0 or up <= 0.0 or not w.prop_at.has(on_i): return
-	var q: Dictionary = w.prop_at[on_i]; var m: Dictionary = DB.props[q.id]; var kind := String(m.harvest); var icon := "gold" if kind == "loot" else ("essence" if kind == "soul" else kind)
+	var q: Dictionary = w.prop_at[on_i]; var m: Dictionary = DB.props[q.id]; var kind := String(m.harvest); var icon: String = {"loot": "gold", "soul": "essence", "store": "bag", "ink": "ink_c", "thread": "silkweed", "ingot": String(DB.INGOTS[w.region_here(w.player.position)]) if kind == "ingot" else ""}.get(kind, kind)
 	var at := Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 13 - minf(float(m.h) + 9.0, 44.0) - sin(t * 3.2) * 1.2 - (1.0 - up) * 4.0).round()
 	if absf(at.x - w.player.position.x) < 22.0 and w.player.position.y > at.y and w.player.position.y - at.y < 48.0: at.y = roundf(w.player.position.y - 48.0)      # never over the hero's own face
 	draw_set_transform(at, 0.0, Vector2.ONE); var a := up
@@ -71,5 +71,5 @@ func _draw() -> void:
 	var tex := DB.icon(icon); if tex != null: draw_texture(tex, Vector2(-8, -8), Color(1, 1, 1, a))
 	var need := _armed(kind)
 	if (int(G.state.stats.get("gathered", 0)) < 12 or need != "") and not (w.hud != null and w.hud.place_lbl != null and w.hud.place_lbl.is_visible_in_tree() and w.hud.place_lbl.modulate.a > 0.05):      # said in words until you have done it a few times (and not across the name of a place)
-		var f: Font = DB.fonts["Jersey10-Regular"]; var s := String(WORDS.get(String(Player.TOOL_FOR.get(kind, "")), WORDS[""])) if need == "" else "Press %s for your %s" % [G.key_name("tools"), {"axe": "axe", "pick": "pickaxe"}[need]]; var tw := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var f: Font = DB.fonts["Jersey10-Regular"]; var s := String(WORDS.get(String(Player.TOOL_FOR.get(kind, "")), WORDS[""]) if not kind in World.OPENS or q.id == "gd_cabbages" else "Click to break") if need == "" else "Press %s for your %s" % [G.key_name("tools"), {"axe": "axe", "pick": "pickaxe"}[need]]; var tw := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		draw_string_outline(f, Vector2(-roundf(tw / 2.0), -14), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(UIKit.NIGHT, a)); draw_string(f, Vector2(-roundf(tw / 2.0), -14), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(RIM, a))

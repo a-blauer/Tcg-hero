@@ -597,7 +597,7 @@ const DAILY := [["sold", "sold", 2, 6, "Sell %d cards", 10], ["gold", "gold", 80
 	["dug", "dug", 100, 360, "Dig out %d tiles", 0.3], ["ess", "ess", 4, 12, "Dig up %d pieces of essence", 7], ["caves", "caves", 1, 3, "Find %d new caverns", 24, "Find a new cavern"], ["harvest", "harvest", 2, 8, "Pick %d garden beds", 8], ["restore", "restore", 1, 3, "Restore %d old cards", 16, "Restore an old card"]]
 ## Milestones: [id, name, what is counted, the steps, reputation a step]. Each step is claimed for reputation and gold.
 const MILESTONES := [
-	["dug", "Miner", "tiles dug out", [500, 2500, 10000, 30000], 25], ["caverns", "Explorer", "caverns found", [10, 40, 120, 300], 25], ["harvests", "Gardener", "garden beds picked", [10, 60, 250, 800], 20], ["machines", "Engineer", "machines built", [1, 5, 15], 30],
+	["dug", "Miner", "tiles dug out", [500, 2500, 10000, 30000], 25], ["caverns", "Explorer", "caverns found", [10, 40, 120, 300], 25], ["sites", "Raider", "towns, forts and camps cleared", [2, 9, 30, 80], 30], ["harvests", "Gardener", "garden beds picked", [10, 60, 250, 800], 20], ["machines", "Engineer", "machines built", [1, 5, 15], 30],
 	["sold", "Shopkeeper", "cards sold", [10, 50, 200, 600, 1500], 20], ["earned", "Gold earned", "gold earned", [1000, 10000, 50000, 250000, 1000000], 25], ["opened", "Card scholar", "cards learned", [10, 40, 120, 300], 20],
 	["orders", "Special deliveries", "special orders filled", [3, 10, 30, 80], 30], ["goods", "Outfitter", "sleeves, binders, mats and packs sold", [15, 80, 300, 1000], 20], ["restored", "Restorer", "worn cards restored", [5, 25, 100, 300], 25],
 	["mail", "By mail", "mail orders sent", [3, 12, 40, 100], 30], ["auctions", "Auctioneer", "lots sold at auction", [3, 15, 50, 150], 30], ["forms", "Card discoverer", "different cards in your Codex", [20, 60, 150, 300, 575], 25], ["sets", "Completist", "layer sets completed", [1, 3, 6, 12], 40],
@@ -673,7 +673,7 @@ const TAVERN_FACES := {
 	"Tamsin Reed": ["player_tamsin", "My brother taught me how to play. I'm better than him now.", "I've been practicing since our last game."],
 	"Garrick of the Docks": ["player_garrick", "I just finished work. I have time for a game.", "Nobody at the docks believes that you beat me."],
 	"Brenna Mossfoot": ["player_brenna", "Don't mind the frog. He just likes to watch.", "Good to see you. Are you ready for another game?"],
-	"Fenn Undercap": ["player_fenn", "Hello. Do you want to play? I was hoping somebody would come.", "Hello again! I was hoping you'd come back."],
+	"Fenn Undercap": ["player_fenn", "Hello. Want to play? I was hoping somebody would come.", "Hello again! I was hoping you'd come back."],
 	"Hale the Drover": ["player_hale", "I've been on the road for six days. I could use a game.", "I thought about our last game the whole way here."],
 	"Sister Isolde": ["player_isolde", "You need patience to win at this game. Have a seat.", "You played well last time. Let's see if you can do it again."],
 	"Dunstan Sandmere": ["player_dunstan", "Where I come from, people play until sunrise. Have a seat.", "I've changed my deck since our last game."],
@@ -713,8 +713,8 @@ const MENTOR := {
 	"What should I do next?": "",
 	"Where do cards come from?": "Pick a card you know at the Card Press, print it, and cut it at the Card Cutter. Each one takes 1 paper and some ink. You can print a card you know as often as you like. Staff on Card Production can do it for you.",
 	"How do I learn new cards?": "Essence glows in the ground under your shop. Dig it up and take it to the Essence Altar in your back room. 4 essence of one rarity teach you a new card of that rarity: 4 Common for a Common card, 4 Rare for a Rare one. It's always a card you don't know yet, from a layer you have been to.",
-	"Where do I find better essence?": "The ground has Common and Uncommon essence in it. Rare essence and better is in crystals, in the chests of camps, and with leaders and bosses. The farther down you go, the more of it there is, and every new layer adds its creatures to the cards you can learn.",
-	"What about the creatures themselves?": "Some of them have essence on them, but digging finds more. Beat a whole camp and its big chest unlocks.",
+	"Where do I find better essence?": "The ground has Common and Uncommon essence in it. Rare essence and better is in crystals, in the big chests of camps, towns and forts, and with leaders and bosses. The farther down you go, the more of it there is, and every new layer adds its creatures to the cards you can learn.",
+	"What about the creatures themselves?": "Some of them have essence on them, but digging finds more. Beat a whole camp, or the leader of a town or a fort, and the big chest there unlocks.",
 	"How is the shop laid out?": "The front room has the counter, the display cases and anything customers use. The back room (through the Staff door) has your stations and stock. The build menu shows where each fixture goes.",
 	"How do I unlock stations?": "Raise your shop's rank. Selling cards, filling special orders and finishing the day's goals all earn reputation, and every rank unlocks new stations and better machines for good. The Grow page of the shop menu (H) lists them. Bosses teach you weapons, armor and tools.",
 	"How do I get staff to make things?": "Assign someone to a station on the Staff page of the shop menu (H). Then open the station and choose Load to put materials in from your stock. You decide how much. They use only what you load, and the rest of your stock is left alone. You can work any station by hand without loading it.",
@@ -851,6 +851,21 @@ const ORE_NODE := ["ore_iron", "ore_coal", "ore_mithril", "ore_adamant"]      # 
 ## What a region turns a drop into: ore that an enemy or a chest gives in the Tidelands is coal, a hide there is scaled, and so on. (0.91.0: not what a node gives: that is always its own)
 const REGION_RAW := {"ore": ["ore", "coal", "mithril_ore", "adamant_ore"], "hide": ["hide", "scalehide", "drakehide", "frostpelt"], "scale": ["scale", "scalehide", "scale", "scale"]}
 const HIDES := {"hide": 30, "scalehide": 80, "drakehide": 160, "frostpelt": 300}      # 2.1.3: what a hide costs at Hesper's Stall, in tenths: animals under the shop never come back, and everything asks for leather
+## 2.4.0: what lies about in a town, a fort or a camp under the shop is worth something: break it and it is yours. [what it gives, how many at least, how many blows with a plain tool]. Logs take an axe and stone
+## a pickaxe, as everywhere; the rest breaks under any blow. "store" is a bit of everything. Only there: the same pieces in Inkhaven are somebody's. (World._stores; each is a piece of its own, "gd_" and its name.)
+const STORES := {"log_pile": ["wood", 4, 5], "lumber_stack": ["wood", 5, 5], "yd_forest_planks": ["wood", 3, 4], "yd_forest_wood": ["wood", 3, 4], "spoil_heap": ["stone", 3, 4], "yd_volcanic_coal": ["coal", 3, 4], "yd_volcanic_orecart": ["ore", 2, 5],
+	"crystal_heap": ["crystal", 2, 4], "yd_crystal_shards": ["crystal", 2, 4], "yd_volcanic_ingots": ["ingot", 1, 4], "crate_stack": ["store", 2, 3], "barrel_stack": ["store", 2, 3], "yd_tundra_sled": ["store", 2, 3], "yd_barrens_finds": ["store", 2, 3], "bone_cart": ["store", 1, 3],
+	"d_sacks": ["food", 1, 2], "yd_meadow_apples": ["food", 1, 3], "yd_meadow_honey": ["food", 1, 3], "yd_meadow_churns": ["food", 1, 3], "yd_meadow_barrow": ["food", 1, 3], "yd_meadow_hives": ["food", 1, 3], "fish_rack": ["food", 1, 3], "yd_tundra_fish": ["food", 1, 3],
+	"yd_coast_racks": ["food", 1, 3], "in_kegs": ["food", 1, 3], "cabbages": ["food", 1, 1], "pumpkin_pile": ["pumpkin", 2, 3], "yd_coast_nets": ["fiber", 2, 3], "yd_swamp_reeds": ["fiber", 3, 2], "in_bolts": ["fiber", 2, 3], "web_frame": ["thread", 1, 3],
+	"in_packs": ["paper", 2, 3], "in_herbrack": ["ink", 1, 3], "yd_swamp_jars": ["ink", 1, 2], "jar_rack": ["soul", 1, 3], "yd_tundra_furs": ["hide", 2, 3], "yd_steppe_saddles": ["hide", 2, 3], "loot_pile": ["gold", 1, 3],
+	"rack_meadow": ["hide", 1, 2], "rack_forest": ["hide", 1, 2], "rack_steppe": ["hide", 1, 2], "rack_tundra": ["hide", 1, 2], "rack_swamp": ["hide", 1, 2], "rack_volcanic": ["hide", 1, 2], "rack_autumn": ["fiber", 2, 2], "rack_coast": ["food", 1, 2], "rack_fungal": ["mushroom", 1, 2],
+	"rack_desert": ["food", 1, 2], "rack_barrens": ["store", 1, 2], "rack_crystal": ["ink", 1, 2]}
+const INGOTS := ["ingot", "steel", "mithril", "adamant"]                # the metal of each region
+func _goods() -> void:
+	for k in STORES:
+		var m: Dictionary = (props[k] as Dictionary).duplicate(true); var g: Array = STORES[k]; var f: Array = m.foot if m.get("foot") is Array else [1, 1]; var by := []
+		for y in int(f[1]): for x in int(f[0]): if y > 0 or x != int(f[0]) / 2: by.append(x - int(f[0]) / 2 - y * WORLD)
+		m.merge({"harvest": g[0], "yields": g[1], "hp": g[2], "goods": 1, "across": by}, true); props["gd_" + String(k)] = m
 const REGION_THREAD := ["", "silkweed", "sunthread", "starthread"]       # what a region's grass and reeds give besides fiber, now and then
 const THREAD_CHANCE := 0.35
 ## Which materials a machine of each kind is built from, and how much of each against the rest. Each model of it takes PART_N of its material.
@@ -1254,7 +1269,7 @@ func _ready() -> void:
 		species[s.id] = s
 		if not foes_by_biome.has(s.biome): foes_by_biome[s.biome] = []
 		foes_by_biome[s.biome].append(s.id)
-	props = _json("res://data/props.json"); batlas = _json("res://data/buildings_atlas.json"); fatlas = _json("res://data/fixtures_atlas.json")
+	props = _json("res://data/props.json"); _goods(); batlas = _json("res://data/buildings_atlas.json"); fatlas = _json("res://data/fixtures_atlas.json")
 	BUILDINGS.merge(Decor.defs(), true)                                # 0.90.0: the decorations, and their pictures (a sheet of their own)
 	var dat: Dictionary = _json("res://data/decor_atlas.json")
 	for k in dat: var m1: Dictionary = dat[k]; m1["decor"] = true; fatlas[k] = m1

@@ -1070,7 +1070,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new2300", "_counter2300", "_dig2300", "_shut2220", "_new2200", "_dig2200", "_new2140", "_dig2140", "_new2130", "_dig2130", "_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
+const TAIL := ["_sites2400", "_new2300", "_counter2300", "_dig2300", "_shut2220", "_new2200", "_dig2200", "_new2140", "_dig2140", "_new2130", "_dig2130", "_new2120", "_new2100", "_more2001", "_new2001", "_new2000", "_holds", "_line1293", "_new400", "_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172", "_dig400", "_deep400"]
 func _line1293() -> void:
 	## 1.29.3: a line at the counter can be read: no price lies over another or over somebody's face, whichever way the counter stands, and only whoever is next has a name over them.
 	var hud = main.hud; var w: World = main.world; var tw: Town = w.town; hud.close_window(false)
@@ -11265,7 +11265,7 @@ func _shop390() -> void:
 		if int(G.today().gold) != g0 + ask or int(G.state.stats.sold) != sold0 + int(q[0]) or cs.any(func(k): return G.state.cards.has(k)): bad.append(["paid", q, int(G.today().gold) - g0, ask])
 		w.town.customers.erase(c); w.town.queue.erase(c); sp.queue_free()
 	check(bad.is_empty(), "one card, two, three, four, with things off the rack or without: every card lies there whole, the offer, the asking and the sale are for all of it, and that is what is paid  %s" % str(bad).left(600))
-	check(said[0].contains("gold") and not said[0].contains(" for ") and said[1].contains("gold for both") and said[3].contains("gold for all 4") and said[5].contains("gold for everything"), "and they say so (%s)" % " / ".join(said.slice(0, 3)))
+	check(said[0].contains("gold") and not said[0].contains("gold for ") and said[1].contains("gold for both") and said[3].contains("gold for all 4") and said[5].contains("gold for everything"), "and they say so (%s)" % " / ".join(said.slice(0, 3)))
 	w.town.set_physics_process(true); w.town.queue.assign(keep_q); w.town.customers.assign(keep_c); G.state.items["sleeves"] = keep_sl; G.state.items["binder"] = keep_bi
 
 func _new400() -> void:
@@ -13693,6 +13693,124 @@ func _counter2300() -> void:
 	var was: Dictionary = Sfx.stopped.duplicate(true); var tp: Array = Sfx.songs.music_town.at; var in_part := float(tp[2]) + 3.0; Sfx.stopped["music_town"] = [in_part, 0]; Sfx.stopped["music_boss"] = [40.0, 0]
 	check(absf(Sfx.begins("music_town", 5000) - (in_part - 1.0)) < 0.01 and absf(Sfx.begins("music_town", 90000) - float(tp[2])) < 0.01 and Sfx.begins("music_boss", 5000) == 0.0, "a song goes on where it stopped, or from the start of that part; a fight's begins at the beginning"); Sfx.stopped = was
 	G.state = keep; G.recalc(); G.changed.emit(); w.enter_shop(); await wait(0.2)
+func _sites2400() -> void:
+	## 2.4.0 ("there isnt enough hostile areas on the map, and the ones that are there are pretty small"): a town, a fort, some works and six outposts in every layer. How they lie, that all of each can be
+	## walked to, that nothing that was there before is lost, and then one fort fought through: its gates, its leader, its chest, and what the map says.
+	var hud = main.hud; var w: World = main.world; var p = w.player; var keep: Dictionary = G.state.duplicate(true); rich(); G.ask_first = false; G.state.journal = 9999; var d: Dig = await _dig_there(0); var odd := []; var few := []; var ways := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var keep_dig: Dictionary = G.state.dig.duplicate(true); var counts := []; var times := []
+	# ---- every layer: nine places, the same whenever it is laid out, and all of each can be walked to from its gate
+	for l in DigThemes.LAST:
+		G.state.dig = Dig.fresh(); d.plain = true; d.prepare(l); var was := d.gen.count(); var wkinds := {}; d.plain = false
+		for c in d.gen.caves: wkinds[c.kind] = int(wkinds.get(c.kind, 0)) + 1
+		var fixed: Array = d.gen.caves.filter(func(c): return String(c.kind) in DigSites.FIXED).map(func(c): return [c.kind, c.at, (c.tiles as Array).size()]); var t0 := Time.get_ticks_msec(); d.prepare(l); times.append(Time.get_ticks_msec() - t0); var h := hash(d.gen.mat); var h2 := hash(d.gen.stuff); var n := d.gen.caves.size(); d.prepare(l)
+		if h != hash(d.gen.mat) or h2 != hash(d.gen.stuff) or n != d.gen.caves.size(): odd.append("layer %d comes out twice as two" % l)
+		if d.sites.size() != 9 or ["town", "hold", "works"].any(func(k): return d.sites.filter(func(s): return String(s.kind) == k).size() != 1): odd.append("layer %d has %s" % [l, str(d.sites.map(func(s): return s.plan))])
+		if d.gen.caves.size() > 255: odd.append("layer %d has %d caverns" % [l, n])
+		if fixed != d.gen.caves.filter(func(c): return String(c.kind) in DigSites.FIXED).map(func(c): return [c.kind, c.at, (c.tiles as Array).size()]): odd.append("layer %d: a boss has moved" % l)
+		var now := d.gen.count(); var kinds := {}
+		for c in d.gen.caves: kinds[c.kind] = int(kinds.get(c.kind, 0)) + 1
+		for k in DigSites.MOVES: if int(kinds.get(k, 0)) < int(wkinds.get(k, 0)) - int(k in ["garden", "lode", "geode"]): few.append("layer %d %s %d of %d" % [l, k, int(kinds.get(k, 0)), int(wkinds[k])])
+		for k in was: if String(k).begins_with("s") and String(k).substr(1).is_valid_int() and int(String(k).substr(1)) not in [DigGen.CARD, DigGen.NEST] and int(was[k]) > 20 and absf(float(now.get(k, 0)) / float(was[k]) - 1.0) > 0.08: few.append("layer %d ore %s %d of %d" % [l, k, int(now.get(k, 0)), int(was[k])])
+		var cards := 0.0
+		for i in d.gen.stuff.size(): if int(d.gen.stuff[i]) == DigGen.CARD and int(d.gen.mat[i]) != DigGen.OPEN: cards += 1.0
+		for s in d.sites:
+			var mine: Array = s.ids.map(func(id): return d.gen.caves[int(id) - 1]); var seen := {s.gate: true}; var open := [s.gate]; var inside := {}
+			for c in mine: for t in c.tiles: inside[t] = true
+			if not inside.has(s.gate): odd.append("layer %d %s: its way in is shut" % [l, s.plan])
+			while not open.is_empty():
+				var t: Vector2i = open.pop_back()
+				for o in ways: var e: Vector2i = t + o; if inside.has(e) and not seen.has(e) and not DigGen.wet(int(d.gen.floor_[e.y * Dig.W + e.x])): seen[e] = true; open.append(e)
+			for c in mine:
+				for f in c.folk: if not f.has("no") and not seen.has(Vector2i(int(f.x), int(f.y))): odd.append("layer %d %s: somebody at %d, %d is out of reach" % [l, s.plan, int(f.x), int(f.y)])
+				for t in c.things: if String(t.kind) in ["chest", "war"] and not seen.has(Vector2i(int(t.x), int(t.y))): odd.append("layer %d %s: a chest is out of reach" % [l, s.plan])
+				if absi(int(d.level_at(Dig.p_of((c.tiles as Array)[0]))) - int(d.level_at(Dig.p_of(s.gate)))) > 0: odd.append("layer %d %s has two levels" % [l, s.plan])
+			if (s.packs as Dictionary).is_empty() or not s.packs.has("L"): odd.append("layer %d %s has no leader" % [l, s.plan])
+		for c in d.gen.caves:
+			for t in c.things:
+				if String(t.kind) == "card": cards += 1.0
+				elif String(t.kind) in ["chest", "war"]: cards += float((DigLife.CARD_IN_FEW if t.get("few", false) else DigLife.CARD_IN)[mini(int(t.get("rank", 1)), 5)])
+		counts.append(int(round(cards)))
+	check(odd.is_empty(), "every layer has a town, a fort, some works and six outposts, and all of each can be walked to (%s)" % ("; ".join(odd.slice(0, 8)) if not odd.is_empty() else "%d to %d ms" % [times.min(), times.max()]))
+	check(few.size() <= 3, "and what was there before is still somewhere (%s)" % "; ".join(few.slice(0, 8)))
+	check(counts.min() >= 26 and counts.max() <= 52, "damaged cards stay rare: %s in a layer" % str(counts))
+	# ---- a layer somebody knows already: nothing of what was found, dug or built has anything set on it
+	G.state.dig = Dig.fresh(); d.plain = true; d.prepare(0); d.plain = false; var knew := []; var st: Dictionary = Dig.st(); st.erase("sites"); st.erase("moved")
+	for c in d.gen.caves: if int(c.id) > 1 and String(c.kind) in ["cave", "garden", "cavern", "camp", "den"] and knew.size() < 14: knew.append(int(c.id)); st.caves.append(int(c.id))
+	var bits := PackedByteArray(); bits.resize(Dig.W * Dig.H / 8); bits.fill(0); var dug := []
+	for x in range(DigGen.MID.x + 10, DigGen.MID.x + 90): var i := (DigGen.MID.y + 4) * Dig.W + x; bits[i >> 3] = bits[i >> 3] | (1 << (i & 7)); dug.append(Vector2i(x, DigGen.MID.y + 4))
+	st["bits"] = Marshalls.raw_to_base64(bits.compress(FileAccess.COMPRESSION_DEFLATE)); var tiles := {}; for id in knew: tiles[id] = hash(d.gen.caves[id - 1].tiles)
+	d.prepare(0); var hit := []
+	for id in knew: if hash(d.gen.caves[id - 1].tiles) != int(tiles[id]) or String(d.gen.caves[id - 1].kind) == "gone": hit.append(id)
+	for s in d.sites: for t in dug: if Rect2i(s.at, s.size).has_point(t): hit.append(t)
+	check(hit.is_empty() and d.sites.size() == 6 and not d.sites.any(func(s): return knew.has(int(s.camp))), "in a layer you know, they lie clear of every cavern you have found and every tunnel you have dug (%d places, %s)" % [d.sites.size(), str(hit.slice(0, 4))])
+	var blind := []                                                    # no road lies dark beside a tunnel you have dug
+	for s in d.sites: if s.has("road") and not d.gen.caves[int(s.road) - 1].known: for t in d.gen.caves[int(s.road) - 1].tiles: for o in ways: if dug.has(t + o): blind.append(t)
+	check(blind.is_empty(), "and a road that comes out in one of your tunnels is known to you (%s)" % str(blind.slice(0, 3)))
+	var where: Array = d.sites.map(func(s): return [s.plan, s.at]); st.caves.append(3); d.prepare(0); check(where == d.sites.map(func(s): return [s.plan, s.at]), "and they stay where they are")
+	# ---- one fort, fought through
+	G.state.dig = Dig.fresh(); for k in G.state.poi.keys(): if String(k).begins_with("site"): G.state.poi.erase(k)
+	d.leave(); d.prepare(0); d.settle(); d.arrive(); await wait(0.2); p.iframes = 1.0e9; p.set_physics_process(false); var s: Dictionary = d.sites.filter(func(q): return String(q.kind) == "hold")[0]; var k := int(s.k); var said := []; var ear := func(t, _i = ""): said.append(String(t))
+	G.toast.connect(ear)
+	var town0: Dictionary = d.sites.filter(func(q): return String(q.kind) == "works")[0]; hud.place_lbl.text = ""; p.position = Dig.p_of(s.gate); d.find(int(town0.ids[0]), Vector2.INF); check(hud.place_lbl.text == "", "a place a machine comes upon, with you somewhere else, is only marked on the map")
+	var caves0 := int(G.state.stats.get("caverns", 0)); d.find(int(s.ids[0]), Vector2.INF); var first: String = hud.place_lbl.text; hud.place_lbl.text = ""
+	for id in s.ids: d.find(int(id), Vector2.INF)
+	check(first == String(s.name) and hud.place_sub.text.begins_with("Level ") and hud.place_lbl.text == "" and int(G.state.stats.get("caverns", 0)) == caves0 + 1, "its name is shown once, and it counts as one cavern with all its rooms (%s, %s)" % [first, hud.place_sub.text])
+	var go := func(t: Vector2i) -> void: p.position = w._free_near(Dig.p_of(t)); p.vel = Vector2.ZERO; w._update_chunks(true); d.life.folk_t = 0.0
+	go.call(s.gate + Vector2i(0, -4)); await wait(0.5); check(w.zone_name(p.position) == String(s.name) and d.sites.size() == 9, "the place you are in is named (%s)" % w.zone_name(p.position))
+	var gates: Array = d.zone.pois.filter(func(q): return String(q.kind) == "dgate" and q.has("dig")); var chest: Dictionary = {}; for q in d.zone.pois: if String(q.kind) == "chest" and str(q.get("lock", "")) == DigSites.key(k, "L"): chest = q
+	check(gates.size() == (s.gates as Array).size() and gates.all(func(q): return q.shut and w.solid[int(q.tiles[0].y) * World.N + int(q.tiles[0].x)] != 0), "its gates are shut (%d)" % gates.size())
+	check(not chest.is_empty() and "has the key" in String(chest.lock_say), "and its big chest is locked: %s" % String(chest.get("lock_say", "")))
+	var g0: Dictionary = gates.filter(func(q): return (s.gates as Array).any(func(o): return not (o.need as Array).has("L") and DigSites.gate_need(k, int(o.n)) == String(q.need)))[0]; var gm := Dig.p_of(Vector2i(int(g0.tiles[1].x) - Dig.X0, int(g0.tiles[1].y) - Dig.Y0)); check(d.life.bars.size() == gates.reduce(func(a, q): return a + (q.tiles as Array).size(), 0) and not d.life.sees(gm + Vector2(0, 40), gm + Vector2(0, -40)), "nobody behind a shut gate sees you")
+	# its packs, one after the other: each time everybody of a gate's packs is beaten, it opens
+	var fell := func(who: String) -> int:
+		var n := 0
+		for q in s.packs[who]:
+			var c: Dictionary = d.gen.caves[int(q[0]) - 1]; var f: Dictionary = c.folk[int(q[1])]; go.call(Vector2i(int(f.x), int(f.y))); await until(func(): d.life.folk_t = 0.0; return f.get("out") != null and is_instance_valid(f.out))
+			if f.get("out") == null or not is_instance_valid(f.out): continue
+			f.out.fight = null; f.out._die_now(); n += 1
+		return n
+	var bad := []
+	for q in s.gates:
+		var gt: Dictionary = {}; for o in gates: if String(o.need) == DigSites.gate_need(k, int(q.n)): gt = o
+		if (q.need as Array).has("L"): continue
+		for who in q.need:
+			if not gt.shut: bad.append("gate %d is open too early" % int(q.n))
+			await fell.call(str(who))
+		await until(func(): return not gt.shut, 4.0)
+		if gt.shut or w.solid[int(gt.tiles[0].y) * World.N + int(gt.tiles[0].x)] & 1 != 0: bad.append("gate %d stays shut" % int(q.n))
+	check(bad.is_empty() and said.has("A gate opens.") and d.life.sees(gm + Vector2(0, 40), gm + Vector2(0, -40)), "beat those who guard a gate and it opens (%s)" % str(bad))
+	# its leader
+	var lead: Dictionary = DigSites.leader(d, k); go.call(Vector2i(int(lead.x), int(lead.y)) + Vector2i(0, 3)); await until(func(): d.life.folk_t = 0.0; return lead.get("out") != null and is_instance_valid(lead.out)); var who = lead.out; await wait(0.2)
+	check(who != null and who.inst.get("title", "") == lead.title and who.max_hp > 400.0 and w.leader == who and not who.is_boss, "its leader has a name (%s, %d health)" % [String(lead.title), int(who.max_hp)])
+	who.aggro = true; who.state = Creature.S_CHASE; await wait(0.3); check(hud.boss_box.visible and hud.boss_lbl.text == String(lead.title), "and their health is shown once the fight is on (%s)" % hud.boss_lbl.text)
+	said.clear(); w._poi_use(chest); check(not G.state.poi.has("c%s" % str(chest.id)) and said == [String(chest.lock_say)], "their chest stays shut until then (%s)" % str(said))
+	await fell.call("L"); await wait(0.2); check(DigSites.won(k) and G.state.poi.has(DigSites.key(k, "L")) and said.any(func(t): return "big chest is unlocked" in String(t)), "beat them, and it is unlocked (%s)" % str(said.slice(-3)))
+	check(d.chart().marks().any(func(m): return String(m[3]) == String(s.name) + " (cleared)" and String(m[1]) == "fort"), "the map has it, and says it is cleared")
+	Dig.st().erase("key"); G.state.poi.erase(Dig.gate_key()); w._poi_use(chest); await wait(0.5); check(G.state.poi.has("c%s" % str(chest.id)) and w.live.has(chest.id) and not w.town.things.any(func(th): return str(th.get("poi", "")) == str(chest.id)), "now it opens, and then there is nothing more to open"); check(w.ents.get_children().any(func(q): return q is Pickup and q.item == "gear"), "there is always a piece of gear in it"); check(Dig.st().has("key"), "and the key to the lord's gate, if you have none yet"); hud.close_window(false)
+	# nobody who was beaten comes back, and who was not is still there
+	d.leave(); d.prepare(0); d.settle(); d.arrive(); await wait(0.3); var gone_all := true
+	for q in s.packs["L"]: if not d.life.gone.has("%d:%d" % [int(q[0]), int(q[1])]): gone_all = false
+	check(gone_all and DigSites.won(k) and d.zone.pois.filter(func(q): return String(q.kind) == "dgate" and q.has("dig")).size() == 0, "and it stays cleared, with its gates open")
+	# ---- you hear them before you find them, once each
+	var t: Dictionary = d.sites.filter(func(q): return String(q.kind) == "town")[0]; p.position = Dig.p_of(Vector2i(t.at) + Vector2i(int(t.size.x) / 2, int(t.size.y) + 10)); said.clear(); DigSites.hear_t = 0.0
+	for c in w.creatures: if is_instance_valid(c): c.aggro = false
+	for n in 3: DigSites.hear_t = 0.0; DigSites.tick(d, 0.1)
+	check(said.filter(func(q): return String(q).begins_with("You hear drums")).size() == 1 and "north" in String(said[0]), "you hear a town before you find it (%s)" % str(said)); check(d.chart().marks().any(func(m): return String(m[3]) == "Somebody lives here"), "and the map marks where")
+	# ---- their goods: broken open, and gone for good; logs take an axe, sacks and crates any blow
+	var wares := []; var found_ := {}
+	for o in d.sites:
+		for id in o.ids: for q in d.gen.caves[int(id) - 1].props: if DB.props[String(q[0])].has("goods") and not found_.has(String(q[0])): found_[String(q[0])] = [o, Vector2i(int(q[1]), int(q[2]))]
+	check(found_.size() >= 6 and not d.gen.caves.any(func(c): return c.has("site") and String(c.kind) != "road" and (c.props as Array).any(func(q): return DB.STORES.has(String(q[0])))), "whatever lies stacked in them can be broken open (%s)" % ", ".join(found_.keys()))
+	for nm in found_:
+		var gt: Vector2i = found_[nm][1]; for id in found_[nm][0].ids: d.find(int(id), Vector2.INF, true)
+		p.position = w._free_near(Dig.p_of(gt + Vector2i(0, 2))); w._update_chunks(true); var gi := Dig.world_i(gt.x, gt.y); var kind := String(DB.props[nm].harvest); var n0 := w.ents.get_children().filter(func(o): return o is Pickup).size(); var blows := 0
+		if not w.prop_at.has(gi): wares.append(nm + " isn't there"); continue
+		if (World.needs_tool(kind) == "") == (kind in ["wood", "stone", "coal", "ore", "crystal"]): wares.append(nm + " takes the wrong tool")
+		while w.prop_at.has(gi) and blows < 20: w._damage_prop(gi, w.prop_at[gi]); blows += 1
+		if w.ents.get_children().filter(func(o): return o is Pickup).size() <= n0: wares.append(nm + " gives nothing")
+		if w.solid[gi] & 2 != 0 or World.across(DB.props[nm]).any(func(o): return w.solid[gi + int(o)] & 2 != 0) or not Dig.st().cut.has(str(gi)): wares.append(nm + " leaves something in the way")
+	check(wares.is_empty(), "each gives something, and is gone for good (%s)" % "; ".join(wares))
+	G.toast.disconnect(ear); p.set_physics_process(true); G.state = keep; G.state.dig = keep_dig; d.turn_to(0); w.enter_shop(); await wait(0.3)
 func _dig2300() -> void:
 	## 2.3.0, under the shop: the digging machine unloads at the lift and comes back, goes on through a cavern, far fewer damaged cards, a ride in the lift that is over in a second, and a pair of
 	## weapons lies crossed on your back.

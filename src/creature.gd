@@ -54,6 +54,7 @@ var face := 1.0
 var show_bar := 0.0
 var atk_kind := "bite"
 var is_boss := false
+const LEADER_HP := 0.6           # 2.4.0: how much health the leader of a town or a fort has beside the first of the layer's bosses
 var boss_i := 0
 var phase := 1                # a boss fights in three phases: roused at two thirds of its health, enraged at one third
 var roar := 0.0               # the moment between phases: it cannot be hurt, and the ground round it is about to go
@@ -93,6 +94,9 @@ var cell := 32               # the side of a square, standing on its place, that
 # are close; a lookout stands apart from its party and, when it sees you, blows a horn that brings every enemy in earshot unless you stop it first.
 var route: Array = []          # a patrol leader's waypoints, walked round and round
 var route_i := 0
+var trek: Array = []           # 2.4.0: on its way round something: the corners of it (DigLife.round_)
+var trek_t := 0.0              # how long it has got no farther
+var trek_at := Vector2.INF
 var lead = null                # a patrol's follower: the one it walks behind
 var form_off := Vector2.ZERO   # and where behind it
 var lurk := false              # hidden in tall grass: not seen, not moving
@@ -132,6 +136,9 @@ func _ready() -> void:
 			max_hp = float(DB.BOSS_HP) * (1.0 + 0.45 * (il - 1)) * G.challenge_hp() * float(DB.DEPTH_HP.get(String(inst.tag).substr(5), 1.0)); hp = max_hp; atk = float(DB.BOSS_ATK) * (1.0 + 0.32 * (il - 1)) * G.challenge_atk()      # and it keeps pace with its zone's enemies
 	var crowd := int(inst.get("crowd", 1))                            # built for the tamers who were in the place when it appeared (World.crowd): more health for each after the first
 	if crowd > 1: max_hp *= 1.0 + float(DB.CROWD.boss if is_boss else DB.CROWD.hp) * (crowd - 1); hp = max_hp
+	if inst.has("leader"):                                            # 2.4.0 (DigSites): health like a small boss's, and blows like a boss's: a captain of their size would hit half as hard again
+		var zl3: int = G.level_of(String(sp.biome)) if DB.BIOMES.has(sp.biome) else int(inst.lvl)
+		max_hp = float(DB.BOSS_HP) * float(BossBook.HEALTH[0]) * (1.0 + 0.45 * (zl3 - 1)) * G.challenge_hp() * float(DB.DEPTH_HP.get(String(sp.biome), 1.0)) * LEADER_HP * (1.0 + 0.1 * clampi(int(inst.lvl) - zl3 - 1, 0, 3)); hp = max_hp; atk *= 0.8 / maxf(1.0, G.mod_mult(inst, "atk")); world.leader = self
 	if inst.mods.has("feral"): temper = "hostile"
 	if inst.mods.has("gentle"): temper = "passive"
 	home = position; spar = inst.get("spar", false)
@@ -526,18 +533,27 @@ func _live(dt: float) -> void:
 		else: prey = null
 	var hurry := false
 	if not aggro and not hunting and state in [S_IDLE, S_WANDER]:      # 1.1.0: on patrol
-		if not route.is_empty():
+		if not trek.is_empty() and _trek(dt): goal = trek[0]; state = S_WANDER; t = 2.0
+		elif not route.is_empty():
 			if position.distance_to(route[route_i]) < 12.0: route_i = (route_i + 1) % route.size()
+			if position.distance_to(trek_at) > 4.0: trek_at = position; trek_t = 0.0
+			else: trek_t += dt
+			if trek_t > 1.0: trek_t = 0.0; if not _go_round(route[route_i]): route_i = (route_i + 1) % route.size()      # (something stands in its way: round it, or on to the next point)
 			goal = route[route_i]; state = S_WANDER; t = 2.0
 		elif lead != null and is_instance_valid(lead) and lead.state != S_DEAD and not lead.aggro:
 			var spot: Vector2 = lead.position + Vector2(form_off.x * -lead.face, form_off.y)
+			if position.distance_to(trek_at) > 4.0: trek_at = position; trek_t = 0.0
+			else: trek_t += dt
+			if trek_t > 1.0 and position.distance_to(spot) > 26.0: _go_round(lead.position)      # 2.4.0: it has lost touch: round whatever it ran into
 			if position.distance_to(spot) > 9.0: goal = spot; state = S_WANDER; t = 1.0; hurry = position.distance_to(spot) > 22.0
 			elif state == S_WANDER: state = S_IDLE; t = 0.4
 	match state:
 		S_IDLE:
 			if t <= 0.0:
 				if roam < 4.0: t = randf_range(2.0, 4.0); face = -face if randf() < 0.4 else face      # a sentry keeps its post, looking one way and the other
-				elif resident and position.distance_to(home) > roam + 24.0: state = S_WANDER; goal = home; t = 4.0      # back home after a chase
+				elif resident and position.distance_to(home) > roam + 24.0:       # back home after a chase, round the corners if there are any
+					state = S_WANDER; goal = home; t = 4.0
+					if world.dig != null and world.dig.on() and not world.dig.life._room_to(position, home, radius * 0.6) and not _go_round(home): position = home if not world.in_sight(self) else position
 				else: state = S_WANDER; goal = home + Vector2(randf_range(-roam, roam), randf_range(-roam, roam) * 0.7); t = randf_range(1.5, 3.5)
 			_notice(d, pl)
 		S_WANDER:
@@ -657,6 +673,7 @@ func turn_back() -> void:
 	home = g + off * (World.SAFE_R * 16.0 + 180.0); goal = home; state = S_WANDER; t = 6.0
 
 func _notice(d: float, pl) -> void:
+	if not aggro and d >= 200.0: return                                # 2.4.0: (too far off for any of them: a town has thirty, and each looked through the rock for you sixty times a second)
 	if pl.dead or (not aggro and lost_way(pl)): return
 	if pl.dead or (not aggro and not is_boss and world.safe_ground(pl.position)): return      # 1.27.0: a hero just outside the city is let be
 	var r := 96.0 + (30.0 if G.is_night() else 0.0) + (70.0 if lookout else 0.0)
@@ -1158,8 +1175,17 @@ func _spring(pl) -> void:
 	if lurk_grass != null and is_instance_valid(lurk_grass): lurk_grass.shake(0.5)
 	G.tip("ambush", "If tall grass is shaking, an enemy is hiding in it. Go around, or be ready.")
 
+func _go_round(to: Vector2) -> bool:
+	trek = world.dig.life.round_(position, to) if world.dig != null and world.dig.on() else []; trek_t = 0.0; trek_at = position; return not trek.is_empty()
+func _trek(dt: float) -> bool:
+	## On its way round something. Not any more once it is there, or if it gets no farther.
+	if position.distance_to(trek[0]) < 9.0: trek.pop_front()
+	if position.distance_to(trek_at) > 4.0: trek_at = position; trek_t = 0.0
+	else: trek_t += dt
+	if trek_t > 2.5: trek = []
+	return not trek.is_empty()
 func calm() -> void:
-	aggro = false; tele = {}
+	aggro = false; tele = {}; trek = []
 	if state != S_DEAD and state != S_TAMING:
 		state = S_IDLE; t = 1.0
 		if not resident: home = position
@@ -1304,7 +1330,7 @@ func _die_now() -> void:
 		if int(sp.tier) >= 3:
 			for i in 2: world.drop_item("paper", position + Vector2(randf_range(-10, 10), 0))
 		if got: G.tip("supplies", "Enemies also drop paper and ink.")
-	var xp := maxi(1, int((6.5 if is_foe else 6.0) * int(sp.tier) * (1.0 + 0.5 * (inst.lvl - 1)) * (1.0 + 0.6 * inst.v) * float(DB.PACE.xp) * (float(DB.PACE.delve_loot) if inst.has("room") else 1.0)))
+	var xp := maxi(1, int((6.5 if is_foe else 6.0) * int(sp.tier) * (1.0 + 0.5 * (inst.lvl - 1)) * (1.0 + 0.6 * inst.v) * float(DB.PACE.xp) * (float(DB.PACE.delve_loot) if inst.has("room") else 1.0) * (4.0 if inst.has("leader") else 1.0)))
 	if G.has_study("hand"): xp = int(ceil(float(xp) * 1.2))            # 0.63.0: Clean Kill is experience now (it was more essence)
 	G.add_xp(xp); Net.tell("die", [net_id, xp]); world.player.on_kill()
 	G.state.stats.kills += 1; G.note_kill(inst.sp)

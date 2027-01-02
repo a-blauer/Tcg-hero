@@ -497,9 +497,10 @@ func _process(dt: float) -> void:
 	var dish_h := String(G.state.player.get("dish", "")); fed_icon.tooltip_text = ("Food bar %d%% full: +%d health, %d%% faster%s." % [int(G.full()), int(DB.FED.hp), int(DB.FED.speed), ("; " + DB.ITEMS[dish_h][0] + ": " + DB.stat_short(DB.MEALS[dish_h].buff)) if DB.MEALS.has(dish_h) and not (DB.MEALS[dish_h].buff as Dictionary).is_empty() else ""]) if G.player_fed() else "Your food bar is empty. Eat a meal from your Bag."
 	money.shop_lbl.get_parent().visible = world.in_shop() or money.t_shop > 0.0; money.refresh(); clock_lbl.text = "%s  ·  Day %d  ·  %s" % [G.day_name(-1, true), G.state.day, G.clock_text()]; clock_lbl.add_theme_color_override("font_color", Color("fc8a7c") if not G.dock_hours() else (UIKit.DIM if not G.state.get("shop_open", false) else (Color("fec665") if G.hour() >= DB.SHOP_CLOSE - 1.0 else Color("a5e08c"))))      # 1.26.0: green while the shop is open, amber in its last hour, red once the day is over
 	var zl: int = world.level_at(p.position); zone_lbl.text = ("%s  Lv %d" % [world.zone_name(p.position), G.rec_level(zl)]) if zl > 0 else String(world.zone_name(p.position))      # indoors there is no danger to rate
-	var bs = world.boss; boss_box.visible = bs != null and is_instance_valid(bs) and bs.state != Creature.S_DEAD and bs.position.distance_to(p.position) < 420.0
+	var bs = world.boss if world.boss != null and is_instance_valid(world.boss) else world.leader      # 2.4.0: or whoever leads the town or fort you are in, once the fight is on
+	boss_box.visible = bs != null and is_instance_valid(bs) and bs.state != Creature.S_DEAD and bs.position.distance_to(p.position) < 420.0 and (bs.is_boss or bs.aggro)
 	if boss_box.visible:
-		_notch(bs.fight.cuts if bs.fight != null else (bs.ghost.cuts if bs.ghost != null else [0.66, 0.33])); boss_bar.value = bs.hp / bs.max_hp; boss_lbl.text = String(DB.ISLE_BOSS_NAME[String(bs.inst.tag).substr(5)]) if String(bs.inst.get("tag", "")).begins_with("isle_") else (String(bs.inst.title) if bs.inst.has("title") else G.inst_name(bs.inst))
+		_notch(bs.fight.cuts if bs.fight != null else (bs.ghost.cuts if bs.ghost != null else ([0.66, 0.33] if bs.is_boss else []))); boss_bar.value = bs.hp / bs.max_hp; boss_lbl.text = String(DB.ISLE_BOSS_NAME[String(bs.inst.tag).substr(5)]) if String(bs.inst.get("tag", "")).begins_with("isle_") else (String(bs.inst.title) if bs.inst.has("title") else G.inst_name(bs.inst))
 	slots.weapon[0].texture = DB.icon(String(G.weapon_now().icon)) if not p.tooled() else DB.icon("pick_%d" % G.tool_grade())
 	slots.potion[1].text = str(G.carried("potion")); slots.essence[1].text = str(G.bag().packs.size()); slots.essence[1].add_theme_color_override("font_color", Color("f0c187") if G.bag().packs.size() >= G.essence_cap() else UIKit.CREAM)
 	slots.weapon[1].text = ""
@@ -570,7 +571,7 @@ func _process(dt: float) -> void:
 	var shop: bool = world.in_shop() or world.in_house() != ""; var under: bool = not world.zone.is_empty() and not shop; var b: String = world.biome_at(p.position)
 	var music := "music_night" if G.is_night() else "music_town"
 	if window is RingWindow or world.in_house() == "arena": music = "music_ring"
-	elif boss_box.visible: music = "music_" + BossBook.tune(String(world.boss.inst.get("tag", "")) if world.boss != null and is_instance_valid(world.boss) else "")
+	elif boss_box.visible: music = "music_" + BossBook.tune(String(world.boss.inst.get("tag", "")) if world.boss != null and is_instance_valid(world.boss) else "chief_")
 	elif under and world.dig != null and world.dig.on(): music = world.dig.tune(p.position)      # quiet to dig by; darker far out, and near whoever lives there
 	elif under: music = "music_bottom" if String(world.zone.get("kind", "")) == "delve" else "music_far_1"
 	elif world.in_shop() and not G.is_night(): music = "music_open" if G.state.shop_open else "music_shop"      # 2.3.0: one song to work by, and another for when the doors are open

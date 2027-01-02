@@ -36,12 +36,16 @@ uniform float knee = 0.72;
 uniform vec3 amb = vec3(0.0);
 vec3 soft(vec3 x) { vec3 k = min(max(vec3(knee), amb), vec3(0.995)); return mix(x, k + (1.0 - k) * (vec3(1.0) - exp(-(x - k) / (1.0 - k))), step(k, x)); }
 void fragment() { COLOR = vec4(soft(texture(TEXTURE, UV).rgb * 2.0), 1.0); }"
+const MOST_WASH := 0.42             # 2.4.0: under the shop the washes of several lights never add up to more than this: in a hall full of flames the red of them covered whoever stood at the altar
 const WARM_SHADER := "shader_type canvas_item;
 render_mode blend_premul_alpha;
 uniform float screen = 1.0;
+uniform float most = 2.0;
 void fragment() {
 	vec3 a = texture(TEXTURE, UV).rgb * 2.0;
 	a = a / (vec3(1.0) + a * 0.6);
+	float m = max(a.r, max(a.g, a.b)); float k = most * 0.8;
+	if (m > k) a *= (k + (most - k) * (1.0 - exp(-(m - k) / (most - k)))) / m;
 	COLOR = vec4(a, clamp(max(a.r, max(a.g, a.b)) * screen, 0.0, 0.85));
 }"
 const RIM_SHADER := "shader_type canvas_item;
@@ -302,6 +306,7 @@ func _process(dt: float) -> void:
 	over.visible = lit; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if lit else SubViewport.UPDATE_DISABLED
 	var warm := lit and (dark > 0.02 or _luma(lift) > 0.002) and not low()
 	wover.visible = warm; vpw.render_target_update_mode = SubViewport.UPDATE_ALWAYS if warm else SubViewport.UPDATE_DISABLED
+	if warm: (wover.material as ShaderMaterial).set_shader_parameter("most", MOST_WASH if String(world.zone.get("kind", "")) == "dig" else 2.0)
 	if lit: _collect(); pool.queue_redraw(); pool_sub.queue_redraw()
 	if warm: wpool.queue_redraw()
 	else: stats.tints = 0

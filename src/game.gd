@@ -5330,7 +5330,7 @@ func milestone_value(id: String) -> int:
 		"size": return int(state.hall_level)
 		"finish": return int(state.stats.get("graded", 0)) + int(state.stats.get("finished", 0))
 		"relics": return state.relics.size()
-		"dug", "caverns", "harvests", "machines": return int(state.stats.get(id, 0))
+		"dug", "caverns", "sites", "harvests", "machines": return int(state.stats.get(id, 0))
 	return 0
 
 func milestones() -> Array:

@@ -880,6 +880,30 @@ func _dig() -> void:
 			var had := G.have("old_card"); p.position = at + Vector2(-34, 0); w._update_chunks(true); await wait(2.0); p.position = at; await until(func(): return G.have("old_card") > had, 15.0); await wait(1.5)
 			say(G.have("old_card") == had + 1 and Dig.st().took.has(cid), "the joiner picks up a damaged card, once (%d)" % (G.have("old_card") - had))
 	mark("d4" + role); await until(func(): return step("d4host") == 1 and step("d4join") == 1, 60.0)
+	# ---- 2.4.0: a fort: in the same place in both games, its gate opens for both, and what one of them breaks is broken for the other
+	mark("d_sites" + role, hash(dg.sites.map(func(s): return [s.plan, s.at, s.flip]))); await until(func(): return step("d_siteshost") != 0 and step("d_sitesjoin") != 0, 20.0)
+	say(step("d_siteshost") == step("d_sitesjoin") and dg.sites.size() == 9, "the towns and forts lie in the same places in both games")
+	var F: Dictionary = dg.sites.filter(func(s): return String(s.kind) == "hold")[0]; var fk := int(F.k); var gt: Dictionary = (F.gates as Array).filter(func(q): return not (q.need as Array).has("L"))[0]; var gneed := DigSites.gate_need(fk, int(gt.n))
+	if host: for i in F.ids: dg.find(int(i), Vector2.INF)
+	say(await until(func(): return (F.ids as Array).all(func(i): return dg.known[int(i)] == 1), 20.0), "a fort the host finds is found for the joiner, all of it")
+	say(dg.zone.pois.any(func(q): return str(q.get("need", "")) == gneed and q.shut), "and its gate is shut in both games"); var beaten := 0
+	for who in (gt.need as Array) + ["L"]:
+		for q in F.packs[str(who)]:
+			var key := "%d:%d" % [int(q[0]), int(q[1])]; var f: Dictionary = dg.gen.caves[int(q[0]) - 1].folk[int(q[1])]; p.position = w._free_near(Dig.p_of(Vector2i(int(f.x), int(f.y))) + Vector2(-26 if host else 26, 20)); w._update_chunks(true)
+			if host: await until(func(): return Dig.st().gone.has(key), 40.0)
+			else:
+				for i in 160:
+					if Dig.st().gone.has(key): break
+					for one in foes(w): if String(one.inst.get("dig", "")) == key and one.state != Creature.S_DEAD: Net.hit(one, 900.0, Vector2(10, 0), false, "", 1.0)
+					await wait(0.15)
+			beaten += int(Dig.st().gone.has(key))
+		if str(who) != "L" and who == (gt.need as Array)[-1]: say(await until(func(): return G.state.poi.has(gneed) and not dg.zone.pois.any(func(q): return str(q.get("need", "")) == gneed and q.shut), 15.0), "once its guards are beaten the gate opens in both games (%d)" % beaten)
+	say(await until(func(): return DigSites.won(fk), 15.0) and dg.chart().marks().any(func(m): return String(m[3]) == String(F.name) + " (cleared)"), "its leader is beaten, and both maps say it is cleared (%d)" % beaten)
+	var ware := []
+	for i in F.ids: for q in dg.gen.caves[int(i) - 1].props: if ware.is_empty() and DB.props[String(q[0])].has("goods"): ware = [String(q[0]), Vector2i(int(q[1]), int(q[2]))]
+	p.position = w._free_near(Dig.p_of(ware[1]) + Vector2(-20 if host else 20, 26)); w._update_chunks(true); var wi := Dig.world_i(ware[1].x, ware[1].y); mark("d_ware" + role); await until(func(): return step("d_warehost") == 1 and step("d_warejoin") == 1, 30.0); var was_there: bool = w.prop_at.has(wi)
+	if not host: for i in 20: if w.prop_at.has(wi): w._damage_prop(wi, w.prop_at[wi]); await wait(0.1)
+	say(was_there and await until(func(): return not w.prop_at.has(wi) and w.solid[wi] & 2 == 0, 15.0), "a stack of goods the joiner breaks open is gone for the host too (%s)" % ware[0]); mark("d45" + role); await until(func(): return step("d45host") == 1 and step("d45join") == 1, 40.0)
 	# ---- a digging machine: built by the joiner, moved by the game that runs the layer
 	p.position = Dig.p_of(M + Vector2i(-6 if host else 6, 4)); w._update_chunks(true); await wait(0.5); var D0 := M + Vector2i(7, 4)
 	if not host: dg.mach.put("digger", D0); DigRig.set_way(dg.mach.list[-1], 0); dg.mach.list[-1].coal = 6

@@ -708,7 +708,7 @@ func _tool_wanted() -> String:
 	if world.dig != null and world.dig.on():
 		if not tools_out: return "sickle" if arms.shoots() and _plant_at_hand() else ""      # (somebody with a bow or a staff cuts plants by hand, as anywhere)
 		var j0: int = world.prop_index(position + Vector2(0, -6), aim, 22.0, 0.6)
-		if j0 >= 0: return String(TOOL_FOR.get(world.prop_ahead(position + Vector2(0, -6), aim, 22.0, 0.9), "sickle"))
+		if j0 >= 0: var k0: String = world.prop_ahead(position + Vector2(0, -6), aim, 22.0, 0.9); return "axe" if k0 in World.OPENS and String(world.prop_at[j0].id) != "gd_cabbages" else String(TOOL_FOR.get(k0, "sickle"))
 		var dt: String = world.dig.tool_for(world.dig.look(self)); digging = dt != ""; return dt
 	for c in world.creatures:
 		if is_instance_valid(c) and c.state != Creature.S_DEAD and position.distance_to(c.position) < 44.0 + c.radius: return ""

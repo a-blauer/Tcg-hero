@@ -85,6 +85,7 @@ MINI = {   # the round map's marks
     'm_drill': (["..ooo..", ".owwwo.", ".owSwo.", "owoSowo", "owoSowo", "owoWowo", "ooooooo"], {'o': O, 'w': C('wood', 4), 'S': C('stone', 4), 'W': C('ui_paper', 4)}),
     'm_alert': (["ooooo", "oRWRo", "oRWRo", "oRWRo", "oRRRo", "oRWRo", "ooooo"], {'o': O, 'R': C('magic_red', 2), 'W': C('ui_paper', 5)}),      # something has stopped, and waits for you
     'm_life': (["oo", "oo"], {'o': C('ui_paper', 3)}),
+    'm_town': (["...o...", "..oRo..", ".oRRro.", "oRRRrro", "oWWkWWo", "ooooooo"], {'o': O, 'R': C('magic_red', 2), 'r': C('cloth_red', 2), 'W': C('ui_paper', 4), 'k': C('ui_walnut', 0)}),      # 2.4.0: a town, a fort, an outpost: whoever lives there attacks you
 }
 MARKS = {   # the Map page's marks
     'castle': (["ooooooooooooo", "oWWooWWWooWWo", "oWWooWWWooWWo", "oWWWWWWWWWWWo", "oWlllllllllWo", "oWllllolllllo", "oWlllooolllWo", "oWlllooolllWo",
@@ -100,6 +101,12 @@ MARKS = {   # the Map page's marks
     'flag': (["ooo........", "oWoooo.....", "oWoGGGoo...", "oWoGHHGGoo.", "oWoGHHHGGGo", "oWoGGGGGoo.", "oWoGGgoo...", "oWoooo.....", "oWo........",
               "oWo........", "oWo........", "oWo........", "oWo........", "ooo........"], {'o': C('ui_walnut', 1), 'W': C('ui_paper', 4), 'G': C('gold', 4), 'H': C('gold', 5), 'g': C('gold', 3)}),
     'camp': (["....o....", "...oRo...", "..oRRro..", "..oRrro..", ".oRRrrro.", ".oRRorro.", "oRRRoorro", "ooooooooo"], {'o': C('ui_walnut', 1), 'R': C('cloth_red', 3), 'r': C('cloth_red', 2)}),
+    'town': (["....o.........", "...oRo...o....", "..oRRro.oRo...", ".oRRRrroRRro..", "oRRRRRrrRRrro.", "ooooooooooooo.", ".oWWWWooWWWo..", ".oWooWooWoWo..", ".oWooWooWoWo..", ".ooooooooooo.."],
+             {'o': C('ui_walnut', 1), 'R': C('cloth_red', 3), 'r': C('cloth_red', 2), 'W': C('ui_paper', 4)}),      # 2.4.0: the places where people live who attack you: a town,
+    'fort': (["......ooooo..", "......oRRRRo.", "......oRRRo..", "oooo.ooo.oooo", "oLSo.oLo.oLSo", "oLSoooLoooLSo", "oLSSSSLSSSSSo", "oLSSSoooSSSso", "oLSSokkkoSSso", "oLSSokkkoSSso", "ooooooooooooo"],
+             {'o': C('ui_walnut', 1), 'R': C('cloth_red', 3), 'L': C('stone', 4), 'S': C('stone', 3), 's': C('stone', 2), 'k': C('ui_walnut', 0)}),      # a fort, a temple or a tomb,
+    'works': (["...ooooo...", ".ooLSSSLoo.", "oLSSowoSSLo", "oSoo.w.ooSo", "ooo.owo.ooo", "....owo....", "....owo....", "...ooooo...", "..oRRrrro..", "..ooooooo.."],
+              {'o': C('ui_walnut', 1), 'L': C('stone', 5), 'S': C('stone', 3), 'w': C('wood', 4), 'R': C('cloth_red', 3), 'r': C('cloth_red', 2)}),      # and where they work
     'mouth': (["oooooooooo", "oSSSSSSSSo", "oSSkkkkSSo", "oSkkkkkkSo", "oSkkkkkkSo", "oSkkkkkkSo", "oSkkkkkkSo", "oooooooooo"], {'o': C('ui_walnut', 1), 'S': C('stone', 3), 'k': C('ui_walnut', 0)}),
     'cave': (["...ooooo...", "..oLLLSSo..", ".oLLSSSSSo.", ".oLSkkkSSo.", "oLSkkkkkSso", "oSSkkkkkSso", "oSskkkkksso", "ooooooooooo"],
              {'o': C('ui_walnut', 1), 'L': C('stone', 4), 'S': C('stone', 3), 's': C('stone', 2), 'k': C('ui_walnut', 0)}),      # 1.10.2: a mound of rock with a way in

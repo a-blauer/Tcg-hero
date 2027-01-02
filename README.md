@@ -4,6 +4,20 @@ You have inherited a card shop in the city of Inkhaven, and there is a door by t
 from it, print them, and sell them. Go down layer by layer, twelve of them, each stranger than the one above. Grow a garden for paper and ink, build machines that dig for you, and find out how far
 your grandmother got. Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
+**Changes in 2.4.0: Towns, forts and outposts to fight through.**
+
+- **Every layer has real enemy places now:** a town, a fort, a place where they work, and six camps and outposts. They replace the three small camps there were, and no two layers look alike: Goblin Town on its canal, Pirate Harbor round its ship, Imp Town on a lake of lava, the King's Tomb, the Sunken Temple, the Ice Fort and many more.
+- **Towns have streets, squares and a hall at the back,** with guards at the gate, a patrol on its round and a lookout who blows a horn if you don't stop him. Forts, temples and tombs are fought through a room at a time. There are spikes in the doorways and rolling stones in the tombs, and gates that open once you beat the guards.
+- **Each town and fort has a leader** with a name, a health bar and a big chest. There is always a piece of gear in it. Small chests stand all over the place.
+- **Their goods are yours.** Break open their stacks, sacks, racks and crates. A logging camp has wood, a forge has coal and ore, a farm has wheat and food. Many places have hides, paper and ink. Logs still take an axe and rocks a pickaxe.
+- **You hear a place before you find it,** and your map marks where it is. Towns, forts and works have marks of their own on the map, and the Map page counts how many you have cleared. An old road with lamps leads from each to the nearest cavern.
+- **In a layer you know already,** they are only built where you haven't been. What you dug, built or found stays as it is. Caverns you haven't found yet may lie somewhere else, with everything in them.
+- **Enemies find their way around houses and walls** when they patrol or go home after a chase.
+- **Places with many torches and fires are easier to see in:** their light no longer adds up to a glare.
+- **A chest you have opened** no longer says "Open the chest".
+- **You can always see yourself under the shop:** tall things you stand behind turn see-through, not only in a fight.
+- **Chests hold damaged cards less often,** so there really are 30 to 50 in a layer.
+
 **Changes in 2.3.0: New music, new customers, and a digging machine that looks after itself.**
 
 - **All music is new.** There are 28 songs now, each three to almost five minutes long, and every layer under the shop has one of its own. They are played on recordings of real strings, flutes, harps, guitars, bells and drums. One theme runs through most of them. A song goes on where it stopped when you come back to a place.
@@ -192,6 +206,7 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 - **Under the shop.** Twelve layers, one below the other, and a bottom. Each is large, and nothing in the ground grows back. Each has its own rock, plants, creatures, camps, background sounds and danger: brambles, wasps, water in the walls, marsh gas, spores, falling rocks, loose sand, ghosts, lava, lightning, cold. The lift in your basement goes one layer deeper once you have beaten the lord of the layer you are in and won the next travel tool. Somebody at the Gilded Hand plays cards for each tool.
 - **Digging.** Hold the left mouse button on the wall. Coal, iron and rarer ores, essence, old cards too dirty to read, and glowing materials sit in the rock. Harder rock takes better tools: there are five grades of axe and pick, and five lanterns. If a wall sounds hollow, there is a cavern behind it.
 - **Building below (B).** Lights, floors, garden beds for nineteen kinds of seeds, bridges, support beams, rails and mine carts, and, once a boss has given you the plans, machines that dig, drill and pick your garden. The digging machine finds its own way: it digs around what it can't cut, marks the caverns it finds on your map, and takes its load to the lift. It can be upgraded. Everything can be moved and taken down again.
+- **Towns and forts.** In every layer there are a town, a fort, some works and six outposts full of enemies. Beat the leader to open the big chest, and break open their goods for wood, ore, hides, food, paper and ink.
 - **Enemies.** Each has its own attacks. From the fourth layer on, each also has a habit to learn: some have shells you must get behind or plates to crack, some dodge or dig, some flank in packs, some shield an ally, and some rise again once. The Codex says what each does once you have met it.
 - **Bosses.** Thirty-six, three to a layer, each in a chamber of its own with walls nobody can dig through, and one more at the bottom. Many teach you plans for new things to build.
 - **Your hero.** There are no classes. Each piece of armor brings one of 23 abilities, and you pick which when you make it. Four stats decide which weapons and armor you can use. Gear comes in six grades. Experience comes from fights, finding places, serving customers yourself, good work at the stations and card games.

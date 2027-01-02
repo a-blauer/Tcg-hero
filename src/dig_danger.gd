@@ -463,7 +463,7 @@ func _heat_at(p: Vector2i) -> float:
 		var h: Array = {"torch": [2.6, 0.10], "campfire": [5.0, 0.34], "brazier": [3.6, 0.22], "bonfire": [6.0, 0.4]}.get(String(Dig.st().put[k]), [0.0, 0.0]); if Vector2(int(k) % Dig.W - p.x, int(k) / Dig.W - p.y).length() <= float(h[0]): best = maxf(best, float(h[1]))
 	for c in d.gen.caves:
 		if not c.known or (c.at as Vector2).distance_to(Vector2(p)) > 8.0 + maxf(c.r.x, c.r.y): continue
-		for q in c.props: if String(q[0]) in ["bonfire", "campfire", "brazier", "torch", "yd_tundra_brazier"] and Vector2(int(q[1]) - p.x, int(q[2]) - p.y).length() <= (5.0 if String(q[0]) in ["bonfire", "campfire"] else 2.8) and not DigBuild.gone(Dig.world_i(int(q[1]), int(q[2]))): best = maxf(best, 0.3)
+		for q in c.props: if String(q[0]) in ["bonfire", "campfire", "brazier", "torch", "yd_tundra_brazier", "sconce", "try_pot"] and Vector2(int(q[1]) - p.x, int(q[2]) - p.y).length() <= (5.0 if String(q[0]) in ["bonfire", "campfire"] else 2.8) and not DigBuild.gone(Dig.world_i(int(q[1]), int(q[2]))): best = maxf(best, 0.3)
 	return best
 
 # ------------------------------------------------------------------ the picture

@@ -45,17 +45,17 @@ static func _dig(win, w) -> void:
 	if win.map_boss != "" and BossBook.of_zone(w.dig.gen.z).has(win.map_boss) and not last:
 		var bk := UIKit.button("Back to the layer", func(): win.map_boss = ""; Sfx.play("ui_click", 0.6); win.rebuild(), "Pill"); tabs.add_child(bk); _boss_panel(right, win.map_boss); return
 	right.add_child(UIKit.label(DigThemes.name_of(l), "Title", true)); right.add_child(UIKit.label("Layer %d, for level %d and up" % [l + 1, G.rec_level(DigThemes.level(l))] if not last else "The end of the shaft", "Soft", true))
-	var caves: Array = w.dig.gen.caves.filter(func(c): return not String(c.kind) in ["tunnel", "cellar", "landing"]); var chests: Array = w.dig.zone.pois.filter(func(p): return String(p.kind) == "chest")
+	var caves: Array = w.dig.gen.caves.filter(func(c): return not String(c.kind) in ["tunnel", "cellar", "landing", "gone", "site", "road"]); var chests: Array = w.dig.zone.pois.filter(func(p): return String(p.kind) == "chest")
 	right.add_child(UIKit.kv("Caverns found", "%d of %d" % [caves.filter(func(c): return c.known).size(), caves.size()], "Strong"))
 	if not chests.is_empty(): right.add_child(UIKit.kv("Chests opened", "%d of %d" % [chests.filter(func(p): return G.state.poi.has("c%s" % str(p.id))).size(), chests.size()], "Strong"))
+	if not w.dig.sites.is_empty(): right.add_child(UIKit.kv("Hostile places cleared", "%d of %d" % [w.dig.sites.filter(func(s): return DigSites.won(int(s.k)) or (int(s.camp) > 0 and G.state.poi.has(Dig.pid("camp", str(int(s.camp)))))).size(), w.dig.sites.size()], "Strong"))      # 2.4.0
 	var danger := DigThemes.danger_word(l); if danger != "": right.add_child(UIKit.kv("Watch out for", danger, "Red"))
 	if not last:
 		right.add_child(UIKit.section("Bosses")); var bx := Control.new(); bx.custom_minimum_size = Vector2(172, 78); right.add_child(bx); var y := 0.0
 		for id in BossBook.of_zone(w.dig.gen.z): _row(win, bx, String(id), Vector2(0, y), 172.0, true); y += 26.0
 	else: right.add_child(HSeparator.new())
-	var lg := MenuWindow.MapLegend.new(); lg.rows = [["you", "You"], ["home", "The lift"], ["camp", "Camp"], ["boss", "Boss"], ["ink0", "Water, plants"], ["cave", "Old place"], ["chest", "Chest"], ["goal", "Your flag"]]; lg.cols = 2; var had := Dig.st_of(l)
-	if not (had.get("mach", []) as Array).is_empty(): lg.rows += [["machine", "Your machine"], ["alert", "Needs you"]]      # 2.1.3
-	for q in [["cave", "hole", "New cavern"], ["rock", "hard", "Hard rock"]]: if (had.get("found", []) as Array).any(func(f): return String(f[2]) == q[0]): lg.rows.append([q[1], q[2]])      # 2.3.0: (what your digging machine has come upon)
+	var lg := MenuWindow.MapLegend.new(); var on_it := {}; for m in w.dig.chart().marks(): on_it[String(m[1])] = true      # 2.4.0: only the marks that are on it now
+	lg.rows = [["you", "You"], ["home", "The lift"]] + [["camp", "Camp"], ["town", "Town"], ["fort", "Fort"], ["works", "Works"], ["boss", "Boss"], ["ink0", "Water, plants"], ["cave", "Old place"], ["chest", "Chest"], ["goal", "Your flag"], ["hole", "New cavern"], ["hard", "Hard rock"], ["machine", "Your machine"], ["alert", "Needs you"]].filter(func(q): return on_it.has(String(MenuWindow.MapLegend.SPR[q[0]])) or (q[0] == "alert" and w.dig.chart().marks().any(func(m): return m.size() > 4 and m[4]))); lg.cols = 2
 	var deep := ceili(lg.rows.size() / 2.0); lg.step = 15 if deep < 6 else 13; lg.custom_minimum_size = Vector2(0, 2 + lg.step * deep); right.add_child(lg)
 static func _row(win, pn: Control, id: String, at: Vector2, wide: float, known: bool) -> void:
 	## A boss in a list: its face, its name, how strong it is or that it is beaten. A click opens its page.

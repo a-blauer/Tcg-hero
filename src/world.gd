@@ -278,6 +278,7 @@ var look_t := 0.0
 func look_at_boss(who, secs: float) -> void: boss = who; look_t = secs
 var creatures: Array = []
 var boss = null
+var leader = null                # 2.4.0: who leads a town or a fort under the shop, once they are there: their health is shown like a boss's
 var freeze := 0.0
 var shake := 0.0:                    # 1.9.0: the ground shakes for everyone near it
 	set(v):
@@ -1764,6 +1765,7 @@ func zone_name(p: Vector2) -> String:
 	if in_shop(): return String(G.state.town_name)
 	if in_house() != "": return house_name(in_house())
 	if zone.kind == "delve": return String(DB.DUNGEON[zone.biome].name)
+	if zone.kind == "dig" and dig != null: var here := DigSites.at(dig, Dig.t_of(p)); if not here.is_empty(): return String(here.name)      # 2.4.0: a town or a fort has a name of its own
 	if zone.kind in ["grotto", "dig"]: return String(zone.name)
 	return ("Caverns under " if zone.kind == "cave" else "Ruins under ") + DB.BIOME[zone.biome].name
 var last_wind := 0                 # the frame someone last began to wind up a blow
@@ -1791,7 +1793,7 @@ func _thin_tick(dt: float) -> void:
 		for c in creatures:
 			if not is_instance_valid(c) or not c.aggro or c.state == Creature.S_DEAD or c.away_t > 0.0 or absf(c.position.x - player.position.x) > 330.0 or absf(c.position.y - player.position.y) > 200.0: continue
 			any = any or c.position.distance_to(player.position) < 190.0; _before(c.position, c.drawn_h)
-		if any: _before(player.position, 34.0)
+		if any or (dig != null and dig.on()): _before(player.position, 34.0)      # (2.4.0: under the shop always: the towns there are full of houses, and it is dark)
 	for id in thin_want: if not thin.has(id): thin[id] = [thin_want[id], 1.0]
 	for id in thin.keys():
 		var e: Array = thin[id]
@@ -2493,12 +2495,25 @@ func prop_index(origin: Vector2, dir: Vector2, reach: float, half_angle: float) 
 			if d < bd: bd = d; best = i
 	return best
 
+func _stores(m: Dictionary, pos: Vector2) -> void:
+	## 2.4.0: a stack of somebody's goods in a town or a camp under the shop has come apart (DB.STORES).
+	var kind := String(m.harvest); var lv := level_at(pos); G.state.stats["gathered"] = int(G.state.stats.get("gathered", 0)) + 1
+	if kind == "gold": drop_item("gold", pos, {"n": randi_range(8, 12) * lv}); return
+	for q in int(m.yields) + randi_range(0, 1) + (lv / 4 if kind in ["wood", "stone", "fiber", "coal", "ore"] else 0):
+		var id := kind
+		match kind:
+			"ingot": id = String(DB.INGOTS[region_here(pos)])
+			"ink": id = ["ink_c", "ink_m", "ink_y", "ink_k"][randi() % 4]
+			"thread": id = String(DB.REGION_THREAD[region_here(pos)]) if region_here(pos) > 0 else "fiber"
+			"store": id = ["paper", "paper", "ink_c", "ink_m", "ink_y", "ink_k", "fiber", "wood", "coal", "food", "food", "potion"][randi() % 12]
+		drop_item(id, pos + Vector2(randf_range(-10, 10), randf_range(-4, 8)))
 static func across(m: Dictionary) -> Array:
 	## The tiles either side of its own that a wide thing to gather lies on: a big ore rock, and ("across" in its entry) the great pieces of the open country.
 	return [-1, 1] if m.has("chips") else m.get("across", [])
+const OPENS := ["loot", "store", "hide", "ingot", "paper", "ink", "thread", "gold", "food", "soul"]      # 2.4.0: crates, sacks and stacks of goods break under any blow
 static func needs_tool(kind: String) -> String:
 	## 2.1.3: what it takes to gather this: "axe", "pick", or "" for anything at all ("wood is still able to be harvested with a weapon- it should require an axe"). A crate or a jar breaks under any blow.
-	return "" if kind == "loot" else String(Player.TOOL_FOR.get(kind, ""))
+	return "" if kind in OPENS else String(Player.TOOL_FOR.get(kind, ""))
 var dull_at := -9999
 func _dull(i: int) -> void:
 	## A weapon has struck what only a tool brings down: it shakes, and says what it takes.
@@ -2631,9 +2646,10 @@ const ROCK_RAMPS := ["stone", "stone_warm", "sandstone", "basalt", "slate", "coa
 func prop_fx(p: Dictionary, kind: String, gone: bool, from: Vector2) -> void:
 	## 1.7.0: what gathering throws up, made of the thing itself: chips off a trunk and leaves out of its crown, rubble off a rock, a plant's own leaves.
 	var pos := Vector2(p.tx * T + 8, p.ty * T + 8); var tex: Texture2D = p.node.texture if p.node and is_instance_valid(p.node) and p.node is Sprite2D else null; var side := pos.x < from.x
-	if kind in ["wood", "loot", "soot"]:
+	var goods: bool = DB.props[p.id].has("goods")                       # 2.4.0: a stack of goods: boards and sacks, whatever was in it
+	if kind in ["wood", "loot", "soot"] or (goods and not kind in ["stone", "coal", "ore", "crystal"]):
 		FxSheet.play(fx_root, "chips", pos + Vector2(0, -4), "wood_light", {"flip": side})
-		if tex != null and tex.get_height() > 36:
+		if tex != null and tex.get_height() > 36 and not goods:
 			var lf := prop_ramp(String(p.id), tex, true, LEAF_RAMPS); FxSheet.play(fx_root, "leaves", pos + Vector2(0, -tex.get_height() * 0.45), lf, {"flip": side})
 			if gone: _topple(p, tex, 1.0 if not side else -1.0, lf)
 	elif kind in ["fiber", "berries", "frostberry", "woad", "marigold", "madder", "saffron", "mushroom", "glowcap", "pumpkin", "lotus", "wheat", "barley", "coconut", "chili", "yam", "starfruit", "pear", "food"]:
@@ -2663,9 +2679,9 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 	p.hp -= bite
 	if not shown:
 		for k_chop in bite: Net.chop(i)
-	var kind: String = m.harvest; Net.hushed += 1                      # (every game here plays the blow itself: Net.chop)
+	var kind: String = m.harvest; var broke: bool = m.has("goods"); Net.hushed += 1                      # (every game here plays the blow itself: Net.chop)
 	if kind == "soul": Sfx.play("glint", 0.7)
-	else: Sfx.play("chop" if kind in ["wood", "loot", "soot"] else ("mine" if kind in ["stone", "ore", "crystal", "gilt_leaf", "prism_glass", "moonsilver", "starglass", "azurite", "sulphur", "coal", "lapis", "jet", "carmine", "mithril_ore", "adamant_ore", "salt"] else "rustle"), 0.7)
+	else: Sfx.play("chop" if kind in ["wood", "loot", "soot"] or (broke and not kind in ["stone", "coal", "ore", "crystal"]) else ("mine" if kind in ["stone", "ore", "crystal", "gilt_leaf", "prism_glass", "moonsilver", "starglass", "azurite", "sulphur", "coal", "lapis", "jet", "carmine", "mithril_ore", "adamant_ore", "salt"] else "rustle"), 0.7)
 	if p.node and is_instance_valid(p.node):
 		var n: Sprite2D = p.node; var tw := create_tween()
 		tw.tween_property(n, "rotation", 0.09, 0.04); tw.tween_property(n, "rotation", -0.06, 0.06); tw.tween_property(n, "rotation", 0.0, 0.06)
@@ -2686,6 +2702,7 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 			var jb := biome_at(pos); var jg := G.essence_strength(G.level_of(jb), 2)
 			drop_item("essence", pos + Vector2(0, -2), {"b": jb, "g": jg}); FxSheet.play(fx_root, "soul", pos, FxDraw.near_ramp(DB.ESSENCE_COL[jg])); Sfx.play("seal", 0.7)
 			return
+		if m.has("goods"): _stores(m, pos); return
 		if kind == "loot":
 			drop_item("gold", pos, {"n": randi_range(1, 2) * level_at(pos)})
 			if kept.has(i):                                              # 1.7.0: a village's stores are worth breaking open: what its people have been hoarding
@@ -3354,11 +3371,13 @@ func gate_free(p: Dictionary) -> bool:
 	## Whether a dungeon's gate should stand open: the boss's when the leader is down; an inner one when its keepers are (or the leader, for a
 	## dungeon already won before the inner gates were built).
 	var b := String(zone.biome)
-	return G.state.poi.has("lead_" + b) or (p.has("need") and G.state.poi.has(String(p.need)))
+	return (not p.has("dig") and G.state.poi.has("lead_" + b)) or (p.has("need") and G.state.poi.has(String(p.need)))
 
 func _gate_open(p: Dictionary) -> void:
 	p["shut"] = false
-	for t in p.tiles: solid[int(t.y) * N + int(t.x)] = 0
+	for t in p.tiles:
+		solid[int(t.y) * N + int(t.x)] = 0
+		if p.has("dig") and dig != null and dig.life != null: dig.life.bars.erase(Vector2i(int(t.x) - Dig.X0, int(t.y) - Dig.Y0))
 	_poi_free(p.id)
 
 func _boss_room_tick(p: Dictionary, pos: Vector2, d: float) -> void:
@@ -3435,6 +3454,7 @@ func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
 				sm.initial_velocity_min = 8.0; sm.initial_velocity_max = 14.0; sm.gravity = Vector2(3, -2); sm.scale_amount_min = 0.29; sm.scale_amount_max = 0.57; sm.color = Color(0.32, 0.3, 0.34, 0.55)
 				var ramp := Gradient.new(); ramp.set_color(0, Color(0.32, 0.3, 0.34, 0.6)); ramp.set_color(1, Color(0.5, 0.48, 0.52, 0.0)); sm.color_ramp = ramp; s.add_child(sm)
 			else: nodes.append(_light(pos + Vector2(0, -10), 0.7, Color(1.0, 0.86, 0.5) if p.kind == "promo" else Color(0.85, 0.75, 1.0)))
+		if p.kind in ["chest", "relic"] and G.state.poi.has(key): live[p.id] = nodes; return      # 2.4.0: an empty chest asks for nothing (it went on saying "Open the chest")
 		var th := {"pos": pos + Vector2(0, 4), "r": 26.0 if p.kind in ["chest", "binder", "promo"] else (52.0 if p.kind == "wreck" else 34.0), "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}
 		town.things.append(th)
 	live[p.id] = nodes

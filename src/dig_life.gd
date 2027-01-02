@@ -15,7 +15,7 @@ func setup(dig: Dig) -> void:
 		for p in c.props:
 			var k := Vector2i((int(p[1]) + Dig.X0) >> 4, (int(p[2]) + Dig.Y0) >> 4); var i := Dig.world_i(int(p[1]), int(p[2]))
 			if not by_chunk.has(k): by_chunk[k] = []
-			by_chunk[k].append([int(c.id), String(p[0]), int(p[1]), int(p[2])]); w.once[i] = true
+			by_chunk[k].append([int(c.id), String(p[0]), int(p[1]), int(p[2])] + ([p[3]] if (p as Array).size() > 3 else [])); w.once[i] = true
 			if c.has("nudge") and (c.nudge as Dictionary).has(Vector2i(int(p[1]), int(p[2]))): nudge[i] = c.nudge[Vector2i(int(p[1]), int(p[2]))]
 	for c in d.gen.caves: if c.known: _tell(c)
 
@@ -35,6 +35,7 @@ func _one(out: Array, q: Array) -> void:
 		var f: Array = m.foot if m.get("foot") is Array else [1, 1]
 		for y in int(f[1]):
 			for x in int(f[0]): w.solid[i - int(f[0]) / 2 + x - y * World.N] |= 2
+	if q.size() > 4: for y in int(q[4][1]): for x in int(q[4][0]): w.solid[i - int(q[4][0]) / 2 + x - y * World.N] |= 2      # 2.4.0: (a great piece that keeps its own ground: DigSites)
 	if m.harvest != null:
 		w.prop_at[i] = p
 		for o in World.across(m): w.prop_at[i + int(o)] = p; w.solid[i + int(o)] |= 2 if int(m.solid) == 1 else 0
@@ -52,14 +53,21 @@ func found(c: Dictionary) -> void:
 func _tell(c: Dictionary) -> void:
 	## What can be used in it goes among the places of the dig (World._poi_tick brings it as you come near).
 	for n in (c.things as Array).size():
-		var t: Dictionary = c.things[n]; var id := Dig.pid("dig", "%d:%d" % [int(c.id), n]); var p := {"id": id, "kind": String(t.kind), "tx": int(t.x) + Dig.X0, "ty": int(t.y) + Dig.Y0, "biome": d.zone.biome, "dig": true, "rank": int(t.get("rank", 1)), "cave": int(c.id)}
+		var t: Dictionary = c.things[n]
+		if String(t.kind) == "none": continue                            # 2.4.0: (it made room for a town or a fort: DigSites)
+		var id := Dig.pid("dig", "%d:%d" % [int(c.id), n]); var p := {"id": id, "kind": String(t.kind), "tx": int(t.x) + Dig.X0, "ty": int(t.y) + Dig.Y0, "biome": d.zone.biome, "dig": true, "rank": int(t.get("rank", 1)), "cave": int(c.id)}
 		match String(t.kind):
+			"trap", "roller", "sgate":
+				if not d.zone.pois.any(func(o): return str(o.id) == id): _tell_site(p, t)
+				continue
 			"war": p.kind = "chest"; p["look"] = "chest_war"; p["lock"] = Dig.pid("camp", str(int(c.id))); p["lock_say"] = "It's locked. Beat everyone in this camp first."; w.solid[Dig.world_i(int(t.x), int(t.y))] |= 2
 			"statue": p["boon"] = ["hp", "atk", "mana", "crit"][int(c.id) % 4]
 			"card":
 				if not Dig.st().took.has(id): _lay_card(p)
 				continue
 			"chest" when t.has("after"): p["look"] = "chest_war"; p["lock"] = BossBook.tag_of(String(t.after)); p["lock_say"] = "It's locked. %s has the key." % String(BossBook.ALL[t.after].name); w.solid[Dig.world_i(int(t.x), int(t.y))] |= 2
+			"chest" when t.has("keeper"): p["look"] = "chest_war"; p["lock"] = DigSites.key(int(t.site), String(t.keeper)); p["lock_say"] = "It's locked. %s has the key." % DigSites.keeper(d, int(t.site), String(t.keeper)); p["few"] = true; w.solid[Dig.world_i(int(t.x), int(t.y))] |= 2
+			"chest" when t.has("few"): p["few"] = true
 			"chest" when t.has("cursed"): if t.cursed: p["cursed"] = true
 			"lift", "hatch", "gem", "player", "trader", "miner", "deeplode", "note": own.add(p, t); continue
 			"gate":
@@ -71,6 +79,18 @@ func _tell(c: Dictionary) -> void:
 		var s := DigShaft.new(); s.position = Dig.p_of(Vector2i(c.at)); s.k = float(c.shaft); add_child(s); shafts[int(c.id)] = s
 	if c.has("glow") and not shafts.has(int(c.id)): var g := DigShaft.new(); g.position = Dig.p_of(Vector2i(c.at)); g.k = float(c.glow); g.own = GLOW.get(d.gen.z, Color(0.8, 0.8, 1.0)); add_child(g); shafts[int(c.id)] = g
 	if c.has("scene"): own.scene(c)
+func _tell_site(p: Dictionary, t: Dictionary) -> void:
+	## 2.4.0: what is dangerous in a fort, and its gates (World._poi_spawn sets them down; they are the old dungeons').
+	var hurt: float = 7.0 + 4.0 * d.level_at(Dig.p_of(Vector2i(int(t.x), int(t.y))))
+	match String(t.kind):
+		"trap": p.merge({"kind": "trap", "dmg": hurt, "phase": float(t.phase)}, true)
+		"roller": p.merge({"kind": "roller", "dmg": hurt * 1.6, "rest": float(t.rest), "path": (t.path as Array).map(func(q): return {"x": int(q.x) + Dig.X0, "y": int(q.y) + Dig.Y0})}, true)
+		"sgate":
+			var need := DigSites.gate_need(int(t.site), int(t.gate)); var tiles := []; var wide := int(t.wide)
+			if G.state.poi.has(need): return
+			for x in wide: var e := Vector2i(int(t.x) - wide / 2 + x, int(t.y)); tiles.append({"x": e.x + Dig.X0, "y": e.y + Dig.Y0}); w.solid[Dig.world_i(e.x, e.y)] |= 3; bars[e] = true
+			p.merge({"kind": "dgate", "tiles": tiles, "shut": true, "need": need, "look": String(t.look), "why": DigSites.gate_why(d, int(t.site), int(t.gate)), "opened": "A gate opens."}, true)
+	d.zone.pois.append(p)
 const GLOW := {"coast": Color(0.45, 0.85, 1.0), "swamp": Color(0.72, 0.95, 0.55), "fungal": Color(0.42, 1.0, 0.86), "steppe": Color(1.0, 0.88, 0.6), "desert": Color(1.0, 0.86, 0.55), "barrens": Color(1.0, 0.72, 0.62), "volcanic": Color(1.0, 0.56, 0.32), "crystal": Color(0.78, 0.66, 1.0), "tundra": Color(0.66, 0.86, 1.0)}      # the light of what grows there, where no daylight comes down
 func _none() -> void: pass
 var cards_down := {}             # damaged cards lying about: id -> its pickup
@@ -111,20 +131,23 @@ func _folk() -> void:
 		if not all.any(func(p): return mid.distance_to(p) <= far): continue
 		for n in (c.folk as Array).size():
 			var f: Dictionary = c.folk[n]; var id := "%d:%d" % [int(c.id), n]
-			if gone.has(id) or (f.get("out") != null and is_instance_valid(f.out)): continue
+			if f.has("no") or gone.has(id) or (f.get("out") != null and is_instance_valid(f.out)): continue
 			if home.has(id): f["out"] = home[id]; continue
 			var at := Dig.p_of(Vector2i(int(f.x), int(f.y)))
 			if not all.any(func(p): return at.distance_to(p) <= 460.0): continue
-			var inst := G.make_inst(String(f.sp), d.level_at(at) + int(f.up) * 0, 1.0); inst.v = 0; inst.mods = ["elder"] if f.get("chief", false) and int(f.get("camp", 1)) >= 2 else []; inst["party"] = 900000 + int(f.get("pack", int(c.id) * 10)); inst["dig"] = id; if f.has("art"): inst["art"] = String(f.art)
+			var inst := G.make_inst(String(f.sp), d.level_at(at) + int(f.up) * 0 + int(f.get("lv", 0)), 1.0); inst.v = 0; inst.mods = (f.mods as Array).duplicate() if f.has("mods") else (["elder"] if f.get("chief", false) and int(f.get("camp", 1)) >= 2 else []); if f.has("title"): inst["title"] = String(f.title); inst["leader"] = 1
+			inst["party"] = 900000 + int(f.get("pack", int(c.id) * 10)); inst["dig"] = id; if f.has("art"): inst["art"] = String(f.art)
 			var o = w.spawn_creature(inst, w._free_near(at) if not w.free_at(at, 6.0) else at); o.home = at; o.roam = 26.0 if f.has("camp") else 34.0; o.resident = true; f["out"] = o
+			if f.has("site"): DigSites.ready(self, c, f, o)
 func fell(c) -> void:
 	## Somebody from one of the caverns has been beaten: for good.
 	var id := String(c.inst.get("dig", ""))
 	if id == "": return
 	gone[id] = 1; var cave: Dictionary = d.gen.caves[int(id.get_slice(":", 0)) - 1]
+	if cave.has("site"): DigSites.fell(d, cave, int(id.get_slice(":", 1)))
 	if String(cave.kind) == "camp" and not G.state.poi.has(Dig.pid("camp", str(int(cave.id)))):
-		for n in (cave.folk as Array).size(): if not gone.has("%d:%d" % [int(cave.id), n]): return
-		G.state.poi[Dig.pid("camp", str(int(cave.id)))] = int(G.state.day); G.flag("camp"); Sfx.play("ratchet", 0.8); G.tip("warchest", "That was the last of them. Their chest is unlocked now.")
+		for n in (cave.folk as Array).size(): if not gone.has("%d:%d" % [int(cave.id), n]) and not cave.folk[n].has("no"): return
+		G.state.poi[Dig.pid("camp", str(int(cave.id)))] = int(G.state.day); G.state.stats["sites"] = int(G.state.stats.get("sites", 0)) + 1; G.flag("camp"); Sfx.play("ratchet", 0.8); G.tip("warchest", "That was the last of them. Their chest is unlocked now.")
 		for p in d.zone.pois: if str(p.get("lock", "")) == Dig.pid("camp", str(int(cave.id))): w._poi_free(p.id)
 func essence_of(c) -> Array:
 	## What somebody down here has on them: [how many, how rare]. The ground is full of Common and Uncommon essence, so what is worth a fight is the rarer kind.
@@ -160,11 +183,12 @@ const FAR := 26
 const SIDE := FAR * 2 + 1
 var flow := PackedInt32Array(); var flow_at := Vector2i(-999, -999); var flow_t := 0.0      # the way to whoever is asked about just now, and a clock
 var ways := {}                   # who is hunted -> [where they stood, when this was worked out, the way to them]
+var bars := {}                  # 2.4.0: the tiles of the gates that are still shut: nobody behind one sees you, or is after you, before it opens
 func sees(a: Vector2, b: Vector2) -> bool:
 	## Whether there is nothing but open ground between two points.
 	var v := b - a; var n := int(v.length() / 7.0) + 1
 	for k in range(1, n):
-		var q := Dig.t_of(a + v * (float(k) / n)); if d.standing(q.x, q.y): return false
+		var q := Dig.t_of(a + v * (float(k) / n)); if d.standing(q.x, q.y) or bars.has(q): return false
 	return true
 func _passes(x: int, y: int) -> bool: return not d.standing(x, y) and (w.solid[Dig.world_i(x, y)] & 3) == 0
 func _flow(of) -> void:
@@ -197,6 +221,21 @@ func way(c) -> Vector2:
 		if hop > 0 and not _room_to(c.position, at, c.radius * 0.6): break
 		aim = at; t = best
 	return (aim - c.position).normalized() if aim != Vector2.ZERO else Vector2.ZERO
+func round_(a: Vector2, b: Vector2) -> Array:
+	## 2.4.0: the way from one point to another round whatever stands in between, from corner to corner, or nothing if there is none near enough (a patrol, or somebody going home after a chase).
+	var ta := Dig.t_of(a); var tb := Dig.t_of(b); var box := Rect2i(ta, Vector2i.ONE).merge(Rect2i(tb, Vector2i.ONE)).grow(12)
+	if box.size.x * box.size.y > 6400: return []
+	var grid := AStarGrid2D.new(); grid.region = box; grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; grid.update()
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x): if not _passes(x, y): grid.set_point_solid(Vector2i(x, y))
+	grid.set_point_solid(ta, false); grid.set_point_solid(tb, false)
+	var ids: Array = grid.get_id_path(ta, tb); var out := []; var at := a; var k := 0
+	while k < ids.size() - 1:
+		var far_ := k + 1
+		for j in range(mini(ids.size() - 1, k + 16), k + 1, -1):
+			if _room_to(at, Dig.p_of(ids[j]), 5.0): far_ = j; break
+		at = Dig.p_of(ids[far_]); out.append(at); k = far_
+	return out
 func _room_to(a: Vector2, b: Vector2, r_: float) -> bool:
 	var v := b - a; var n := int(v.length() / 6.0) + 1
 	for k in range(1, n + 1): if not w.free_at(a + v * (float(k) / n), r_): return false
@@ -211,9 +250,9 @@ func clear() -> void:
 ## The lord's chamber is shut. The key is in the first camp's chest you open.
 func lord() -> String: return "%s_3" % d.gen.z
 func lord_name() -> String: return String(BossBook.ALL[lord()].name) if Dig.lv < DigThemes.LAST else "The Keeper"
-func gate_text() -> String: return "Unlock the gate" if Dig.st().has("key") else "Locked. The key is in a camp's chest"
+func gate_text() -> String: return "Unlock the gate" if Dig.st().has("key") else "Locked. The key is in a big enemy chest"
 func use_gate(p: Dictionary) -> void:
-	if not Dig.st().has("key"): G.toast.emit("It's locked. There are enemy camps on this layer, and one of them has the key.", "lock"); Sfx.play("error"); return
+	if not Dig.st().has("key"): G.toast.emit("It's locked. Clear an enemy camp, town or fort. The key is in the big chest there.", "lock"); Sfx.play("error"); return
 	G.state.poi[Dig.gate_key()] = int(G.state.day); Sfx.play("ratchet", 1.0); Sfx.play("cave_in", 0.6); w.shake = maxf(w.shake, 3.0)
 	for o in [-1, 0, 1]: w.solid[int(p.ty) * World.N + int(p.tx) + o] &= ~3
 	w._poi_free(p.id); d.zone.pois = d.zone.pois.filter(func(q): return str(q.id) != str(p.id)); d.find(2)
@@ -254,12 +293,15 @@ func _bosses(run: bool) -> void:
 		return
 
 # ------------------------------------------------------------------ what a chest holds
+const CARD_IN := [0.0, 0.12, 0.25, 0.7, 0.85, 1.0]      # the chance of a damaged card in a chest, by its rank (2.3.0: one in three or so; 2.4.0: with what lies about and in the rock, 30 to 50 in a layer)
+const CARD_IN_FEW := [0.0, 0.0, 0.05, 0.1, 0.25, 0.5]   # and in the chests of a town or a fort, of which there are many
 func open_chest(p: Dictionary, pos: Vector2) -> void:
 	## rank 1 a small one lying about, 2 one that somebody guards, 3 and up the camps' own. Its rarest essence comes from here and from whoever is hardest to beat.
 	var k := int(p.get("rank", 1)); var lv := d.level_at(pos); var z: String = d.gen.z if Dig.lv < DigThemes.LAST else "tundra"
 	if p.get("cursed", false): _curse(pos, k)
 	var drop := func(id: String, n: int, inst := {}): for q in n: w.drop_item(id, pos + Vector2(randf_range(-12, 12), randf_range(-3, 5)), inst.duplicate(), true)
-	drop.call("gold", 1, {"n": int((12 + 8 * lv) * k * randf_range(0.8, 1.3))}); var card: bool = randf() < [0.0, 0.2, 0.35, 1.0, 1.0, 1.0][mini(k, 5)]; drop.call("old_card", int(card))
+	var few: bool = p.get("few", false)                                # 2.4.0: one of the many in a town or a fort: less gold in it, and hardly ever a damaged card
+	drop.call("gold", 1, {"n": int((12 + 8 * lv) * k * randf_range(0.8, 1.3) * (0.45 if few else 1.0))}); var card: bool = randf() < float((CARD_IN_FEW if few else CARD_IN)[mini(k, 5)]); drop.call("old_card", int(card))
 	var find: Array = ["ingot", "paper", "potion", "coal", "ore", "ink_c", "ink_m", "ink_y", "ink_k", "gel"] if Dig.lv == 0 else (["paper", "potion", "ink_c", "ink_m", "ink_y", "ink_k", "ingot" if Dig.lv < 4 else ("steel" if Dig.lv < 8 else "mithril")] + (DigThemes.STUFF[d.gen.z] as Array).map(func(q): return DigGen.ITEM_OF.get(int(q[0]), "potion")).filter(func(q): return q != "ore"))
 	for q in 1 + k + int(not card): drop.call(String(find[randi() % find.size()]), randi_range(1, 2))
 	if randf() < [0.0, 0.10, 0.35, 1.0, 1.0, 1.0][mini(k, 5)]: drop.call("essence", 1 + int(k >= 4), {"b": G.ESS, "g": 3})
@@ -267,8 +309,9 @@ func open_chest(p: Dictionary, pos: Vector2) -> void:
 	if k >= 4 and randf() < 0.45 + 0.02 * Dig.lv: drop.call("essence", 1, {"b": G.ESS, "g": 4})
 	if k >= 5 and randf() < 0.10 + 0.02 * Dig.lv: drop.call("essence", 1, {"b": G.ESS, "g": 5})
 	if k >= 3: drop.call("potion", 1)
-	if p.has("lock") and String(p.lock).begins_with("camp") and not Dig.st().has("key") and not G.state.poi.has(Dig.gate_key()): Dig.st()["key"] = 1; w.hud.find_thing("old_key", "An old brass key", "It opens the gate of %s." % lord_name().replace("The ", "the ")); G.flag("key")
+	if p.has("lock") and (String(p.lock).begins_with("camp") or String(p.lock).begins_with("site")) and not Dig.st().has("key") and not G.state.poi.has(Dig.gate_key()): Dig.st()["key"] = 1; w.hud.find_thing("old_key", "An old brass key", "It opens the gate of %s." % lord_name().replace("The ", "the ")); G.flag("key")
 	var gid := G.roll_gear(z, "boss" if k >= 3 else ("cache" if k == 2 else "chest"))
+	while few and k >= 5 and gid == "" and G.gear_luck > 0.0: gid = G.roll_gear(z, "boss")      # (the chest of whoever leads a town or a fort always has a piece of this layer's gear in it)
 	if gid != "": w.drop_item("gear", pos + Vector2(randf_range(-8, 8), 4), {"id": gid})
 func _curse(pos: Vector2, k: int) -> void:
 	## Whoever was waiting for the lid to lift.
